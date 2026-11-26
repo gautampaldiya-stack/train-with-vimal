@@ -1947,13 +1947,33 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           Expanded(child: CaButton('Reset', kind: CaBtnKind.out, icon: AppIcons.restart, onPressed: c.restReset)),
           Expanded(child: CaButton('Skip', icon: AppIcons.next, onPressed: c.restSkip)),
         ]),
+        _nextCard(c),
+      ]),
+    );
+  }
+
+  /// Rest sheet's Next up (Probid 26 Nov): a white card with the exercise number, its name and the set waiting.
+  Widget _nextCard(WorkoutController c) {
+    final n = c.nextCard;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 10, 12, 10),
+      decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.line)),
+      child: Row(spacing: 12, children: [
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(color: AppColors.sub, borderRadius: BorderRadius.circular(10)),
-          child: Row(spacing: 8, children: [
-            const AppIcon(AppIcons.arrowRight, size: 15, color: AppColors.muted),
-            Expanded(child: Text('Next up', style: AppText.s(12.5, W.w4, color: AppColors.muted))),
-            Flexible(flex: 3, child: CutText(c.nextUp, textAlign: TextAlign.right, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12.5, W.w7))),
+          width: 40,
+          height: 40,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: n == null ? AppColors.okBg : AppColors.accentSoft, borderRadius: BorderRadius.circular(10)),
+          child: n == null
+              ? const AppIcon(AppIcons.check, size: 18, color: AppColors.okSolid, stroke: 2.6)
+              : Text('${n.index + 1}', style: AppText.s(16, W.w8, color: AppColors.accentText)),
+        ),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
+            Text('NEXT UP', style: AppText.s(10.5, W.w8, color: AppColors.muted, ls: .6)),
+            CutText(n?.name ?? 'Finish the workout', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(15, W.w8)),
+            if (n != null)
+              CutText('Set ${n.setNo} of ${n.setsN} · ${n.line}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12.5, W.w6, color: AppColors.text2)),
           ]),
         ),
       ]),

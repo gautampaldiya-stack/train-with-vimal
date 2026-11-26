@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/services.dart';
+import '../../../core/widgets/tooltip.dart' show CutText;
 import '../../../core/api/api_error.dart';
 import '../../../core/icons/app_icons.dart';
 import '../../../core/theme/theme.dart';
@@ -21,11 +22,12 @@ import 'workout_model.dart' show FocusMetric, SetKind;
 /// changes are thrown away, ✓ on the right saves. Each exercise has SET · PREVIOUS · KG · REPS · ✓ rows; a ticked
 /// set is a green row. Only ticked sets are saved. Start / end time sit behind the workout's ⋯ (and its time line).
 /// Saving makes a new version; the coach sees what changed. Returns true when it was saved.
-Future<bool> showEditWorkout(BuildContext context, String workoutId) async {
-  final r = await Navigator.of(context, rootNavigator: true).push<bool>(
+Future<bool> showEditWorkout(BuildContext context, String workoutId, {VoidCallback? onDeleted}) async {
+  final r = await Navigator.of(context, rootNavigator: true).push<Object>(
     MaterialPageRoute(builder: (_) => _EditPage(id: workoutId)),
   );
-  return r == true;
+  if (r == 'deleted') onDeleted?.call(); // "Delete this workout" (Probid 26 Nov)
+  return r == true || r == 'deleted';
 }
 
 /// Yesterday's workout, missed on the day, logged afterwards (H51a): the same page, with the plan's exercises and
@@ -329,6 +331,38 @@ class _EditPageState extends State<_EditPage> {
     }
     WorkoutFeel.setDone();
     setState(() => s.done = true);
+    // like the logger: the rest sheet slides up from the bottom after a tick, with Next up under it (Probid 26 Nov)
+    final left = _ex.any((x) => x.sets.any((y) => !y.done));
+    if (left && (s.rest ?? e.restOf(s.kind)) > 0) _restSheet(e, s, next: true);
+  }
+
+  /// The rest sheet's Next up card (same look as the logger's): exercise number, name, the set waiting.
+  Widget _nextCard() {
+    final i = _ex.indexWhere((x) => x.sets.any((y) => !y.done));
+    final x = i < 0 ? null : _ex[i];
+    final k = x?.sets.indexWhere((y) => !y.done) ?? -1;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 10, 12, 10),
+      decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.line)),
+      child: Row(spacing: 12, children: [
+        Container(
+          width: 40,
+          height: 40,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: x == null ? AppColors.okBg : AppColors.accentSoft, borderRadius: BorderRadius.circular(10)),
+          child: x == null
+              ? const AppIcon(AppIcons.check, size: 18, color: AppColors.okSolid, stroke: 2.6)
+              : Text('${i + 1}', style: AppText.s(16, W.w8, color: AppColors.accentText)),
+        ),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
+            Text('NEXT UP', style: AppText.s(10.5, W.w8, color: AppColors.muted, ls: .6)),
+            CutText(x?.name ?? 'Save the workout', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(15, W.w8)),
+            if (x != null) Text('Set ${k + 1} of ${x.sets.length}', style: AppText.s(12.5, W.w6, color: AppColors.text2)),
+          ]),
+        ),
+      ]),
+    );
   }
 
   void _refuse(String tag) {
@@ -443,6 +477,31 @@ class _EditPageState extends State<_EditPage> {
     }
   }
 
+  Future<void> _delete() async {
+    final ok = await confirmAction(
+      context,
+      title: 'Delete this workout?',
+      body: 'Logged by mistake? It is removed from your history and the day shows as not done. Your coach can see it was deleted.',
+      confirm: 'Delete workout',
+      cancel: 'Keep it',
+      icon: AppIcons.trash,
+      danger: true,
+      center: true,
+    );
+    if (!ok || !mounted) return;
+    setState(() => _saving = true);
+    try {
+      await Services.api.post('me/workouts/${widget.id}/remove/', const {});
+      if (!mounted) return;
+      showToast(context, 'Workout deleted', kind: ToastKind.ok);
+      Navigator.of(context).pop('deleted');
+    } on ApiError catch (e) {
+      if (mounted) showToast(context, e.offline ? 'You are offline' : 'Could not delete', sub: e.offline ? 'Connect and try again' : e.shown, kind: ToastKind.warn);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
   Future<void> _pickTime(bool start, StateSetter sheet) async {
     final cur = start ? _start : _end;
     final t = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(cur), helpText: start ? 'Start time' : 'End time');
@@ -513,6 +572,13 @@ class _EditPageState extends State<_EditPage> {
           CaBarIcon(icon: const AppIcon(AppIcons.close, size: 22, color: AppColors.text, stroke: 2), tooltip: 'Close', onTap: _close),
           const SizedBox(width: 8),
           Expanded(child: Text(_title, style: AppText.s(18, W.w6))),
+          // a workout logged by mistake can go (Probid 26 Nov): today's / yesterday's, after a centred confirm
+          if (!_past && _ready)
+            CaBarIcon(
+              tooltip: 'Delete this workout',
+              onTap: _saving ? null : _delete,
+              icon: const AppIcon(AppIcons.trash, size: 21, stroke: 2, color: AppColors.badText),
+            ),
           CaBarIcon(
             tooltip: _past ? 'Save workout' : 'Save changes',
             onTap: _ready && !_saving ? _save : null,
@@ -751,14 +817,18 @@ class _EditPageState extends State<_EditPage> {
       });
 
   /// How long the client rested after a set (the logger's rest sheet, without a timer: this workout is over).
-  Future<void> _restSheet(_Ex e, _Set s) async {
+  Future<void> _restSheet(_Ex e, _Set s, {bool next = false}) async {
     var v = s.rest ?? e.restOf(s.kind);
     final n = e.sets.indexOf(s) + 1;
     final r = await showAppSheet<int>(
       context,
       title: 'Rest after set $n',
       sub: '${e.name} · how long you rested',
-      builder: (ctx) => StatefulBuilder(builder: (_, set) => RestStepper(value: v, onChanged: (x) => set(() => v = x))),
+      builder: (ctx) => StatefulBuilder(
+          builder: (_, set) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [
+                RestStepper(value: v, onChanged: (x) => set(() => v = x)),
+                if (next) _nextCard(),
+              ])),
       footer: (ctx) => [
         if (s.rest != null)
           CaButton('No rest', kind: CaBtnKind.out, onPressed: () => Navigator.of(ctx).pop(0)),

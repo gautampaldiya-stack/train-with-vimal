@@ -391,7 +391,14 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
               builder: (ctx, close) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 loggerMi('Edit this workout', icon: AppIcons.edit, onTap: () async {
                   close();
-                  if (await showEditWorkout(context, widget.id)) _load();
+                  var gone = false;
+                  final changed = await showEditWorkout(context, widget.id, onDeleted: () => gone = true);
+                  if (!mounted) return;
+                  if (gone) {
+                    context.go('/train/history'); // the workout is gone: back to the list
+                  } else if (changed) {
+                    _load();
+                  }
                 }),
               ]),
             )),

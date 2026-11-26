@@ -363,6 +363,7 @@ Generated from the Django URL config. Base: `/api/v1/`. Full request/response sh
 | `me/workouts/<pk>/clear-sets/` | POST | MyWorkoutViewSet | The logger. Start → tick sets → finish (or discard / restart / clear). |
 | `me/workouts/<pk>/discard/` | POST | MyWorkoutViewSet | The logger. Start → tick sets → finish (or discard / restart / clear). |
 | `me/workouts/<pk>/feedback/` | POST | MyWorkoutViewSet | The logger. Start → tick sets → finish (or discard / restart / clear). |
+| `me/workouts/<pk>/remove/` | POST | MyWorkoutViewSet | Edit page → Delete this workout: today's / yesterday's finished workout logged by mistake (kept as a version). |
 | `me/workouts/<pk>/edit/` | PUT | MyWorkoutViewSet | Edit a finished workout: `started_at`, `finished_at`, `sets` (every set that stays). New version (`WorkoutEdit`), time / sets / bests worked out again, coach sees it (H51-H54, H56). |
 | `me/workouts/<id>/edit/` | GET | MyWorkoutViewSet | Edit workout page: `{workout, previous}`; `previous` = per exercise id, the sets of the workout before it (PREVIOUS column, Probid 19 Nov). |
 | `me/workouts/past/` | POST | MyWorkoutViewSet | Log yesterday's missed workout afterwards: `date` (yesterday only), `program_day`, `name`, `started_at`, `finished_at`, `sets` (H51a). |

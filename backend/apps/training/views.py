@@ -1001,6 +1001,13 @@ class MyWorkoutViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewset
         services.edit_workout(wl, actor=request.user, **s.validated_data)
         return Response(WorkoutLogSerializer(self.get_queryset().get(id=wl.id), context={"request": request}).data)
 
+    @action(detail=True, methods=["post"])
+    def remove(self, request, pk=None):
+        """Edit page ⋯ → Delete this workout: a finished workout of today / yesterday logged by mistake."""
+        wl = get_object_or_404(WorkoutLog, id=pk, client=request.user, status="completed")
+        services.remove_workout(wl, actor=request.user)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
     @extend_schema(request=PastWorkoutSerializer)
     @action(detail=False, methods=["post"])
     def past(self, request):

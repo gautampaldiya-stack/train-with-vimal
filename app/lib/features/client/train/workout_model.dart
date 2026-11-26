@@ -1074,7 +1074,7 @@ class WorkoutController extends SafeNotifier {
     if (on) WorkoutFeel.setDone();
     if (on) s.restPlanned = r; // the timer this set had (0 = off): the coach sees it next to their plan
     if (on && r > 0 && !last) {
-      _beginRest(i, k, r, open: false); // the rest runs on the line; the sheet opens only from the line / chip (Probid 17 Nov)
+      _beginRest(i, k, r, open: true); // the rest sheet slides up from the bottom on tick; the top bar keeps the small timer (Probid 26 Nov)
     } else if (on) {
       _closeRest();
     } else if (restAt == (i, k)) {
@@ -1399,6 +1399,14 @@ class WorkoutController extends SafeNotifier {
     if (i < 0) return 'Finish the workout';
     final k = sets[i].indexWhere((s) => !s.done);
     return '${ex[i].name} · ${setLine(i, k)}';
+  }
+
+  /// The rest sheet's Next up card: which exercise (its number in the list), and the set waiting there.
+  ({int index, String name, String line, int setNo, int setsN})? get nextCard {
+    final i = sets.indexWhere((xs) => xs.any((s) => !s.done));
+    if (i < 0) return null;
+    final k = sets[i].indexWhere((s) => !s.done);
+    return (index: i, name: ex[i].name, line: setLine(i, k), setNo: k + 1, setsN: sets[i].length);
   }
 
   // ─────────────────────────────── Timer

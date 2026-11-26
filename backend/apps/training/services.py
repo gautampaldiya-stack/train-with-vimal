@@ -740,6 +740,28 @@ def edit_workout(wl, *, started_at, finished_at, sets, actor):
 
 
 @transaction.atomic
+def remove_workout(wl, *, actor):
+    """'Delete this workout' on the Edit page (Probid 26 Nov): a workout logged by mistake goes, today's or
+    yesterday's only. What it was is kept as a last version (audit); the day shows as not done again."""
+    from .serializers import WorkoutLogSerializer
+
+    wl = WorkoutLog.objects.select_for_update().get(id=wl.id)
+    if wl.status != WorkoutLog.Status.COMPLETED:
+        raise ValidationError({"workout": ["Only a finished workout can be deleted."]})
+    if wl.date < timezone.localdate() - timedelta(days=1):
+        raise ValidationError({"workout": ["Only today's and yesterday's workouts can be deleted."]})
+    before = _json({k: v for k, v in WorkoutLogSerializer(wl).data.items() if k != "form_videos"})
+    n = (wl.edits.aggregate(m=Max("number"))["m"] or 0) + 1
+    WorkoutEdit.objects.create(workout=wl, number=n, by=actor, before=before, changes=["Workout deleted"])
+    wl.status = WorkoutLog.Status.DISCARDED
+    wl.save(update_fields=["status"])
+    wl.sets.all().delete()
+    activity_log("deleted a workout", "workout", actor=actor, target=wl, target_label=wl.name, client=wl.client,
+                 meta={"date": str(wl.date)})
+    return wl
+
+
+@transaction.atomic
 def log_past_workout(user, *, day, program_day, name, started_at, finished_at, sets):
     """A workout missed yesterday, logged afterwards (Probid 17 Nov, tracker H51a): the client fills the sets
     and the start / end time, and it is saved finished, as if done then."""

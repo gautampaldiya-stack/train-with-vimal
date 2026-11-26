@@ -149,3 +149,22 @@ def test_edit_page_gets_previous_and_history_card(client_user):
     row = next(x for x in client_user.get(W).json()["results"] if x["id"] == w["id"])
     assert row["summary"] == [{"name": "Romanian Deadlift", "sets": 1, "best": "60 kg × 6"}]
     assert row["volume"] == 360 and row["started_at"]
+
+
+def test_delete_a_workout_logged_by_mistake(client_user):
+    """Probid 26 Nov: Edit page → Delete this workout. It leaves history, the version keeps what it was."""
+    e = _rdl()
+    w = _finished(client_user, [{"key": "a", "exercise": e, "set_number": 1, "weight_kg": "60", "reps": 8, "done": True}])
+    r = client_user.post(f"{W}{w['id']}/remove/")
+    assert r.status_code == 204, r.content
+    wl = WorkoutLog.objects.get(id=w["id"])
+    assert wl.status == "discarded" and not wl.sets.exists()
+    assert WorkoutEdit.objects.filter(workout=wl, changes=["Workout deleted"]).exists()
+    assert client_user.post(f"{W}{w['id']}/remove/").status_code == 404  # gone already
+
+
+def test_an_old_workout_cannot_be_deleted(client_user):
+    e = _rdl()
+    w = _finished(client_user, [{"key": "a", "exercise": e, "set_number": 1, "weight_kg": "60", "reps": 8, "done": True}])
+    WorkoutLog.objects.filter(id=w["id"]).update(date=timezone.localdate() - timedelta(days=3))
+    assert client_user.post(f"{W}{w['id']}/remove/").status_code == 400

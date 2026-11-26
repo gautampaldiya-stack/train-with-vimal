@@ -18,6 +18,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+## 2026-11-26 · Delete a logged workout, rest sheet on tick, Next up card
+- **Pehle:** galti se log hua workout hatane ka koi tareeka nahi tha; logger me set tick karne par rest sheet nahi khulti thi (sirf line par timer); Edit / Log yesterday me tick par kuch nahi; rest sheet ka Next up ek saadi grey line.
+- **Ab:** Edit workout (aaj / kal) ke top bar me laal trash: "Delete this workout?" (centred confirm) → workout history se hat-ta, din phir not done; jo tha wo ek version me rehta hai (audit), coach activity me dikhta hai. Logger me tick par rest sheet neeche se upar aati hai (upar ka chhota timer bhi rehta hai). Edit / Log yesterday me tick par "Rest after set" sheet Next up ke saath. Next up ab card: exercise number, naam, "Set 2 of 4 · 60 kg × 8".
+- **Kyun:** Probid 26 Nov.
+- **Updated:** training/services.py (remove_workout), views.py (POST me/workouts/<id>/remove/), tests/test_workout_edit_h.py; workout_edit.dart, workout_model.dart (nextCard, tick opens rest), workout_screen.dart (_nextCard), train_history.dart; WORK-TRACKER 53zn
+
 ## 2026-11-20 · Reset to master fix, no 401s on load, workout names, Train strip, bell page
 - **Pehle:** Reset to master pehli baar 500 deta tha, doosri baar chal jaata; page load par console me laal 401; Log yesterday me aakhri set delete karne par exercise hi chali jaati; logger ⋯ me Past workouts; plan day ka naam khaali ho to Train / Home par workout ka naam nahi; Train strip Food se alag; Home bell sheet kholta tha.
 - **Ab:** reset_to_master ek transaction me (aadha kaam nahi), notification queue ki galti save ko 500 nahi banati; khatam hua access token request se pehle refresh; exercise 0 sets ke saath rehti hai (ADD SET); Past workouts option hataya; khaali naam ho to day ki muscle groups ("Chest & Back") naam banti hain (ProgramDay.title); Train strip Food jaisi ("Today", 18 px marks); Home bell → Notifications page (/more/notifications?from=home, Back → Home).
