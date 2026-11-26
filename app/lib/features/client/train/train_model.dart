@@ -507,13 +507,22 @@ class PastDetail {
   }
 
   /// Text of a logged set by its exercise's log type.
-  static String setText(String logType, Map<String, dynamic> s) {
+  /// Body weight that day (bodyweight sets show "BW (72 kg) × 12", tracker I57).
+  double? get bodyKg => _nn(j['body_kg'])?.toDouble();
+
+  static String setText(String logType, Map<String, dynamic> s, {double? body}) {
     final w = _nn(s['weight_kg'])?.toDouble(), r = _nn(s['reps'])?.toInt(), sec = _nn(s['seconds'])?.toInt();
     final bpm = _nn(s['bpm'])?.toInt();
-    if (logType == 'distance') return [if (sec != null) '${(sec / 60).round()} min', if (bpm != null) '$bpm bpm'].join(' · ');
+    if (logType == 'distance') {
+      // cardio: the heart rate next to the coach's range, "112 bpm (target 120–140)"
+      final t = s['bpm_target'];
+      final range = t is List && t.length == 2 && t.any((v) => v != null) ? ' (target ${t.where((v) => v != null).join('–')})' : '';
+      return [if (sec != null) '${(sec / 60).round()} min', if (bpm != null) '$bpm bpm$range'].join(' · ');
+    }
     if (logType == 'time') return sec == null ? '—' : '$sec s';
     final bw = s['is_bodyweight'] == true;
-    return '${bw ? bwText(w ?? 0) : '${kg(w ?? 0)} kg'} × ${r ?? '—'}';
+    final b = body == null ? bwText(w ?? 0) : 'BW (${kg(body)} kg)${(w ?? 0) == 0 ? '' : ' ${(w ?? 0) > 0 ? '+' : '−'}${kg((w ?? 0).abs())}'}';
+    return '${bw ? b : '${kg(w ?? 0)} kg'} × ${r ?? '—'}';
   }
 }
 

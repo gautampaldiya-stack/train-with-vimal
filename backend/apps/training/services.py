@@ -794,3 +794,83 @@ def log_past_workout(user, *, day, program_day, name, started_at, finished_at, s
         transaction.on_commit(lambda: send_to_user(trainer.id, "client_activity", {
             "client": str(user.id), "kind": "workout_done", "workout": str(wl.id)}))
     return wl
+
+
+# ---------------------------------------------------------------- exercise details (tracker I59)
+def exercise_sessions(client, exercise):
+    """Finished workouts of a client that have done sets of this exercise, newest first (History tab)."""
+    return (WorkoutLog.objects.filter(client=client, status=WorkoutLog.Status.COMPLETED, sets__exercise=exercise,
+                                      sets__done=True).distinct().order_by("-date", "-finished_at"))
+
+
+def exercise_session_rows(client, exercise, workouts):
+    """One row per workout: date, name, its sets of this exercise and their volume (same rule as everywhere: calc)."""
+    from apps.common.calc import set_volume
+
+    from .serializers import SetLogSerializer
+
+    body = body_weights(client.id)
+    ids = [w.id for w in workouts]
+    sets = {}
+    for st in SetLog.objects.filter(workout_id__in=ids, exercise=exercise, done=True).order_by("set_number"):
+        sets.setdefault(st.workout_id, []).append(st)
+    rows = []
+    for w in workouts:
+        mine = sets.get(w.id, [])
+        kg = body(w.date)
+        rows.append({
+            "id": str(w.id), "date": w.date, "name": w.name,
+            "volume": round(sum(set_volume(s, kg) for s in mine), 1),
+            "body_kg": kg,
+            "sets": [SetLogSerializer(s).data for s in mine],
+        })
+    return rows
+
+
+def exercise_details(client, exercise):
+    """Exercise details (Overview + Records): times done, last time, and the records with their dates.
+    Records: heaviest set, best session volume, best estimated 1RM, and the most reps at each weight."""
+    from apps.common import calc
+
+    body = body_weights(client.id)
+    by_day = {}
+    for st in (SetLog.objects.filter(workout__client=client, workout__status=WorkoutLog.Status.COMPLETED,
+                                     exercise=exercise, done=True)
+               .select_related("workout").order_by("workout__date", "set_number")):
+        by_day.setdefault((st.workout.date, st.workout_id), []).append(st)
+    sessions = [(day, sets) for (day, _), sets in by_day.items()]
+    rec = calc.records(sessions, body_kg_on=body)
+    best_reps = {}
+    total_reps, total_volume = 0, 0.0
+    for day, sets in sessions:
+        kg = body(day)
+        for s in sets:
+            total_volume += calc.set_volume(s, kg)
+            if s.is_warmup or not s.reps:
+                continue
+            total_reps += s.reps
+            if s.weight_kg is None or s.is_bodyweight:
+                continue
+            w = float(s.weight_kg)
+            cur = best_reps.get(w)
+            if cur is None or s.reps > cur["reps"]:
+                best_reps[w] = {"weight_kg": w, "reps": s.reps, "date": day}
+    last = sessions[-1] if sessions else None
+    return {
+        "times": len(sessions),
+        "first_date": sessions[0][0] if sessions else None,
+        "total_reps": total_reps,
+        "total_volume": round(total_volume, 1),
+        "last": {"date": last[0], "sets": [_set_line(s) for s in last[1] if not s.is_warmup]} if last else None,
+        "records": {
+            "heaviest": rec["heaviest"],
+            "best_volume": rec["best_volume"] and {**rec["best_volume"], "volume": round(rec["best_volume"]["volume"], 1)},
+            "best_e1rm": rec["best_e1rm"] and {**rec["best_e1rm"], "e1rm": round(rec["best_e1rm"]["e1rm"], 1)},
+            "best_reps": sorted(best_reps.values(), key=lambda r: -r["weight_kg"]),
+        },
+    }
+
+
+def _set_line(s):
+    return {"weight_kg": float(s.weight_kg) if s.weight_kg is not None else None, "reps": s.reps,
+            "seconds": s.seconds, "is_bodyweight": s.is_bodyweight, "set_type": s.set_type}

@@ -677,6 +677,30 @@ class ClientWorkoutLogViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, 
     def get_serializer_class(self):
         return WorkoutLogSerializer if self.action == "retrieve" else WorkoutRowSerializer
 
+    def _client(self):
+        from django.http import Http404
+
+        try:
+            return get_visible_client(self.request.user, self.kwargs["client_pk"])
+        except Exception:
+            raise Http404
+
+    @action(detail=False, url_path="exercise-details")
+    def exercise_details(self, request, client_pk=None):
+        """Client profile → an exercise: the same Overview / Records the client sees (tracker I59)."""
+        client = self._client()
+        ex = get_object_or_404(Exercise, id=request.query_params.get("exercise"))
+        return Response({"exercise": ExerciseSerializer(ex, context={"request": request}).data,
+                         **services.exercise_details(client, ex)})
+
+    @action(detail=False, url_path="exercise-history")
+    def exercise_history(self, request, client_pk=None):
+        """Client profile → an exercise → History: every session of it, newest first, with sets and volume."""
+        client = self._client()
+        ex = get_object_or_404(Exercise, id=request.query_params.get("exercise"))
+        page = self.paginate_queryset(services.exercise_sessions(client, ex))
+        return self.get_paginated_response(services.exercise_session_rows(client, ex, page))
+
     def list(self, request, *args, **kwargs):
         """Workout log table: `?range=` (7d / 30d / 90d / 6m / start / plan:<id> / custom), `?page=`. Done and
         partly-done workouts, plus planned days that passed with nothing logged (status missed, no id)."""
@@ -967,16 +991,15 @@ class MyWorkoutViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewset
     def exercise_history(self, request):
         """Logger → Past workouts: only this exercise, newest first, its sets in each workout."""
         ex = get_object_or_404(Exercise, id=request.query_params.get("exercise"))
-        qs = (WorkoutLog.objects.filter(client=request.user, status="completed", sets__exercise=ex, sets__done=True)
-              .distinct().order_by("-date", "-finished_at"))
-        page = self.paginate_queryset(qs)
-        ids = [w.id for w in page]
-        sets = {}
-        for st in (SetLog.objects.filter(workout_id__in=ids, exercise=ex, done=True)
-                   .order_by("set_number")):
-            sets.setdefault(st.workout_id, []).append(SetLogSerializer(st).data)
-        rows = [{"id": str(w.id), "date": w.date, "name": w.name, "sets": sets.get(w.id, [])} for w in page]
-        return self.get_paginated_response(rows)
+        page = self.paginate_queryset(services.exercise_sessions(request.user, ex))
+        return self.get_paginated_response(services.exercise_session_rows(request.user, ex, page))
+
+    @action(detail=False, url_path="exercise-details")
+    def exercise_details(self, request):
+        """Exercise details (tracker I59): the exercise (Overview) and its records, for the client."""
+        ex = get_object_or_404(Exercise, id=request.query_params.get("exercise"))
+        return Response({"exercise": ExerciseSerializer(ex, context={"request": request}).data,
+                         **services.exercise_details(request.user, ex)})
 
     @extend_schema(request=EditWorkoutSerializer)
     @action(detail=True, methods=["get", "put"])

@@ -468,15 +468,15 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
 
 ### I. History aur Exercise Details
 
-57. ⬜ History
+57. ✅ History *(26 Nov: day sheet/History pages 19 Nov me bane; ab BW (72 kg), rest planned vs actual, cardio BPM target vs actual)*
     * Existing day bottom sheet us din ki history full page jaisi detail ke saath dikhaye.
     * Saare past workouts aur meals ke liye alag History page. Ooonchi rows (Strong jaisi): date, workout name, duration, volume, sets.
     * Title ke right me calendar icon = calendar. Completed workouts wale din marked, tap = us din ki sheet.
     * Day sheet: saare exercises, har set ka weight, reps, rest taken, set type, jahan relevant Previous. Total volume aur total time. Cardio me target BPM range aur actual BPM.
     * Bodyweight sets par us waqt record hua body weight: "BW (72 kg)".
     * Rest: har set ka planned aur actual.
-58. ⬜ Accuracy checks (test data se verify, galat value ka root cause): session volume, session duration (added sets samet), rest taken vs planned, per-exercise totals, bodyweight sets par body weight. *(Phase 1 shared calc module `apps/common/calc.py` D-82 ban chuka hai, volume rule ek hai)*
-59. ⬜ Exercise details (client mobile)
+58. ✅ Accuracy checks *(26 Nov: tests/test_exercise_details_i59.py — ek workout ke volume, body weight, rest, per-exercise totals, time client/History/staff me same; koi galat value nahi mili)* (test data se verify, galat value ka root cause): session volume, session duration (added sets samet), rest taken vs planned, per-exercise totals, bodyweight sets par body weight. *(Phase 1 shared calc module `apps/common/calc.py` D-82 ban chuka hai, volume rule ek hai)*
+59. ✅ Exercise details (client mobile) *(26 Nov: exercise_details.dart; logger naam / ⋯ History & records, Train list, Workout history; staff client profile → workout → exercise naam)*
     * Tabs screenshot ki bottom sheet jaisi style me: Overview, History, Records.
     * History: us exercise ke saare past sessions (date, sets, volume). Tap = session details.
     * Records: sabse bhaari weight, best session volume, kisi weight par sabse zyada reps, har ek ki date ke saath.

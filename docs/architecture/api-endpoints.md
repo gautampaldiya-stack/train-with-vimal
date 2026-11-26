@@ -347,6 +347,7 @@ Generated from the Django URL config. Base: `/api/v1/`. Full request/response sh
 | `clients/<client_pk>[0-9a-f-]+)/programs/compare/` | GET | ClientProgramViewSet | Client profile → Plans → Workout slot. |
 | `clients/<client_pk>[0-9a-f-]+)/workouts/` | GET | ClientWorkoutLogViewSet | Client profile → Logs → Workouts (staff, read only). |
 | `clients/<client_pk>[0-9a-f-]+)/workouts/<pk>/` | GET | ClientWorkoutLogViewSet | Client profile → Logs → Workouts (staff, read only). |
+| `clients/<client_pk>/workouts/exercise-details/`, `.../exercise-history/` | GET | ClientWorkoutLogViewSet | Staff: the same Exercise details / History as the client (I59). Workout detail has `body_kg`. |
 | `exercise-picker/` | GET | ExercisePickerView | Add exercise picker in the builder: muscle chips with counts + rows. |
 | `exercises/` | GET, POST | ExerciseViewSet | Exercise library: `search`, `ordering` (name, -name, -n_programs, -created_at), `muscle` / `equipment` / `level` / `source` (comma lists), paginated. POST needs "Add custom exercises" (D-40). |
 | `exercises/<pk>/` | GET, PUT, PATCH, DELETE | ExerciseViewSet | Exercise page / Edit. Built-in: PATCH 400, DELETE 403. Row has `can_edit`, `cover_image`, `also_works[].note`. |
@@ -364,6 +365,7 @@ Generated from the Django URL config. Base: `/api/v1/`. Full request/response sh
 | `me/workouts/<pk>/discard/` | POST | MyWorkoutViewSet | The logger. Start → tick sets → finish (or discard / restart / clear). |
 | `me/workouts/<pk>/feedback/` | POST | MyWorkoutViewSet | The logger. Start → tick sets → finish (or discard / restart / clear). |
 | `me/workouts/<pk>/remove/` | POST | MyWorkoutViewSet | Edit page → Delete this workout: today's / yesterday's finished workout logged by mistake (kept as a version). |
+| `me/workouts/exercise-details/?exercise=` | GET | MyWorkoutViewSet | Exercise details (I59): `exercise`, `times`, `first_date`, `total_reps`, `total_volume`, `last` {date, sets}, `records` {heaviest, best_volume, best_e1rm, best_reps[{weight_kg, reps, date}]}. `exercise-history/` rows now carry `volume`, `body_kg`. |
 | `me/workouts/<pk>/edit/` | PUT | MyWorkoutViewSet | Edit a finished workout: `started_at`, `finished_at`, `sets` (every set that stays). New version (`WorkoutEdit`), time / sets / bests worked out again, coach sees it (H51-H54, H56). |
 | `me/workouts/<id>/edit/` | GET | MyWorkoutViewSet | Edit workout page: `{workout, previous}`; `previous` = per exercise id, the sets of the workout before it (PREVIOUS column, Probid 19 Nov). |
 | `me/workouts/past/` | POST | MyWorkoutViewSet | Log yesterday's missed workout afterwards: `date` (yesterday only), `program_day`, `name`, `started_at`, `finished_at`, `sets` (H51a). |

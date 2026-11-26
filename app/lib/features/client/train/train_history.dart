@@ -9,6 +9,7 @@ import '../../../core/widgets/client.dart';
 import '../../../core/widgets/hover.dart';
 import '../../../core/widgets/responsive.dart';
 import '../../../core/widgets/skeleton.dart';
+import 'exercise_details.dart' show ExerciseNameLink;
 import 'logger_menus.dart';
 import 'train_model.dart';
 import 'workout_edit.dart' show showEditWorkout;
@@ -464,7 +465,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
         if (_pulling)
           const Padding(padding: EdgeInsets.only(bottom: 12), child: HistSkeleton(cards: 2, lines: 4, header: false))
         else
-          for (final g in d.groups) Padding(padding: const EdgeInsets.only(bottom: 12), child: _exercise(g)),
+          for (final g in d.groups) Padding(padding: const EdgeInsets.only(bottom: 12), child: _exercise(g, body: d.bodyKg)),
         if (d.groups.isEmpty) Text('No sets were ticked in this workout.', style: AppText.s(14, W.w4, color: AppColors.muted)),
         if (r.note.isNotEmpty)
           Container(
@@ -495,7 +496,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     return r == 1 ? w.round() : (w * (1 + r / 30)).round();
   }
 
-  Widget _exercise(({String name, String logType, bool pr, List<Map<String, dynamic>> sets}) g) {
+  Widget _exercise(({String name, String logType, bool pr, List<Map<String, dynamic>> sets}) g, {double? body}) {
     final rm = g.logType == 'weight_reps';
     final (icon, bg, fg) = switch (g.logType) {
       'distance' => (AppIcons.heartPulse, AppColors.badBg, AppColors.badText),
@@ -510,7 +511,14 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(spacing: 10, children: [
           histTile(icon, bg: bg, fg: fg, size: 32),
-          Expanded(child: Text(g.name, style: AppText.s(15.5, W.w7, color: AppColors.accentText))),
+          // tap the name: that exercise's Overview / History / Records (tracker I59)
+          Expanded(
+            child: ExerciseNameLink(
+              exerciseId: '${g.sets.isEmpty ? '' : g.sets.first['exercise'] ?? ''}',
+              name: g.name,
+              child: Text(g.name, style: AppText.s(15.5, W.w7, color: AppColors.accentText)),
+            ),
+          ),
           if (rm) SizedBox(width: 50, child: Text('1RM', textAlign: TextAlign.right, style: AppText.s(11, W.w8, color: AppColors.muted, ls: .8))),
         ]),
         const SizedBox(height: 8),
@@ -528,6 +536,9 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
             final best = s['is_pr'] == true;
             // rest taken after this set (Probid 19 Nov), a thin line under it like the logger's rest line
             final rest = ((s['rest_actual'] ?? s['rest_seconds']) as num?)?.toInt();
+            // the timer it had, when the real rest was different: "1:45 rest · planned 2:00" (tracker I57)
+            final planned = (s['rest_planned'] as num?)?.toInt();
+            final plan = s['rest_actual'] != null && planned != null && planned > 0 && planned != rest ? ' · planned ${clockText(planned)}' : '';
             final row = Padding(
               padding: const EdgeInsets.symmetric(vertical: 3),
               child: Row(spacing: 10, children: [
@@ -540,7 +551,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
                 ),
                 Expanded(
                   child: Row(spacing: 8, children: [
-                    Flexible(child: Text(PastDetail.setText(g.logType, s), style: AppText.s(15, W.w5, color: AppColors.text, tabular: true))),
+                    Flexible(child: Text(PastDetail.setText(g.logType, s, body: body), style: AppText.s(15, W.w5, color: AppColors.text, tabular: true))),
                     if (best)
                       Container(
                         padding: const EdgeInsets.fromLTRB(6, 2, 8, 2),
@@ -563,7 +574,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
                 padding: const EdgeInsets.only(left: 34, top: 1, bottom: 3),
                 child: Row(spacing: 6, children: [
                   const AppIcon(AppIcons.clock, size: 12, color: AppColors.accent),
-                  Text('${clockText(rest)} rest', style: AppText.s(12, W.w6, color: AppColors.accentText, tabular: true)),
+                  Text('${clockText(rest)} rest$plan', style: AppText.s(12, W.w6, color: AppColors.accentText, tabular: true)),
                   Expanded(child: Container(height: 1, color: AppColors.accentSoft)),
                 ]),
               ),

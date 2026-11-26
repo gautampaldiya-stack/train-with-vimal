@@ -413,17 +413,26 @@ class WorkoutLogSerializer(serializers.ModelSerializer):
     sets = SetLogSerializer(many=True, read_only=True)
     form_videos = serializers.SerializerMethodField()
     edits = serializers.SerializerMethodField()
+    body_kg = serializers.SerializerMethodField()
 
     class Meta:
         model = WorkoutLog
         fields = ["id", "assignment", "program_day", "name", "date", "status", "started_at", "finished_at",
                   "duration_seconds", "time_breakdown", "effort", "note", "sets_done", "sets_planned", "auto_saved",
-                  "paused_at", "reopened_at", "segments", "sets", "form_videos", "edits"]
+                  "paused_at", "reopened_at", "segments", "sets", "form_videos", "edits", "body_kg"]
         read_only_fields = ["status", "finished_at", "sets_done", "sets_planned", "auto_saved", "assignment",
                             "started_at", "paused_at", "reopened_at", "segments"]
 
     def get_form_videos(self, obj):
         return [form_video_json(v, self.context.get("request")) for v in obj.form_videos.select_related("exercise")]
+
+    def get_body_kg(self, obj):
+        """Body weight on the workout day, for "BW (72 kg)" on bodyweight sets (tracker I57); None without them."""
+        from .services import body_weights
+
+        if not any(st.is_bodyweight for st in obj.sets.all()):
+            return None
+        return body_weights(obj.client_id)(obj.date)
 
     def get_edits(self, obj):
         """Every "Edit workout" save, oldest first: when, by whom and what changed (H56). The old values stay on the

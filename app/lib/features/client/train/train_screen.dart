@@ -11,6 +11,7 @@ import '../../../core/widgets/overlays.dart';
 import '../../../core/widgets/responsive.dart';
 import '../home/home_model.dart' show clock;
 import '../home/home_parts.dart';
+import 'exercise_details.dart' show showExerciseDetails;
 import 'train_model.dart';
 import 'train_parts.dart';
 import 'workout_edit.dart';
@@ -501,7 +502,7 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             for (final (i, e) in b.items.indexed)
               Hover(
-                onTap: () => showGuide(context, e, _info(d, e)),
+                onTap: () => showExerciseDetails(context, exerciseId: e.exId, name: e.name, onGuide: () => showGuide(context, e, _info(d, e))),
                 builder: (_, h, _) => Container(
                   padding: const EdgeInsets.symmetric(vertical: 11),
                   decoration: i == 0 ? null : const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),

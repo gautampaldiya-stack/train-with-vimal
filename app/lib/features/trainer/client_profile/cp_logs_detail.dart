@@ -17,6 +17,7 @@ import 'cp_logs.dart' show cpWeeklyLine;
 import 'cp_logs_parts.dart';
 import 'cp_model.dart';
 import '../../../core/widgets/tooltip.dart';
+import '../../client/train/exercise_details.dart' show ExerciseNameLink;
 
 // The log drawer each Logs row opens (board `logd`): a workout with every set, a day's meals with macros, a daily
 // or weekly check-in's answers and photos (weekly ones still to review can be replied to and marked reviewed,
@@ -147,7 +148,7 @@ Widget _future(Future<Map> f, Widget Function(Map) done) => FutureBuilder<Map>(
 
 // ─────────────────────────────── Workout
 
-String _setText(Map s) {
+String _setText(Map s, {double? body}) {
   final kg = double.tryParse('${s['weight_kg'] ?? ''}');
   final reps = s['reps'], secs = s['seconds'], bpm = s['bpm'];
   final bits = <String>[];
@@ -160,7 +161,9 @@ String _setText(Map s) {
   }
   if (reps != null && (reps as num) > 0) {
     final bw = s['is_bodyweight'] == true;
-    bits.add(kg != null && kg > 0 ? '${bw ? 'Body + ' : ''}${cpOne(kg)} kg × $reps' : (bw ? 'Body × $reps' : '× $reps'));
+    // the client's body weight that day next to a bodyweight set: "BW (72 kg) × 12" (tracker I57)
+    final b = body == null ? 'BW' : 'BW (${cpOne(body)} kg)';
+    bits.add(kg != null && kg > 0 ? '${bw ? '$b + ' : ''}${cpOne(kg)} kg × $reps' : (bw ? '$b × $reps' : '× $reps'));
   } else if (kg != null && kg > 0) {
     bits.add('${cpOne(kg)} kg');
   }
@@ -190,14 +193,23 @@ Widget _chip(String t, bool ok) => Container(
       child: Text(t, style: AppText.s(12, W.w6, color: ok ? AppColors.okText : AppColors.badText, tabular: true)),
     );
 
-Widget _exRow(int i, String name, Tone tone, Widget sets, String sum, {bool last = false}) => Container(
+Widget _exRow(int i, String name, Tone tone, Widget sets, String sum, {bool last = false, String? exerciseId, String? clientId}) => Container(
       padding: const EdgeInsets.symmetric(vertical: 11),
       decoration: BoxDecoration(border: last ? null : const Border(bottom: BorderSide(color: AppColors.line))),
       child: Row(spacing: 12, children: [
         _num(i, tone),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 5, children: [
-            Text(name, style: AppText.s(13.5, W.w7)),
+            // tap: this exercise's History and Records for the client, the same page the client sees (tracker I59)
+            if (exerciseId != null && exerciseId.isNotEmpty)
+              ExerciseNameLink(
+                exerciseId: exerciseId,
+                name: name,
+                clientId: clientId,
+                child: Text(name, style: AppText.s(13.5, W.w7, color: AppColors.accentText)),
+              )
+            else
+              Text(name, style: AppText.s(13.5, W.w7)),
             sets,
           ]),
         ),
@@ -246,9 +258,11 @@ Widget _workout(CpController c, Map r, Map d, _Nav nav) {
         return _exRow(
           i + 1,
           '${e.value.first['exercise_name']}',
+          exerciseId: '${e.value.first['exercise'] ?? ''}',
+          clientId: c.id,
           done >= n ? Tone.ok : (done == 0 ? Tone.neutral : Tone.warn),
           Wrap(spacing: 6, runSpacing: 6, children: [
-            for (final s in e.value) _chip(_setText(s), s['done'] == true),
+            for (final s in e.value) _chip(_setText(s, body: (d['body_kg'] as num?)?.toDouble()), s['done'] == true),
             if (e.value.any(filmed)) const AppBadge('Form video', tone: Tone.info),
           ]),
           '$done / $n sets',

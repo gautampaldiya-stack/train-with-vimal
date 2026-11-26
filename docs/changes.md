@@ -18,6 +18,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+## 2026-11-26 (2) · Exercise details: Overview / History / Records (tracker I)
+- **Pehle:** exercise ka koi apna page nahi tha; logger ka naam sirf "How to do it" kholta tha; bodyweight set par sirf "BW", rest me planned nahi dikhta tha; client workout detail me cardio BPM target nahi.
+- **Ab:** Exercise details page (3 tabs): Overview (times done, total reps / volume, last time, Watch how to do it, steps, form cues), History (har session: date, sets, volume, rest), Records (heaviest, best e1RM, best session volume, har weight par most reps, dates ke saath). Logger me naam aur ⋯ "History & records", Train ki exercise list, Workout history ka exercise naam se khulta hai. Admin/trainer: client profile → workout → exercise naam = wahi page, wahi numbers. Workout detail (client + staff) me "BW (72 kg)", rest "1:45 · planned 2:00", cardio "112 bpm (target 120–140)".
+- **Kyun:** Probid 26 Nov (tracker I57–I59).
+- **Updated:** training/services.py (exercise_sessions, exercise_session_rows, exercise_details), views.py (me/workouts/exercise-details/, clients/<id>/workouts/exercise-details/ + exercise-history/), serializers.py (body_kg), tests/test_exercise_details_i59.py; exercise_details.dart (new), workout_screen.dart, train_screen.dart, train_history.dart, train_model.dart, cp_logs_detail.dart
+
 ## 2026-11-26 · Delete a logged workout, rest sheet on tick, Next up card
 - **Pehle:** galti se log hua workout hatane ka koi tareeka nahi tha; logger me set tick karne par rest sheet nahi khulti thi (sirf line par timer); Edit / Log yesterday me tick par kuch nahi; rest sheet ka Next up ek saadi grey line.
 - **Ab:** Edit workout (aaj / kal) ke top bar me laal trash: "Delete this workout?" (centred confirm) → workout history se hat-ta, din phir not done; jo tha wo ek version me rehta hai (audit), coach activity me dikhta hai. Logger me tick par rest sheet neeche se upar aati hai (upar ka chhota timer bhi rehta hai). Edit / Log yesterday me tick par "Rest after set" sheet Next up ke saath. Next up ab card: exercise number, naam, "Set 2 of 4 · 60 kg × 8".

@@ -18,6 +18,7 @@ import '../../../core/widgets/responsive.dart';
 import '../../../core/widgets/tooltip.dart';
 import '../home/home_parts.dart';
 import 'train_model.dart';
+import 'exercise_details.dart' show showExerciseDetails;
 import 'logger_menus.dart';
 import 'train_parts.dart';
 import 'workout_model.dart';
@@ -627,9 +628,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           Expanded(
             child: Semantics(
               button: true,
-              label: 'How to do ${x.name}',
+              label: '${x.name}: history and records',
               child: Hover(
-                onTap: () => _guide(c, x),
+                // the name opens Exercise details like Strong; "How to do it" is in ⋯ and on Overview (Probid 26 Nov)
+                onTap: () => showExerciseDetails(context, exerciseId: x.exId, name: x.name, onGuide: () => _guide(c, x)),
                 builder: (_, h, _) => Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
                   Text(x.name, style: AppText.s(16, W.w6, color: AppColors.accentText).copyWith(decoration: h ? TextDecoration.underline : null)),
                   if (sub.isNotEmpty) Text(sub, style: AppText.s(12.5, W.w5, color: AppColors.muted)),
@@ -1419,6 +1421,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           _mi('How to do it', icon: AppIcons.help, onTap: () {
             close();
             _guide(c, x);
+          }),
+          _mi('History & records', icon: AppIcons.trendUp, sub: 'Every time you did it, your bests', onTap: () {
+            close();
+            showExerciseDetails(context, exerciseId: x.exId, name: x.name, onGuide: () => _guide(c, x));
           }),
           _mi('Rest timers', icon: AppIcons.clockAlt, sub: x.restLocked ? 'Set by ${c.plan.coachFirst}' : _restsLine(c.rests[i]), onTap: () {
             close();
