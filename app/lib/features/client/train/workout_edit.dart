@@ -477,6 +477,36 @@ class _EditPageState extends State<_EditPage> {
     }
   }
 
+  Future<void> _reset() async {
+    final ok = await confirmAction(
+      context,
+      title: 'Reset this workout?',
+      body: _past
+          ? 'Every set is cleared and unticked, and the start and end time go back. Nothing is saved yet.'
+          : 'Everything you changed here is undone. The workout goes back to how it was saved.',
+      confirm: 'Reset',
+      cancel: 'Keep editing',
+      icon: AppIcons.restart,
+      center: true,
+    );
+    if (!ok || !mounted) return;
+    for (final e in _ex) {
+      for (final s in e.sets) {
+        s.dispose();
+      }
+    }
+    _ex.clear();
+    if (_past) {
+      setState(() {
+        _fromPlan(widget.past!);
+        _first = _snapshot();
+      });
+    } else {
+      await _load();
+    }
+    if (mounted) showToast(context, 'Workout reset', kind: ToastKind.info);
+  }
+
   Future<void> _delete() async {
     final ok = await confirmAction(
       context,
@@ -572,6 +602,13 @@ class _EditPageState extends State<_EditPage> {
           CaBarIcon(icon: const AppIcon(AppIcons.close, size: 22, color: AppColors.text, stroke: 2), tooltip: 'Close', onTap: _close),
           const SizedBox(width: 8),
           Expanded(child: Text(_title, style: AppText.s(18, W.w6))),
+          // start this page over (Probid 27 Nov): Edit = back to how it was saved, Log yesterday = the plan, empty
+          if (_ready)
+            CaBarIcon(
+              tooltip: 'Reset this workout',
+              onTap: _saving ? null : _reset,
+              icon: const AppIcon(AppIcons.restart, size: 21, stroke: 2, color: AppColors.text),
+            ),
           // a workout logged by mistake can go (Probid 26 Nov): today's / yesterday's, after a centred confirm
           if (!_past && _ready)
             CaBarIcon(

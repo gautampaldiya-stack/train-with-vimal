@@ -855,8 +855,30 @@ def exercise_details(client, exercise):
             cur = best_reps.get(w)
             if cur is None or s.reps > cur["reps"]:
                 best_reps[w] = {"weight_kg": w, "reps": s.reps, "date": day}
+    # Charts (Strong): one point per session, oldest first
+    series = []
+    best_by_reps = {}
+    for day, sets in sessions:
+        kg = body(day)
+        work = [s for s in sets if not s.is_warmup and s.reps]
+        weighted = [s for s in work if s.weight_kg is not None and not s.is_bodyweight]
+        e1 = [calc.e1rm(float(s.weight_kg), s.reps) for s in weighted]
+        series.append({
+            "date": day,
+            "e1rm": round(max(e1), 1) if e1 else None,
+            "max_weight": max((float(s.weight_kg) for s in weighted), default=None),
+            "volume": round(sum(calc.set_volume(s, kg) for s in sets), 1),
+            "best_reps": max((s.reps for s in work), default=None),
+        })
+        # Records table: the heaviest weight done for exactly 1, 2 … 12 reps
+        for s in weighted:
+            if 1 <= s.reps <= 12:
+                cur = best_by_reps.get(s.reps)
+                if cur is None or float(s.weight_kg) > cur["weight_kg"]:
+                    best_by_reps[s.reps] = {"reps": s.reps, "weight_kg": float(s.weight_kg), "date": day}
     last = sessions[-1] if sessions else None
     return {
+        "series": series,
         "times": len(sessions),
         "first_date": sessions[0][0] if sessions else None,
         "total_reps": total_reps,
@@ -867,6 +889,7 @@ def exercise_details(client, exercise):
             "best_volume": rec["best_volume"] and {**rec["best_volume"], "volume": round(rec["best_volume"]["volume"], 1)},
             "best_e1rm": rec["best_e1rm"] and {**rec["best_e1rm"], "e1rm": round(rec["best_e1rm"]["e1rm"], 1)},
             "best_reps": sorted(best_reps.values(), key=lambda r: -r["weight_kg"]),
+            "by_reps": [best_by_reps[r] for r in sorted(best_by_reps)],
         },
     }
 

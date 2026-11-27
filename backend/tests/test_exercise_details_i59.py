@@ -76,3 +76,17 @@ def test_accuracy_one_workout_same_numbers_everywhere(client_user, trainer):
     assert staff["body_kg"] == 72.0
     assert sum(s["volume"] for s in staff["sets"]) == rdl_vol + pull_vol
     assert d["duration_seconds"] == 1200 == staff["duration_seconds"]
+
+
+def test_series_and_best_by_reps(client_user):
+    e = str(Exercise.objects.get(name="Romanian Deadlift", is_builtin=True).id)
+    _workout(client_user, [
+        {"key": "a", "exercise": e, "set_number": 1, "weight_kg": "80", "reps": 5, "done": True},
+        {"key": "b", "exercise": e, "set_number": 2, "weight_kg": "70", "reps": 8, "done": True},
+    ])
+    d = client_user.get(f"{W}exercise-details/", {"exercise": e}).json()
+    last = d["series"][-1]
+    assert last["max_weight"] == 80.0 and last["best_reps"] == 8 and last["volume"] == 80 * 5 + 70 * 8
+    assert last["e1rm"] == round(80 * (1 + 5 / 30), 1)
+    by = {x["reps"]: x["weight_kg"] for x in d["records"]["by_reps"]}
+    assert by[5] >= 80 and by[8] >= 70

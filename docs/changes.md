@@ -18,6 +18,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+## 2026-11-27 · Exercise details like Strong, guide clean-up, Reset workout
+- **Pehle:** Exercise details me grey tabs (Overview / History / Records), swipe nahi; guide me Details alag card ("Video / picture" row samet), neeche khaali; video (YouTube) upar stretch par cards se alag ho jaata; Edit / Log yesterday me sab shuru se karne ka option nahi.
+- **Ab:** Exercise details = ← naam, tab row ABOUT · HISTORY · CHARTS · RECORDS (underline), pages ungli ke saath slide (TabBarView, har page keep-alive, kuch pop nahi hota). About: badi picture (ya muscles figure) + play, Instructions 2 ke baad MORE, Body part, Also works, Category, Level, Form cues, Your numbers. History: sessions ya "Not done yet". Charts: Best set (est. 1RM), max weight, Total volume, Best set (reps) line charts. Records: Estimated 1RM, Max weight, Max volume + 1–12 reps table (best performance + Brzycki estimate). Guide: Today's target ke andar hi muscle group / equipment / level / you log; Muscles card target ke baad, figure bada; clamping scroll (video aur cards saath). Edit today / Edit yesterday / Log yesterday: top bar me Reset (poochta hai).
+- **Kyun:** Probid 27 Nov (Strong screenshots).
+- **Updated:** training/services.py (series, by_reps), tests/test_exercise_details_i59.py; exercise_details.dart (rewrite), train_parts.dart (_GuidePage), workout_edit.dart (_reset); WORK-TRACKER 53zo
+
 ## 2026-11-26 (2) · Exercise details: Overview / History / Records (tracker I)
 - **Pehle:** exercise ka koi apna page nahi tha; logger ka naam sirf "How to do it" kholta tha; bodyweight set par sirf "BW", rest me planned nahi dikhta tha; client workout detail me cardio BPM target nahi.
 - **Ab:** Exercise details page (3 tabs): Overview (times done, total reps / volume, last time, Watch how to do it, steps, form cues), History (har session: date, sets, volume, rest), Records (heaviest, best e1RM, best session volume, har weight par most reps, dates ke saath). Logger me naam aur ⋯ "History & records", Train ki exercise list, Workout history ka exercise naam se khulta hai. Admin/trainer: client profile → workout → exercise naam = wahi page, wahi numbers. Workout detail (client + staff) me "BW (72 kg)", rest "1:45 · planned 2:00", cardio "112 bpm (target 120–140)".

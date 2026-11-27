@@ -256,18 +256,19 @@ class _GuidePage extends StatelessWidget {
     final video = e.media != null || e.youtube.isNotEmpty ? _video(context) : null;
     final note = e.note.isEmpty ? null : _note();
     final target = _target();
-    final details = _details();
     final how = e.howTo.isEmpty ? null : _how();
     final cues = e.cues.isEmpty ? null : _cues();
     final muscles = _muscles();
     final gap = web ? 14.0 : 12.0;
     final body = web
         ? Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 14, children: [
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [?video, ?note, target, details])),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [?video, ?note, target])),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [?how, ?cues, muscles])),
           ])
-        : Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [?video, ?note, target, ?how, ?cues, muscles, details]);
+        : Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [?video, ?note, target, muscles, ?how, ?cues]);
+    // clamping, not the Android stretch: a video (a platform view) does not stretch, so the cards slid away from it
     final scroll = SingleChildScrollView(
+      physics: const ClampingScrollPhysics(),
       padding: web ? const EdgeInsets.fromLTRB(20, 18, 20, 22) : const EdgeInsets.fromLTRB(16, 4, 16, 24),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: gap, children: [head, body]),
     );
@@ -306,51 +307,51 @@ class _GuidePage extends StatelessWidget {
         ]),
       );
 
-  Widget _target() => _card([
-        _h('Today’s target'),
-        Row(spacing: 8, children: [
-          for (final (v, l) in e.tiles)
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-                decoration: BoxDecoration(color: AppColors.sub, borderRadius: BorderRadius.circular(10)),
-                child: Column(spacing: 1, children: [
-                  CutText(v, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(18, W.w8)),
-                  CutText(l, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(11.5, W.w6, color: AppColors.muted)),
-                ]),
-              ),
-            ),
-        ]),
-        if (e.extra.isNotEmpty) Text(e.extra, style: AppText.s(13, W.w4, color: AppColors.text2)),
-        Pull(top: 4, child: Text('Last time: ${e.lastText}${e.prText.isEmpty ? '' : ' · PR ${e.prText}'}', style: AppText.s(12, W.w4, color: AppColors.muted))),
-      ]);
-
-  Widget _details() {
-    final rows = [
+  /// Today's target with the exercise's details in the same card (Probid 27 Nov): the coach's numbers, a note line,
+  /// last time, then muscle / equipment / level / what you log. Nothing empty is shown.
+  Widget _target() {
+    final facts = [
       ('Muscle group', e.muscleLabel),
       ('Equipment', e.equipmentLabel),
       ('Level', e.levelLabel),
       ('You log', e.logsLabel),
-      ('Video / picture', switch (e.mediaKind) {
-        'video' => e.mediaSeconds > 0 ? 'Video · ${clockText(e.mediaSeconds)}' : 'Video',
-        'image' => 'Picture',
-        'youtube' => 'YouTube video',
-        _ => e.youtube.isNotEmpty ? 'YouTube video' : 'Not added yet',
-      }),
-    ];
+    ].where((x) => x.$2.trim().isNotEmpty).toList();
     return _card([
-      _h('Details'),
-      Column(children: [
-        for (final (i, (k, v)) in rows.indexed)
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            decoration: i == 0 ? null : const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
-            child: Row(spacing: 10, children: [
-              Expanded(child: Text(k, style: AppText.s(13, W.w4, color: AppColors.muted))),
-              Text(v, textAlign: TextAlign.right, style: AppText.s(13, W.w7)),
-            ]),
+      _h('Today’s target'),
+      Row(spacing: 8, children: [
+        for (final (v, l) in e.tiles)
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+              decoration: BoxDecoration(color: AppColors.accentSoft, borderRadius: BorderRadius.circular(10)),
+              child: Column(spacing: 1, children: [
+                CutText(v, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(18, W.w8, color: AppColors.accentText)),
+                CutText(l, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(11.5, W.w6, color: AppColors.text2)),
+              ]),
+            ),
           ),
       ]),
+      if (e.extra.trim().isNotEmpty) Text(e.extra, style: AppText.s(13, W.w5, color: AppColors.text2)),
+      if (e.lastTime.isNotEmpty)
+        Row(spacing: 6, children: [
+          const AppIcon(AppIcons.clock, size: 13, color: AppColors.muted),
+          Expanded(child: Text('Last time: ${e.lastText}${e.prText.isEmpty ? '' : ' · PR ${e.prText}'}', style: AppText.s(12.5, W.w5, color: AppColors.muted))),
+        ]),
+      if (facts.isNotEmpty)
+        Container(
+          padding: const EdgeInsets.only(top: 4),
+          decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+          child: Column(children: [
+            for (final (k, v) in facts)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 7),
+                child: Row(spacing: 10, children: [
+                  Expanded(child: Text(k, style: AppText.s(13, W.w5, color: AppColors.muted))),
+                  Text(v, textAlign: TextAlign.right, style: AppText.s(13, W.w7)),
+                ]),
+              ),
+          ]),
+        ),
     ]);
   }
 
@@ -425,7 +426,7 @@ class _GuidePage extends StatelessWidget {
                   BodyMap(e.map),
                 ]),
               )
-            : Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [list, BodyMap(e.map)]),
+            : Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [list, Center(child: BodyMap(e.map, figWidth: 116))]),
       ),
     ]);
   }
