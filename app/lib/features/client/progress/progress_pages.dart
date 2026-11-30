@@ -777,18 +777,27 @@ class _ProgressMeasuresScreenState extends State<ProgressMeasuresScreen> {
           if (ms.isEmpty) {
             return pxPage(context, [...head, fdCapPx('Log your first measurements and they show here, with the change every time.')]);
           }
-          Widget stat(String label, String value, {Color? ink}) => Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
-                  Text(label, style: AppText.s(11, W.w7, color: AppColors.muted, ls: .4)),
-                  Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13.5, W.w7, tabular: true, color: ink ?? AppColors.text)),
-                ]),
+          // Now: one line each, like a table (Probid 30 Nov: arranged better): name · now · change · since start
+          Color tone(double v) => v < 0 ? AppColors.okText : (v > 0 ? AppColors.amberText : AppColors.muted);
+          Widget cell(String t, {Color? ink, bool bold = false}) => SizedBox(
+                width: 72,
+                child: Text(t, textAlign: TextAlign.right, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: AppText.s(bold ? 14 : 12.5, bold ? W.w8 : W.w6, tabular: true, color: ink ?? AppColors.text)),
               );
-          final now = <Widget>[];
+          final now = <Widget>[
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Row(children: [
+                Expanded(child: Text('MEASUREMENT', style: AppText.s(10.5, W.w7, color: AppColors.muted, ls: .5))),
+                for (final t in const ['NOW', 'CHANGE', 'SINCE START'])
+                  SizedBox(width: 72, child: Text(t, textAlign: TextAlign.right, style: AppText.s(10.5, W.w7, color: AppColors.muted, ls: .5))),
+              ]),
+            ),
+          ];
           for (final m in d.metrics) {
             final pts = [for (final x in ms) if (x.of(m) != null) (x.date, x.of(m)!)];
             if (pts.isEmpty) continue;
             final first = pts.first, last = pts.last, prev = pts.length > 1 ? pts[pts.length - 2] : null;
-            Color? tone(double v) => v < 0 ? AppColors.okText : (v > 0 ? AppColors.amberText : null);
             now.add(Hover(
               onTap: () => showMeasureHistory(
                 context,
@@ -797,20 +806,13 @@ class _ProgressMeasuresScreenState extends State<ProgressMeasuresScreen> {
                 [for (final x in ms) if (x.of(m) != null) (x.date, x.of(m)!.reduce((a, b) => a + b) / x.of(m)!.length)],
               ),
               builder: (_, h, _) => Container(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                decoration: BoxDecoration(border: now.isEmpty ? null : const Border(top: BorderSide(color: AppColors.line))),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
-                  Row(children: [
-                    Expanded(child: Text(m.label, style: AppText.s(14.5, W.w7, color: h ? AppColors.accentText : AppColors.text))),
-                    Text(m.amt(last.$2), style: AppText.s(16, W.w8, tabular: true)),
-                    const SizedBox(width: 6),
-                    const AppIcon(AppIcons.chevronRight, size: 14, color: AppColors.muted),
-                  ]),
-                  Row(spacing: 10, children: [
-                    stat('BEFORE', prev == null ? '—' : m.amt(prev.$2)),
-                    stat('CHANGE', prev == null ? '—' : m.chg(prev.$2, last.$2), ink: prev == null ? null : tone(m.delta(prev.$2, last.$2))),
-                    stat('SINCE START', pts.length < 2 ? '—' : m.chg(first.$2, last.$2), ink: pts.length < 2 ? null : tone(m.delta(first.$2, last.$2))),
-                  ]),
+                padding: const EdgeInsets.symmetric(vertical: 11),
+                decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+                child: Row(children: [
+                  Expanded(child: Text(m.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13.5, W.w7, color: h ? AppColors.accentText : AppColors.text))),
+                  cell(m.amt(last.$2), bold: true),
+                  cell(prev == null ? '—' : m.chg(prev.$2, last.$2), ink: prev == null ? AppColors.muted : tone(m.delta(prev.$2, last.$2))),
+                  cell(pts.length < 2 ? '—' : m.chg(first.$2, last.$2), ink: pts.length < 2 ? AppColors.muted : tone(m.delta(first.$2, last.$2))),
                 ]),
               ),
             ));
@@ -819,7 +821,7 @@ class _ProgressMeasuresScreenState extends State<ProgressMeasuresScreen> {
           return pxPage(context, [
             ...head,
             ChCard(children: [
-              const PxHead('Now', 'Latest of each measurement · tap one for its history'),
+              const PxHead('Now', 'Your latest numbers · tap one for its history'),
               Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: now),
             ]),
             ChCard(children: [
@@ -828,22 +830,13 @@ class _ProgressMeasuresScreenState extends State<ProgressMeasuresScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(vertical: 10),
                   decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line))),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 4, children: [
                     Text(pxWdm(x.date), style: AppText.s(13.5, W.w8)),
-                    Wrap(spacing: 6, runSpacing: 6, children: [
-                      for (final m in d.metrics)
-                        if (x.of(m) != null)
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                            decoration: BoxDecoration(color: AppColors.sub, borderRadius: BorderRadius.circular(8)),
-                            child: Text.rich(
-                              TextSpan(children: [
-                                TextSpan(text: '${m.label.replaceAll(' L · R', '')}  ', style: AppText.s(12, W.w5, color: AppColors.muted)),
-                                TextSpan(text: m.amt(x.of(m)!), style: AppText.s(12.5, W.w7, tabular: true)),
-                              ]),
-                            ),
-                          ),
-                    ]),
+                    // plain "Waist 82 cm · Hips 96 cm" lines, no chips
+                    Text(
+                      [for (final m in d.metrics) if (x.of(m) != null) '${m.label.replaceAll(' L · R', '')} ${m.amt(x.of(m)!)}'].join('  ·  '),
+                      style: AppText.s(12.5, W.w5, color: AppColors.text2, h: 1.5),
+                    ),
                   ]),
                 ),
             ]),

@@ -21,8 +21,10 @@ class ProviderError(Exception):
 
 
 # ------------------------------------------------------------------ email
-def send_email(to, subject, body, reply_to=None, sender_name=None):
+def send_email(to, subject, body, reply_to=None, sender_name=None, link="", button="Open in the app"):
     from apps.gym.models import Integration
+
+    from .email_html import render_email
 
     from_email = settings.DEFAULT_FROM_EMAIL
     own = Integration.from_email()  # Settings → Integrations: verified own domain
@@ -31,8 +33,10 @@ def send_email(to, subject, body, reply_to=None, sender_name=None):
     elif sender_name and "<" in from_email:
         from_email = f"{sender_name} <{from_email.split('<', 1)[1]}"
     msg = EmailMultiAlternatives(
-        subject=subject, body=body, from_email=from_email, to=[to], reply_to=[reply_to] if reply_to else None
+        subject=subject, body=body + (f"\n\n{button}: {link}" if link else ""), from_email=from_email, to=[to],
+        reply_to=[reply_to] if reply_to else None,
     )
+    msg.attach_alternative(render_email(subject, body, link=link, button=button), "text/html")
     try:
         msg.send(fail_silently=False)
     except Exception as exc:  # SMTP errors
@@ -94,13 +98,24 @@ def send_push(device_token, title, body, data=None, platform="android"):
     if route.startswith("/") and settings.FRONTEND_URL.startswith("https://"):
         # The browser opens this page when the notification is tapped (same site as the app).
         webpush["fcm_options"] = {"link": settings.FRONTEND_URL.rstrip("/") + route}
+    # Same kind of reminder replaces the last one on the phone instead of stacking (two water nudges in the tray,
+    # Probid 30 Nov), and pushes carry the app's blue and icon (Probid 30 Nov: "ache design ke sath").
+    tag = data.get("event", "")[:60]
+    android = {"priority": "high", "notification": {"color": "#2563EB"}}
+    if tag:
+        android["notification"]["tag"] = tag
+    base = settings.FRONTEND_URL.rstrip("/")
+    if base.startswith("https://"):
+        webpush["notification"] = {"icon": f"{base}/icons/Icon-192.png", "badge": f"{base}/icons/Icon-maskable-192.png",
+                                   **({"tag": tag, "renotify": True} if tag else {})}
+    aps = {"sound": "default", **({"thread-id": tag} if tag else {})}
     message = {
         "token": device_token,
         "notification": {"title": title, "body": body},
         "data": data,
         # No channel_id (D-80): the app makes no "default" channel, so Android uses Firebase's own channel.
-        "android": {"priority": "high"},
-        "apns": {"payload": {"aps": {"sound": "default"}}},
+        "android": android,
+        "apns": {"payload": {"aps": aps}},
         "webpush": webpush,
     }
     resp = httpx.post(

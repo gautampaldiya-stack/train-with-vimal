@@ -8,7 +8,7 @@ import '../../../core/theme/theme.dart';
 import '../../../core/widgets/button.dart';
 import '../../../core/widgets/card.dart';
 import '../../../core/widgets/hover.dart';
-import '../../../core/widgets/media.dart' show showImageViewer;
+import '../../../core/widgets/media.dart' show imgLoading, showImageViewer;
 import '../../../core/widgets/overlays.dart';
 import '../../../core/widgets/responsive.dart';
 import 'cp_common.dart';
@@ -442,7 +442,7 @@ class CpPhoto extends StatelessWidget {
               ),
               child: url.isEmpty
                   ? const Center(child: AppIcon(AppIcons.user, size: 22, color: AppColors.muted))
-                  : Image.network(url, fit: BoxFit.cover, width: double.infinity, errorBuilder: (_, _, _) => const Center(child: AppIcon(AppIcons.photo, size: 22, color: AppColors.muted))),
+                  : Image.network(loadingBuilder: imgLoading, url, fit: BoxFit.cover, width: double.infinity, errorBuilder: (_, _, _) => const Center(child: AppIcon(AppIcons.photo, size: 22, color: AppColors.muted))),
             ),
           ),
         ),

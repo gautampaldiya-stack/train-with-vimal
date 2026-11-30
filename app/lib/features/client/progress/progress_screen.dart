@@ -388,12 +388,27 @@ class _ClientProgressScreenState extends State<ClientProgressScreen> {
 
   Widget _body(PxData d) {
     final ms = d.measures;
-    final cap = 'Next measurements are due with your week ${d.nextMeasureWeek} check-in on ${pxWdm(d.nextMeasure)}.';
+    final every = d.measureEvery == 1 ? 'Every week, with your photo check-in' : 'Every ${d.measureEvery} weeks, with your photo check-in';
+    // "Next measurement" as its own clear line (Probid 30 Nov): when, and which check-in it comes with
+    final next = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(color: AppColors.sub, borderRadius: BorderRadius.circular(10)),
+      child: Row(spacing: 10, children: [
+        const AppIcon(AppIcons.calendarAlt, size: 16, color: AppColors.text2),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
+            Text('Next measurement · ${pxWdm(d.nextMeasure)}', style: AppText.s(13, W.w7)),
+            Text('With your week ${d.nextMeasureWeek} check-in', style: AppText.descSm),
+          ]),
+        ),
+      ]),
+    );
     final log = CaButton('Log', kind: CaBtnKind.out, small: true, expand: false, icon: AppIcons.plus, onPressed: () => showLogMeasures(context, c));
     if (ms.isEmpty) {
       return ChCard(children: [
-        PxHead('Body measurements', d.measureEvery == 1 ? 'Measured every week with your photo check-in' : 'Measured every ${d.measureEvery} weeks with your photo check-in', action: log),
-        fdCapPx('No measurements yet. $cap'),
+        PxHead('Body measurements', every, action: log),
+        fdCapPx('No measurements yet. Log them once and the change shows here.'),
+        next,
       ]);
     }
     // now and the time before (Probid 30 Nov); every entry is on the Body measurements page
@@ -412,22 +427,25 @@ class _ClientProgressScreenState extends State<ClientProgressScreen> {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
                 Text(m.label, style: AppText.s(14, W.w7, color: h ? AppColors.accentText : AppColors.text)),
-                Text(prev == null ? 'First entry · ${pxDm(last.$1)}' : 'Before ${m.amt(prev.$2)} · ${pxDm(prev.$1)}', style: AppText.s(12, W.w5, color: AppColors.muted)),
+                Text(prev == null ? 'First entry · ${pxDm(last.$1)}' : 'Was ${m.amt(prev.$2)} on ${pxDm(prev.$1)}', style: AppText.descSm),
               ]),
             ),
-            Text(m.amt(last.$2), style: AppText.s(15, W.w8, tabular: true)),
-            if (prev != null) pxPill(m.chg(prev.$2, last.$2), diff < 0 ? PxTone.green : (diff > 0 ? PxTone.amber : PxTone.gray)),
+            Column(crossAxisAlignment: CrossAxisAlignment.end, spacing: 1, children: [
+              Text(m.amt(last.$2), style: AppText.s(15, W.w8, tabular: true)),
+              if (prev != null)
+                Text(m.chg(prev.$2, last.$2),
+                    style: AppText.s(12, W.w7, tabular: true, color: diff < 0 ? AppColors.okText : (diff > 0 ? AppColors.amberText : AppColors.muted))),
+            ]),
+            const AppIcon(AppIcons.chevronRight, size: 14, color: AppColors.muted),
           ]),
         ),
       ));
     }
     return ChCard(children: [
-      PxHead('Body measurements', d.measureEvery == 1 ? 'Measured every week with your photo check-in' : 'Measured every ${d.measureEvery} weeks with your photo check-in', action: log),
+      PxHead('Body measurements', every, action: log),
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows),
-      Row(children: [
-        Expanded(child: fdCapPx(cap)),
-        pxLink('See all', () => context.go('/progress/measurements')),
-      ]),
+      next,
+      Align(alignment: Alignment.centerLeft, child: pxLink('See all entries', () => context.go('/progress/measurements'))),
     ]);
   }
 

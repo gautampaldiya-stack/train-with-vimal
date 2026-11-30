@@ -1,3 +1,4 @@
+import '../../../core/widgets/media.dart' show imgLoading;
 import 'package:flutter/material.dart';
 
 import '../../../core/icons/app_icons.dart';
@@ -91,7 +92,7 @@ class _ViewerState extends State<_Viewer> {
           child: Stack(fit: StackFit.expand, children: [
             _url(s).isEmpty
                 ? Center(child: Text('No $pose photo this date', style: AppText.s(13, W.w6, color: AppColors.muted)))
-                : InteractiveViewer(child: Image.network(_url(s), fit: BoxFit.contain, errorBuilder: (_, _, _) => const Center(child: AppIcon(AppIcons.photo, size: 28, color: AppColors.muted)))),
+                : InteractiveViewer(child: Image.network(loadingBuilder: imgLoading, _url(s), fit: BoxFit.contain, errorBuilder: (_, _, _) => const Center(child: AppIcon(AppIcons.photo, size: 28, color: AppColors.muted)))),
             Positioned(left: 12, bottom: 12, child: _Tag(tag)),
           ]),
         );

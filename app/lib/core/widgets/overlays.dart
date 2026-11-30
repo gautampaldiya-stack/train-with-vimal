@@ -436,7 +436,7 @@ Future<T?> showAppSheet<T>(
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
                 Text(t, style: AppText.s(17, W.w8, ls: -0.2)),
-                if (s != null) Text(s, style: AppText.s(12.5, W.w5, color: AppColors.muted, h: 1.4)),
+                if (s != null) Text(s, style: AppText.descSm),
               ]),
             ),
             ?headerAction,

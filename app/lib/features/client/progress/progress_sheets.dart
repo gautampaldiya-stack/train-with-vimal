@@ -675,47 +675,22 @@ Future<void> showMeasureHistory(BuildContext context, String label, String unit,
   );
 }
 
-/// Which entry this log goes to: "This period's entry · Wed, 14 Oct" (changes it) or "New entry · today".
-Widget _measureWhen(DateTime? entry, DateTime today, DateTime? due) => Container(
-  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-  decoration: BoxDecoration(color: AppColors.sub, borderRadius: BorderRadius.circular(10)),
-  child: Row(spacing: 10, children: [
-    Icon(Icons.event_note_outlined, size: 18, color: AppColors.text2),
-    Expanded(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
-        Text(entry == null ? 'New entry · Today, ${pxWdm(today)}' : 'This period · logged ${pxWdm(entry)}', style: AppText.s(13, W.w7)),
-        Text(
-          entry == null
-              ? 'One entry every period. You can change it until the next one is due.'
-              : 'Changes update this entry${due == null ? '' : ' · next one due ${pxWdm(due)}'}',
-          style: AppText.s(12, W.w4, color: AppColors.muted),
-        ),
-      ]),
-    ),
-  ]),
-);
+/// Which entry this log goes to, as one plain line (Probid 30 Nov: no boxes): "New entry · today" or "This
+/// period's entry · logged Wed, 14 Oct · next due …".
+Widget _measureWhen(DateTime? entry, DateTime today, DateTime? due) => Text(
+      entry == null
+          ? 'New entry for today, ${pxWdm(today)}. You can change it until the next one is due.'
+          : 'Updates your entry of ${pxWdm(entry)}${due == null ? '' : ' · next one due ${pxWdm(due)}'}.',
+      style: AppText.descSm,
+    );
 
-/// "Your entries": how many there are and the last date, opening the Body measurements page (Probid 30 Nov).
-Widget _pastEntries(BuildContext context, List<PxMeasure> all) => Hover(
-      onTap: () {
+/// "See all entries": opens the Body measurements page (Probid 30 Nov).
+Widget _pastEntries(BuildContext context, List<PxMeasure> all) => Align(
+      alignment: Alignment.centerLeft,
+      child: pxLink('See all ${all.length} ${all.length == 1 ? 'entry' : 'entries'}', () {
         Navigator.of(context, rootNavigator: true).maybePop();
         context.go('/progress/measurements');
-      },
-      builder: (_, h, _) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-        decoration: BoxDecoration(color: h ? AppColors.outlineHover : AppColors.sub, borderRadius: BorderRadius.circular(12)),
-        child: Row(spacing: 10, children: [
-          const AppIcon(AppIcons.clock, size: 16, color: AppColors.text2),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
-              Text('Your entries', style: AppText.s(13.5, W.w7)),
-              Text('${all.length} ${all.length == 1 ? 'entry' : 'entries'} · last ${pxWdm(all.last.date)}', style: AppText.s(12, W.w5, color: AppColors.muted)),
-            ]),
-          ),
-          Text('See all', style: AppText.s(13, W.w7, color: AppColors.accentText)),
-          const AppIcon(AppIcons.chevronRight, size: 14, color: AppColors.accentText),
-        ]),
-      ),
+      }),
     );
 
 /// Log measurements sheet (Body tab): the coach's measurements, each starting at its last value. Only the numbers
@@ -766,59 +741,46 @@ Future<void> showLogMeasures(BuildContext context, ProgressController c) {
   return showAppSheet(
     context,
     title: 'Log measurements',
-    sub: 'Relaxed, tape snug but not tight. Fill only what you measured.',
+    sub: 'Tape snug, not tight. Fill only what you measured.',
     webWidth: 500,
     listen: s,
     footerStretch: true,
     builder: (_) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
       _measureWhen(entry, today, d?.nextMeasure),
-      // two tiles a row: name, the number, the last one or the change (Probid 30 Nov)
-      LayoutBuilder(builder: (_, b) {
-        const gap = 10.0;
-        final cols = b.maxWidth >= 520 ? 3 : 2;
-        final w = (b.maxWidth - gap * (cols - 1)) / cols;
-        final keys = [for (final m in metrics) for (final k in m.keys) (m, k)];
-        return Wrap(spacing: gap, runSpacing: gap, children: [
-          for (final (m, k) in keys)
-            SizedBox(
-              width: w,
-              child: Builder(builder: (_) {
-                final name = m.pair ? '${m.label.replaceAll(' L · R', '')} · ${side(k)}' : m.label;
-                final now = s.values[k], last = lastOf[k];
-                final on = now != null;
-                final String foot;
-                Color ink = AppColors.muted;
-                if (on && last != null) {
-                  final ch = ((now - last.$1) * 10).round() / 10;
-                  foot = ch == 0 ? 'Same as last time' : '${ch > 0 ? '+' : '−'}${pxAmt(ch.abs(), m.unit)} since ${pxDm(last.$2)}';
-                  ink = AppColors.text2;
-                } else {
-                  foot = on ? 'First time' : (last == null ? 'Not measured yet' : 'Last ${pxAmt(last.$1, m.unit)} · ${pxDm(last.$2)}');
-                }
-                return Container(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                  decoration: BoxDecoration(
-                    color: on ? AppColors.okBg : AppColors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: on ? AppColors.okText.withValues(alpha: .35) : AppColors.line),
+      // one plain row each (Probid 30 Nov: simpler, no boxes): name and last / change on the left, the box right
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final (i, (m, k)) in [for (final m in metrics) for (final k in m.keys) (m, k)].indexed)
+          Builder(builder: (_) {
+            final name = m.pair ? '${m.label.replaceAll(' L · R', '')} · ${side(k)}' : m.label;
+            final now = s.values[k], last = lastOf[k];
+            final String foot;
+            Color ink = AppColors.muted;
+            if (now != null && last != null) {
+              final ch = ((now - last.$1) * 10).round() / 10;
+              foot = ch == 0 ? 'Same as last time' : '${ch > 0 ? '+' : '−'}${pxAmt(ch.abs(), m.unit)} since ${pxDm(last.$2)}';
+              ink = ch == 0 ? AppColors.muted : (ch < 0 ? AppColors.okText : AppColors.amberText);
+            } else {
+              foot = now != null ? 'First time' : (last == null ? 'Not measured yet' : 'Last ${pxAmt(last.$1, m.unit)} · ${pxDm(last.$2)}');
+            }
+            return Container(
+              padding: const EdgeInsets.symmetric(vertical: 9),
+              decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line))),
+              child: Row(spacing: 12, children: [
+                Expanded(
+                  // tap the name: every past log of this one
+                  child: Hover(
+                    onTap: () => showMeasureHistory(context, name, m.unit, [for (final x in d?.measures ?? const <PxMeasure>[]) if (x.v[k] != null) (x.date, x.v[k]!)]),
+                    builder: (_, h, _) => Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
+                      Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(14, W.w7, color: h ? AppColors.accentText : AppColors.text)),
+                      Text(foot, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12, W.w5, color: ink)),
+                    ]),
                   ),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
-                    // tap the name: every past log of this one
-                    Hover(
-                      onTap: () => showMeasureHistory(context, name, m.unit, [for (final x in d?.measures ?? const <PxMeasure>[]) if (x.v[k] != null) (x.date, x.v[k]!)]),
-                      builder: (_, h, _) => Row(spacing: 6, children: [
-                        Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13, W.w7, color: h ? AppColors.accentText : AppColors.text))),
-                        if (on) const AppIcon(AppIcons.checkCircle, size: 15, color: AppColors.okText),
-                      ]),
-                    ),
-                    MeasureField(value: now, hint: last?.$1, unit: m.unit, name: name, width: double.infinity, onChanged: (v) => s.set(k, v)),
-                    Text(foot, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(11.5, W.w5, color: ink)),
-                  ]),
-                );
-              }),
-            ),
-        ]);
-      }),
+                ),
+                MeasureField(value: now, hint: last?.$1, unit: m.unit, name: name, width: 124, onChanged: (v) => s.set(k, v)),
+              ]),
+            );
+          }),
+      ]),
       if (metrics.isEmpty) fdCap('Your coach has not picked any measurements yet.'),
       if ((d?.measures ?? const []).isNotEmpty) _pastEntries(context, d!.measures),
     ]),

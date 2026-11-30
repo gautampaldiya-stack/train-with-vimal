@@ -67,7 +67,7 @@ class ExThumb extends StatelessWidget {
         width: 42,
         height: 42,
         child: Stack(fit: StackFit.expand, children: [
-          Image.network(url, fit: BoxFit.cover, errorBuilder: (_, _, _) => plain),
+          Image.network(loadingBuilder: imgLoading, url, fit: BoxFit.cover, errorBuilder: (_, _, _) => plain),
           if (video)
             Center(
               child: Container(

@@ -183,7 +183,8 @@ Widget moKvs(List<(String, String)> rows, {double size = 13, double pad = 9}) =>
           padding: EdgeInsets.symmetric(vertical: pad),
           decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line))),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
-            Text(l, style: AppText.s(size, W.w6, color: AppColors.muted)),
+            // a long label (an exercise name) wraps instead of pushing the row off the screen
+            Flexible(child: Text(l, style: AppText.s(size, W.w6, color: AppColors.muted))),
             Expanded(child: Text(v, textAlign: TextAlign.right, style: AppText.s(size, W.w7))),
           ]),
         ),

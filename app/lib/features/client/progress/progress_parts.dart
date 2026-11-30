@@ -1,3 +1,4 @@
+import '../../../core/widgets/media.dart' show imgLoading;
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -25,7 +26,7 @@ class PxHead extends StatelessWidget {
     Expanded(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
         Text(title, style: AppText.s(15, W.w8)),
-        if (sub.isNotEmpty) Text(sub, style: AppText.s(12.5, W.w4, color: AppColors.muted)),
+        if (sub.isNotEmpty) Text(sub, style: AppText.descSm),
       ]),
     ),
     ?action,
@@ -209,7 +210,7 @@ class PxTile extends StatelessWidget {
       final fig = AppIcon(pxPerson, size: b.maxWidth * figure, color: none ? AppColors.pxNoneFig.withValues(alpha: .5) : fg, stroke: 1.3);
       return Stack(fit: StackFit.expand, children: [
         if (img != null)
-          Image(image: img, fit: BoxFit.cover, gaplessPlayback: true, errorBuilder: (_, _, _) => Center(child: fig))
+          Image(loadingBuilder: imgLoading, image: img, fit: BoxFit.cover, gaplessPlayback: true, errorBuilder: (_, _, _) => Center(child: fig))
         else
           Center(child: fig),
         if (none)

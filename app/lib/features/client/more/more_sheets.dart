@@ -1,3 +1,4 @@
+import '../../../core/widgets/media.dart' show imgLoading;
 import 'package:twv/core/safe_notifier.dart';
 import 'dart:convert';
 import 'dart:ui' as ui;
@@ -154,7 +155,7 @@ Future<void> showCoachSheet(BuildContext context, MoreController c) {
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(color: avBg, borderRadius: BorderRadius.circular(16)),
             child: photo.isNotEmpty
-                ? Image.network(photo, width: 76, height: 76, fit: BoxFit.cover,
+                ? Image.network(loadingBuilder: imgLoading, photo, width: 76, height: 76, fit: BoxFit.cover,
                     errorBuilder: (_, _, _) => Text('${co['initials'] ?? ''}', style: AppText.s(24, W.w8, color: avFg)))
                 : Text('${co['initials'] ?? ''}', style: AppText.s(24, W.w8, color: avFg)),
           ),
@@ -755,15 +756,8 @@ Future<void> showActivitySheet(BuildContext context, MoAct a) {
     title: a.title,
     sub: '$day · ${a.time}',
     footerStretch: true,
-    builder: (_) => moKvs(a.rows, pad: 8),
-    footer: (ctx) => [
-      if (a.link != null)
-        CaButton(a.label ?? 'Open', trailingIcon: AppIcons.chevronRight, onPressed: () {
-          Navigator.of(ctx).pop();
-          context.go(a.link!);
-        })
-      else
-        CaButton('Close', kind: CaBtnKind.out, onPressed: () => Navigator.of(ctx).pop()),
-    ],
+    // what happened, in full (Probid 30 Nov): the log's own lines; it never jumps to the logger or a page
+    builder: (_) => a.rows.isEmpty ? Text(a.sub, style: AppText.s(14, W.w5, h: 1.5)) : moKvs(a.rows, pad: 9),
+    footer: (ctx) => [CaButton('Close', kind: CaBtnKind.out, onPressed: () => Navigator.of(ctx).pop())],
   );
 }

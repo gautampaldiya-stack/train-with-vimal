@@ -503,9 +503,15 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
             Text(wkName, style: AppText.s(15.5, W.w8)),
             Text(mine.isEmpty ? 'Nothing logged yet' : 'Avg ${inNum(avgK)} kcal · ${avgP.round()} g protein a day',
-                maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12.5, W.w5, color: AppColors.muted)),
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.descSm),
           ]),
         ),
+        // the dashed line in the chart is the plan's target
+        if (tg > 0)
+          Column(crossAxisAlignment: CrossAxisAlignment.end, spacing: 1, children: [
+            Text(inNum(tg), style: AppText.s(13, W.w8, tabular: true)),
+            Text('kcal target', style: AppText.s(11, W.w5, color: AppColors.muted)),
+          ]),
       ]),
       SizedBox(
         height: 120,
@@ -571,18 +577,38 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
             ),
         ]),
       ),
+      // the picked day under the chart (Probid 30 Nov: details done well): its name and meals, then calories,
+      // protein, carbs and fat against the plan's target, each with a thin bar
       Container(
         padding: const EdgeInsets.only(top: 12),
         decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
-        // one line, never wrapped (Probid 2026-11-03): the day, then its numbers shrinking to fit
-        child: Row(spacing: 10, children: [
-          Text('${fdDay(sd)}${sel == todayAt ? ' · today' : last[sel] ? ' · last wk' : ''}', maxLines: 1, style: AppText.s(13, W.w8)),
-          Expanded(
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: FittedBox(fit: BoxFit.scaleDown, child: Text(dayNums, maxLines: 1, style: AppText.s(12.5, W.w6, color: AppColors.text2, tabular: true))),
-            ),
-          ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
+          Row(spacing: 10, children: [
+            Expanded(child: Text('${fdDay(sd)}${sel == todayAt ? ' · today' : last[sel] ? ' · last week' : ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13.5, W.w8))),
+            Text(kc[sel] > 0 ? (sm > 0 ? '$sl of $sm meals logged' : 'Logged') : dayNums, style: AppText.s(12, W.w6, color: AppColors.muted)),
+          ]),
+          if (kc[sel] > 0)
+            Row(spacing: 12, children: [
+              for (final (label, v, goal, unit, col) in [
+                ('Calories', kc[sel], tg, '', AppColors.text),
+                ('Protein', ((wk[sel]['protein'] as num?) ?? 0).toDouble(), d.target[1], ' g', AppColors.accent),
+                ('Carbs', ((wk[sel]['carbs'] as num?) ?? 0).toDouble(), d.target[2], ' g', AppColors.nvCarbs),
+                ('Fat', ((wk[sel]['fat'] as num?) ?? 0).toDouble(), d.target[3], ' g', AppColors.nvFat),
+              ])
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 3, children: [
+                    FittedBox(fit: BoxFit.scaleDown, child: Text('${inNum(v)}$unit', style: AppText.s(14.5, W.w8, tabular: true))),
+                    Text(goal > 0 ? '$label · of ${inNum(goal)}' : label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(11, W.w5, color: AppColors.muted)),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(99),
+                      child: SizedBox(
+                        height: 4,
+                        child: LinearProgressIndicator(value: goal > 0 ? (v / goal).clamp(0.0, 1.0) : 0, backgroundColor: AppColors.sub, color: col),
+                      ),
+                    ),
+                  ]),
+                ),
+            ]),
         ]),
       ),
     ]);
@@ -778,6 +804,8 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
               Flexible(child: Text(it.amount, style: AppText.s(12, W.w4, color: AppColors.muted))),
               if (it.edited) fdTag('Edited'),
             ]),
+            // protein, carbs and fat of each food, not only kcal (Probid 30 Nov)
+            fdMacros(it.protein, it.carbs, it.fat),
             // on its own line, never cut off next to the Edited badge (Probid 2026-11-03)
             if (it.swappedFrom.isNotEmpty)
               Text('Swapped from ${it.swappedFrom}', style: AppText.s(12, W.w6, color: AppColors.accentText)),
@@ -1230,6 +1258,7 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
                           if (e.source == 'off_plan') fdTag('Off-plan', amber: true),
                         ]),
                         CutText('${e.amount}${e.reason.isEmpty ? '' : ' · ${e.reason}'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12, W.w4, color: AppColors.muted)),
+                        fdMacros(e.protein, e.carbs, e.fat),
                       ]),
                     ),
                     fdPill('Eaten', small: true),

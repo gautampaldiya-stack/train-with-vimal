@@ -228,6 +228,18 @@ def my_activity(client, kind="All"):
                 rows.append(["Personal best", f"{b.exercise.name} {float(b.weight_kg):g} kg × {b.reps or 1}"])
             elif top is not None and top.weight_kg:
                 rows.append(["Top set", f"{top.exercise.name} {float(top.weight_kg):g} kg × {top.reps or 1}"])
+            vol = sum(float(s.weight_kg or 0) * (s.reps or 0) for s in done)
+            if vol:
+                rows.append(["Volume", f"{round(vol):,} kg"])
+            # every exercise with its sets, so the sheet shows the whole log (Probid 30 Nov)
+            by_ex = {}
+            for st in done:
+                by_ex.setdefault(st.exercise.name, []).append(st)
+            for ex_name, sts in by_ex.items():
+                best = max(sts, key=lambda x: (float(x.weight_kg or 0), x.reps or 0))
+                bit = (f"best {float(best.weight_kg):g} kg × {best.reps or 1}" if best.weight_kg else
+                       (f"best {best.reps} reps" if best.reps else ""))
+                rows.append([ex_name, f"{len(sts)} set{'s' if len(sts) != 1 else ''}" + (f" · {bit}" if bit else "")])
             sub = " · ".join(([f"{mins} min"] if mins else []) + [ex_line])
             if prs:
                 b = max(prs, key=lambda s: float(s.weight_kg or 0))
@@ -247,8 +259,14 @@ def my_activity(client, kind="All"):
             if s.status == "logged" and s.logged_at:
                 names = [e.name for e in food if e.date == s.date and e.meal_id == s.meal_id and e.source == "plan"]
                 kc = show_kcal(sum(float(e.kcal) for e in food if e.date == s.date and e.meal_id == s.meal_id))
+                es = [e for e in food if e.date == s.date and e.meal_id == s.meal_id]
+                mrows = [[e.name, f"{name_label(e.quantity, e.unit_name)} · {show_kcal(e.kcal):,} kcal"] for e in es] \
+                    or [[s.meal.name, "As planned"]]
+                mrows += [["Calories", f"About {kc:,} kcal"],
+                          ["Protein · carbs · fat", " · ".join(f"{show_g(sum(float(getattr(e, k)) for e in es)):g} g"
+                                                               for k in ("protein", "carbs", "fat"))]]
                 add("Food", s.logged_at, "food", "green", f"Logged {s.meal.name.lower()}", _names(names) or "As planned",
-                    [[s.meal.name, _names(names, 4) or "As planned"], ["Calories", f"About {kc:,} kcal"]],
+                    mrows,
                     "/food", "Open meal plan", day=s.date)
             if s.swaps:
                 add("Food", s.updated_at, "food", "green", f"Swapped a food at {s.meal.name.lower()}",
@@ -258,7 +276,8 @@ def my_activity(client, kind="All"):
             if e.source != "plan" or not e.meal_id:
                 add("Food", e.logged_at, "food", "green", f"Logged {e.name}", f"{e.meal_name} · {show_kcal(e.kcal):,} kcal",
                     [["Food", e.name], ["Amount", name_label(e.quantity, e.unit_name)], ["Calories", f"{show_kcal(e.kcal):,} kcal"],
-                     ["Protein", f"{show_g(e.protein):g} g"]], "/food", "Open meal plan", day=e.date)
+                     ["Protein", f"{show_g(e.protein):g} g"], ["Carbs", f"{show_g(e.carbs):g} g"],
+                     ["Fat", f"{show_g(e.fat):g} g"]], "/food", "Open meal plan", day=e.date)
 
     if kind in ("All", "Check-ins"):
         weights = list(WeightLog.objects.filter(client=client, date__lte=today).order_by("date"))
@@ -435,11 +454,13 @@ def send_data_export(user_id, base_url=""):
     url = default_storage.url(path)
     if base_url and url.startswith("/"):
         url = base_url.rstrip("/") + url
-    send_mail(
-        "Your Train With Vimal data",
-        f"Hi {user.first_name},\n\nYour data is ready: {url}\n\nThe link works for {EXPORT_KEEP_DAYS} days. "
-        "It has your profile, workouts, food logs, check-ins and photos.\n\nTrain With Vimal",
-        None, [user.email])
+    from apps.notifications.email_html import render_email
+
+    subject = "Your Train With Vimal data is ready"
+    text = (f"Hi {user.first_name},\n\nYour file has your profile, workouts, food logs, check-ins and photos. "
+            f"The download link works for {EXPORT_KEEP_DAYS} days.")
+    send_mail(subject, f"{text}\n\nDownload: {url}\n\nTrain With Vimal", None, [user.email],
+              html_message=render_email(subject, text, link=url, button="Download my data"))
     return path
 
 

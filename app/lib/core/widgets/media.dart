@@ -366,19 +366,21 @@ class _YoutubeBoxState extends State<YoutubeBox> {
 
   YoutubePlayerController? yt;
 
-  @override
-  void initState() {
-    super.initState();
-    if (!canEmbed) return;
+  /// The player starts only on a tap (Probid 30 Nov): until then the YouTube still is a normal picture, so it
+  /// moves with the page. A web view sits on top of the app and stayed put when the page was pulled down (the
+  /// stretch), leaving a black band under it.
+  void _start() {
+    if (!canEmbed) return _open();
     try {
       final c = YoutubePlayerController.fromVideoId(
         videoId: youtubeId(widget.url),
+        autoPlay: true,
         params: const YoutubePlayerParams(showFullscreenButton: true, strictRelatedVideos: true),
       );
-      yt = c;
+      setState(() => yt = c);
       widget.onReady?.call(c);
     } catch (_) {
-      yt = null; // the player could not start here: the still that opens YouTube is shown instead
+      _open(); // the player could not start here: open YouTube instead
     }
   }
 
@@ -404,9 +406,9 @@ class _YoutubeBoxState extends State<YoutubeBox> {
                   aspectRatio: 16 / 9,
                   child: Semantics(
                     button: true,
-                    label: 'Play on YouTube',
+                    label: 'Play the video',
                     child: GestureDetector(
-                      onTap: _open,
+                      onTap: _start,
                       child: MouseRegion(
                         cursor: SystemMouseCursors.click,
                         child: Stack(fit: StackFit.expand, children: [
@@ -613,6 +615,17 @@ class _ImageViewerState extends State<_ImageViewer> {
     );
   }
 }
+
+/// `loadingBuilder` for any network picture (Probid 30 Nov: a spinner wherever a picture loads): a grey box with a
+/// small spinner until the picture is there.
+Widget imgLoading(BuildContext context, Widget child, ImageChunkEvent? p) => p == null
+    ? child
+    : Container(
+        color: AppColors.sub,
+        alignment: Alignment.center,
+        constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+        child: const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent)),
+      );
 
 /// A network picture with a spinner while it loads and a quiet placeholder if it fails.
 class NetImage extends StatelessWidget {

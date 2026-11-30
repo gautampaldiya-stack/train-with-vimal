@@ -80,3 +80,20 @@ def test_no_water_habit_no_reminder(riya, monkeypatch):
     _at(monkeypatch, 14)
     reminders.water_reminders()
     assert not [1 for e, _, _ in sent if e == riya.email]
+
+
+def test_eight_pm_habit_reminder_leaves_water_to_its_own_reminder(riya, monkeypatch):
+    """Probid 30 Nov: "water log karne ke 2 notification aate hai kabhi kabhi" — at 8 pm the habit reminder named
+    the water habit too, on top of the water reminder."""
+    from apps.habits.models import HabitLog
+    from apps.notifications.models import ReminderLog, ReminderPreference
+
+    _water(riya, 12, "glasses")
+    HabitLog.objects.filter(client=riya, date=timezone.localdate()).delete()
+    ReminderLog.objects.filter(user=riya).delete()
+    ReminderPreference.objects.update_or_create(user=riya, defaults={"habit": True})
+    sent = _sent(monkeypatch)
+    _at(monkeypatch, 20)
+    HabitAssignment.objects.filter(client=riya).exclude(habit__icon="water").delete()
+    reminders.habit_reminders()
+    assert not [b for e, b, _ in sent if e == riya.email]  # only water left: no 8 pm habit push

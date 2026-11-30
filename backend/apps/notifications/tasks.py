@@ -68,8 +68,12 @@ def send_delivery(self, delivery_id):
             if not user.email:
                 return mark_delivery(d, Delivery.Status.SKIPPED, error="No email address")
             cfg = NotificationSettings.load()
+            from .email_html import app_link
+
+            route = (d.notification.data or {}).get("route", "") if d.notification else ""
             pid = providers.send_email(user.email, d.subject or d.notification.title, d.body,
-                                       reply_to=cfg.reply_to_email, sender_name=cfg.sender_name)
+                                       reply_to=cfg.reply_to_email, sender_name=cfg.sender_name,
+                                       link=app_link(route))
             return mark_delivery(d, Delivery.Status.SENT, pid)
         if d.channel == Channel.WHATSAPP:
             if not user.phone:
@@ -85,6 +89,8 @@ def send_delivery(self, delivery_id):
             if not tokens:
                 return mark_delivery(d, Delivery.Status.SKIPPED, error="No device")
             data = {"notification_id": str(d.notification_id), **(d.notification.data if d.notification else {})}
+            if d.notification and d.notification.event.endswith("_reminder"):
+                data.setdefault("event", d.notification.event)  # reminders of one kind replace each other
             # Every device gets its try (D-80): one phone with a passing FCM error used to stop the loop, so the
             # person's other phones / browsers got nothing and a retry sent it twice to the ones before it.
             sent, error = 0, None

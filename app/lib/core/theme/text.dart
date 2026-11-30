@@ -15,6 +15,10 @@ abstract final class AppText {
   static const h2 = TextStyle(fontFamily: family, fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: -0.4, color: AppColors.text, height: 1.25);
   static const h3 = TextStyle(fontFamily: family, fontSize: 15, fontWeight: FontWeight.w700, letterSpacing: -0.15, color: AppColors.text, height: 1.3);
   static const sub = TextStyle(fontFamily: family, fontSize: 13, fontWeight: FontWeight.w500, color: AppColors.muted, height: 1.4);
+  /// One look for every subtitle / description (Probid 30 Nov): regular weight and room between lines, so a
+  /// subtitle that wraps reads well. [desc] under page titles, [descSm] under card titles.
+  static const desc = TextStyle(fontFamily: family, fontSize: 13, fontWeight: FontWeight.w400, color: AppColors.muted, height: 1.45);
+  static const descSm = TextStyle(fontFamily: family, fontSize: 12.5, fontWeight: FontWeight.w400, color: AppColors.muted, height: 1.42);
   static const cap = TextStyle(fontFamily: family, fontSize: 12, fontWeight: FontWeight.w500, color: AppColors.muted, height: 1.4);
   static const over = TextStyle(fontFamily: family, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.88, color: AppColors.muted, height: normal);
   static const body = TextStyle(fontFamily: family, fontSize: 14, fontWeight: FontWeight.w500, color: AppColors.text, height: 1.45);

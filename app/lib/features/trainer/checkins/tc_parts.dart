@@ -233,7 +233,7 @@ class _TcPanelState extends State<TcPanel> {
                       height: 112,
                       color: AppColors.sub,
                       child: Stack(fit: StackFit.expand, children: [
-                        Image.network('${p['image']}', fit: BoxFit.cover, errorBuilder: (_, _, _) => const Center(child: AppIcon(AppIcons.photo, size: 22, color: AppColors.muted))),
+                        Image.network(loadingBuilder: imgLoading, '${p['image']}', fit: BoxFit.cover, errorBuilder: (_, _, _) => const Center(child: AppIcon(AppIcons.photo, size: 22, color: AppColors.muted))),
                         Positioned(
                           left: 6,
                           bottom: 6,

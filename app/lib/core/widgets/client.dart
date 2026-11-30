@@ -609,7 +609,7 @@ class CaPageTitle extends StatelessWidget {
                 child: text,
               );
             }),
-            if (sub != null && sub!.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(sub!, style: AppText.s(13, W.w5, color: AppColors.muted))),
+            if (sub != null && sub!.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 3), child: Text(sub!, style: AppText.desc)),
           ]),
         ),
         ?trailing,

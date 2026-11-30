@@ -1,3 +1,4 @@
+import '../../../core/widgets/media.dart' show imgLoading;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -872,7 +873,7 @@ class _PastBodyState extends State<_PastBody> {
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      if (img != null) Image(image: img, fit: BoxFit.contain, errorBuilder: (_, _, _) => _fig(photos[at].$1, r)),
+                      if (img != null) Image(loadingBuilder: imgLoading, image: img, fit: BoxFit.contain, errorBuilder: (_, _, _) => _fig(photos[at].$1, r)),
                       if (img == null) _fig(photos[at].$1, r),
                       Positioned(
                         right: 8,

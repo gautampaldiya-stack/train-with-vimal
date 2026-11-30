@@ -99,6 +99,10 @@ class DeviceTokenView(APIView):
         s = DeviceTokenSerializer(data=request.data)
         s.is_valid(raise_exception=True)
         sid = request.auth.get("sid") if request.auth else None
+        # One token per logged-in device: a refreshed FCM token replaces the old one of this session. Before, both
+        # stayed and the old one could still deliver, so one phone got the same push twice (Probid 30 Nov, water).
+        if sid:
+            DeviceToken.objects.filter(session_id=sid).exclude(token=s.validated_data["token"]).delete()
         DeviceToken.objects.update_or_create(
             token=s.validated_data["token"],
             defaults={"user": request.user, "platform": s.validated_data["platform"], "session_id": sid},

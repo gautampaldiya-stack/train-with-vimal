@@ -1,3 +1,4 @@
+import 'media.dart' show imgLoading;
 import 'package:flutter/material.dart';
 
 import '../theme/theme.dart';
@@ -30,7 +31,7 @@ class AppAvatar extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
       child: url != null && url!.isNotEmpty
-          ? Image.network(url!, width: size, height: size, fit: BoxFit.cover, errorBuilder: (_, _, _) => _text(fg))
+          ? Image.network(loadingBuilder: imgLoading, url!, width: size, height: size, fit: BoxFit.cover, errorBuilder: (_, _, _) => _text(fg))
           : _text(fg),
     );
   }

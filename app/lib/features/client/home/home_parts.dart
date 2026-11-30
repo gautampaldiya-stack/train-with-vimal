@@ -66,7 +66,7 @@ class ChHead extends StatelessWidget {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title, style: AppText.s(15, W.w8)),
-            Text(sub, style: AppText.s(12.5, W.w4, color: AppColors.muted)),
+            Text(sub, style: AppText.descSm),
           ]),
         ),
         ?action,

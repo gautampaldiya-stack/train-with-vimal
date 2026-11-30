@@ -63,7 +63,9 @@ def test_fcm_message_uses_key_file_project_and_opens_the_page(tmp_path):
         "https://fcm.googleapis.com/v1/projects/train-with-vimal-8a8fd/messages:send"
     msg = post.call_args.kwargs["json"]["message"]
     assert msg["webpush"]["fcm_options"]["link"] == "https://twv.example.com/habits"
-    assert "notification" not in msg["android"]  # no "default" channel the app never made
+    assert "channel_id" not in msg["android"]["notification"]  # no "default" channel the app never made
+    assert msg["android"]["notification"]["color"] == "#2563EB"
+    assert msg["webpush"]["notification"]["icon"] == "https://twv.example.com/icons/Icon-192.png"
     assert msg["data"] == {"route": "/habits", "n": "1"}
 
 
@@ -129,3 +131,13 @@ def test_google_services_json_as_server_key_says_so(tmp_path):
     with override_settings(FCM_SERVICE_ACCOUNT_FILE=str(key)), \
             pytest.raises(providers.ProviderError, match="Generate new private key"):
         providers.send_push("abc", "Hi", "There")
+
+
+def test_a_refreshed_token_replaces_the_old_one_of_the_same_login(client_user):
+    """Probid 30 Nov (water push came twice): FCM gave the phone a new token, the old row stayed, both delivered."""
+    old, new = TOKEN + "-old", TOKEN + "-new"
+    DeviceToken.objects.filter(token__in=[old, new]).delete()
+    assert client_user.post(DEV, {"token": old, "platform": "android"}, format="json").status_code == 204
+    assert client_user.post(DEV, {"token": new, "platform": "android"}, format="json").status_code == 204
+    assert not DeviceToken.objects.filter(token=old).exists()
+    assert DeviceToken.objects.filter(token=new).count() == 1

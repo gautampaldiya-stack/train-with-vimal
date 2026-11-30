@@ -82,7 +82,7 @@ def workout_reminders():
             continue  # the session reminder covers it
         if once(c, "workout", pd.id, today):
             notify(c, "workout_reminder", f"Today: {pd.name or 'your workout'}",
-                   "Your workout is planned in an hour.", data={"route": "/train"})
+                   "Starts in an hour. Tap to see your exercises.", data={"route": "/train"})
             sent += 1
     return sent
 
@@ -112,7 +112,7 @@ def meal_reminders():
             if once(a.client, "meal", m.id, today):
                 # what the meal's foods add up to, not a separate meal target (Probid 2026-10-30)
                 kcal = meal_kcal(a.client, m, today)
-                notify(a.client, "meal_reminder", f"{m.name} time", f"{kcal:,} kcal planned. Tap to log it.",
+                notify(a.client, "meal_reminder", f"{m.name} time", f"{kcal:,} kcal on your plan. Tap to log what you ate.",
                        data={"route": "/food"})
                 sent += 1
     return sent
@@ -186,7 +186,7 @@ def water_reminders():
             aim = _litres(round(due / 250) * 250)
             body = (f"No water logged yet today. Aim for {aim} by now." if not had else
                     f"You've had {_litres(had)} of {_litres(goal)} today. Aim for {aim} by now.")
-            notify(c, "water_reminder", "Water reminder", body, data={"route": "/food?water=1"})
+            notify(c, "water_reminder", "Time for some water", body, data={"route": "/food?water=1"})
             sent += 1
     return sent
 
@@ -222,7 +222,7 @@ def supplement_reminders():
         left = [i for i in items if i.id not in taken]
         if left and once(c, "supps", local.hour, today):
             names = " and ".join(i.name for i in left[:2]) + (f" and {len(left) - 2} more" if len(left) > 2 else "")
-            notify(c, "supplement_reminder", "Supplement time", f"{names} · tap to mark as taken.",
+            notify(c, "supplement_reminder", "Supplement time", f"{names}. Tap to mark as taken.",
                    data={"route": "/habits"})
             sent += 1
     return sent
@@ -242,13 +242,14 @@ def habit_reminders():
     for c in _active_clients():
         if not _prefs(c).habit:
             continue
+        # water has its own reminder (every 2 h, also at 8 pm): not again here, or the phone got two water nudges
         due = [a.habit for a in HabitAssignment.objects.filter(client=c, active=True).select_related("habit")
-               if a.habit.is_due_on(today) and a.habit.frequency != "times_week"]
+               if a.habit.is_due_on(today) and a.habit.frequency != "times_week" and a.habit.icon != "water"]
         done = set(HabitLog.objects.filter(client=c, date=today, done=True).values_list("habit_id", flat=True))
         left = [h for h in due if h.id not in done]
         if left and once(c, "habit", "evening", today):
             names = ", ".join(h.name for h in left[:2]) + (f" and {len(left) - 2} more" if len(left) > 2 else "")
-            notify(c, "habit_reminder", "Habits left today", names, data={"route": "/habits"})
+            notify(c, "habit_reminder", "Habits left today", f"{names} still to do. Tap to tick them off.", data={"route": "/habits"})
             sent += 1
     return sent
 

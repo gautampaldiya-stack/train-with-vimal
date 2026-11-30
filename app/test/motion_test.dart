@@ -42,9 +42,25 @@ void main() {
     await t.pumpWidget(MaterialApp(home: Center(child: Hover(onTap: () {}, builder: (_, _, _) => const SizedBox(width: 100, height: 40)))));
     final g = await t.startGesture(t.getCenter(find.byType(SizedBox).last));
     await t.pumpAndSettle();
-    expect(t.widget<AnimatedScale>(find.byType(AnimatedScale)).scale, .97);
+    expect(t.widget<AnimatedScale>(find.byType(AnimatedScale)).scale, .98); // a button: light
     await g.up();
     await t.pumpAndSettle();
     expect(t.widget<AnimatedScale>(find.byType(AnimatedScale)).scale, 1);
+  });
+
+  testWidgets('press depth follows what was pressed: rows very little, cards not at all', (t) async {
+    Future<double> pressed(double w, double h) async {
+      await t.pumpWidget(MaterialApp(home: Center(child: Hover(onTap: () {}, builder: (_, _, _) => SizedBox(width: w, height: h)))));
+      final g = await t.startGesture(t.getCenter(find.byType(SizedBox).last));
+      await t.pumpAndSettle();
+      final s = t.widget<AnimatedScale>(find.byType(AnimatedScale)).scale;
+      await g.up();
+      await t.pumpAndSettle();
+      return s;
+    }
+
+    expect(await pressed(360, 56), .996); // row
+    expect(await pressed(120, 80), .993); // stat tile
+    expect(await pressed(360, 160), 1); // card
   });
 }

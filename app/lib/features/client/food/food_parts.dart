@@ -549,3 +549,18 @@ class _FdTimeInputState extends State<FdTimeInput> {
         if (_err != null) Text(_err!, textAlign: TextAlign.center, style: AppText.s(12.5, W.w6, color: AppColors.badText)),
       ]);
 }
+
+/// "P 25 g · C 40 g · F 8 g" under a food (Probid 30 Nov: every food shows its macros, not only kcal).
+Widget fdMacros(num p, num c, num f) {
+  String g(num v) => v >= 10 || v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1);
+  return Text.rich(
+    TextSpan(style: AppText.s(11.5, W.w5, color: AppColors.muted, tabular: true), children: [
+      TextSpan(text: 'P ', style: AppText.s(11.5, W.w7, color: AppColors.accent)),
+      TextSpan(text: '${g(p)} g   '),
+      TextSpan(text: 'C ', style: AppText.s(11.5, W.w7, color: AppColors.nvCarbs)),
+      TextSpan(text: '${g(c)} g   '),
+      TextSpan(text: 'F ', style: AppText.s(11.5, W.w7, color: AppColors.nvFat)),
+      TextSpan(text: '${g(f)} g'),
+    ]),
+  );
+}

@@ -559,6 +559,18 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
     * ✅ (i) / info tooltips: phone par tap se khulte (3 sec), button par long press.
     * ⬜ Account delete (deletion requested, admin ke 2 options): plan bheja, Probid ki haan ka intezaar.
 
+70f. ◐ Probid 30 Nov 17:51 (10 points)
+    * ✅ YouTube video page khichne par atakta nahi: player sirf tap par banta, pehle thumbnail.
+    * ✅ Body measurements: card (value + change + Next measurement line), simple sheet (boxes nahi), page table. Subtitles / descriptions har jagah normal weight + line height.
+    * ✅ Meal ke har food par protein, carbs, fat (sirf kcal nahi).
+    * ✅ Food This week card: chart + chune din ki details (kcal / P / C / F bars, meals logged). Image load par spinner har jagah.
+    * ✅ Notification tap: read + seedha wo page, koi sheet nahi.
+    * ✅ My activity tap: sheet me poori details (workout exercises / sets, meal foods / macros), koi page nahi khulta.
+    * ✅ Water push 2 baar: 8 pm habit reminder me water bhi tha + purana FCM token rehta tha. Dono fix + tests. (Backend: deploy ke baad.)
+    * ✅ Push + email: email HTML design + button, push rang / icon / same reminder replace, reminder texts. (Backend: deploy ke baad.)
+    * ✅ Press depth: button halka, stat bahut kam, row mamuli, card bilkul nahi (poori app, Hover size se).
+    * ⬜ Iske baad tracker K (onboarding) aur P (circuit exercise type).
+
 ### M. Admin Panel
 
 71a. ⬜ Exercise form (admin round, Probid 30 Nov "yaad rakhna"): About / Quick guide me jo bhi dikhta hai sab admin exercise form se bhar sake: image / GIF / video / YouTube, body part, category, equipment, level, rest timer, steps, main + also works muscles, form cues, credit.

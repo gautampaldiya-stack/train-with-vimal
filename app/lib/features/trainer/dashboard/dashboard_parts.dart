@@ -12,7 +12,7 @@ import '../../../core/widgets/button.dart';
 import '../../../core/widgets/card.dart';
 import '../../../core/widgets/hover.dart';
 import '../../../core/widgets/input.dart';
-import '../../../core/widgets/media.dart' show showImageViewer;
+import '../../../core/widgets/media.dart' show imgLoading, showImageViewer;
 import '../../../core/widgets/overlays.dart';
 import '../../../core/widgets/responsive.dart';
 import '../../../core/widgets/select.dart';
@@ -248,7 +248,7 @@ Future<ReviewResult?> showReviewDrawer(BuildContext context, TrainerHomeControll
                       height: 112,
                       color: AppColors.sub,
                       child: Stack(fit: StackFit.expand, children: [
-                        Image.network('${p['image']}', fit: BoxFit.cover, errorBuilder: (_, _, _) => const Center(child: AppIcon(AppIcons.photo, size: 22, color: AppColors.muted))),
+                        Image.network(loadingBuilder: imgLoading, '${p['image']}', fit: BoxFit.cover, errorBuilder: (_, _, _) => const Center(child: AppIcon(AppIcons.photo, size: 22, color: AppColors.muted))),
                         Positioned(
                           left: 6,
                           bottom: 6,
