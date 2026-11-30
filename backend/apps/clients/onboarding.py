@@ -190,8 +190,15 @@ def form_questions(form=None):
     if form is None:
         return None, []
     live = [q for q in form.questions.all() if not q.is_removed]
+    def looks(q):
+        # the admin's order and look of each option (M76): [(label, {sub, icon, hint})]
+        meta = (q.settings or {}).get("opts") or []
+        subs = (q.settings or {}).get("subs") or {}
+        return [(o, (meta[i] if i < len(meta) and isinstance(meta[i], dict) else ({"sub": subs[o]} if subs.get(o) else {})))
+                for i, o in enumerate(q.options)]
+
     asks = {q.profile_key: {"label": q.text, "required": q.required, "help": q.help_text,
-                            "unit": (q.settings or {}).get("unit") or ""}
+                            "unit": (q.settings or {}).get("unit") or "", "opts": looks(q)}
             for q in live if q.profile_key in BY_KEY}
     extra = [{"id": q.id, "text": q.text, "type": q.type, "options": q.options, "scale_labels": q.scale_labels,
               "required": q.required, "help": q.help_text, "allow_other": q.allow_other,
@@ -498,31 +505,36 @@ def check_step(step, data, user):
         if not isinstance(given, dict):
             given = {}
         out = {}
-        from apps.checkins.services import is_yes
+        from types import SimpleNamespace
 
-        by_uid = {(q.get("settings") or {}).get("uid"): q for q in extra if (q.get("settings") or {}).get("uid")}
+        from rest_framework.exceptions import ValidationError as _VE
 
-        def shows(q, depth=0):  # a follow-up asks only while its Yes / No question is Yes (Probid 30 Nov)
-            parent = by_uid.get(((q.get("settings") or {}).get("show_if") or {}).get("uid"))
-            if parent is None or parent is q or depth > 9:
-                return True
-            return shows(parent, depth + 1) and is_yes(given.get(str(parent["id"])))
+        from apps.checkins.services import _clean_value, compare_errors, visible_questions
 
-        for q in extra:
-            if not shows(q):
+        # the admin's extra questions are checked like any form question (M76): types, options, None, dates, phones
+        qs = [SimpleNamespace(id=q["id"], type=q["type"], text=q["text"], options=q.get("options") or [],
+                              allow_other=q.get("allow_other", False), settings=q.get("settings") or {},
+                              metric="", required=q["required"]) for q in extra]
+        shown = visible_questions(qs, lambda q: given.get(str(q.id)))
+        cleaned = {}
+        for q in qs:
+            if q.id not in shown:
                 continue
-            v = given.get(str(q["id"]))
+            v = given.get(str(q.id))
             if v in (None, "", []):
-                if q["required"]:
-                    errors[f"q{q['id']}"] = ["This is required."]
+                if q.required:
+                    errors[f"q{q.id}"] = ["This is required."]
                 continue
-            if q["type"] == "number":
-                try:
-                    float(v)
-                except (TypeError, ValueError):
-                    errors[f"q{q['id']}"] = ["Enter a number."]
-                    continue
-            out[str(q["id"])] = v if isinstance(v, (bool, int, float, list)) else str(v)[:2000]
+            try:
+                v = _clean_value(q, v)
+            except _VE as e:
+                msg = e.detail.get(str(q.id)) if isinstance(e.detail, dict) else e.detail
+                errors[f"q{q.id}"] = [str(m) for m in (msg if isinstance(msg, list) else [msg])]
+                continue
+            cleaned[q.id] = v
+            out[str(q.id)] = v if isinstance(v, (bool, int, float, list, dict)) else str(v)[:2000]
+        for k, m in compare_errors(qs, cleaned).items():
+            errors[f"q{k}"] = m
         clean["extra"] = out
         if "terms" in clean and clean["terms"] is not True:
             errors["terms"] = ["Tick the box to agree."]
@@ -689,10 +701,27 @@ def update_fields():
     return out
 
 
-def _opts(f):
+def _opts(f, looks=None):
+    """A field's options for the app: value, label, and its line. With [looks] (the admin's form, M76) they come in
+    the admin's order with the admin's subtitle, icon and hint; options the form does not list (e.g. None) stay
+    after them."""
     if f.kind == "goal":
-        return [{"value": k, "label": v} for k, v in Goal.choices]
-    return [{"value": o[0], "label": o[1], **({"line": o[2]} if len(o) > 2 else {})} for o in f.options]
+        out = [{"value": k, "label": v} for k, v in Goal.choices]
+    else:
+        out = [{"value": o[0], "label": o[1], **({"line": o[2]} if len(o) > 2 else {})} for o in f.options]
+    if not looks:
+        return out
+    order = {lbl: i for i, (lbl, _) in enumerate(looks)}
+    meta = dict(looks)
+    for o in out:
+        m = meta.get(o["label"]) or {}
+        if m.get("sub"):
+            o["line"] = m["sub"]
+        if m.get("icon"):
+            o["icon"] = m["icon"]
+        if m.get("hint"):
+            o["hint"] = m["hint"]
+    return sorted(out, key=lambda o: order.get(o["label"], len(order)))
 
 
 def edit_options():
@@ -713,7 +742,7 @@ def setup_fields(asks):
         out.append({"key": f.key, "step": f.step, "kind": f.kind, "label": label,
                     "help": a.get("help", f.help) if asks is not None else f.help,
                     "required": a.get("required", f.req) if asks is not None else f.req,
-                    "options": _opts(f), "other": f.other if f.kind == "other" else None,
+                    "options": _opts(f, a.get("opts")), "other": f.other if f.kind == "other" else None,
                     "min": f.lo or None, "max": f.hi or None, "max_len": f.max_len,
                     "unit": a.get("unit") or ""})  # the admin's lb / in: the app converts to kg / cm
     return out

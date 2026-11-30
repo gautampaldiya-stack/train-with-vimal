@@ -186,6 +186,39 @@ class _FormBuilderScreenState extends State<FormBuilderScreen> {
       ]);
     }
     final phone = context.isPhone;
+    // Wide screens (Probid, tracker M76): the header and the side columns stay put, only the questions scroll.
+    return LayoutBuilder(builder: (context, outer) {
+      final avail = (outer.maxWidth.clamp(0.0, Breakpoints.contentMax + 64) - 64).toDouble();
+      if (!phone && avail >= 760 && outer.maxHeight.isFinite && outer.maxHeight >= 520) return _fixedLayout(avail >= 1080);
+      return _scrollLayout(phone);
+    });
+  }
+
+  Widget _fixedLayout(bool three) {
+    Widget col(Widget child, {double bottom = 48}) => SingleChildScrollView(padding: EdgeInsets.only(bottom: bottom), child: child);
+    final side = Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [_details(), _answers()]);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(32, 24, 32, 0),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: Breakpoints.contentMax),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 20, children: [
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [_crumb('${f['name']}'), _head(false)]),
+            if (saveError != null) _saveFailed(),
+            Expanded(
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 16, children: [
+                if (three) SizedBox(width: 220, child: col(_palette(), bottom: 24)),
+                Expanded(child: col(_questions(palette: three))),
+                SizedBox(width: three ? 320 : 300, child: col(side, bottom: 24)),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _scrollLayout(bool phone) {
     return StaffPage(
       onRefresh: load,
       children: [

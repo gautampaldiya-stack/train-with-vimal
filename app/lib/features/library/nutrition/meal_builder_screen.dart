@@ -616,6 +616,48 @@ class _MealPlanBuilderScreenState extends State<MealPlanBuilderScreen> {
             ]);
           }
           final phone = context.isPhone;
+          // Wide screens (tracker M76 layout): the header and the right cards stay put, the meals scroll.
+          return LayoutBuilder(builder: (context, outer) {
+            final avail = (outer.maxWidth.clamp(0.0, Breakpoints.contentMax + 64) - 64).toDouble();
+            if (!phone && avail >= 900 && outer.maxHeight.isFinite && outer.maxHeight >= 560) return _fixedLayout();
+            return _scrollLayout(phone);
+          });
+        },
+      );
+
+  Widget _fixedLayout() {
+    Widget col(List<Widget> c, {double bottom = 48}) =>
+        SingleChildScrollView(padding: EdgeInsets.only(bottom: bottom), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: c));
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(32, 24, 32, 0),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: Breakpoints.contentMax),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 20, children: [
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [_crumb(), _head(false)]),
+            if (!_edit) _readOnly(),
+            if (_edit && m.draft) _draftBanner(),
+            if (m.saveError != null) _saveFailed(),
+            Expanded(
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 16, children: [
+                Expanded(
+                  child: col([
+                    LayoutBuilder(builder: (context, c) => _targets(false, grid: c.maxWidth < 960)),
+                    for (var i = 0; i < m.meals.length; i++) _mealCard(i, true, false),
+                    if (m.meals.isEmpty) AppCard(child: EmptyState('No meals yet', icon: AppIcons.apple, sub: _edit ? 'Add the first meal of the day.' : null)),
+                    if (_edit) _addMealButton(),
+                  ]),
+                ),
+                SizedBox(width: 340, child: col([_sideCard(_panel()), _sideCard(_clientsCard()), _sideCard(_permsCard()), _tip()], bottom: 24)),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _scrollLayout(bool phone) => Builder(builder: (context) {
           return StaffPage(
             onRefresh: () async {
               await m.reload();
@@ -649,8 +691,7 @@ class _MealPlanBuilderScreenState extends State<MealPlanBuilderScreen> {
               }),
             ],
           );
-        },
-      );
+        });
 
   Widget _crumb() => Row(spacing: 6, children: [
         Hover(

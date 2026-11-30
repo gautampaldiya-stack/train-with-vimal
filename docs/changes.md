@@ -18,6 +18,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+## 2026-11-30 (11) · Onboarding on the same question types; builders keep the header and side fixed
+- **Pehle:** Onboarding ke profile sawalon ke options code ke order / words me aate the, admin unka look nahi badal sakta tha. Admin ke extra sawal chips me (profile sawalon se alag design), sirf basic check. Form builder aur meal builder me poora page scroll hota tha.
+- **Ab:** Builder me onboarding ke profile sawal ke options ka order, subtitle, icon aur hint badal sakte (option set wahi, profile values hain). Setup steps wahi order / look dikhate (goal cards bhi). Extra sawal same option cards me (None, Other, pick limit, Yes / No, 1–5, date, phone, number) aur server unhe form sawal jaisa check karta (`_clean_value`, compare, follow-up No par bhi). Badi screen par form builder: upar aur dono side fixed, sirf sawal scroll; meal builder: meals scroll, right cards fixed.
+- **Kyun:** M76 plan (Probid 30 Nov): onboarding questions bhi same types par, aur builder layout.
+- **Updated:** backend/apps/clients/onboarding.py, apps/checkins/library.py, tests/test_question_types_m76.py, app auth/setup/{setup_state,setup_screen}.dart, admin/forms/form_builder_screen.dart, library/nutrition/meal_builder_screen.dart, docs/WORK-TRACKER 76
+
 ## 2026-11-30 (10) · Question types done well (M76): option cards, Yes + No follow-ups, compare, date, phone, type lock
 - **Pehle:** Options ek textarea me ("Option | subtitle"). Follow-up sirf Yes par. Number me decimals / digits nahi, goal weight ka weight se koi rishta nahi. Date / phone sirf onboarding code me. Jawab aane ke baad bhi type badal sakte the. Preview apna alag design.
 - **Ab:** Har option ek card: title, subtitle, icon (app ke icon set se), hint (pick karne par dikhe), multiple me "None" (akela) + pick at least / up to. `settings.opts` option order me (`subs` purane apps ke liye). Follow-up Yes ya No par (`show_if.is`). Number: Decimals on/off, Field me max digits, "Compare with" doosra number (client ko "5 kg to lose"; rule less / more server check karta). Naye types Date (past / future / any, age limits) aur Phone (country code; +91 = 10 digit). Jawab aaya to type lock; jawab wale option ko hatane / naam badalne par warning (`forms/<id>/` → `answered`). Builder preview me client ke hi widgets. Client: CkOpt me icon / hint / tick box; form page multiple bhi CkChoice se.

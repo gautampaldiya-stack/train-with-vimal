@@ -107,3 +107,33 @@ def test_an_answered_question_keeps_its_type_and_the_builder_sees_counts(riya):
     library.save_builder(form, [{"id": q.id, "text": "Your diet?", "type": "single", "options": ["Veg", "Vegan"],
                                  "settings": {}}])
     assert Question.objects.get(id=q.id).text == "Your diet?"
+
+
+def test_onboarding_takes_the_admin_option_order_and_looks_and_checks_extras(riya):
+    """The onboarding questionnaire uses the same types (M76): the admin's order, subtitle, icon and hint of a
+    profile question's options reach the setup steps, and extra questions are checked like any form question."""
+    from apps.clients import onboarding
+
+    form = onboarding.questionnaire()
+    assert form is not None
+    q = form.questions.get(profile_key="experience")
+    opts = list(reversed(q.options))
+    meta = [{"sub": "Just starting", "icon": "star", "hint": "We start light"} if o == q.options[0] else {} for o in opts]
+    library.save_builder(form, [{**library.question_dict(x), **({"options": opts, "settings": {"opts": meta}} if x.id == q.id else {})}
+                                for x in form.questions.filter(is_removed=False)])
+    library.publish(form)
+    field = next(f for f in onboarding.setup_fields(onboarding.form_questions()[0]) if f["key"] == "experience")
+    assert [o["label"] for o in field["options"]] == opts
+    first = next(o for o in field["options"] if o["label"] == q.options[0])
+    assert (first["line"], first["icon"], first["hint"]) == ("Just starting", "star", "We start light")
+    assert Question.objects.get(id=q.id).options == opts  # a profile question can be reordered
+
+    Question.objects.create(form=form, order=200, text="Your emergency contact", type="phone", required=True,
+                            settings={"cc": "+91"})
+    _, errors = onboarding.check_step("agree", {"terms": True, "extra": {}}, riya)
+    assert any("required" in str(m).lower() for m in errors.values())
+    extra_id = Question.objects.get(form=form, text="Your emergency contact").id
+    _, errors = onboarding.check_step("agree", {"terms": True, "extra": {str(extra_id): "123"}}, riya)
+    assert f"q{extra_id}" in errors
+    clean, errors = onboarding.check_step("agree", {"terms": True, "extra": {str(extra_id): "98765 43210"}}, riya)
+    assert f"q{extra_id}" not in errors and clean["extra"][str(extra_id)] == "+91 9876543210"

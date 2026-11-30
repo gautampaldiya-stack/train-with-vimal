@@ -22,7 +22,9 @@ class SetupField {
         max = (j['max'] as num?)?.toDouble(),
         maxLen = (j['max_len'] as num?)?.toInt() ?? 2000,
         unit = '${j['unit'] ?? ''}',
-        options = [for (final o in (j['options'] as List? ?? const [])) ('${o['value']}', '${o['label']}', o['line'] as String?)];
+        options = [for (final o in (j['options'] as List? ?? const [])) ('${o['value']}', '${o['label']}', o['line'] as String?)],
+        icons = {for (final o in (j['options'] as List? ?? const [])) if (o['icon'] != null) '${o['value']}': '${o['icon']}'},
+        hints = {for (final o in (j['options'] as List? ?? const [])) if (o['hint'] != null) '${o['value']}': '${o['hint']}'};
   final String key, step, kind, label, help;
   /// The admin's unit for a number ("lb", "in"; empty = kg / cm). Typed in it, sent in kg / cm (Probid 30 Nov).
   final String unit;
@@ -32,6 +34,9 @@ class SetupField {
   final double? min, max;
   final int maxLen;
   final List<(String, String, String?)> options;
+
+  /// The admin's icon and the hint once picked, by option value (M76: the form builder sets them).
+  final Map<String, String> icons, hints;
 
   String optLabel(Object? v) => options.where((o) => o.$1 == '$v').firstOrNull?.$2 ?? '$v';
   bool isOption(Object? v) => options.any((o) => o.$1 == '$v');
@@ -48,8 +53,19 @@ class SetupExtra {
         options = [for (final o in (j['options'] as List? ?? const [])) '$o'],
         scale = [for (final o in (j['scale_labels'] as List? ?? const [])) '$o'],
         uid = ((j['settings'] as Map?)?['uid']) as String?,
-        followsUid = (((j['settings'] as Map?)?['show_if'] as Map?)?['uid']) as String?;
+        followsUid = (((j['settings'] as Map?)?['show_if'] as Map?)?['uid']) as String?,
+        followsNo = (((j['settings'] as Map?)?['show_if'] as Map?)?['is']) == 'no',
+        allowOther = j['allow_other'] == true,
+        settings = ((j['settings'] as Map?) ?? const {}).cast<String, dynamic>();
   final String id, text, type, help;
+  final bool followsNo, allowOther;
+
+  /// Question.settings (M76): option looks, None, pick limits, number unit / digits, date / phone settings.
+  final Map<String, dynamic> settings;
+  Map<String, dynamic> meta(int i) {
+    final l = settings['opts'] as List?;
+    return l != null && i < l.length && l[i] is Map ? (l[i] as Map).cast<String, dynamic>() : const {};
+  }
   /// A Yes / No others follow, and the one this follows: asked only while that one is Yes (Probid 30 Nov).
   final String? uid, followsUid;
   final bool required;
@@ -135,7 +151,7 @@ class SetupState extends SafeNotifier {
     bool shows(SetupExtra q, [int depth = 0]) {
       final p = q.followsUid == null ? null : byUid[q.followsUid];
       if (p == null || identical(p, q) || depth > 9) return true;
-      return shows(p, depth + 1) && extraAnswers[p.id] == true;
+      return shows(p, depth + 1) && extraAnswers[p.id] == !q.followsNo;
     }
 
     return [for (final q in extra) if (shows(q)) q];

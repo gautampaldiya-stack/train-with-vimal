@@ -596,10 +596,10 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
     * ✅ *(30 Nov: Date + Phone naye types; jawab ke baad type lock)* Question types fixed. Admin sirf answer options add, edit, remove, reorder kare.
     * ✅ *(30 Nov: Yes aur No dono par follow-up)* Yes/No conditional logic: admin Yes aur No ke liye follow-up questions chune. Abhi toota hai, fix karo.
     * ✅ Selection par hint: option select hone par uska hint dikhe, client view jaisa.
-    * ◐ *(30 Nov: preview me client ke hi widgets; onboarding wala layout baaki)* Admin preview answers client jaise dikhaye, pehle onboarding question ka layout bhi.
+    * ✅ *(30 Nov: preview me client ke hi widgets; onboarding ke sawal bhi builder ke order / subtitle / icon / hint se aate hain, extra sawal same cards me)* Admin preview answers client jaise dikhaye, pehle onboarding question ka layout bhi.
     * ✅ *(30 Nov: Number "Compare with": "5 kg to lose" line, rule any / less / more)* Dependent questions (jaise weight aur goal weight): numeric values numerically compare ("5 kg to lose"). Baaki types ke rules plan mode me propose karo.
     * ✅ *(30 Nov: Decimals on/off, Field ke liye max digits)* Number question type (check-in builder): do modes, Field ya Stepper, dono me optional min/max. Field: seedha entry, configurable max digits (jaise phone number ke liye 10). Stepper: range ke andar, type bhi ho sake.
-    * ⬜ Layout: question list scroll kare jabki left aur top navigation fixed. Meal builder me right side card fixed, meal-time cards scroll.
+    * ✅ *(30 Nov: badi screen par form builder me sirf sawal scroll; meal builder me meals scroll, right cards fixed)* Layout: question list scroll kare jabki left aur top navigation fixed. Meal builder me right side card fixed, meal-time cards scroll.
 77. ⬜ Activity feed
     * Item tap (workout, meal, check-in, admin/trainer change) = detail sheet: workout (exercises, sets, weights, reps, time, cardio BPM), meal (foods, quantities, meal time), daily check-in (answers, date), change (kya, purani se nayi value, kisne).
     * "View client" link relevant tab par client profile kholta hai.

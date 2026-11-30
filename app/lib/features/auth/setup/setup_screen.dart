@@ -9,6 +9,7 @@ import 'package:intl/intl.dart';
 import '../../../app/services.dart';
 import '../../../core/api/api_error.dart';
 import '../../../core/icons/app_icons.dart';
+import '../../../core/icons/option_icons.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/client.dart';
 import '../../../core/util/input_rules.dart';
@@ -127,7 +128,7 @@ class _SetupScreenState extends State<SetupScreen> {
   @override
   void dispose() {
     st.removeListener(_changed);
-    for (final c in _ctl.values) {
+    for (final c in [..._ctl.values, ..._others.values]) {
       c.dispose();
     }
     super.dispose();
@@ -324,6 +325,8 @@ class _SetupScreenState extends State<SetupScreen> {
           q,
           _Options(
             items: [for (final o in f.options) (o.$2, sub(o.$3))],
+            icons: [for (final o in f.options) f.icons[o.$1]],
+            hints: [for (final o in f.options) f.hints[o.$1]],
             isOn: (i) => st.v[f.key] == f.options[i].$1,
             onTap: (i) => st.set(f.key, f.options[i].$1),
           ),
@@ -339,6 +342,8 @@ class _SetupScreenState extends State<SetupScreen> {
           else
             _Options(
               items: [for (final o in opts) (o.$2, sub(o.$3))],
+              icons: [for (final o in opts) f.icons[o.$1]],
+              hints: [for (final o in opts) f.hints[o.$1]],
               isOn: (i) => opts[i].$1 == '\u0000other' ? open : !open && st.v[f.key] == opts[i].$1,
               onTap: (i) {
                 if (opts[i].$1 == '\u0000other') {
@@ -360,6 +365,8 @@ class _SetupScreenState extends State<SetupScreen> {
           _Options(
             multi: true,
             items: [for (final o in f.options) (o.$2, sub(o.$3))],
+            icons: [for (final o in f.options) f.icons[o.$1]],
+            hints: [for (final o in f.options) f.hints[o.$1]],
             isOn: (i) => cur.contains(f.options[i].$1),
             onTap: (i) {
               final n = f.options[i].$1;
@@ -438,29 +445,40 @@ class _SetupScreenState extends State<SetupScreen> {
 
   Widget _goals() {
     final split = authSplit(context);
-    final g = SetupState.goals.where((x) => x.$1 == st.v['goal']).firstOrNull;
-    const icons = [AppIcons.flame, AppIcons.dumbbell, AppIcons.bolt, AppIcons.swapAlt, AppIcons.heartPulse, AppIcons.calendarAlt];
+    const icons0 = [AppIcons.flame, AppIcons.dumbbell, AppIcons.bolt, AppIcons.swapAlt, AppIcons.heartPulse, AppIcons.calendarAlt];
+    // the admin's order, words, icon and hint when the form sets them (M76), else the built-in ones
+    final f = st.field('goal');
+    final goals = [
+      for (final o in (f?.options.isNotEmpty ?? false) ? f!.options : [for (final x in SetupState.goals) (x.$1, x.$2, null)])
+        if (SetupState.goals.any((x) => x.$1 == o.$1))
+          () {
+            final i = SetupState.goals.indexWhere((x) => x.$1 == o.$1);
+            final b = SetupState.goals[i];
+            return (b.$1, o.$2, o.$3 ?? b.$3, f?.hints[b.$1] ?? b.$4, optionIcon(f?.icons[b.$1]) ?? icons0[i]);
+          }(),
+    ];
+    final g = goals.where((x) => x.$1 == st.v['goal']).firstOrNull;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [
       _Grid(columns: split ? 3 : 2, children: [
-        for (var i = 0; i < SetupState.goals.length; i++)
+        for (var i = 0; i < goals.length; i++)
           _PickCard(
             check: true,
-            on: st.v['goal'] == SetupState.goals[i].$1,
-            onTap: () => st.set('goal', SetupState.goals[i].$1),
+            on: st.v['goal'] == goals[i].$1,
+            onTap: () => st.set('goal', goals[i].$1),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
               Builder(builder: (context) {
-                final on = st.v['goal'] == SetupState.goals[i].$1;
+                final on = st.v['goal'] == goals[i].$1;
                 return Container(
                   width: 32,
                   height: 32,
                   margin: const EdgeInsets.only(bottom: 6),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(color: on ? AppColors.accent : AppColors.sub, borderRadius: BorderRadius.circular(9)),
-                  child: AppIcon(icons[i], size: 17, color: on ? AppColors.white : AppColors.text2),
+                  child: AppIcon(goals[i].$5, size: 17, color: on ? AppColors.white : AppColors.text2),
                 );
               }),
-              Text(SetupState.goals[i].$2, style: AppText.s(14, W.w8)),
-              Text(SetupState.goals[i].$3, style: AppText.s(12, W.w4, color: AppColors.muted)),
+              Text(goals[i].$2, style: AppText.s(14, W.w8)),
+              Text(goals[i].$3, style: AppText.s(12, W.w4, color: AppColors.muted)),
             ]),
           ),
       ]),
@@ -573,40 +591,117 @@ class _SetupScreenState extends State<SetupScreen> {
     );
   }
 
-  /// Questions the admin added to the onboarding form (no profile field): asked here, kept with the answers.
+  /// Questions the admin added to the onboarding form (no profile field): asked here, kept with the answers. The
+  /// same option cards as the profile questions (M76: one look per type), with the admin's subtitles, icons and
+  /// hints; dates and phones like the profile's own.
   List<Widget> _extras() => [
         for (final q in st.shownExtra) ...[
           _at('q${q.id}', _Q(q.text, req: q.required, help: q.help, n: ++_qn)),
-          switch (q.type) {
-            'single' || 'dropdown' || 'multiple' || 'yes_no' || 'scale' => CaChips<String>(
-                options: q.type == 'yes_no' ? const ['Yes', 'No'] : (q.type == 'scale' ? [for (var n = 1; n <= 5; n++) '$n'] : q.options),
-                label: (x) => q.type == 'scale' && q.scale.length == 5 ? '$x · ${q.scale[int.parse(x) - 1]}' : x,
-                checkWhenOn: q.type == 'multiple',
-                isOn: (x) {
-                  final a = st.extraAnswers[q.id];
-                  if (q.type == 'multiple') return (a as List? ?? const []).contains(x);
-                  if (q.type == 'yes_no') return a == (x == 'Yes');
-                  return '$a' == x;
-                },
-                onTap: (x) {
-                  final a = st.extraAnswers[q.id];
-                  final picked = a is List ? a : const [];
-                  st.extraAnswers[q.id] = switch (q.type) {
-                    'multiple' => [for (final e in picked) if (e != x) e, if (!picked.contains(x)) x],
-                    'yes_no' => x == 'Yes',
-                    'scale' => int.parse(x),
-                    _ => x,
-                  };
-                  st.errors.remove('q${q.id}');
-                  st.changed();
-                },
-              ),
-            'number' => _Input(controller: _c('q${q.id}'), keyboard: const TextInputType.numberWithOptions(decimal: true), hint: 'e.g. 3'),
-            _ => _Input(controller: _c('q${q.id}'), lines: q.type == 'long' ? 3 : 1, hint: 'Write your answer'),
-          },
+          ..._extraAnswer(q),
           _err('q${q.id}'),
         ],
       ];
+
+  /// The "Other" box of an extra choice question: typing updates the "Other: …" answer.
+  final _others = <String, TextEditingController>{};
+  TextEditingController _other(SetupExtra q) => _others.putIfAbsent(q.id, () {
+        final a = st.extraAnswers[q.id];
+        final was = [for (final x in a is List ? a : [a]) '$x'].where((x) => x.toLowerCase().startsWith('other:')).firstOrNull;
+        final c = TextEditingController(text: was?.substring(6).trim() ?? '');
+        c.addListener(() {
+          final cur = st.extraAnswers[q.id];
+          final mine = 'Other: ${c.text.trim()}';
+          bool isOther(Object? x) => '$x'.toLowerCase().startsWith('other:');
+          if (cur is List) {
+            st.extraAnswers[q.id] = [for (final x in cur) isOther(x) ? mine : x];
+          } else if (isOther(cur)) {
+            st.extraAnswers[q.id] = mine;
+          }
+        });
+        return c;
+      });
+
+  List<Widget> _extraAnswer(SetupExtra q) {
+    final a = st.extraAnswers[q.id];
+    void put(Object? v) {
+      st.extraAnswers[q.id] = v;
+      st.errors.remove('q${q.id}');
+      st.changed();
+    }
+
+    switch (q.type) {
+      case 'single' || 'dropdown' || 'multiple':
+        final multi = q.type == 'multiple';
+        final picked = multi ? [for (final x in (a as List?) ?? const []) '$x'] : <String>[if (a != null) '$a'];
+        final otherOn = picked.any((x) => x.toLowerCase().startsWith('other:'));
+        final opts = [...q.options, if (q.allowOther) '\u0000other'];
+        bool none(int i) => q.meta(i)['none'] == true;
+        return [
+          _Options(
+            multi: multi,
+            items: [for (final (i, o) in opts.indexed) (o == '\u0000other' ? 'Other' : o, o == '\u0000other' ? null : q.meta(i)['sub'] as String?)],
+            icons: [for (final (i, o) in opts.indexed) o == '\u0000other' || q.type == 'dropdown' ? null : q.meta(i)['icon'] as String?],
+            hints: [for (final (i, o) in opts.indexed) o == '\u0000other' || q.type == 'dropdown' ? null : q.meta(i)['hint'] as String?],
+            isOn: (i) => opts[i] == '\u0000other' ? otherOn : picked.contains(opts[i]),
+            onTap: (i) {
+              final o = opts[i];
+              final val = o == '\u0000other' ? 'Other: ${_other(q).text.trim()}' : o;
+              final on = o == '\u0000other' ? otherOn : picked.contains(o);
+              if (!multi) return put(on ? null : val);
+              final next = [...picked];
+              if (on) {
+                next.removeWhere((x) => o == '\u0000other' ? x.toLowerCase().startsWith('other:') : x == o);
+              } else if (o != '\u0000other' && none(i)) {
+                next
+                  ..clear()
+                  ..add(o);
+              } else {
+                next
+                  ..removeWhere((x) => q.options.contains(x) && none(q.options.indexOf(x)))
+                  ..add(val);
+                final most = (q.settings['max_picks'] as num?)?.toInt();
+                if (most != null && next.length > most) next.removeAt(0);
+              }
+              put(next.isEmpty ? null : next);
+            },
+          ),
+          if (otherOn) _Input(controller: _other(q), hint: 'Write your answer', autofocus: true),
+        ];
+      case 'yes_no':
+        return [_Options(items: const [('Yes', null), ('No', null)], isOn: (i) => a == (i == 0), onTap: (i) => put(i == 0))];
+      case 'scale':
+        return [
+          _Options(
+            columns: 5,
+            items: [for (var n = 1; n <= 5; n++) ('$n', q.scale.length == 5 && q.scale[n - 1].isNotEmpty ? q.scale[n - 1] : null)],
+            isOn: (i) => '$a' == '${i + 1}',
+            onTap: (i) => put(i + 1),
+          ),
+        ];
+      case 'date':
+        return [_DateInput(label: '', req: q.required, value: a as String?, error: st.errors['q${q.id}'], onPick: put)];
+      case 'phone':
+        return [
+          _Input(
+            controller: _c('q${q.id}'),
+            keyboard: TextInputType.phone,
+            hint: '${q.settings['cc'] ?? '+91'}' == '+91' ? '98765 43210' : 'Mobile number',
+            lead: Padding(padding: const EdgeInsets.only(right: 4), child: Text('${q.settings['cc'] ?? '+91'}', style: AppText.s(14, W.w7))),
+          ),
+        ];
+      case 'number':
+        return [
+          _Input(
+            controller: _c('q${q.id}'),
+            keyboard: TextInputType.numberWithOptions(decimal: q.settings['decimals'] != false),
+            hint: 'e.g. 3',
+            trailing: q.settings['unit'] as String?,
+          ),
+        ];
+      default:
+        return [_Input(controller: _c('q${q.id}'), lines: q.type == 'long' ? 3 : 1, hint: 'Write your answer')];
+    }
+  }
 }
 
 /// Example answers shown as placeholders in the setup boxes.
@@ -1063,8 +1158,11 @@ Future<void> showLaterSheet(BuildContext context, {int? saveStep}) {
 /// The answer cards of a question (Probid 30 Nov: one design for every pick): a radio dot (or a tick box for
 /// [multi]), the option and its line. Two a row when the options are short, one a row when they have a line.
 class _Options extends StatelessWidget {
-  const _Options({required this.items, required this.isOn, required this.onTap, this.multi = false, this.columns});
+  const _Options({required this.items, required this.isOn, required this.onTap, this.multi = false, this.columns, this.icons, this.hints});
   final List<(String, String?)> items;
+
+  /// The admin's icon name and the hint shown once picked, per item (M76).
+  final List<String?>? icons, hints;
   final bool Function(int) isOn;
   final ValueChanged<int> onTap;
   final bool multi;
@@ -1073,7 +1171,7 @@ class _Options extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (_, b) {
         const gap = 8.0;
-        final long = items.any((x) => x.$2 != null) || items.any((x) => x.$1.length > 22);
+        final long = items.any((x) => x.$2 != null) || items.any((x) => x.$1.length > 22) || (hints?.any((h) => h != null) ?? false);
         final cols = columns ?? (long ? 1 : (b.maxWidth >= 520 ? 3 : 2));
         final w = (b.maxWidth - gap * (cols - 1)) / cols;
         return Wrap(spacing: gap, runSpacing: gap, children: [
@@ -1115,10 +1213,26 @@ class _Options extends StatelessWidget {
                       ),
                       child: Row(spacing: columns != null && columns! >= 4 ? 6 : 10, children: [
                         if (columns == null || columns! < 4) mark,
+                        if (optionIcon(icons?.elementAtOrNull(i)) != null)
+                          Container(
+                            width: 32,
+                            height: 32,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(color: on ? AppColors.accentSoft : AppColors.sub, borderRadius: BorderRadius.circular(9)),
+                            child: AppIcon(optionIcon(icons![i])!, size: 16, color: on ? AppColors.accentText : AppColors.text2),
+                          ),
                         Expanded(
                           child: Column(crossAxisAlignment: columns != null && columns! >= 4 ? CrossAxisAlignment.center : CrossAxisAlignment.start, spacing: 1, children: [
                             Text(items[i].$1, textAlign: columns != null && columns! >= 4 ? TextAlign.center : TextAlign.start, style: AppText.s(13.5, W.w7, color: on ? AppColors.accentText : AppColors.text)),
                             if (items[i].$2 != null) Text(items[i].$2!, style: AppText.s(12.5, W.w4, color: AppColors.text2, h: 1.35)),
+                            if (on && hints?.elementAtOrNull(i) != null)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 4),
+                                child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 5, children: [
+                                  const Padding(padding: EdgeInsets.only(top: 2), child: AppIcon(AppIcons.info, size: 13, color: AppColors.accentText)),
+                                  Expanded(child: Text(hints![i]!, style: AppText.s(12, W.w5, color: AppColors.accentText, h: 1.4))),
+                                ]),
+                              ),
                           ]),
                         ),
                       ]),
