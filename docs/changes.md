@@ -18,6 +18,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+## 2026-11-30 (9) · Onboarding: numbered questions, scroll to top / to the missed answer, Finish after I agree
+- **Pehle:** Next par naya step wahi scroll position par khulta. Sawal bina number. Required chhuta to sirf toast. Finish "I agree" ke bina bhi dab sakta (phir error).
+- **Ab:** Naya step (Next / Back / tab) top se. Har step me sawal 1, 2, 3… (title ke aage blue number). Required chhuta = toast + pehle chhute sawal tak scroll, text box ho to cursor usme. Finish / Save tab tak disabled jab tak I agree tick nahi; tick karte hi on.
+- **Kyun:** WORK-TRACKER K63–K66 (Probid 30 Nov: "aage K, P karo").
+- **Updated:** app/lib/features/auth/setup/setup_screen.dart, docs/WORK-TRACKER.md K, 70f
+
 ## 2026-11-30 (8) · Measurements page, meal macros, notification taps, water push once, email design, lighter press
 - **Pehle:** YouTube player page khichne par upar atka rehta (neeche kala patta). Body measurements card / sheet boxes wale, subtitles bold-ish. Meal foods par sirf kcal. Food "This week" niche sirf ek line. Images bina loader. Notification tap = sheet. My activity tap = logger / Train / Food page. Water push kabhi 2 baar. Emails sirf plain text, push bina rang / icon. Har card / row / button press par .97 tak dabta.
 - **Ab:** YouTube player sirf tap par banta (pehle thumbnail). `AppText.desc` / `descSm` (w400, line height 1.45) saare subtitles me. Measurements card: har row value + rangeen change + "Next measurement" line; sheet plain rows; page me table (Now / Change / Since start). Meal / food rows par P / C / F. This week card: kcal target + chuna din Calories / Protein / Carbs / Fat bars + meals logged. `imgLoading` spinner har network image par. Notification tap = read + seedha page (sheet sirf jab link nahi). Activity tap = sheet me details (workout: volume + har exercise sets / best; meal: har food + macros). Water: 8 pm habit reminder water habit chhodta (water ka apna reminder), aur ek login ka naya FCM token purana token hata deta (ek phone par 2 token = 2 push). Email: HTML design (logo, heading, paragraphs, blue button jo sahi page khole, footer) + plain text fallback; data export email bhi. Push: Android blue colour + same reminder tag (naya purane ko replace kare), web icon / badge, iOS thread. Reminder texts saaf. Press depth size se: button .98, stat .993, row .996, card koi nahi.

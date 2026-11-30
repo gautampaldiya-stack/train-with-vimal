@@ -75,10 +75,54 @@ class _SetupScreenState extends State<SetupScreen> {
   @override
   void didUpdateWidget(SetupScreen old) {
     super.didUpdateWidget(old);
-    if (widget.step != null && widget.step != old.step) step = widget.step!;
+    if (widget.step != null && widget.step != old.step) {
+      step = widget.step!;
+      _toTop();
+    }
   }
 
   void _changed() => setState(() {});
+
+  // Tracker K63/K65 (Probid): the page goes to the top of each new step, and a missed required answer is
+  // scrolled to and focused. Each question sits under its own key so it can be found.
+  final _top = GlobalKey();
+  final _anchors = <String, GlobalKey>{};
+  Widget _at(String key, Widget w) => KeyedSubtree(key: _anchors.putIfAbsent(key, GlobalKey.new), child: w);
+
+  /// Questions are numbered 1, 2, 3… within the step (tracker K64).
+  int _qn = 0;
+
+  void _toTop() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        final c = _top.currentContext;
+        if (c != null && c.mounted) Scrollable.ensureVisible(c, duration: const Duration(milliseconds: 260), curve: Curves.easeOutCubic);
+      });
+
+  /// Scrolls to the first answer that needs a look and puts the cursor in it when it is a text box.
+  void _toFirstError() => WidgetsBinding.instance.addPostFrameCallback((_) async {
+        final key = st.errors.keys.where((k) => _anchors[k]?.currentContext != null).firstOrNull;
+        final c = key == null ? null : _anchors[key]!.currentContext;
+        if (c == null || !c.mounted) return;
+        await Scrollable.ensureVisible(c, alignment: .15, duration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic);
+        if (mounted) _boxFor(_ctl[key])?.requestFocus();
+      });
+
+  /// The focus of the text box bound to [ctl] on this page, if it has one.
+  FocusNode? _boxFor(TextEditingController? ctl) {
+    if (ctl == null) return null;
+    FocusNode? found;
+    void walk(Element e) {
+      if (found != null) return;
+      final w = e.widget;
+      if (w is TextField && w.controller == ctl) {
+        found = w.focusNode;
+        return;
+      }
+      e.visitChildren(walk);
+    }
+
+    (context as Element).visitChildren(walk);
+    return found;
+  }
 
   @override
   void dispose() {
@@ -135,11 +179,15 @@ class _SetupScreenState extends State<SetupScreen> {
       return;
     }
     setState(() => step--);
+    _toTop();
   }
 
   Future<void> _next() async {
     final bad = st.need(step);
-    if (bad != null) return showToast(context, bad.$1, sub: bad.$2, kind: ToastKind.warn);
+    if (bad != null) {
+      _toFirstError();
+      return showToast(context, bad.$1, sub: bad.$2, kind: ToastKind.warn);
+    }
     setState(() => _busy = true);
     try {
       await st.save(step);
@@ -154,6 +202,7 @@ class _SetupScreenState extends State<SetupScreen> {
         context.go('/setup/done');
       } else {
         setState(() => step = nx);
+        _toTop();
       }
     } on ApiError catch (e) {
       if (mounted) showToast(context, e.offline ? 'You are offline' : 'Could not save', sub: e.offline ? 'Connect to the internet to save this step' : e.message, kind: ToastKind.err);
@@ -180,11 +229,11 @@ class _SetupScreenState extends State<SetupScreen> {
       foot: [
         Row(spacing: 8, children: [
           if (hasBack) SizedBox(width: 96, child: CaButton('Back', kind: CaBtnKind.out, onPressed: _back)),
-          Expanded(child: CaButton(nextT, loading: _busy, onPressed: st.loaded ? _next : null)),
+          Expanded(child: CaButton(nextT, loading: _busy, onPressed: st.loaded && _agreed ? _next : null)),
         ]),
       ],
       children: [
-        Row(spacing: 10, children: [
+        Row(key: _top, spacing: 10, children: [
           CaBackBtn(onTap: _back, tooltip: 'Back'),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
@@ -209,6 +258,9 @@ class _SetupScreenState extends State<SetupScreen> {
     );
   }
 
+  /// The step with "I agree" can only be sent once the box is ticked (tracker K66); it turns on as soon as it is.
+  bool get _agreed => st.fieldsOf(step).where((f) => f.kind == 'agree').every((f) => st.v[f.key] == true);
+
   void _goStep(int i) {
     if (i == step) return;
     final ft = st.firstTodo;
@@ -224,6 +276,7 @@ class _SetupScreenState extends State<SetupScreen> {
   List<Widget> _step() {
     final fs = st.fieldsOf(step);
     final out = <Widget>[];
+    _qn = 0;
     if (step == 5) out.add(const CaCaption('What you eat on a normal day. Write None if you skip a meal.'));
     if (step == 7) {
       out.add(const CaHint('Measure in the morning, before you eat, in a resting state. Use a tape in cm.', icon: AppIcons.ruler));
@@ -261,7 +314,7 @@ class _SetupScreenState extends State<SetupScreen> {
   /// Every question looks the same (Probid 30 Nov): its title (red * when required) and help on top, then the
   /// answer; every single pick is the same option cards, every multi pick the same cards with ticks.
   List<Widget> _one(SetupField f) {
-    final q = _Q(f.label, req: f.required, help: f.help);
+    final q = _at(f.key, _Q(f.label, req: f.required, help: f.help, n: f.kind == 'agree' ? null : ++_qn));
     String? sub(String? x) => x == null || x.isEmpty ? null : x;
     switch (f.kind) {
       case 'goal':
@@ -461,10 +514,10 @@ class _SetupScreenState extends State<SetupScreen> {
                 ? 'Goal: gain ${SetupState.num1(-diff)} kg. $coach plans a small surplus.'
                 : 'Goal: keep your weight and change your shape.';
     return [
-      if (measure) _Q('Current measurements', req: false, help: '${run.every((f) => f.unit == 'in') ? 'In inches' : (run.any((f) => f.unit == 'in') ? 'In the unit next to each box' : 'In cm')}. Same time of day each time you measure.'),
+      if (measure) _Q('Current measurements', req: false, n: ++_qn, help: '${run.every((f) => f.unit == 'in') ? 'In inches' : (run.any((f) => f.unit == 'in') ? 'In the unit next to each box' : 'In cm')}. Same time of day each time you measure.'),
       _Grid(columns: split ? 3 : 2, children: [
         for (final f in run)
-          _Input(
+          _at(f.key, _Input(
             label: f.label,
             req: f.required,
             controller: _c(f.key),
@@ -472,7 +525,7 @@ class _SetupScreenState extends State<SetupScreen> {
             trailing: unit(f),
             hint: _hint(f),
             error: st.errors[f.key],
-          ),
+          )),
       ]),
       if (!measure && run.any((f) => f.key == 'target_weight_kg') && line != null) CaHint(line, icon: AppIcons.target),
       if (!measure && run.any((f) => f.key == 'target_weight_kg' && f.help.isNotEmpty)) CaCaption(run.firstWhere((f) => f.key == 'target_weight_kg').help, pullUp: 8),
@@ -480,11 +533,11 @@ class _SetupScreenState extends State<SetupScreen> {
   }
 
   List<Widget> _photos(List<SetupField> run) => [
-        const _Q('Current photos', req: true,
+        _Q('Current photos', req: true, n: ++_qn,
             help: 'Men: please wear trunks. Women: shorts or gym trousers with a sports bra or tight t-shirt. It helps compare your progress later.'),
         _Grid(columns: 3, children: [
           for (final f in run)
-            _PhotoSlot(
+            _at(f.key, _PhotoSlot(
               label: f.label,
               saved: st.photos[SetupState.poses[f.key]],
               picked: st.newPhotos[SetupState.poses[f.key]],
@@ -494,7 +547,7 @@ class _SetupScreenState extends State<SetupScreen> {
                 st.errors.remove(f.key);
                 st.changed();
               },
-            ),
+            )),
         ]),
         for (final f in run) _err(f.key),
         const CaCaption('Only you and your coach can see your photos.', icon: AppIcons.lock),
@@ -523,7 +576,7 @@ class _SetupScreenState extends State<SetupScreen> {
   /// Questions the admin added to the onboarding form (no profile field): asked here, kept with the answers.
   List<Widget> _extras() => [
         for (final q in st.shownExtra) ...[
-          _Q(q.text, req: q.required, help: q.help),
+          _at('q${q.id}', _Q(q.text, req: q.required, help: q.help, n: ++_qn)),
           switch (q.type) {
             'single' || 'dropdown' || 'multiple' || 'yes_no' || 'scale' => CaChips<String>(
                 options: q.type == 'yes_no' ? const ['Yes', 'No'] : (q.type == 'scale' ? [for (var n = 1; n <= 5; n++) '$n'] : q.options),
@@ -609,14 +662,21 @@ const _otherHints = <String, String>{
 /// white with a soft ring and its title turns blue. Taller tiles and a clear picked state (Gautam, round 3).
 /// `wl-q` with a red mark on required questions and the form's help line.
 class _Q extends StatelessWidget {
-  const _Q(this.title, {required this.req, this.help = ''});
+  const _Q(this.title, {required this.req, this.help = '', this.n});
   final String title, help;
   final bool req;
+
+  /// Its number in the step (1, 2, 3…), in front of the title.
+  final int? n;
   @override
   Widget build(BuildContext context) => Pull(
         bottom: 4,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
-          Text.rich(TextSpan(text: title, children: [if (req) TextSpan(text: ' *', style: AppText.s(15.5, W.w8, color: AppColors.badText))]), style: AppText.s(15.5, W.w8)),
+          Text.rich(TextSpan(children: [
+            if (n != null) TextSpan(text: '$n. ', style: AppText.s(15.5, W.w8, color: AppColors.accentText)),
+            TextSpan(text: title),
+            if (req) TextSpan(text: ' *', style: AppText.s(15.5, W.w8, color: AppColors.badText)),
+          ]), style: AppText.s(15.5, W.w8)),
           if (help.isNotEmpty) Text(help, style: AppText.s(12.5, W.w4, color: AppColors.muted)),
         ]),
       );

@@ -504,12 +504,12 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
 
 ### K. Onboarding (Client)
 
-63. ⬜ Continue dabane par agle step ke top par scroll.
-64. ⬜ Har sawal ko number do (1, 2, 3...).
-65. ⬜ Required sawal unanswered ho aur Continue dabao to pehle unanswered sawal par scroll aur focus.
-66. ⬜ Submit "I agree" tick hone tak disabled, tick karte hi turant enable.
+63. ✅ Continue dabane par agle step ke top par scroll. *(30 Nov, Back / step tab par bhi)*
+64. ✅ Har sawal ko number do (1, 2, 3...). *(har step me 1 se, admin ke extra sawal bhi)*
+65. ✅ Required sawal unanswered ho aur Continue dabao to pehle unanswered sawal par scroll aur focus. *(text box ho to cursor usme)*
+66. ✅ Submit "I agree" tick hone tak disabled, tick karte hi turant enable.
 67. ◐ Yahan select ki images fixed pipeline use karein aur step preview me dikhein. *(Completed 1 wala `.env` fix, `08dc22a`; step preview me dobara check karna)*
-68. ⬜ Naye user ko jiska plan nahi, abhi water card aur daily/weekly check-ins dikhte hain. Ye sirf tab dikhein jab enabled ho (client profile toggles aur plan editing).
+68. ⬜ *(72 ke client profile toggles ke saath banega; water card pehle se sirf water habit par)* Naye user ko jiska plan nahi, abhi water card aur daily/weekly check-ins dikhte hain. Ye sirf tab dikhein jab enabled ho (client profile toggles aur plan editing).
 
 ### L. Progress aur Comparison
 
@@ -569,7 +569,8 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
     * ✅ Water push 2 baar: 8 pm habit reminder me water bhi tha + purana FCM token rehta tha. Dono fix + tests. (Backend: deploy ke baad.)
     * ✅ Push + email: email HTML design + button, push rang / icon / same reminder replace, reminder texts. (Backend: deploy ke baad.)
     * ✅ Press depth: button halka, stat bahut kam, row mamuli, card bilkul nahi (poori app, Hover size se).
-    * ⬜ Iske baad tracker K (onboarding) aur P (circuit exercise type).
+    * ✅ Tracker K: 63–66 done; 67 preview check + 68 (toggles, item 72 ke saath) baaki.
+    * ◐ Tracker P (circuit): plan bheja, Probid ke OK ka intezaar.
 
 ### M. Admin Panel
 
