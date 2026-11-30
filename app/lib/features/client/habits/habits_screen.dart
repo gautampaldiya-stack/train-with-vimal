@@ -190,9 +190,9 @@ class _ClientHabitsScreenState extends State<ClientHabitsScreen> {
                 selected: DateUtils.isSameDay(day.date, d.date),
                 label: dayShort(day.date),
                 child: Hover(
-                  onTap: () => c.pick(day.date),
+                  onTap: () => setState(() => c.pick(day.date)),
                   builder: (_, h, _) {
-                    final on = DateUtils.isSameDay(day.date, d.date);
+                    final on = DateUtils.isSameDay(day.date, c.day ?? DateTime.now()); // at once, not after the load
                     final l = Text(letter(day.date), style: AppText.s(web ? 12 : 11, W.w6, color: on ? AppColors.daySubOn : AppColors.muted));
                     final n = Text('${day.date.day}', style: AppText.s(web ? 14 : 15, W.w8, color: on ? AppColors.white : AppColors.text));
                     final m = _mark(day.state);

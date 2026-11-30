@@ -313,7 +313,8 @@ Widget addExercisesBtn(VoidCallback onTap) => Semantics(
         builder: (_, h, _) => Container(
           height: 46,
           alignment: Alignment.center,
-          decoration: BoxDecoration(color: h ? AppColors.accentRing : AppColors.accentSoft, borderRadius: BorderRadius.circular(12)),
+          // no fill and no border (Probid 30 Nov): only the blue text, a light tint while pressed
+          decoration: BoxDecoration(color: h ? AppColors.accentSoft : null, borderRadius: BorderRadius.circular(12)),
           child: Row(mainAxisSize: MainAxisSize.min, spacing: 8, children: [
             const AppIcon(AppIcons.plus, size: 16, color: AppColors.accentText, stroke: 2.4),
             Text('ADD EXERCISES', style: AppText.s(14, W.w7, color: AppColors.accentText, ls: 1)),

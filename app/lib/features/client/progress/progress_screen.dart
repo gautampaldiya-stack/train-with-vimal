@@ -28,7 +28,6 @@ class _ClientProgressScreenState extends State<ClientProgressScreen> {
   bool _cmp = false;
   int _range = 1; // 4 wk · 12 wk · 6 mo · All
   DateTime? _sel; // the weigh-in dot picked on the chart
-  String? _open = 'waist'; // the measurement row that is open
   int? _week; // adherence bar picked (null = this week)
 
   static const _ranges = [('4 wk', 28), ('12 wk', 84), ('6 mo', 182), ('All', 0)];
@@ -217,7 +216,15 @@ class _ClientProgressScreenState extends State<ClientProgressScreen> {
     );
     return Row(spacing: 8, children: [
       tabs,
-      PxChip('Compare', icon: AppIcons.swapAlt, on: _cmp, onTap: () => setState(() => _cmp = !_cmp)),
+      // Compare opens the timeline compare page (Probid 30 Nov); with one photo set it shows day one vs now here
+      PxChip('Compare', icon: AppIcons.swapAlt, on: _cmp, onTap: () {
+        final d = c.data;
+        if (d != null && d.sets.length >= 2) {
+          _compare(d);
+        } else {
+          setState(() => _cmp = !_cmp);
+        }
+      }),
     ]);
   }
 
@@ -246,7 +253,7 @@ class _ClientProgressScreenState extends State<ClientProgressScreen> {
       showPxToast(context, 'Add a second photo set first', 'Then compare it with your first one');
       return;
     }
-    context.go('/progress/compare?a=${d.sets.first.id}&b=${d.sets.last.id}');
+    context.go('/progress/compare?a=${d.sets.first.id}&b=${d.sets.last.id}&from=progress');
   }
 
   Widget _tabCard(PxData d, [String? tab]) => switch (tab ?? _tab) {
@@ -389,70 +396,38 @@ class _ClientProgressScreenState extends State<ClientProgressScreen> {
         fdCapPx('No measurements yet. $cap'),
       ]);
     }
+    // now and the time before (Probid 30 Nov); every entry is on the Body measurements page
     final rows = <Widget>[];
     for (final m in d.metrics) {
       final pts = [for (final x in ms) if (x.of(m) != null) (x.date, x.of(m)!)];
       if (pts.isEmpty) continue;
-      final first = pts.first, last = pts.last, diff = m.delta(first.$2, last.$2);
-      double avg(List<double> v) => v.reduce((a, b) => a + b) / v.length;
-      final top = pts.map((p) => avg(p.$2)).reduce((a, b) => a > b ? a : b);
-      final open = _open == m.key;
-      rows.add(Container(
-        decoration: BoxDecoration(border: rows.isEmpty ? null : const Border(top: BorderSide(color: AppColors.line))),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Semantics(
-            button: true,
-            expanded: open,
-            child: Hover(
-              onTap: () => setState(() => _open = open ? null : m.key),
-              builder: (_, h, _) => Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                child: Row(spacing: 10, children: [
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
-                      Text(m.label, style: AppText.s(14, W.w7, color: h ? AppColors.accentText : AppColors.text)),
-                      Text('From ${m.amt(first.$2)} on ${pxDm(first.$1)}', style: AppText.s(12, W.w4, color: AppColors.muted)),
-                    ]),
-                  ),
-                  Text(m.amt(last.$2), style: AppText.s(15, W.w8)),
-                  pxPill(m.chg(first.$2, last.$2), diff < 0 ? PxTone.green : (diff > 0 ? PxTone.amber : PxTone.gray)),
-                  AnimatedRotation(turns: open ? .5 : 0, duration: const Duration(milliseconds: 150), child: const AppIcon(AppIcons.chevronDown, size: 15, color: AppColors.muted)),
-                ]),
-              ),
-            ),
-          ),
-          if (open)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Column(spacing: 6, children: [
-                for (final (i, (dt, v)) in pts.reversed.indexed)
-                  Row(spacing: 8, children: [
-                    SizedBox(width: 52, child: Text(pxDm(dt), style: AppText.s(12, W.w6, color: AppColors.muted))),
-                    Expanded(
-                      child: Container(
-                        height: 6,
-                        clipBehavior: Clip.antiAlias,
-                        decoration: BoxDecoration(color: AppColors.sub, borderRadius: BorderRadius.circular(6)),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: FractionallySizedBox(
-                            widthFactor: top <= 0 ? 0 : (avg(v) / top).clamp(0.0, 1.0),
-                            child: Container(decoration: BoxDecoration(color: i == 0 ? AppColors.accent : AppColors.pxHist, borderRadius: BorderRadius.circular(6))),
-                          ),
-                        ),
-                      ),
-                    ),
-                    SizedBox(width: m.pair ? 92 : 52, child: Text(m.amt(v), textAlign: TextAlign.right, style: AppText.s(12, W.w7))),
-                  ]),
+      final last = pts.last, prev = pts.length > 1 ? pts[pts.length - 2] : null;
+      final diff = prev == null ? 0.0 : m.delta(prev.$2, last.$2);
+      rows.add(Hover(
+        onTap: () => context.go('/progress/measurements'),
+        builder: (_, h, _) => Container(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(border: rows.isEmpty ? null : const Border(top: BorderSide(color: AppColors.line))),
+          child: Row(spacing: 10, children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
+                Text(m.label, style: AppText.s(14, W.w7, color: h ? AppColors.accentText : AppColors.text)),
+                Text(prev == null ? 'First entry · ${pxDm(last.$1)}' : 'Before ${m.amt(prev.$2)} · ${pxDm(prev.$1)}', style: AppText.s(12, W.w5, color: AppColors.muted)),
               ]),
             ),
-        ]),
+            Text(m.amt(last.$2), style: AppText.s(15, W.w8, tabular: true)),
+            if (prev != null) pxPill(m.chg(prev.$2, last.$2), diff < 0 ? PxTone.green : (diff > 0 ? PxTone.amber : PxTone.gray)),
+          ]),
+        ),
       ));
     }
     return ChCard(children: [
       PxHead('Body measurements', d.measureEvery == 1 ? 'Measured every week with your photo check-in' : 'Measured every ${d.measureEvery} weeks with your photo check-in', action: log),
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows),
-      fdCapPx(cap),
+      Row(children: [
+        Expanded(child: fdCapPx(cap)),
+        pxLink('See all', () => context.go('/progress/measurements')),
+      ]),
     ]);
   }
 
@@ -563,10 +538,7 @@ class _ClientProgressScreenState extends State<ClientProgressScreen> {
           'Waist',
           waist == null ? '—' : pxAmt(waist, 'cm'),
           waist == null ? 'Not measured yet' : (waist0 == null ? 'First measure' : '${signed(waist - waist0)} since start'),
-          () => setState(() {
-            _tab = 'Body';
-            _open = 'waist';
-          }),
+          () => setState(() => _tab = 'Body'),
           subInk: waist != null && waist0 != null && waist < waist0 ? AppColors.okText : null,
         ),
         tile(

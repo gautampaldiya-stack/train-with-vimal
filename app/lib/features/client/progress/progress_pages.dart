@@ -575,8 +575,11 @@ class _ProgressPhotosScreenState extends State<ProgressPhotosScreen> {
 // ─────────────────────────────── Compare
 
 class ProgressCompareScreen extends StatefulWidget {
-  const ProgressCompareScreen({super.key, this.a, this.b, this.pose});
+  const ProgressCompareScreen({super.key, this.a, this.b, this.pose, this.from});
   final String? a, b, pose;
+
+  /// `progress` when it was opened from the Progress page's Compare (back goes there).
+  final String? from;
   @override
   State<ProgressCompareScreen> createState() => _ProgressCompareScreenState();
 }
@@ -688,8 +691,28 @@ class _ProgressCompareScreenState extends State<ProgressCompareScreen> {
         if (rows.isNotEmpty) PxTable(heads: (pxDm(a.date), pxDm(b.date)), rows: rows),
         fdCapPx(sum),
       ]);
+      // A vs B at a glance (Probid 30 Nov): days apart, weight and the first measurement that changed
+      Widget stat(String label, String value, {Color? ink}) => Expanded(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.line)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
+                Text(label, style: AppText.s(11, W.w7, color: AppColors.muted, ls: .4)),
+                Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(15, W.w8, tabular: true, color: ink ?? AppColors.text)),
+              ]),
+            ),
+          );
+      final wch = a.kg != null && b.kg != null ? b.kg! - a.kg! : null;
+      final m1 = rows.where((r) => r.$1 != 'Weight').firstOrNull;
+      final glance = Row(spacing: 8, children: [
+        stat('APART', '$days ${days == 1 ? 'day' : 'days'}'),
+        stat('WEIGHT', wch == null ? '—' : pxChg(wch, 'kg'), ink: wch == null || wch == 0 ? null : (wch < 0 ? AppColors.okText : AppColors.amberText)),
+        if (m1 != null) stat(m1.$1.toUpperCase(), m1.$4, ink: m1.$5 == null ? null : (m1.$5! ? AppColors.okText : AppColors.amberText)),
+      ]);
       return pxPage(context, [
-        ...pxHeader('Timeline', () => context.go('/progress/photos'), 'Compare', '$_pose · ${pxDm(a.date)} → ${pxDm(b.date)}'),
+        ...pxHeader(widget.from == 'progress' ? 'Progress' : 'Timeline', () => context.go(widget.from == 'progress' ? '/progress' : '/progress/photos'), 'Compare',
+            '$_pose · ${pxDm(a.date)} → ${pxDm(b.date)}'),
+        glance,
         PxTabs(labels: pxPoses, index: pxPoses.indexOf(_pose), onPick: (i) => setState(() => _pose = pxPoses[i])),
         if (web)
           LayoutBuilder(
@@ -710,4 +733,121 @@ class _ProgressCompareScreenState extends State<ProgressCompareScreen> {
 
   (String, String, String, String, bool?) _row(String m, String u, double a, double b) =>
       (m, pxAmt(a, u), pxAmt(b, u), pxChg(b - a, u), b < a ? true : (b > a ? false : null));
+}
+
+// ─────────────────────────────── Body measurements (every entry)
+
+/// Progress → Body measurements (Probid 30 Nov): each measurement now, before and since the start, then every
+/// entry by date with all its numbers. Tap a measurement for its own history.
+class ProgressMeasuresScreen extends StatefulWidget {
+  const ProgressMeasuresScreen({super.key});
+  @override
+  State<ProgressMeasuresScreen> createState() => _ProgressMeasuresScreenState();
+}
+
+class _ProgressMeasuresScreenState extends State<ProgressMeasuresScreen> {
+  final c = ProgressController();
+
+  @override
+  void initState() {
+    super.initState();
+    c.start();
+  }
+
+  @override
+  void dispose() {
+    c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: c,
+        builder: (context, _) {
+          final d = c.data;
+          if (d == null) return pxLoading(c.error, c.load, 'your measurements');
+          final ms = d.measures;
+          final head = pxHeader(
+            'Progress',
+            () => context.go('/progress'),
+            'Body measurements',
+            ms.isEmpty ? 'No entries yet' : '${ms.length} ${ms.length == 1 ? 'entry' : 'entries'} · since ${pxDm(ms.first.date)}',
+            actions: [CaButton('Log', kind: CaBtnKind.out, small: true, expand: false, icon: AppIcons.plus, onPressed: () => showLogMeasures(context, c))],
+          );
+          if (ms.isEmpty) {
+            return pxPage(context, [...head, fdCapPx('Log your first measurements and they show here, with the change every time.')]);
+          }
+          Widget stat(String label, String value, {Color? ink}) => Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
+                  Text(label, style: AppText.s(11, W.w7, color: AppColors.muted, ls: .4)),
+                  Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13.5, W.w7, tabular: true, color: ink ?? AppColors.text)),
+                ]),
+              );
+          final now = <Widget>[];
+          for (final m in d.metrics) {
+            final pts = [for (final x in ms) if (x.of(m) != null) (x.date, x.of(m)!)];
+            if (pts.isEmpty) continue;
+            final first = pts.first, last = pts.last, prev = pts.length > 1 ? pts[pts.length - 2] : null;
+            Color? tone(double v) => v < 0 ? AppColors.okText : (v > 0 ? AppColors.amberText : null);
+            now.add(Hover(
+              onTap: () => showMeasureHistory(
+                context,
+                m.label,
+                m.unit,
+                [for (final x in ms) if (x.of(m) != null) (x.date, x.of(m)!.reduce((a, b) => a + b) / x.of(m)!.length)],
+              ),
+              builder: (_, h, _) => Container(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                decoration: BoxDecoration(border: now.isEmpty ? null : const Border(top: BorderSide(color: AppColors.line))),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
+                  Row(children: [
+                    Expanded(child: Text(m.label, style: AppText.s(14.5, W.w7, color: h ? AppColors.accentText : AppColors.text))),
+                    Text(m.amt(last.$2), style: AppText.s(16, W.w8, tabular: true)),
+                    const SizedBox(width: 6),
+                    const AppIcon(AppIcons.chevronRight, size: 14, color: AppColors.muted),
+                  ]),
+                  Row(spacing: 10, children: [
+                    stat('BEFORE', prev == null ? '—' : m.amt(prev.$2)),
+                    stat('CHANGE', prev == null ? '—' : m.chg(prev.$2, last.$2), ink: prev == null ? null : tone(m.delta(prev.$2, last.$2))),
+                    stat('SINCE START', pts.length < 2 ? '—' : m.chg(first.$2, last.$2), ink: pts.length < 2 ? null : tone(m.delta(first.$2, last.$2))),
+                  ]),
+                ]),
+              ),
+            ));
+          }
+          final entries = [for (final x in ms.reversed) x];
+          return pxPage(context, [
+            ...head,
+            ChCard(children: [
+              const PxHead('Now', 'Latest of each measurement · tap one for its history'),
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: now),
+            ]),
+            ChCard(children: [
+              const PxHead('Every entry', 'Newest first'),
+              for (final (i, x) in entries.indexed)
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line))),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
+                    Text(pxWdm(x.date), style: AppText.s(13.5, W.w8)),
+                    Wrap(spacing: 6, runSpacing: 6, children: [
+                      for (final m in d.metrics)
+                        if (x.of(m) != null)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                            decoration: BoxDecoration(color: AppColors.sub, borderRadius: BorderRadius.circular(8)),
+                            child: Text.rich(
+                              TextSpan(children: [
+                                TextSpan(text: '${m.label.replaceAll(' L · R', '')}  ', style: AppText.s(12, W.w5, color: AppColors.muted)),
+                                TextSpan(text: m.amt(x.of(m)!), style: AppText.s(12.5, W.w7, tabular: true)),
+                              ]),
+                            ),
+                          ),
+                    ]),
+                  ]),
+                ),
+            ]),
+          ]);
+        },
+      );
 }

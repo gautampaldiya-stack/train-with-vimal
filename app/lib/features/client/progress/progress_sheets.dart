@@ -151,18 +151,40 @@ Future<void> showLogWeight(BuildContext context, ProgressController c, {ValueCha
     webWidth: 460,
     listen: s,
     footerStretch: true,
-    builder: (_) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
-      pxLbl('Weight'),
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Center(
-          child: NumStepper(value: s.kg, onChanged: s.set, label: (v) => pxAmt(v, 'kg'), step: .1, min: 30, max: 200, big: true, name: 'weight'),
+    builder: (_) {
+      final w = d?.weights ?? const <PxWeight>[];
+      final prev = w.where((x) => x.date.isBefore(s.day)).lastOrNull;
+      final ch = prev == null ? null : ((s.kg - prev.kg) * 10).round() / 10;
+      Widget stat(String label, String value, {Color? ink}) => Expanded(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.line)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
+                Text(label, style: AppText.s(11, W.w7, color: AppColors.muted, ls: .4)),
+                Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(14, W.w8, tabular: true, color: ink ?? AppColors.text)),
+              ]),
+            ),
+          );
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
+        // the number big in a soft box, steps of 0.1 kg, quick ± below (Probid 30 Nov)
+        Container(
+          padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
+          decoration: BoxDecoration(color: AppColors.accentSoft, borderRadius: BorderRadius.circular(16)),
+          child: Column(spacing: 10, children: [
+            Text(pxWdm(s.day), style: AppText.s(12, W.w7, color: AppColors.sessText)),
+            NumStepper(value: s.kg, onChanged: s.set, label: (v) => pxAmt(v, 'kg'), step: .1, min: 30, max: 200, big: true, name: 'weight'),
+            PxQuick(items: const ['−1 kg', '−0.5 kg', '+0.5 kg', '+1 kg'], onPick: (i) => s.set(s.kg + const [-1, -.5, .5, 1][i])),
+          ]),
         ),
-      ),
-      PxQuick(items: const ['−1 kg', '−0.5 kg', '+0.5 kg', '+1 kg'], onPick: (i) => s.set(s.kg + const [-1, -.5, .5, 1][i])),
-      _measureWhen(entry, today, d?.nextMeasure),
-      Padding(padding: const EdgeInsets.only(top: 2), child: pxNote(pxScale, note())),
-    ]),
+        Row(spacing: 8, children: [
+          stat('LAST', prev == null ? '—' : '${pxAmt(prev.kg, 'kg')} · ${pxDm(prev.date)}'),
+          stat('CHANGE', ch == null ? 'First' : (ch == 0 ? 'Same' : pxChg(ch, 'kg')),
+              ink: ch == null || ch == 0 ? null : (ch < 0 ? AppColors.okText : AppColors.amberText)),
+        ]),
+        _measureWhen(entry, today, d?.nextMeasure),
+        if (w.any((x) => DateUtils0.same(x.date, s.day))) fdCap(note()),
+      ]);
+    },
     footer: pxFooter((ctx) => [
       CaButton('Cancel', kind: CaBtnKind.out, onPressed: () => Navigator.of(ctx).pop()),
       CaButton('Save', icon: AppIcons.check, onPressed: () => save(ctx)),
@@ -208,15 +230,47 @@ Future<void> showLiftSheet(BuildContext context, PxLift l) {
     sub: 'Best ${pxAmt(l.bestKg, 'kgs')}${f == null ? '' : ' · ${pxChg(l.gain, 'kgs')} since ${pxDm(f.date)}'}',
     webWidth: 460,
     footerStretch: true,
-    builder: (_) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
-      pxKvs([
-        if (f != null) ('Started at', '${pxAmt(f.kg, 'kgs')} · ${pxDm(f.date)}'),
-        ('Best set', l.bestSet),
-        ('Weight went up', '${l.ups} ${l.ups == 1 ? 'time' : 'times'}'),
-        ('Last logged', pxWdm(l.last)),
-      ]),
-      if (l.note.isNotEmpty) fdCap(l.note),
-    ]),
+    builder: (_) {
+      Widget stat(String label, String value, {Color? ink}) => Expanded(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+              decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.line)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
+                Text(label, style: AppText.s(11, W.w7, color: AppColors.muted, ls: .4)),
+                Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(14, W.w8, tabular: true, color: ink ?? AppColors.text)),
+              ]),
+            ),
+          );
+      final recent = l.series.reversed.take(6).toList();
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
+        Row(spacing: 8, children: [
+          stat('BEST', pxAmt(l.bestKg, 'kgs')),
+          stat('STARTED', f == null ? '—' : pxAmt(f.kg, 'kgs')),
+          stat('GAIN', pxChg(l.gain, 'kgs'), ink: l.gain > 0 ? AppColors.okText : (l.gain < 0 ? AppColors.amberText : null)),
+        ]),
+        if (l.series.length > 1) SizedBox(height: 70, child: Center(child: PxSpark(l.series))),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+          decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.line)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            pxKvs([
+              ('Best set', l.bestSet),
+              ('Weight went up', '${l.ups} ${l.ups == 1 ? 'time' : 'times'}'),
+              ('Last logged', pxWdm(l.last)),
+            ]),
+          ]),
+        ),
+        if (recent.isNotEmpty) ...[
+          pxLbl('RECENT'),
+          for (final (i, x) in recent.indexed)
+            Row(children: [
+              Expanded(child: Text(pxWdm(x.date), style: AppText.s(13, W.w5, color: AppColors.text2))),
+              Text(pxAmt(x.kg, 'kgs'), style: AppText.s(13.5, i == 0 ? W.w8 : W.w6, tabular: true)),
+            ]),
+        ],
+        if (l.note.isNotEmpty) fdCap(l.note),
+      ]);
+    },
     footer: pxFooter((ctx) => [
       CaButton('Close', kind: CaBtnKind.out, onPressed: () => Navigator.of(ctx).pop()),
       CaButton('See every logged set', onPressed: () {
@@ -641,27 +695,28 @@ Widget _measureWhen(DateTime? entry, DateTime today, DateTime? due) => Container
   ]),
 );
 
-/// The last entries, newest first, each with its date: "Wed, 14 Oct · Chest 91, Waist 79.5, Hips 99 +3".
-Widget _pastEntries(List<PxMeasure> all, List<PxMetric> metrics) {
-  final rows = all.reversed.take(4).toList();
-  String sum(PxMeasure m) {
-    final bits = [for (final x in metrics) if (m.of(x) != null) '${x.label.replaceAll(' L · R', '')} ${x.amt(m.of(x)!)}'];
-    return bits.isEmpty ? '${m.v.length} measured' : '${bits.take(3).join(', ')}${bits.length > 3 ? ' +${bits.length - 3}' : ''}';
-  }
-
-  return Container(
-    padding: const EdgeInsets.only(top: 10),
-    decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
-      pxLbl('Your entries'),
-      for (final m in rows)
-        Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
-          SizedBox(width: 92, child: Text(pxWdm(m.date), style: AppText.s(12.5, W.w7))),
-          Expanded(child: Text(sum(m), style: AppText.s(12.5, W.w4, color: AppColors.text2))),
+/// "Your entries": how many there are and the last date, opening the Body measurements page (Probid 30 Nov).
+Widget _pastEntries(BuildContext context, List<PxMeasure> all) => Hover(
+      onTap: () {
+        Navigator.of(context, rootNavigator: true).maybePop();
+        context.go('/progress/measurements');
+      },
+      builder: (_, h, _) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+        decoration: BoxDecoration(color: h ? AppColors.outlineHover : AppColors.sub, borderRadius: BorderRadius.circular(12)),
+        child: Row(spacing: 10, children: [
+          const AppIcon(AppIcons.clock, size: 16, color: AppColors.text2),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
+              Text('Your entries', style: AppText.s(13.5, W.w7)),
+              Text('${all.length} ${all.length == 1 ? 'entry' : 'entries'} · last ${pxWdm(all.last.date)}', style: AppText.s(12, W.w5, color: AppColors.muted)),
+            ]),
+          ),
+          Text('See all', style: AppText.s(13, W.w7, color: AppColors.accentText)),
+          const AppIcon(AppIcons.chevronRight, size: 14, color: AppColors.accentText),
         ]),
-    ]),
-  );
-}
+      ),
+    );
 
 /// Log measurements sheet (Body tab): the coach's measurements, each starting at its last value. Only the numbers
 /// that are changed are saved, so a day never gets copies of older measurements.
@@ -715,42 +770,57 @@ Future<void> showLogMeasures(BuildContext context, ProgressController c) {
     webWidth: 500,
     listen: s,
     footerStretch: true,
-    builder: (_) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
+    builder: (_) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
       _measureWhen(entry, today, d?.nextMeasure),
-      for (final m in metrics)
-        Container(
-          padding: const EdgeInsets.only(top: 8),
-          decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 4, children: [
-            for (final k in m.keys)
-              Row(spacing: 10, children: [
-                Expanded(
-                  // Tap the name: every past log of this one (date, value, change).
-                  child: Hover(
-                    onTap: () => showMeasureHistory(
-                      context,
-                      m.pair ? '${m.label.replaceAll(' L · R', '')} · ${side(k)}' : m.label,
-                      m.unit,
-                      [for (final x in d?.measures ?? const <PxMeasure>[]) if (x.v[k] != null) (x.date, x.v[k]!)],
-                    ),
-                    builder: (_, h, _) => Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
-                      Text(m.pair ? '${m.label.replaceAll(' L · R', '')} · ${side(k)}' : m.label,
-                          style: AppText.s(13.5, W.w7, color: s.touched.contains(k) || h ? AppColors.text : AppColors.text2)),
-                      Text(
-                        s.touched.contains(k)
-                            ? 'Will be saved'
-                            : (lastOf[k] == null ? 'Not measured yet' : 'Last ${pxAmt(lastOf[k]!.$1, m.unit)} · ${pxDm(lastOf[k]!.$2)} · history'),
-                        style: AppText.s(12, W.w4, color: s.touched.contains(k) ? AppColors.okText : AppColors.muted),
-                      ),
-                    ]),
+      // two tiles a row: name, the number, the last one or the change (Probid 30 Nov)
+      LayoutBuilder(builder: (_, b) {
+        const gap = 10.0;
+        final cols = b.maxWidth >= 520 ? 3 : 2;
+        final w = (b.maxWidth - gap * (cols - 1)) / cols;
+        final keys = [for (final m in metrics) for (final k in m.keys) (m, k)];
+        return Wrap(spacing: gap, runSpacing: gap, children: [
+          for (final (m, k) in keys)
+            SizedBox(
+              width: w,
+              child: Builder(builder: (_) {
+                final name = m.pair ? '${m.label.replaceAll(' L · R', '')} · ${side(k)}' : m.label;
+                final now = s.values[k], last = lastOf[k];
+                final on = now != null;
+                final String foot;
+                Color ink = AppColors.muted;
+                if (on && last != null) {
+                  final ch = ((now - last.$1) * 10).round() / 10;
+                  foot = ch == 0 ? 'Same as last time' : '${ch > 0 ? '+' : '−'}${pxAmt(ch.abs(), m.unit)} since ${pxDm(last.$2)}';
+                  ink = AppColors.text2;
+                } else {
+                  foot = on ? 'First time' : (last == null ? 'Not measured yet' : 'Last ${pxAmt(last.$1, m.unit)} · ${pxDm(last.$2)}');
+                }
+                return Container(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                  decoration: BoxDecoration(
+                    color: on ? AppColors.okBg : AppColors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: on ? AppColors.okText.withValues(alpha: .35) : AppColors.line),
                   ),
-                ),
-                MeasureField(hint: lastOf[k]?.$1, unit: m.unit, name: m.label, onChanged: (v) => s.set(k, v)),
-              ]),
-          ]),
-        ),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
+                    // tap the name: every past log of this one
+                    Hover(
+                      onTap: () => showMeasureHistory(context, name, m.unit, [for (final x in d?.measures ?? const <PxMeasure>[]) if (x.v[k] != null) (x.date, x.v[k]!)]),
+                      builder: (_, h, _) => Row(spacing: 6, children: [
+                        Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13, W.w7, color: h ? AppColors.accentText : AppColors.text))),
+                        if (on) const AppIcon(AppIcons.checkCircle, size: 15, color: AppColors.okText),
+                      ]),
+                    ),
+                    MeasureField(value: now, hint: last?.$1, unit: m.unit, name: name, width: double.infinity, onChanged: (v) => s.set(k, v)),
+                    Text(foot, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(11.5, W.w5, color: ink)),
+                  ]),
+                );
+              }),
+            ),
+        ]);
+      }),
       if (metrics.isEmpty) fdCap('Your coach has not picked any measurements yet.'),
-      if ((d?.measures ?? const []).isNotEmpty) _pastEntries(d!.measures, metrics),
+      if ((d?.measures ?? const []).isNotEmpty) _pastEntries(context, d!.measures),
     ]),
     footer: pxFooter((ctx) => [
       CaButton('Cancel', kind: CaBtnKind.out, onPressed: () => Navigator.of(ctx).pop()),

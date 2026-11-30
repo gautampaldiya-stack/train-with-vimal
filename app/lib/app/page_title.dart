@@ -21,6 +21,8 @@ const _named = {
   '/progress/history': 'Progress history',
   '/progress/photos': 'Progress photos',
   '/progress/compare': 'Compare photos',
+  '/progress/measurements': 'Body measurements',
+  '/progress/weeks': 'Compare weeks',
   '/more/about': 'About',
 };
 

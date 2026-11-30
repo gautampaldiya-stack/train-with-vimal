@@ -80,13 +80,9 @@ Future<void> showCoachSheet(BuildContext context, MoreController c) {
     return '$day, ${clock(start)} · $where · ${s['minutes']} min';
   }
 
+  // check-in times live on the Check-ins page now (Probid 30 Nov); the session has its own card
   final rows = [
-    ('Next session', sessionLine()),
     if (days.isNotEmpty) ('Training days', days.join(', ')),
-    ('Daily check-in', moDailyLine(d)),
-    ('Weekly check-in', moCheckinWhen(d)),
-    ('Next check-in', '${dayShort(d.nextCheckin)} · week ${d.checkinWeek}'),
-    ('Check-in reply', '${d.checkin['reply'] ?? ''}'),
     if (p != null) ('Program', '${p['name']} · week ${p['week']} of ${p['weeks']}'),
     if (m != null) ('Meal plan', '${NumberFormat.decimalPattern('en_IN').format(m['kcal'])} kcal · ${m['diet']}'),
     if (p != null) ('Plan ends', dayShort(DateTime.parse('${p['end']}'))),
@@ -124,6 +120,23 @@ Future<void> showCoachSheet(BuildContext context, MoreController c) {
     if ('${co['email'] ?? ''}'.isNotEmpty) ('Email', '${co['email']}'),
     for (final e in social.entries) (switch (e.key) { 'instagram' => 'Instagram', 'youtube' => 'YouTube', 'website' => 'Website', _ => 'Page' }, e.value),
   ];
+  Future<void> addToCalendar() async {
+    if (s == null || start == null) return;
+    final end = DateTime.parse('${s['end']}').toUtc();
+    String f(DateTime t) => DateFormat("yyyyMMdd'T'HHmmss'Z'").format(t.toUtc());
+    final uri = Uri.https('calendar.google.com', '/calendar/render', {
+      'action': 'TEMPLATE',
+      'text': 'Session with ${d.coachFirst}',
+      'dates': '${f(start)}/${f(end)}',
+      'details': 'Train With Vimal',
+      'location': '${s['place']}',
+    });
+    await launchUrl(uri, mode: LaunchMode.externalApplication).catchError((_) => false);
+    if (context.mounted) {
+      showToast(context, 'Session added to your calendar', sub: '${dayShort(start)} · ${clock(start)} · reminder 1 h before', kind: ToastKind.ok);
+    }
+  }
+
   return showAppSheet(
     context,
     title: 'Your trainer',
@@ -158,6 +171,23 @@ Future<void> showCoachSheet(BuildContext context, MoreController c) {
           ),
         ]),
       ),
+      // only when a session is booked: when, where, and Add to calendar (Probid 30 Nov)
+      if (s != null && start != null)
+        Container(
+          padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+          decoration: BoxDecoration(color: AppColors.accentSoft, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.accentRing)),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
+            const ChIcon(AppIcons.calendarAlt, tone: ChTone.blue),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
+                Text('NEXT SESSION', style: AppText.s(11, W.w8, color: AppColors.accentText, ls: .8)),
+                Text(sessionLine(), style: AppText.s(14, W.w7)),
+                const SizedBox(height: 6),
+                CaButton('Add to calendar', kind: CaBtnKind.out, small: true, expand: false, icon: AppIcons.calendarAlt, onPressed: addToCalendar),
+              ]),
+            ),
+          ]),
+        ),
       if (about.isNotEmpty || best.isNotEmpty)
         box('About', [
           if (about.isNotEmpty)
@@ -175,7 +205,7 @@ Future<void> showCoachSheet(BuildContext context, MoreController c) {
               ]),
             ),
         ]),
-      box('Your plan', [moKvs(rows, pad: 9)]),
+      if (rows.isNotEmpty) box('Your plan', [moKvs(rows, pad: 9)]),
       if (certs.isNotEmpty)
         box('Certificates', [
           for (final (i, t) in certs.indexed)
@@ -189,29 +219,6 @@ Future<void> showCoachSheet(BuildContext context, MoreController c) {
             ),
         ]),
       if (contact.isNotEmpty) box('Contact', [moKvs(contact, pad: 9)]),
-      moCap('Questions about your plan? Add them to your weekly check-in or ask ${d.coachFirst} at your next session.'),
-    ]),
-    footer: pxFooter((ctx) => [
-      CaButton('Add to calendar', kind: CaBtnKind.out, icon: AppIcons.calendarAlt, onPressed: () async {
-        Navigator.of(ctx).pop();
-        if (s == null || start == null) {
-          showToast(context, 'No session booked yet', sub: '${d.coachFirst} books your sessions', kind: ToastKind.info);
-          return;
-        }
-        final end = DateTime.parse('${s['end']}').toUtc();
-        String f(DateTime t) => DateFormat("yyyyMMdd'T'HHmmss'Z'").format(t.toUtc());
-        final uri = Uri.https('calendar.google.com', '/calendar/render', {
-          'action': 'TEMPLATE',
-          'text': 'Session with ${d.coachFirst}',
-          'dates': '${f(start)}/${f(end)}',
-          'details': 'Train With Vimal',
-          'location': '${s['place']}',
-        });
-        await launchUrl(uri, mode: LaunchMode.externalApplication).catchError((_) => false);
-        if (context.mounted) {
-          showToast(context, 'Session added to your calendar', sub: '${dayShort(start)} · ${clock(start)} · reminder 1 h before', kind: ToastKind.ok);
-        }
-      }),
     ]),
   );
 }

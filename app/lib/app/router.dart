@@ -129,7 +129,8 @@ final Map<String, Widget Function(GoRouterState)> screens = {
       'history' => ProgressHistoryScreen(key: ValueKey(st.uri.toString()), type: q['type'], range: q['range']),
       'photos' => const ProgressPhotosScreen(),
       'weeks' => const ProgressWeeksScreen(),
-      'compare' => ProgressCompareScreen(key: ValueKey(st.uri.toString()), a: q['a'], b: q['b'], pose: q['pose']),
+      'measurements' => const ProgressMeasuresScreen(),
+      'compare' => ProgressCompareScreen(key: ValueKey(st.uri.toString()), a: q['a'], b: q['b'], pose: q['pose'], from: q['from']),
       _ => const ClientProgressScreen(),
     };
   },

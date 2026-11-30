@@ -18,6 +18,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+## 2026-11-30 (6) · Phone test round 3
+- **Pehle:** app-wide bouncing scroll; strip ka highlight data aane ke baad; ADD EXERCISES soft blue box; trainer sheet me check-in times aur hamesha Add to calendar; Body card first → now, expand rows; Log measurements me lambi list.
+- **Ab:** default scroll wapas; strip turant select; ADD EXERCISES plain text button, last exercise ke neeche line; trainer sheet me session card; check-in schedule Check-ins page par; Body measurements page; sheets naye; Compare chip timeline compare kholta hai (`from=progress`).
+- **Kyun:** Probid 30 Nov 16:54 phone test.
+- **Updated:** app.dart, exercise_picker, workout_screen, workout_edit, food_screen, habits_screen, checkins_screen, more_sheets, progress_screen / pages / sheets, router, page_title
+
 ## 2026-11-30 (5) · Phone test round 2
 - **Pehle:** Train strip 2 rows; video khud chalta tha; Reset / Delete top bar me; tabs sirf current content hilata tha; onboarding me har sawal alag design, "Continue · X", sirf +91; Pick an alternative me search nahi.
 - **Ab:** Train strip Food jaisi swipe row; bouncing scroll; Reset / Delete / Workout time ⋯ me; finish page simple; CaSwipe pager jaisa (`page:` builder se agla tab saath aata hai); Compare weeks dropdown + ‹ ›; weekly measurements tiles + live body comp (`body_comp` input measures question par); onboarding `_Options` cards, step tabs, Next, country code (backend koi bhi `+<code>` number leta hai); video normal controls; swap-options `q` search.

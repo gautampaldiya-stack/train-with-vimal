@@ -16,20 +16,9 @@ class TwvApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
         routerConfig: appRouter,
-        scrollBehavior: const _NativeScroll(),
         // The tab title follows the page ("My clients · Train With Vimal"); this Title sits under the app's own, so it wins.
         builder: (context, child) => _PageTitle(child: ToastHost(child: NotificationToasts(child: child ?? const SizedBox()))),
       );
-}
-
-/// A light rubber-band at the ends of every list, like native phone apps (Probid 30 Nov): bouncing physics
-/// instead of the stop + glow. Pages that set their own physics keep theirs.
-class _NativeScroll extends MaterialScrollBehavior {
-  const _NativeScroll();
-  @override
-  ScrollPhysics getScrollPhysics(BuildContext context) => const BouncingScrollPhysics(decelerationRate: ScrollDecelerationRate.normal);
-  @override
-  Widget buildOverscrollIndicator(BuildContext context, Widget child, ScrollableDetails details) => child;
 }
 
 /// Sets the browser tab title from the current path. The router notifies while it builds, so the

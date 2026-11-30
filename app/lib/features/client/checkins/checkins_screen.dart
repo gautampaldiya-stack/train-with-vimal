@@ -255,7 +255,7 @@ class _ClientCheckinsScreenState extends State<ClientCheckinsScreen> {
           action: hkPill('To finish', bg: AppColors.purpleBg, fg: AppColors.purpleText),
         ),
         ChBar(t == 0 ? 0 : n / t, color: AppColors.accent),
-        CaButton(n > 0 ? 'Fill the remaining' : 'Start onboarding', icon: AppIcons.play, onPressed: () => context.go('/setup')),
+        Align(alignment: Alignment.centerLeft, child: CaButton(n > 0 ? 'Fill the remaining' : 'Start onboarding', small: true, expand: false, icon: AppIcons.play, onPressed: () => context.go('/setup'))),
       ],
     );
   }
@@ -300,6 +300,8 @@ class _ClientCheckinsScreenState extends State<ClientCheckinsScreen> {
                       : hkPill('Due today', bg: AppColors.infoBg, fg: AppColors.infoText))
               : hkPill('Sent', bg: AppColors.okBg, fg: AppColors.okText),
         ),
+        // when it is due (moved here from the trainer sheet, Probid 30 Nov)
+        _when('Every day · open until the end of the next day'),
         if (dd.strip.isNotEmpty) _dayStrip(dd, realToday),
         if (s == null && !dd.editable)
           Text('Not filled. Only today and yesterday can be filled, older days are view only.',
@@ -311,7 +313,8 @@ class _ClientCheckinsScreenState extends State<ClientCheckinsScreen> {
               ? _desc(f.description)
               : Text(dd.isYesterday ? 'A quick look at how yesterday went.' : 'A quick look at how today went.',
                   style: AppText.s(12.5, W.w4, color: AppColors.muted, h: 1.45)),
-          CaButton(dd.isYesterday ? 'Fill yesterday\'s check-in' : 'Start daily check-in', icon: AppIcons.play, onPressed: () => context.go('/checkins/daily')),
+          // as wide as its words (Probid 30 Nov)
+          Align(alignment: Alignment.centerLeft, child: CaButton(dd.isYesterday ? 'Fill yesterday\'s check-in' : 'Start daily check-in', small: true, expand: false, icon: AppIcons.play, onPressed: () => context.go('/checkins/daily'))),
         ] else ...[
           ChNote(
             icon: AppIcons.checkCircle,
@@ -341,7 +344,9 @@ class _ClientCheckinsScreenState extends State<ClientCheckinsScreen> {
   Widget _dayStrip(CkDaily dd, DateTime today) {
     const wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     final days = dd.strip;
-    final picked = DateTime(dd.date.year, dd.date.month, dd.date.day);
+    // the tapped day lights up at once, not when its data is back (taps felt missed, Probid 30 Nov)
+    final pd = CheckinsController.pickedDay ?? today;
+    final picked = DateTime(pd.year, pd.month, pd.day);
     return LayoutBuilder(builder: (_, b) {
       final w = b.maxWidth / 7;
       return SizedBox(
@@ -376,7 +381,7 @@ class _ClientCheckinsScreenState extends State<ClientCheckinsScreen> {
                 selected: on,
                 label: '${dayShortNoYear(day)}${x.sent ? ', sent' : ''}${real ? ', today' : ''}',
                 child: Hover(
-                  onTap: off || on ? null : () => c.pickDay(day),
+                  onTap: off || on ? null : () => setState(() => c.pickDay(day)),
                   builder: (_, h, _) => Container(
                     padding: const EdgeInsets.symmetric(vertical: 5),
                     decoration: BoxDecoration(
@@ -401,6 +406,12 @@ class _ClientCheckinsScreenState extends State<ClientCheckinsScreen> {
   ScrollController? _dayCtl;
 
   /// The coach's description of the form, from the builder.
+  /// The check-in's schedule, a small line with a clock.
+  Widget _when(String t) => Row(spacing: 6, children: [
+        const AppIcon(AppIcons.clock, size: 13, color: AppColors.muted),
+        Expanded(child: Text(t, style: AppText.s(12, W.w6, color: AppColors.muted))),
+      ]);
+
   Widget _desc(String t) => Text(t, style: AppText.s(13, W.w5, color: AppColors.text2, h: 1.45));
 
   /// About 5 seconds a question on the daily, 15 on the weekly.
@@ -444,6 +455,7 @@ class _ClientCheckinsScreenState extends State<ClientCheckinsScreen> {
                   : hkPill(w.late ? 'Still open' : (dueToday ? 'Due today' : 'Open'), bg: AppColors.amberBg, fg: AppColors.amberText))
               : hkPill('Sent', bg: AppColors.okBg, fg: AppColors.okText),
         ),
+        _when('Every ${const ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][w.dueAt.weekday - 1]}, ${clock(w.dueAt)} · open for 3 days'),
         if (f.description.isNotEmpty) _desc(f.description),
         if (s == null) ...[
           // No question chips on the card (E28): only how long it takes.
@@ -460,14 +472,19 @@ class _ClientCheckinsScreenState extends State<ClientCheckinsScreen> {
               ],
             ),
           // Only on its due day and the 2 days after (E23).
-          CaButton(
-            !w.open ? 'Opens ${dayName(w.dueAt)}' : (answered > 0 ? 'Continue check-in' : 'Start weekly check-in'),
-            kind: answered > 0 ? CaBtnKind.pri : CaBtnKind.dark,
-            icon: w.open ? AppIcons.play : AppIcons.lock,
-            dimmed: !w.open,
-            onPressed: !w.open
-                ? () => showToast(context, 'Not open yet', sub: 'Your weekly check-in opens ${w.due}', kind: ToastKind.info)
-                : () => context.go('/checkins/weekly'),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: CaButton(
+              !w.open ? 'Opens ${dayName(w.dueAt)}' : (answered > 0 ? 'Continue check-in' : 'Start weekly check-in'),
+              kind: answered > 0 ? CaBtnKind.pri : CaBtnKind.dark,
+              icon: w.open ? AppIcons.play : AppIcons.lock,
+              dimmed: !w.open,
+              small: true,
+              expand: false,
+              onPressed: !w.open
+                  ? () => showToast(context, 'Not open yet', sub: 'Your weekly check-in opens ${w.due}', kind: ToastKind.info)
+                  : () => context.go('/checkins/weekly'),
+            ),
           ),
         ] else ...[
           ChNote(
@@ -566,7 +583,7 @@ class _ClientCheckinsScreenState extends State<ClientCheckinsScreen> {
               Text('Draft · $answered of ${f.count} answered', style: AppText.s(12, W.w7, color: AppColors.muted)),
             ],
           ),
-        CaButton(answered > 0 ? 'Continue form' : 'Fill in form', kind: answered > 0 ? CaBtnKind.pri : CaBtnKind.dark, onPressed: open),
+        Align(alignment: Alignment.centerLeft, child: CaButton(answered > 0 ? 'Continue form' : 'Fill in form', kind: answered > 0 ? CaBtnKind.pri : CaBtnKind.dark, small: true, expand: false, onPressed: open)),
       ],
     );
   }

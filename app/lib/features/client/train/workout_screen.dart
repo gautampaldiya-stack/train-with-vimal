@@ -430,8 +430,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           if (i > 0) const Padding(padding: EdgeInsets.only(top: 18), child: Divider(height: 1, thickness: 1, color: AppColors.line)),
           _exercise(c, i, web: !phone),
         ],
-        const SizedBox(height: 18),
-        // Strong: one ADD EXERCISES under the last exercise, a soft button with no border (Probid 30 Nov)
+        // the last exercise has its line too, then ADD EXERCISES at the very end (Probid 30 Nov)
+        if (c.ex.isNotEmpty) const Padding(padding: EdgeInsets.only(top: 18), child: Divider(height: 1, thickness: 1, color: AppColors.line)),
+        const SizedBox(height: 8),
         Padding(
           padding: EdgeInsets.symmetric(horizontal: phone ? 14 : 28),
           child: addExercisesBtn(() => _addExercises(c)),

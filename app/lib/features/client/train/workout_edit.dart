@@ -723,14 +723,15 @@ class _EditPageState extends State<_EditPage> {
           if (i > 0) const Padding(padding: EdgeInsets.only(top: 18), child: Divider(height: 1, thickness: 1, color: AppColors.line)),
           e.skip != null ? _skippedEx(e) : _exercise(e),
         ],
-        const SizedBox(height: 18),
-        // Strong: ADD EXERCISES under the last exercise, no border (Probid 30 Nov)
-        Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: addExercisesBtn(_addExercises)),
         if (_ex.isEmpty)
           Padding(
             padding: const EdgeInsets.all(24),
             child: Text('No sets left in this workout. Save to keep only the time.', textAlign: TextAlign.center, style: AppText.s(13, W.w5, color: AppColors.muted)),
           ),
+        // the last exercise has its line too, then ADD EXERCISES at the very end (Probid 30 Nov)
+        if (_ex.isNotEmpty) const Padding(padding: EdgeInsets.only(top: 18), child: Divider(height: 1, thickness: 1, color: AppColors.line)),
+        const SizedBox(height: 8),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: addExercisesBtn(_addExercises)),
       ],
     );
   }

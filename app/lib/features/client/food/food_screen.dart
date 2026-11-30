@@ -286,7 +286,8 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
   ScrollController? _stripCtl;
 
   Widget _day(FoodDay d, DateTime day, {required bool web, required bool narrow}) {
-    final on = DateUtils0.same(day, d.date), real = DateUtils0.same(day, c.today), future = day.isAfter(c.today);
+    // the picked day lights up at once, not when its data is back (taps felt missed, Probid 30 Nov)
+    final on = DateUtils0.same(day, c.day), real = DateUtils0.same(day, c.today), future = day.isAfter(c.today);
     final w = [...d.strip, ...d.week].where((x) => DateUtils0.same(DateTime.parse('${x['date']}'), day)).firstOrNull;
     final done = w?['done'] == true;
     final size = web && !narrow ? 18.0 : (web ? 16.0 : 18.0);

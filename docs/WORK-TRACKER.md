@@ -539,6 +539,14 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
     * ✅ Video: autoplay nahi, normal player controls (play, seek, full screen); YouTube ke apne controls.
     * ✅ Admin client food plan → Swap → Pick an alternative → All foods: search bar (poori library), % match ke saath.
 
+70d. ✅ Phone test round 3 *(Probid 30 Nov 16:54)*
+    * ✅ Stretch wapas pehle jaisa (app ka apna bouncing scroll hataya).
+    * ✅ Week strip ek tap me: Train, Food, Habits, Check-ins me tapped din turant select dikhta hai (pehle data aane tak highlight nahi hota tha, isliye 2-3 tap lagte the).
+    * ✅ ADD EXERCISES: na background na border, sabse last; aakhri exercise ke neeche bhi line (logger + edit).
+    * ✅ Check-ins: Start / Fill buttons chhote (text jitne); har card par kab hai wali line (daily / weekly schedule).
+    * ✅ Trainer sheet: Next session card sirf session ho tab, Add to calendar usi me; check-in times hataye (ab Check-ins page par).
+    * ✅ Progress: Body measurements card = abhi + pichla; naya page /progress/measurements (har measurement now / before / since start, har entry); Log measurements sheet tiles + "Your entries" → page; Log weight sheet naya; Strength sheet (Best / Started / Gain, graph, recent); Compare chip → timeline Compare page (upar Apart / Weight / measurement change).
+
 ### M. Admin Panel
 
 71a. ⬜ Exercise form (admin round, Probid 30 Nov "yaad rakhna"): About / Quick guide me jo bhi dikhta hai sab admin exercise form se bhar sake: image / GIF / video / YouTube, body part, category, equipment, level, rest timer, steps, main + also works muscles, form cues, credit.
