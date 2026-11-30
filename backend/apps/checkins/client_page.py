@@ -67,6 +67,10 @@ def measure_rows(client, keys=None, settings=None):
             u, v = "in", (round(float(v) / 2.54, 1) if v is not None else None)
         return {"key": k, "label": lbl, "unit": u, "last": v, "last_date": on, "required": k in req}
 
+    # body fat is calculated, not typed; the formula's own measurements are always asked
+    from .bodycomp import needs
+
+    keys = (set(keys) | set(needs(client) if client else [])) - {"body_fat"}
     return [row(k, lbl, u) for k, lbl, u in MEASURES if k in keys]
 
 

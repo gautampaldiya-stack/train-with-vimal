@@ -10,7 +10,9 @@ def test_progress_page_has_goal_measurements_lifts_and_photos(client_user):
     assert d["start"]["kg"] == 72.0 and d["goal"]["kg"] == 62.0 and d["now"]["kg"]
     assert len(d["weights"]) > 3 and {"date", "kg"} <= set(d["weights"][0])
     assert len(d["measurements"]) >= 2 and d["measurements"][0]["waist"] == 84.0
-    assert [m["key"] for m in d["measures"]][:3] == ["chest", "waist", "hips"]  # board order, default set
+    keys = [m["key"] for m in d["measures"]]
+    tracked = {m["key"] for m in d["measures"] if m["tracked"]}
+    assert {"neck", "chest", "waist"} <= tracked and "body_fat" not in tracked  # neck always (body fat), never typed
     assert d["next_measure"]["date"] >= timezone.localdate().isoformat()
     assert d["lifts"] and {"best", "started", "ups", "series", "note"} <= set(d["lifts"][0])
     a = d["adherence"]
@@ -90,7 +92,7 @@ def test_log_measurements_merges_the_day_and_undo_takes_them_off(client_user, fr
     assert r.json()["values"] == {"waist": 78.5, "neck": 33.0, "thigh_l": 55.0, "thigh_r": 55.5}
     d = client_user.get("/api/v1/me/progress/").json()
     keys = {m["key"]: m for m in d["measures"]}
-    assert keys["neck"]["tracked"] is False and keys["waist"]["tracked"] is True  # logged ones show too
+    assert keys["neck"]["tracked"] is True and keys["waist"]["tracked"] is True  # neck is asked for body fat
     # Undo: nulls take them off; an empty day goes away
     r = client_user.post(url, {"date": day, "values": {"waist": None, "neck": None, "thigh_l": None, "thigh_r": None}},
                          format="json")

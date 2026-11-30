@@ -425,12 +425,16 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       padding: EdgeInsets.fromLTRB(0, 10, 0, keypad ? 300 : 24),
       children: [
         Padding(padding: EdgeInsets.symmetric(horizontal: phone ? 14 : 28), child: _title(c)),
-        for (var i = 0; i < c.ex.length; i++) _exercise(c, i, web: !phone),
-        const SizedBox(height: 14),
-        // Strong: one ADD EXERCISES under the last exercise (Probid 30 Nov); added ones are tagged "Added by you"
+        // a line between exercises (Probid 30 Nov)
+        for (var i = 0; i < c.ex.length; i++) ...[
+          if (i > 0) const Padding(padding: EdgeInsets.only(top: 18), child: Divider(height: 1, thickness: 1, color: AppColors.line)),
+          _exercise(c, i, web: !phone),
+        ],
+        const SizedBox(height: 18),
+        // Strong: one ADD EXERCISES under the last exercise, a soft button with no border (Probid 30 Nov)
         Padding(
           padding: EdgeInsets.symmetric(horizontal: phone ? 14 : 28),
-          child: CaButton('Add exercises', kind: CaBtnKind.out, icon: AppIcons.plus, onPressed: () => _addExercises(c)),
+          child: addExercisesBtn(() => _addExercises(c)),
         ),
         const SizedBox(height: 12),
       ],
@@ -613,7 +617,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
 
   Future<void> _addExercises(WorkoutController c) async {
     setState(() => act = null);
-    final picked = await pickExercises(context, exclude: {for (final x in c.ex) x.exId});
+    final picked = await pickExercises(context, added: {for (final x in c.ex) x.exId});
     if (picked != null && picked.isNotEmpty) c.addExercises(picked);
   }
 
@@ -621,6 +625,44 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final x = c.ex[i];
     final r = await askSkip(context, x.name, exclude: {for (final e in c.ex) e.exId});
     if (r != null) c.skip(i, r.reason, r.replace);
+  }
+
+  /// An exercise the client added can go again (asks first when sets are ticked).
+  Future<void> _removeAdded(WorkoutController c, int i) async {
+    final x = c.ex[i];
+    final done = c.sets[i].where((s) => s.done).length;
+    final ok = await confirmAction(context,
+        title: 'Remove ${x.name}?',
+        body: done > 0 ? '$done ticked ${done == 1 ? 'set goes' : 'sets go'} with it.' : 'You added it today; it leaves this workout.',
+        confirm: 'Remove',
+        danger: true,
+        icon: AppIcons.trash,
+        center: true);
+    if (ok && mounted) c.removeAdded(i);
+  }
+
+  /// UNDO on a skip. Replaced: keep the exercise done instead, or remove it too.
+  Future<void> _undoSkip(WorkoutController c, int i) async {
+    final r = c.replacementOf(i);
+    if (r < 0) {
+      final ok = await confirmAction(context, title: 'Undo skip?', body: '${c.ex[i].name} comes back with its sets.', confirm: 'Undo skip', icon: AppIcons.restart, center: true);
+      if (ok && mounted) c.unskip(i);
+      return;
+    }
+    final other = c.ex[r].name;
+    final pick = await showAppSheet<String>(
+      context,
+      title: 'Undo skip of ${c.ex[i].name}?',
+      sub: 'You did $other instead. Keep it or remove it?',
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
+          CaButton('Undo skip, keep $other', onPressed: () => Navigator.of(ctx).pop('keep')),
+          CaButton('Undo skip, remove $other', kind: CaBtnKind.out, onPressed: () => Navigator.of(ctx).pop('drop')),
+        ]),
+      ),
+    );
+    if (pick != null && mounted) c.unskip(i, dropReplacement: pick == 'drop');
   }
 
   Widget _exercise(WorkoutController c, int i, {required bool web}) {
@@ -645,9 +687,12 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               child: Hover(
                 // the name opens Exercise details like Strong; "How to do it" is in ⋯ and on Overview (Probid 26 Nov)
                 onTap: () => showExerciseDetails(context, exerciseId: x.exId, name: x.name),
-                builder: (_, h, _) => Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
-                  Text(x.name, style: AppText.s(16, W.w6, color: AppColors.accentText).copyWith(decoration: h ? TextDecoration.underline : null)),
-                  if (sub.isNotEmpty) Text(sub, style: AppText.s(12.5, W.w5, color: AppColors.muted)),
+                builder: (_, h, _) => Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
+                  Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                    Text(x.name, style: AppText.s(17, W.w7, color: AppColors.accentText).copyWith(decoration: h ? TextDecoration.underline : null)),
+                    if (x.isAdded) addedChip(),
+                  ]),
+                  if (sub.isNotEmpty && !x.isAdded) Text(sub, style: AppText.s(12.5, W.w5, color: AppColors.muted)),
                 ]),
               ),
             ),
@@ -1086,24 +1131,26 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   }
 
   /// Rest sheet → Change: a new length for the rest that is running.
-  void _restChange(WorkoutController c) {
+  /// However the Change sheet closes (Save, Cancel, back, a tap outside), the rest sheet comes back (Probid 30 Nov).
+  Future<void> _restChange(WorkoutController c) async {
     var v = c.restMax;
-    _ask(
+    // let the rest sheet finish closing first, or the new sheet is refused as a double open
+    await Future<void>.delayed(const Duration(milliseconds: 260));
+    if (!mounted) return;
+    await _ask(
       title: 'Change rest',
       sub: 'Time passed stays passed',
       body: StatefulBuilder(builder: (_, set) => RestStepper(value: v, onChanged: (n) => set(() => v = n))),
       buttons: (ctx) => [
-        CaButton('Cancel', kind: CaBtnKind.out, onPressed: () {
-          Navigator.of(ctx).pop();
-          if (c.rest > 0) c.restShow(true);
-        }),
+        CaButton('Cancel', kind: CaBtnKind.out, onPressed: () => Navigator.of(ctx).pop()),
         CaButton('Save', icon: AppIcons.check, onPressed: () {
           Navigator.of(ctx).pop();
           c.restEdit(v);
-          if (c.rest > 0) c.restShow(true);
         }),
       ],
     );
+    await Future<void>.delayed(const Duration(milliseconds: 260));
+    if (mounted && c.rest > 0) c.restShow(true);
   }
 
   /// Exercise ⋯ → Rest timers (G44): working, warm-up and drop sets. Used from now on and next time too.
@@ -1430,19 +1477,15 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   Widget _skippedEx(WorkoutController c, int i, {required bool web}) {
     final x = c.ex[i];
     final r = c.skipped[x.exId]!;
-    final instead = r['replaced_by'] == null ? null : c.ex.where((e) => e.exId == '${r['replaced_by']}').firstOrNull?.name;
+    final ri = c.replacementOf(i);
     return Padding(
-      padding: EdgeInsets.fromLTRB(web ? 28 : 14, 22, web ? 28 : 14, 0),
-      child: Row(spacing: 8, children: [
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
-            Text(x.name, style: AppText.s(16, W.w6, color: AppColors.muted).copyWith(decoration: TextDecoration.lineThrough)),
-            Text(['Skipped', if ('${r['reason'] ?? ''}'.isNotEmpty) '${r['reason']}', if (instead != null) 'doing $instead instead'].join(' · '),
-                style: AppText.s(12.5, W.w5, color: AppColors.muted)),
-          ]),
-        ),
-        TextButton(onPressed: () => c.unskip(i), child: Text('UNDO', style: AppText.s(13.5, W.w7, color: AppColors.accent, ls: .6))),
-      ]),
+      padding: EdgeInsets.fromLTRB(web ? 28 : 14, 18, web ? 28 : 14, 0),
+      child: skippedCard(
+        name: x.name,
+        reason: '${r['reason'] ?? ''}',
+        instead: ri >= 0 ? c.ex[ri].name : null,
+        onUndo: () => _undoSkip(c, i),
+      ),
     );
   }
 
@@ -1474,10 +1517,16 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               close();
               _focusMenu(anchor, c, i);
             }),
-          _mi('Skip exercise', icon: AppIcons.close, sub: 'Not today? Tell your coach why', onTap: () {
-            close();
-            _skip(c, i);
-          }),
+          if (x.isAdded)
+            _mi('Remove exercise', icon: AppIcons.trash, danger: true, sub: 'You added it; take it out', onTap: () {
+              close();
+              _removeAdded(c, i);
+            })
+          else
+            _mi('Skip or replace', icon: AppIcons.close, sub: 'Not today? Tell your coach why', onTap: () {
+              close();
+              _skip(c, i);
+            }),
         ]));
   }
 

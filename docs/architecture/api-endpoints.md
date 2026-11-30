@@ -96,7 +96,7 @@ Generated from the Django URL config. Base: `/api/v1/`. Full request/response sh
 | `me/photos/` | POST, DELETE | MyPhotoView | Add photos sheet: one pose into today's set (a file, or a data URL so it can wait in the offline outbox). DELETE `?id=` only for her own set on the day it was added (D-86); the empty set goes too. |
 | `me/progress/` | GET | MyProgressView | Progress tab: goal, every weigh-in (the app filters 4 wk / 12 wk / 6 mo / All), measurements, lifts, |
 | `me/submissions/` | POST | MySubmissionViewSet | Send a check-in or a requested form (`request` = the form request id; a filled request is refused). Edit answers; View what you sent. Delete (Undo) puts a requested form back to To fill. |
-| `me/submissions/<pk>/` | GET, PATCH, DELETE | MySubmissionViewSet | Send a check-in or a requested form; Edit answers; View what you sent. |
+| `me/submissions/<pk>/` | GET, PATCH, DELETE | MySubmissionViewSet | Send a check-in or a requested form; Edit answers; View what you sent. Weekly: `body_comp` = `{now: {date, body_fat, fat_kg, lean_kg, weight_kg}, previous, change: {body_fat, fat_kg, lean_kg}, missing: [waist, neck, hips, height, sex]}` (estimated, US Navy; same on `checkins/<id>/`). |
 | `me/weights/` | GET, POST | MyWeightViewSet |  |
 | `me/weights/<pk>/` | DELETE | MyWeightViewSet |  |
 
@@ -358,7 +358,7 @@ Generated from the Django URL config. Base: `/api/v1/`. Full request/response sh
 | `exercises/facets/` | GET | ExerciseViewSet | Filter counts (muscle, equipment, level, source), built-in / custom totals, `can: {create}`. |
 | `exercises/youtube-info/` | GET | ExerciseViewSet | `?url=` → `{id, thumb, title, author}` (oEmbed, cached 24 h); not YouTube → 400. |
 | `exercises/frames/` | GET | ExerciseViewSet | `?video=<content id>` → four stills grabbed with ffmpeg (saved once), or `?url=<YouTube>` → YouTube's four stills: `{frames: [{key, at, label, url}]}`. Unknown video 404, not YouTube 400. Save the pick as `cover_frame` (D-42). |
-| `me/train/` | GET | MyTrainView | Train tab: week strip, today's workout with targets, last time and PRs, the running workout. |
+| `me/train/` | GET | MyTrainView | Train tab: week strip (14 days: last week + this week, Mon–Sun), today's workout with targets, last time and PRs, the running workout. |
 | `me/workouts/` | GET, POST | MyWorkoutViewSet | The logger. Start → tick sets → finish (or discard / restart / clear). |
 | `me/workouts/<pk>/` | GET | MyWorkoutViewSet | The logger. Start → tick sets → finish (or discard / restart / clear). |
 | `me/workouts/<pk>/clear-sets/` | POST | MyWorkoutViewSet | The logger. Start → tick sets → finish (or discard / restart / clear). |

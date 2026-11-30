@@ -182,7 +182,8 @@ MEASURES = [
 ]
 MEASURE_KEYS = [k for k, _, _ in MEASURES]
 # What a client tracks until the coach picks (ClientProfile.measure_keys).
-DEFAULT_MEASURES = ["waist", "hips", "chest", "bicep_l", "bicep_r", "body_fat"]
+# body_fat is worked out from these (bodycomp.py), never asked (Probid 30 Nov), so neck is asked by default.
+DEFAULT_MEASURES = ["waist", "neck", "hips", "chest", "bicep_l", "bicep_r"]
 
 
 class Measurement(models.Model):

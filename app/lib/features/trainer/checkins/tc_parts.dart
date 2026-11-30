@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../../core/api/api_error.dart';
 import '../../../core/icons/app_icons.dart';
 import '../../../core/theme/theme.dart';
+import '../../../core/widgets/body_comp.dart';
 import '../../../core/widgets/avatar.dart';
 import '../../../core/widgets/button.dart';
 import '../../../core/widgets/card.dart';
@@ -178,6 +179,7 @@ class _TcPanelState extends State<TcPanel> {
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 0, children: [
       if (kpis.isNotEmpty) _kpis(kpis, phone, trend),
+      if (d['body_comp'] is Map) ...[const SizedBox(height: 14), BodyCompCard(d['body_comp'] as Map)],
       if (rows.isNotEmpty) ...[
         const SizedBox(height: 18),
         Row(children: [

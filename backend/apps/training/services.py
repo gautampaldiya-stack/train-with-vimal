@@ -367,12 +367,14 @@ def today_plan(client, day=None):
 
     day = day or timezone.localdate()
     pa = active_program(client, day)
-    monday = day - timedelta(days=day.weekday())
+    # two weeks (Probid 30 Nov): last week and this week, Monday first, whatever day is picked
+    today = timezone.localdate()
+    monday = today - timedelta(days=today.weekday() + 7)
     done = set(WorkoutLog.objects.filter(client=client, status=WorkoutLog.Status.COMPLETED,
-                                         date__range=(monday, monday + timedelta(days=6)))
+                                         date__range=(monday, monday + timedelta(days=13)))
                .values_list("date", flat=True))
     strip = []
-    for i in range(7):
+    for i in range(14):
         d = monday + timedelta(days=i)
         pd = program_day_for(pa, d)
         strip.append({"date": d, "name": pd.name if pd else "", "is_rest": (pd is None) or pd.is_rest,

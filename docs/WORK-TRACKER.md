@@ -515,9 +515,21 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
 
 69. ✅ *(30 Nov: Progress → Compare weeks icon, `/progress/weeks`, `me/compare/`; week A vs B ‹ › se, workouts, meals, check-ins, habits, body, B better = green)* Week-by-week comparison: do ya zyada weeks chuno, adherence, weight, measurements, workouts, volume, duration, sets compare. *(pichla D-74 "Progress Week by week" rollback bundle me)*
 70. ✅ *(30 Nov: Compare weeks me "Best set per exercise" A vs B, tap = exercise details)* Per-exercise comparison (jaise Bench Press is hafte vs pichle hafte).
+70a. ✅ Phone test feedback round *(Probid 30 Nov 14:24)*
+    * ✅ About: upar sirf image / video / GIF (warna icon), muscle figure neeche "Muscles worked" card me; "Your numbers" tiles, last time sets chips.
+    * ✅ Quick guide (?): zyada details (facts, steps, muscles, form cues), upar media / icon.
+    * ✅ Play button hata: uploaded video khud chalta hai (muted loop, tap = pause), YouTube seedha player.
+    * ✅ Add exercises picker: workout me pehle se wale ticked + "In this workout".
+    * ✅ Logger + edit: "Added" chip, exercises ke beech line, bade titles, ADD EXERCISES bina border, skipped card saaf, added = Remove, coach wale = sirf Skip / Replace, replacement skipped ke theek neeche, Undo par "replacement rakhein ya hatayein".
+    * ✅ Train strip: 2 weeks (Last week + This week), tap turant highlight.
+    * ✅ Rest change ke baad wahi rest sheet wapas khulti hai.
+    * ✅ Page title thoda bada (31).
+70b. ✅ Body fat calculate, log nahi *(client spec, Probid 30 Nov)*: US Navy formula inches me (cm / 2.54), height profile se, sex profile se. Fat mass = weight × BF% / 100, lean = weight − fat. Weekly check-in (client sheet + coach Check-ins + client profile logs) par "Body composition (estimated)": Est. body fat / Est. fat mass / Est. lean mass + pichle se change. Coefficients `GymSettings.body_fat_formula` me (backend se badal sakte). Neck default measure, body fat input hata. Note: women ka −104.912 cm wala constant hai; inches ke saath same answer ke liye −78.387 use kiya (72/98/32 cm, 163 cm = 28.2% dono se).
 71. ◐ Home progress card wahi data source use kare. *(Home Progress card tabs `89658d4` Progress page ke numbers se; comparison ke saath jodna baaki)*
 
 ### M. Admin Panel
+
+71a. ⬜ Exercise form (admin round, Probid 30 Nov "yaad rakhna"): About / Quick guide me jo bhi dikhta hai sab admin exercise form se bhar sake: image / GIF / video / YouTube, body part, category, equipment, level, rest timer, steps, main + also works muscles, form cues, credit.
 
 72. ⬜ Client profile toggles aur plan editing
     * Toggles: Daily check-in, Weekly check-in, Water habit.

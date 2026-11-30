@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/icons/app_icons.dart';
 import '../../../core/theme/theme.dart';
+import '../../../core/widgets/body_comp.dart';
 import '../../../core/widgets/client.dart';
 import '../../../core/widgets/hover.dart';
 import '../../../core/widgets/overlays.dart';
@@ -687,6 +688,7 @@ class _PastBodyState extends State<_PastBody> {
     final kids = <Widget>[];
     if (widget.weekly) {
       if (!r.missed) kids.add(HkCells(r.weekCells));
+      if (!r.missed && _detail?['body_comp'] is Map) kids.add(BodyCompCard(_detail!['body_comp'] as Map));
     } else if (!r.missed) {
       final f = d.daily.form;
       String? lab(String m) => f?.byMetric(m)?.show(r.metrics[m], short: true);

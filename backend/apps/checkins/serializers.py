@@ -253,8 +253,18 @@ class SubmissionDetailSerializer(SubmissionRowSerializer):
     reviewed_by_name = serializers.CharField(source="reviewed_by.full_name", read_only=True, default=None)
     photos = serializers.SerializerMethodField()
 
+    body_comp = serializers.SerializerMethodField()
+
     class Meta(SubmissionRowSerializer.Meta):
-        fields = SubmissionRowSerializer.Meta.fields + ["answers", "reviewed_by_name", "photos"]
+        fields = SubmissionRowSerializer.Meta.fields + ["answers", "reviewed_by_name", "photos", "body_comp"]
+
+    def get_body_comp(self, obj):
+        """Weekly check-in: estimated body fat, fat mass and lean mass, and the change from the entry before."""
+        if obj.form_type != "weekly":
+            return None
+        from .bodycomp import card
+
+        return card(obj.client, obj.date)
 
     def get_photos(self, obj):
         """Photos sent with this check-in, one for each slot the question asks for (Front, Side, Back…)."""

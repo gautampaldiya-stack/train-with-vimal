@@ -183,7 +183,10 @@ def progress_page(client, request=None):
     last = weights[-1] if weights else None
     goal = cp.target_weight_kg
     measures = list(Measurement.objects.filter(client=client).order_by("date"))
-    tracked = set(cp.measure_keys or DEFAULT_MEASURES)
+    # body fat is worked out (bodycomp.py), never typed; the formula's measurements are always asked
+    from .bodycomp import needs
+
+    tracked = (set(cp.measure_keys or DEFAULT_MEASURES) | set(needs(client))) - {"body_fat"}
     from .services import measure_entry, next_measure_due, next_photos_due, week_number
 
     sets = PhotoSet.objects.filter(client=client).prefetch_related("photos").order_by("date", "created_at")

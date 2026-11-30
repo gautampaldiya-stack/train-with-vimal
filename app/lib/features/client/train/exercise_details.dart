@@ -293,36 +293,61 @@ class _AboutState extends State<_About> {
     final cardio = const {'time', 'distance'}.contains('${ex['log_type']}');
     final rest = (ex['default_rest_seconds'] as num?)?.toInt() ?? 0;
 
-    Widget fact(String k, String v) => Padding(
-          padding: const EdgeInsets.only(bottom: 14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
-            Text(k, style: AppText.s(16, W.w7)),
-            Text(v, style: AppText.s(14.5, W.w5, color: AppColors.text2)),
+    final equip = _cap('${ex['equipment'] ?? ''}');
+    final level = _cap('${ex['level'] ?? ''}');
+    final body = cardio ? 'Cardio' : (primary.isEmpty ? _cap('${ex['muscle_group'] ?? ''}') : primary);
+    final map = _map(ex);
+    final secs = (d['total_seconds'] as num?)?.toInt() ?? 0;
+
+    // a soft tile: small grey label over the value (Body part, Category, … and Your numbers)
+    Widget tile(String k, String v, {AppIconData? icon}) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          decoration: BoxDecoration(color: AppColors.sub, borderRadius: BorderRadius.circular(10)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, spacing: 2, children: [
+            Text(k.toUpperCase(), style: AppText.s(10.5, W.w7, color: AppColors.muted, ls: .6)),
+            Row(mainAxisSize: MainAxisSize.min, spacing: 5, children: [
+              if (icon != null) AppIcon(icon, size: 14, color: AppColors.text2),
+              Flexible(child: Text(v, style: AppText.s(14.5, W.w7, tabular: true))),
+            ]),
           ]),
         );
+    Widget head(String t) => Padding(padding: const EdgeInsets.only(top: 22, bottom: 10), child: Text(t, style: AppText.s(17, W.w7)));
 
     return ListView(
       // a plain clamping scroll: the picture and the text move together, no stretch that pulls them apart
       physics: const ClampingScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 32),
       children: [
-        _Media(ex: ex, map: _map(ex)),
+        _Media(ex: ex),
         const Divider(height: 1, color: AppColors.line),
         Padding(
-          padding: const EdgeInsets.fromLTRB(18, 18, 18, 0),
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 0),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            // the facts as tiles (Probid 30 Nov: badges, not plain lines)
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              tile('Body part', body),
+              tile('Category', _category(ex)),
+              if (!cardio && equip.isNotEmpty && _category(ex) != equip) tile('Equipment', equip),
+              if (level.isNotEmpty) tile('Level', level),
+              if (rest > 0) tile('Rest timer', mediaClock(rest), icon: AppIcons.clock),
+            ]),
             if (how.isNotEmpty) ...[
-              Text('Instructions', style: AppText.s(17, W.w7)),
-              const SizedBox(height: 6),
+              head('Instructions'),
               AnimatedSize(
                 duration: const Duration(milliseconds: 220),
                 curve: Curves.easeOutCubic,
                 alignment: Alignment.topCenter,
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
                   for (final (i, t) in shown.indexed)
-                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      SizedBox(width: 26, child: Text('${i + 1}.', style: AppText.s(14.5, W.w6))),
-                      Expanded(child: Text(t, style: AppText.s(14.5, W.w5, h: 1.45))),
+                    Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
+                      Container(
+                        width: 24,
+                        height: 24,
+                        alignment: Alignment.center,
+                        decoration: const BoxDecoration(color: AppColors.accentSoft, shape: BoxShape.circle),
+                        child: Text('${i + 1}', style: AppText.s(12.5, W.w8, color: AppColors.accentText)),
+                      ),
+                      Expanded(child: Padding(padding: const EdgeInsets.only(top: 2), child: Text(t, style: AppText.s(14.5, W.w5, h: 1.45)))),
                     ]),
                 ]),
               ),
@@ -344,17 +369,26 @@ class _AboutState extends State<_About> {
                     ),
                   ),
                 ),
-              const SizedBox(height: 12),
             ],
-            fact('Body part', cardio ? 'Cardio' : primary.isEmpty ? _cap('${ex['muscle_group'] ?? ''}') : '$primary · ${_cap('${ex['muscle_group'] ?? ''}')}'),
-            if (!guide && also.isNotEmpty) fact('Also works', also.join(', ')),
-            fact('Category', _category(ex)),
-            if (!guide && !cardio && '${ex['equipment'] ?? ''}'.isNotEmpty && _category(ex) != _cap('${ex['equipment']}')) fact('Equipment', _cap('${ex['equipment']}')),
-            if (!guide && '${ex['level'] ?? ''}'.isNotEmpty) fact('Level', _cap('${ex['level']}')),
-            if (rest > 0) fact('Rest timer', mediaClock(rest)),
-            if (!guide && cues.isNotEmpty) ...[
-              Text('Form cues', style: AppText.s(16, W.w7)),
-              const SizedBox(height: 6),
+            // the muscle figure sits down here, never in the media slot (Probid 30 Nov)
+            if (!cardio && map.isNotEmpty) ...[
+              head('Muscles worked'),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(border: Border.all(color: AppColors.line), borderRadius: BorderRadius.circular(14)),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.center, spacing: 16, children: [
+                  BodyMap(map, figWidth: 92),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
+                      _muscleLine('Main', [body], AppColors.accent),
+                      if (also.isNotEmpty) _muscleLine('Also works', also, AppColors.amberSolid),
+                    ]),
+                  ),
+                ]),
+              ),
+            ],
+            if (cues.isNotEmpty) ...[
+              head('Form cues'),
               for (final t in cues)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
@@ -363,71 +397,84 @@ class _AboutState extends State<_About> {
                     Expanded(child: Text(t, style: AppText.s(14.5, W.w5, h: 1.4))),
                   ]),
                 ),
-              const SizedBox(height: 8),
+            ],
+            if (!guide) ...[
+              head('Your numbers'),
+              if (times == 0)
+                Text('Not done yet. Your numbers show here after your first workout with it.', style: AppText.s(14, W.w5, color: AppColors.muted, h: 1.4))
+              else ...[
+                Row(spacing: 8, children: [
+                  Expanded(child: tile('Done', '$times ${times == 1 ? 'time' : 'times'}')),
+                  if (cardio)
+                    Expanded(child: tile('Total time', secs >= 3600 ? '${secs ~/ 3600}h ${(secs % 3600) ~/ 60}m' : '${(secs / 60).round()} min'))
+                  else ...[
+                    Expanded(child: tile('Total reps', NumberFormat.decimalPattern().format(d['total_reps'] ?? 0))),
+                    Expanded(child: tile('Volume', _kgs(d['total_volume']))),
+                  ],
+                ]),
+                if (last != null) ...[
+                  const SizedBox(height: 14),
+                  Text('Last time · ${_date(last['date'], f: 'EEE, d MMM')}', style: AppText.s(13, W.w7, color: AppColors.text2)),
+                  const SizedBox(height: 8),
+                  Wrap(spacing: 6, runSpacing: 6, children: [
+                    for (final s in (last['sets'] as List? ?? const []))
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(color: AppColors.accentSoft, borderRadius: BorderRadius.circular(8)),
+                        child: Text(_setText(s as Map), style: AppText.s(13, W.w7, color: AppColors.accentText, tabular: true)),
+                      ),
+                  ]),
+                ],
+              ],
             ],
             if ('${ex['dataset_id'] ?? ''}'.isNotEmpty)
               Padding(
-                padding: const EdgeInsets.only(bottom: 14),
+                padding: const EdgeInsets.only(top: 22),
                 child: Text('Exercise info: open exercises dataset (github.com/hasaneyldrm/exercises-dataset, MIT)',
                     style: AppText.s(11.5, W.w5, color: AppColors.muted)),
               ),
-            if (!guide) ...[
-            Text('Your numbers', style: AppText.s(16, W.w7)),
-            const SizedBox(height: 4),
-            Text(
-              times == 0
-                  ? 'Not done yet'
-                  : 'Done $times ${times == 1 ? 'time' : 'times'} · ${d['total_reps'] ?? 0} reps · ${_kgs(d['total_volume'])} lifted',
-              style: AppText.s(14.5, W.w5, color: AppColors.text2),
-            ),
-            if (last != null) ...[
-              const SizedBox(height: 4),
-              Text(
-                'Last time (${_date(last['date'], f: 'd MMM')}): ${[for (final s in (last['sets'] as List? ?? const [])) _setText(s as Map)].join(', ')}',
-                style: AppText.s(14.5, W.w5, color: AppColors.text2, h: 1.4),
-              ),
-            ],
-            ],
           ]),
         ),
       ],
     );
   }
+
+  Widget _muscleLine(String k, List<String> v, Color dot) => Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4, children: [
+        Text(k.toUpperCase(), style: AppText.s(10.5, W.w7, color: AppColors.muted, ls: .6)),
+        for (final m in v)
+          Row(spacing: 6, children: [
+            Container(width: 8, height: 8, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
+            Flexible(child: Text(m, style: AppText.s(14, W.w6))),
+          ]),
+      ]);
 }
 
-/// Top of About / the guide (Strong): the picture with a play button and the clip's length. Play swaps in the
-/// clip right there, muted and looping (a short "how to do it" animation); tap again to pause. A YouTube link plays
-/// in place too. No media: the muscle figure with the worked muscles coloured.
+/// Top of About / the guide (Probid 30 Nov): the exercise's own media plays by itself, no play button. An uploaded
+/// clip loops muted from the start (tap pauses / plays); a YouTube video sits in its player; a picture or GIF shows
+/// as is. Nothing uploaded: a plain exercise icon (the muscle figure is lower on the page, never here).
 class _Media extends StatefulWidget {
-  const _Media({required this.ex, required this.map});
+  const _Media({required this.ex});
   final Map ex;
-  final Map<String, String> map;
   @override
   State<_Media> createState() => _MediaState();
 }
 
 class _MediaState extends State<_Media> {
   VideoPlayerController? _v;
-  bool _on = false, _failed = false;
+  bool _failed = false;
 
   Map get _m => (widget.ex['media'] as Map?) ?? const {};
   String get _kind => '${_m['kind'] ?? ''}';
-  String get _yt => _kind == 'youtube' ? '${_m['url'] ?? ''}' : '${widget.ex['youtube_url'] ?? ''}';
+  String get _yt => _kind == 'youtube' ? '${_m['url'] ?? ''}' : (_kind.isEmpty ? '${widget.ex['youtube_url'] ?? ''}' : '');
 
   @override
-  void dispose() {
-    _v?.dispose();
-    super.dispose();
+  void initState() {
+    super.initState();
+    if (_kind == 'video' && '${_m['url'] ?? ''}'.isNotEmpty) _start();
   }
 
-  Future<void> _play() async {
-    if (_kind != 'video') return setState(() => _on = true); // YouTube: the player takes over the box
-    if (_v != null) {
-      _v!.value.isPlaying ? await _v!.pause() : await _v!.play();
-      return setState(() {});
-    }
+  Future<void> _start() async {
     final v = _v = VideoPlayerController.networkUrl(Uri.parse('${_m['url']}'));
-    setState(() => _on = true);
     try {
       await v.initialize();
       await v.setLooping(true);
@@ -440,78 +487,53 @@ class _MediaState extends State<_Media> {
   }
 
   @override
+  void dispose() {
+    _v?.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     const h = 240.0;
     final kind = _kind;
-    final pic = kind == 'image' ? '${_m['url']}' : '${(_m['cover'] ?? '').toString().isNotEmpty ? _m['cover'] : widget.ex['thumb'] ?? ''}';
-    final canPlay = kind == 'video' || _yt.isNotEmpty;
-    final secs = (_m['duration'] as num?)?.toInt() ?? 0;
+    final cover = '${(_m['cover'] ?? '').toString().isNotEmpty ? _m['cover'] : widget.ex['thumb'] ?? ''}';
+    final pic = kind == 'image' ? '${_m['url']}' : cover;
     final v = _v;
-
-    Widget face;
-    if (_on && kind != 'video' && _yt.isNotEmpty) {
+    final Widget face;
+    if (_yt.isNotEmpty) {
       face = YoutubeBox(url: _yt, openLink: false);
-    } else if (_on && v != null && v.value.isInitialized && !_failed) {
+    } else if (v != null && v.value.isInitialized && !_failed) {
       face = GestureDetector(
-        onTap: _play,
-        child: SizedBox(height: h, child: Center(child: AspectRatio(aspectRatio: v.value.aspectRatio, child: VideoPlayer(v)))),
+        onTap: () async {
+          v.value.isPlaying ? await v.pause() : await v.play();
+          if (mounted) setState(() {});
+        },
+        child: Container(
+          height: h,
+          color: AppColors.white,
+          child: Center(child: AspectRatio(aspectRatio: v.value.aspectRatio, child: VideoPlayer(v))),
+        ),
       );
+    } else if (pic.isNotEmpty) {
+      // the cover while the clip loads (or when it can't play), or the picture / GIF itself
+      face = SizedBox(height: h, width: double.infinity, child: NetImage(pic, fit: BoxFit.contain, height: h));
     } else {
-      face = SizedBox(
-        height: h,
-        width: double.infinity,
-        child: _on && !_failed
-            ? const Center(child: SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.accent)))
-            : pic.isNotEmpty
-                ? NetImage(pic, fit: BoxFit.contain, height: h)
-                : Center(child: BodyMap(widget.map, figWidth: 96)),
+      face = Container(
+        height: 150,
+        color: AppColors.sub,
+        alignment: Alignment.center,
+        child: AppIcon('${widget.ex['muscle_group']}' == 'cardio' ? AppIcons.run : AppIcons.dumbbell, size: 48, color: AppColors.muted),
       );
     }
-    final playing = v != null && v.value.isPlaying;
     return Container(
       color: AppColors.white,
       child: Stack(children: [
         face,
-        if (canPlay && !(_on && kind != 'video'))
-          Positioned(
-            right: 14,
-            bottom: 14,
-            child: Row(spacing: 8, children: [
-              if (secs > 0 && !_on)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(color: AppColors.scrimSheet, borderRadius: BorderRadius.circular(6)),
-                  child: Text(mediaClock(secs), style: AppText.s(12, W.w7, color: AppColors.white, tabular: true)),
-                ),
-              Hover(
-                onTap: _failed ? null : _play,
-                builder: (_, hv, _) => Container(
-                  width: 52,
-                  height: 36,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: hv ? AppColors.accentText : AppColors.accent,
-                    borderRadius: BorderRadius.circular(8),
-                    boxShadow: const [BoxShadow(color: AppColors.shadowSoft, blurRadius: 6, offset: Offset(0, 2))],
-                  ),
-                  child: AppIcon(playing ? AppIcons.pause : AppIcons.play, size: 18, color: AppColors.white),
-                ),
-              ),
-            ]),
-          ),
         // Gym visual's media must always carry its credit (dataset NOTICE)
         if ('${widget.ex['credit'] ?? ''}'.isNotEmpty && pic.isNotEmpty)
-          Positioned(
-            left: 10,
-            top: 8,
-            child: Text('${widget.ex['credit']}', style: AppText.s(10.5, W.w5, color: AppColors.muted)),
-          ),
-        if (_failed)
-          Positioned(
-            left: 14,
-            bottom: 18,
-            child: Text('Could not play this clip', style: AppText.s(12.5, W.w6, color: AppColors.muted)),
-          ),
+          Positioned(left: 10, top: 8, child: Text('${widget.ex['credit']}', style: AppText.s(10.5, W.w5, color: AppColors.muted))),
+        if (v != null && v.value.isInitialized && !v.value.isPlaying)
+          const Positioned.fill(child: IgnorePointer(child: Center(child: AppIcon(AppIcons.pause, size: 34, color: AppColors.muted)))),
       ]),
     );
   }

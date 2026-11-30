@@ -18,6 +18,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+## 2026-11-30 (4) · Phone test round + body fat calculated
+- **Pehle:** About / guide me media ki jagah muscle figure aata tha, video par play button; logger me added aur coach wale exercise ek jaise, replacement list ke end me; Train strip ek week; body fat haath se log hota tha.
+- **Ab:** About / guide upar media (warna icon), muscles neeche; video autoplay. Logger: Added chip, lines, added = Remove, coach wale = Skip / Replace, replacement skipped ke neeche, Undo par rakhein / hatayein. Picker me added ticked. Strip 2 weeks. Rest edit ke baad sheet wapas. Title 31. Body fat ab measurements (waist, neck, women hips) + profile height / sex se US Navy formula (inches) se banta hai, `Measurement.values.body_fat` me save; weekly check-in detail par `body_comp` (Est. body fat / fat mass / lean mass + change). Formula `GymSettings.body_fat_formula` se badalta hai.
+- **Kyun:** Probid 30 Nov phone test + client ka body fat spec.
+- **Updated:** exercise_details, exercise_picker, workout_model / screen / edit, train_screen, client.dart, core/widgets/body_comp.dart, checkins_screen, tc_parts, cp_logs_detail; checkins/bodycomp.py, services.save_measures, serializers (body_comp), models DEFAULT_MEASURES, client_page; gym GymSettings.body_fat_formula (migration 0005); training today_plan (14 day strip); tests/test_bodycomp.py, test_client_train.py
+
 ## 2026-11-30 (3) · Exercise library from the open exercises dataset
 - **Pehle:** exercise library me sirf hamare apne / seed wale exercises the, bahut me steps aur muscles khaali.
 - **Ab:** `python manage.py import_exercise_dataset` github.com/hasaneyldrm/exercises-dataset (setup.html guide ke hisaab se `data/exercises.json`) se 1,324 exercises laata hai: naam, body part → muscle group, equipment, target → primary muscle, secondary → also works, English steps, log type (cardio = distance, body weight = bodyweight). Naye built-in bante hain, same naam wale me sirf khaali cheezein bharti hain; `dataset_id` se pehchaan (revert ho sakta hai). GIF / picture © Gym visual: sirf `--media-base <licensed URL>` se `gif_url` lagta hai, tab app me "© Gym visual — https://gymvisual.com/" credit dikhta hai. About me source line "open exercises dataset (MIT)". LICENSE + NOTICE `docs/third-party/` me.

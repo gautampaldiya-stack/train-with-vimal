@@ -29,7 +29,10 @@ class GymSettings(models.Model):
     default_units = models.CharField(max_length=8, choices=[("metric", "Metric"), ("imperial", "Imperial")],
                                      default="metric")
     week_start = models.CharField(max_length=3, choices=[("mon", "Monday"), ("sun", "Sunday")], default="mon")
-    profile_saved_at = models.DateTimeField(null=True, blank=True)  # "Last saved 2 Oct" under Gym profile
+    profile_saved_at = models.DateTimeField(null=True, blank=True)
+    # Body fat estimate (US Navy) coefficients, so the formula can change without an app build (Probid 30 Nov):
+    # {"male": {"a", "b", "c"}, "female": {"a", "b", "c"}}; empty = apps.checkins.bodycomp.DEFAULT_FORMULA.
+    body_fat_formula = models.JSONField(default=dict, blank=True)  # "Last saved 2 Oct" under Gym profile
 
     logo = models.ImageField(upload_to="branding/", null=True, blank=True, validators=[validate_file_size(5)])
     accent_color = models.CharField(max_length=7, default="#2563EB")

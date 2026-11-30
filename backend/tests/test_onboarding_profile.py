@@ -51,7 +51,7 @@ def test_answers_are_saved_on_the_profile():
     today = timezone.localdate()
     assert float(WeightLog.objects.get(client=u, date=today).weight_kg) == 78
     m = Measurement.objects.get(client=u)
-    assert m.values["neck"] == 32 and m.values["calf_r"] == 36 and len(m.values) == 11
+    assert m.values["neck"] == 32 and m.values["calf_r"] == 36 and len(m.values) == 11 + ("body_fat" in m.values)
     ps = PhotoSet.objects.get(client=u)
     assert ps.label == "Start photos" and {p.pose for p in ps.photos.all()} == {"front", "side", "back"}
     # GET gives the answers back by field key, and the photos already added.

@@ -440,6 +440,14 @@ def save_measures(client, day, values):
             v.pop(k, None)
         else:
             v[k] = float(n)
+    # body fat is worked out from waist / neck (/ hips) and height, never typed in (Probid 30 Nov)
+    from .bodycomp import for_values
+
+    bf = for_values(client, v)
+    if bf is not None:
+        v["body_fat"] = bf
+    else:
+        v.pop("body_fat", None)
     if not v:
         if m:
             m.delete()

@@ -135,7 +135,8 @@ def progress_extras(client):
         "goal": float(cp.target_weight_kg) if cp.target_weight_kg is not None else None,
         "start": {"kg": float(cp.start_weight_kg) if cp.start_weight_kg is not None else None,
                   "date": cp.start_date or client.date_joined.date()},
-        "measures": [{"key": k, "label": lbl, "unit": u, "tracked": k in tracked} for k, lbl, u in MEASURES],
+        "measures": [{"key": k, "label": lbl, "unit": u, "tracked": k in tracked} for k, lbl, u in MEASURES
+                     if k != "body_fat"],  # body fat is calculated, so it is not a measure to ask
         "measure_every_weeks": cp.photo_every_weeks,
         "lifts": personal_bests(client),
     }

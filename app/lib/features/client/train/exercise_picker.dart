@@ -14,18 +14,19 @@ import '../../../core/widgets/overlays.dart' show showAppSheet;
 
 /// Add exercises (Probid 30 Nov, Strong): search, muscle filter, A–Z letter sections, tick one or more, ✓ adds.
 /// [single] = pick one (Skip → Replace). Returns the picked exercises (the full exercise JSON), or null.
-Future<List<Map<String, dynamic>>?> pickExercises(BuildContext context, {bool single = false, Set<String> exclude = const {}}) =>
+/// [added] = exercises already in the workout: shown ticked and locked (remove them in the logger to untick).
+Future<List<Map<String, dynamic>>?> pickExercises(BuildContext context, {bool single = false, Set<String> exclude = const {}, Set<String> added = const {}}) =>
     Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(
-      builder: (_) => _Picker(single: single, exclude: exclude),
+      builder: (_) => _Picker(single: single, exclude: exclude, added: added),
     ));
 
 const _muscles = ['chest', 'back', 'legs', 'shoulders', 'arms', 'core', 'cardio'];
 String _cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 
 class _Picker extends StatefulWidget {
-  const _Picker({required this.single, required this.exclude});
+  const _Picker({required this.single, required this.exclude, required this.added});
   final bool single;
-  final Set<String> exclude;
+  final Set<String> exclude, added;
   @override
   State<_Picker> createState() => _PickerState();
 }
@@ -90,6 +91,7 @@ class _PickerState extends State<_Picker> {
   }
 
   void _tap(Map<String, dynamic> r) {
+    if (widget.added.contains('${r['id']}')) return; // already in the workout
     if (widget.single) {
       Navigator.of(context).pop([r]);
       return;
@@ -211,7 +213,8 @@ class _PickerState extends State<_Picker> {
   }
 
   Widget _row(Map<String, dynamic> r) {
-    final on = _picked.containsKey('${r['id']}');
+    final have = widget.added.contains('${r['id']}');
+    final on = have || _picked.containsKey('${r['id']}');
     final thumb = '${r['thumb'] ?? ''}';
     final sub = [_cap('${r['muscle_group'] ?? ''}'), _cap('${r['equipment'] ?? ''}')].where((x) => x.isNotEmpty).join(' · ');
     return Hover(
@@ -232,7 +235,10 @@ class _PickerState extends State<_Picker> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
               Text('${r['name'] ?? ''}', style: AppText.s(15, W.w7)),
-              if (sub.isNotEmpty) Text(sub, style: AppText.s(12.5, W.w5, color: AppColors.muted)),
+              if (have)
+                Text('In this workout', style: AppText.s(12.5, W.w6, color: AppColors.accentText))
+              else if (sub.isNotEmpty)
+                Text(sub, style: AppText.s(12.5, W.w5, color: AppColors.muted)),
             ]),
           ),
           if (on) const AppIcon(AppIcons.check, size: 18, color: AppColors.accent, stroke: 2.8),
@@ -297,3 +303,51 @@ Future<SkipChoice?> askSkip(BuildContext context, String name, {Set<String> excl
   if (picked == null || picked.isEmpty) return null;
   return (reason: text, replace: picked.first);
 }
+
+/// "ADD EXERCISES" under the last exercise: a soft accent button with no border (Probid 30 Nov).
+Widget addExercisesBtn(VoidCallback onTap) => Semantics(
+      button: true,
+      label: 'Add exercises',
+      child: Hover(
+        onTap: onTap,
+        builder: (_, h, _) => Container(
+          height: 46,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: h ? AppColors.accentRing : AppColors.accentSoft, borderRadius: BorderRadius.circular(12)),
+          child: Row(mainAxisSize: MainAxisSize.min, spacing: 8, children: [
+            const AppIcon(AppIcons.plus, size: 16, color: AppColors.accentText, stroke: 2.4),
+            Text('ADD EXERCISES', style: AppText.s(14, W.w7, color: AppColors.accentText, ls: 1)),
+          ]),
+        ),
+      ),
+    );
+
+/// The "ADDED" tag beside an exercise the client put in on top of the plan.
+Widget addedChip() => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(color: AppColors.okBg, borderRadius: BorderRadius.circular(6)),
+      child: Text('ADDED', style: AppText.s(10.5, W.w8, color: AppColors.okText, ls: .6)),
+    );
+
+/// A skipped exercise: greyed card, crossed-out name, SKIPPED tag, the reason, what replaced it (just below), UNDO.
+Widget skippedCard({required String name, required String reason, String? instead, required VoidCallback onUndo}) => Container(
+      padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+      decoration: BoxDecoration(color: AppColors.sub, borderRadius: BorderRadius.circular(12)),
+      child: Row(spacing: 8, children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 3, children: [
+            Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              Text(name, style: AppText.s(16, W.w6, color: AppColors.muted).copyWith(decoration: TextDecoration.lineThrough)),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(color: AppColors.badBg, borderRadius: BorderRadius.circular(6)),
+                child: Text('SKIPPED', style: AppText.s(10.5, W.w8, color: AppColors.badText, ls: .6)),
+              ),
+            ]),
+            if (reason.isNotEmpty) Text(reason, style: AppText.s(13, W.w5, color: AppColors.text2)),
+            if (instead != null) Text('Replaced by $instead ↓', style: AppText.s(13, W.w6, color: AppColors.accentText)),
+          ]),
+        ),
+        TextButton(onPressed: onUndo, child: Text('UNDO', style: AppText.s(13.5, W.w7, color: AppColors.accent, ls: .6))),
+      ]),
+    );

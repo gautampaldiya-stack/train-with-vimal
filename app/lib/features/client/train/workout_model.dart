@@ -535,25 +535,54 @@ class WorkoutController extends SafeNotifier {
   final skipped = <String, Map<String, dynamic>>{};
   bool isSkipped(int i) => skipped.containsKey(ex[i].exId);
 
-  void _addEx(Map<String, dynamic> full) {
-    if (ex.any((x) => x.exId == '${full['id']}')) return;
+  /// Puts an added exercise at [at] (default: the end). Returns its index, or -1 when it is already there.
+  int _addEx(Map<String, dynamic> full, {int? at}) {
+    if (ex.any((x) => x.exId == '${full['id']}')) return -1;
     focus.length; // make sure the per-exercise lists exist before the list grows
     rests.length;
-    final x = TrainEx.added(full, ex.length);
-    ex.add(x);
-    focus.add(FocusMetric.of(x.focusMetric));
-    rests.add(planRest(x));
-    if (sets.length < ex.length) sets.add(<WSet>[]);
+    final i = (at ?? ex.length).clamp(0, ex.length);
+    final x = TrainEx.added(full, i);
+    ex.insert(i, x);
+    focus.insert(i, FocusMetric.of(x.focusMetric));
+    rests.insert(i, planRest(x));
+    if (sets.length < ex.length) sets.insert(math.min(i, sets.length), <WSet>[]);
+    if (restAt.$1 >= i && restAt.$2 >= 0) restAt = (restAt.$1 + 1, restAt.$2);
+    return i;
   }
 
   /// "Add exercises" under the last exercise: each comes with one empty set, ready to log.
-  void addExercises(List<Map<String, dynamic>> fulls) {
+  void addExercises(List<Map<String, dynamic>> fulls, {int? at}) {
+    var pos = at;
     for (final f in fulls) {
-      final had = ex.length;
-      _addEx(f);
-      if (ex.length > had) sets.last.add(_fresh(ex.last, 1));
+      final i = _addEx(f, at: pos);
+      if (i >= 0) {
+        sets[i].add(_fresh(ex[i], 1));
+        if (pos != null) pos = i + 1;
+      }
     }
     changed();
+  }
+
+  /// An exercise the client added goes again (coach's exercises can only be skipped or replaced).
+  void removeAdded(int i) {
+    final x = ex[i];
+    if (!x.isAdded) return;
+    if (restAt.$1 == i && rest > 0) restSkip();
+    ex.removeAt(i);
+    focus.removeAt(i);
+    rests.removeAt(i);
+    sets.removeAt(i);
+    if (restAt.$1 > i) restAt = (restAt.$1 - 1, restAt.$2);
+    for (final k in skipped.keys.toList()) {
+      if (skipped[k]!['replaced_by'] == x.exId) skipped[k]!['replaced_by'] = null;
+    }
+    changed();
+  }
+
+  /// The exercise done instead of skipped [i] (null when just skipped).
+  int replacementOf(int i) {
+    final id = skipped[ex[i].exId]?['replaced_by'];
+    return id == null ? -1 : ex.indexWhere((x) => x.exId == '$id');
   }
 
   /// Skip exercise [i] with a reason; its sets not done yet go. [replace] adds the exercise done instead.
@@ -566,17 +595,57 @@ class WorkoutController extends SafeNotifier {
       'replaced_by': replace?['id'],
     };
     sets[i].removeWhere((s) => !s.done);
-    if (replace != null) addExercises([replace]);
+    if (replace != null) addExercises([replace], at: i + 1); // right under the skipped one
     changed();
   }
 
-  /// Undo a skip: the planned sets come back empty.
-  void unskip(int i) {
-    skipped.remove(ex[i].exId);
+  /// Undo a skip: the planned sets come back empty. [dropReplacement]: the exercise done instead goes too.
+  void unskip(int i, {bool dropReplacement = false}) {
+    final r = replacementOf(i);
+    final id = ex[i].exId;
+    if (dropReplacement && r >= 0) {
+      removeAdded(r);
+      if (r < i) i--;
+    }
+    skipped.remove(id);
     for (var n = sets[i].length + 1; n <= math.max(1, ex[i].sets); n++) {
       sets[i].add(_fresh(ex[i], n));
     }
     changed();
+  }
+
+  /// Puts the exercises in [ids] order (others keep theirs, after them). Sets are not built yet when this runs.
+  void _reorder(List<String> ids) {
+    focus.length;
+    rests.length;
+    int rank(int i) {
+      final r = ids.indexOf(ex[i].exId);
+      return r < 0 ? ids.length + i : r;
+    }
+
+    final order = [for (var i = 0; i < ex.length; i++) i]..sort((a, b) => rank(a).compareTo(rank(b)));
+    final e = [for (final i in order) ex[i]], f = [for (final i in order) focus[i]], r = [for (final i in order) rests[i]];
+    ex
+      ..clear()
+      ..addAll(e);
+    focus
+      ..clear()
+      ..addAll(f);
+    rests
+      ..clear()
+      ..addAll(r);
+  }
+
+  /// After a reload: each replacement sits right under the exercise it replaced.
+  void _placeReplacements() {
+    final ids = [for (final x in ex) x.exId];
+    for (final r in skipped.values) {
+      final by = r['replaced_by'];
+      if (by == null || !ids.contains('$by') || !ids.contains('${r['exercise']}')) continue;
+      ids.remove('$by');
+      ids.insert(ids.indexOf('${r['exercise']}') + 1, '$by');
+    }
+    _reorder(ids);
   }
 
   void _readSkips(Object? raw) {
@@ -604,6 +673,7 @@ class WorkoutController extends SafeNotifier {
       _addEx((f as Map).cast<String, dynamic>());
     }
     _readSkips(j['skipped']);
+    _placeReplacements();
     sets = [for (final _ in ex) <WSet>[]];
     for (final s in all) {
       var i = ex.indexWhere((x) => x.peId == s.peId);
@@ -631,6 +701,7 @@ class WorkoutController extends SafeNotifier {
       _addEx((f as Map).cast<String, dynamic>());
     }
     _readSkips(j['skipped']);
+    if (j['order'] is List) _reorder([for (final x in j['order'] as List) '$x']);
     sets = [
       for (var i = 0; i < ex.length; i++) [for (final s in (i < raw.length ? raw[i] as List : const [])) WSet.from((s as Map).cast<String, dynamic>(), startedAt)],
     ];
@@ -674,6 +745,7 @@ class WorkoutController extends SafeNotifier {
         'earlier': earlierSeconds,
         'sets': [for (final xs in sets) [for (final s in xs) s.toLocal()]],
         'extras': [for (final x in ex) if (x.isAdded) x.full],
+        'order': [for (final x in ex) x.exId],
         'skipped': skipped.values.toList(),
         // a rest running now comes back after an app restart (G48)
         'rest': rest > 0

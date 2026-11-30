@@ -523,7 +523,7 @@ class CaPageTitle extends StatelessWidget {
   const CaPageTitle(this.title, {super.key, this.sub, this.trailing});
 
   /// Size and weight like Strong's page titles: a bit bigger, less bold (Probid 18 Nov).
-  static const size = 29.0, lineH = 1.15, barSize = 19.0;
+  static const size = 31.0, lineH = 1.15, barSize = 20.0; // a touch bigger again (Probid 30 Nov)
   static final style = AppText.s(size, W.w6, ls: -0.4, h: lineH);
   final String title;
   final String? sub;

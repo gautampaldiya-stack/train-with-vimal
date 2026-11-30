@@ -213,22 +213,43 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
 
   Widget _week(TrainData d, {required bool web}) {
     final narrow = MediaQuery.sizeOf(context).width < 1180;
+    // the tapped day has loaded: go back to what the data says
+    if (_tapped != null && d.strip.any((x) => x.today && DateUtils.isSameDay(x.date, _tapped))) _tapped = null;
     return Container(
       // Same box as the Food week strip (Probid 2026-11-20): "Today" label, 18 px marks, weekday / date / mark.
       padding: EdgeInsets.all(web ? 5 : 8),
       decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.line)),
-      child: Row(spacing: web ? 4 : 0, children: [
-        for (final day in d.strip) Expanded(child: Padding(padding: EdgeInsets.symmetric(horizontal: web ? 0 : 2), child: _weekDay(day, web: web, narrow: narrow))),
+      // two weeks (Probid 30 Nov): last week over this week, each with its label
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
+        for (var w = 0; w * 7 < d.strip.length; w++) ...[
+          if (d.strip.length > 7)
+            Padding(
+              padding: const EdgeInsets.only(left: 4, top: 2),
+              child: Text(w == 0 && d.strip.length > 7 ? 'LAST WEEK' : 'THIS WEEK', style: AppText.s(10.5, W.w7, color: AppColors.muted, ls: .8)),
+            ),
+          Row(spacing: web ? 4 : 0, children: [
+            for (final day in d.strip.skip(w * 7).take(7))
+              Expanded(child: Padding(padding: EdgeInsets.symmetric(horizontal: web ? 0 : 2), child: _weekDay(day, web: web, narrow: narrow))),
+          ]),
+        ],
       ]),
     );
   }
 
-  Widget _weekDay(TrainDay day, {required bool web, required bool narrow}) =>
-      Hover(onTap: () => c.pick(day.date), builder: (_, h, _) => _weekDayBox(day, web: web, narrow: narrow, hover: h));
+  /// The day just tapped: it lights up at once, before the day's data comes back (taps felt missed, Probid 30 Nov).
+  DateTime? _tapped;
+
+  Widget _weekDay(TrainDay day, {required bool web, required bool narrow}) => Hover(
+        onTap: () {
+          setState(() => _tapped = day.date);
+          c.pick(day.date);
+        },
+        builder: (_, h, _) => _weekDayBox(day, web: web, narrow: narrow, hover: h),
+      );
 
   /// [TrainDay.today] is the day shown (picked in the strip); the ring marks the real today.
   Widget _weekDayBox(TrainDay day, {required bool web, required bool narrow, required bool hover}) {
-    final today = day.today, rest = day.rest;
+    final today = _tapped != null ? DateUtils.isSameDay(_tapped, day.date) : day.today, rest = day.rest;
     final real = DateUtils.isSameDay(day.date, DateTime.now());
     final wd = const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][day.date.weekday - 1];
     final ink = today ? AppColors.sessText : AppColors.text;

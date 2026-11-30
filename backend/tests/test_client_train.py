@@ -17,7 +17,7 @@ def test_train_has_every_part(client_user):
     r = client_user.get(f"/api/v1/me/train/?date={_monday().isoformat()}")
     assert r.status_code == 200, r.content
     d = r.json()
-    assert d["program"] and d["week"] and len(d["strip"]) == 7
+    assert d["program"] and d["week"] and len(d["strip"]) == 14
     assert d["day"]["name"] == "Upper A" and d["day"]["minutes"] > 0 and d["day"]["note"]
     assert d["trainer"]["full_name"] == "Aman Verma" and d["bodyweight_kg"]
     assert d["exercises"] and all("sets_done" in e and "last_time" in e for e in d["exercises"])

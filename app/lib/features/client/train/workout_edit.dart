@@ -236,6 +236,13 @@ class _EditPageState extends State<_EditPage> {
         }
         e.skip = r;
       }
+      for (final e in _ex.where((x) => x.skip != null).toList()) {
+        final by = _ex.where((x) => x.exId == '${e.skip!['replaced_by'] ?? ''}').firstOrNull;
+        if (by != null) {
+          _ex.remove(by);
+          _ex.insert(_ex.indexOf(e) + 1, by);
+        }
+      }
       _w = j;
       _error = null;
       _first = _snapshot();
@@ -704,13 +711,13 @@ class _EditPageState extends State<_EditPage> {
               style: AppText.s(12.5, W.w5, color: AppColors.muted),
             ),
           ),
-        for (final e in _ex) e.skip != null ? _skippedEx(e) : _exercise(e),
+        for (final (i, e) in _ex.indexed) ...[
+          if (i > 0) const Padding(padding: EdgeInsets.only(top: 18), child: Divider(height: 1, thickness: 1, color: AppColors.line)),
+          e.skip != null ? _skippedEx(e) : _exercise(e),
+        ],
         const SizedBox(height: 18),
-        // Strong: ADD EXERCISES under the last exercise (Probid 30 Nov)
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: CaButton('Add exercises', kind: CaBtnKind.out, icon: AppIcons.plus, onPressed: _addExercises),
-        ),
+        // Strong: ADD EXERCISES under the last exercise, no border (Probid 30 Nov)
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: addExercisesBtn(_addExercises)),
         if (_ex.isEmpty)
           Padding(
             padding: const EdgeInsets.all(24),
@@ -948,7 +955,7 @@ class _EditPageState extends State<_EditPage> {
 
   Future<void> _addExercises() async {
     FocusScope.of(context).unfocus();
-    final picked = await pickExercises(context, exclude: {for (final e in _ex) e.exId});
+    final picked = await pickExercises(context, added: {for (final e in _ex) e.exId});
     if (picked == null || !mounted) return;
     setState(() => _ex.addAll([for (final f in picked) _added(f)]));
   }
@@ -963,31 +970,66 @@ class _EditPageState extends State<_EditPage> {
       }
       e.sets.clear();
       e.skip = {'reason': r.reason, 'replaced_by': r.replace?['id'], 'replaced_name': r.replace?['name']};
-      if (r.replace != null && !_ex.any((x) => x.exId == '${r.replace!['id']}')) _ex.add(_added(r.replace!));
+      // the exercise done instead goes right under the skipped one
+      if (r.replace != null && !_ex.any((x) => x.exId == '${r.replace!['id']}')) _ex.insert(_ex.indexOf(e) + 1, _added(r.replace!));
     });
   }
 
-  Widget _skippedEx(_Ex e) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
-        child: Row(spacing: 8, children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
-              Text(e.name, style: AppText.s(16, W.w6, color: AppColors.muted).copyWith(decoration: TextDecoration.lineThrough)),
-              Text(
-                ['Skipped', if ('${e.skip!['reason'] ?? ''}'.isNotEmpty) '${e.skip!['reason']}', if ('${e.skip!['replaced_name'] ?? ''}'.isNotEmpty) 'did ${e.skip!['replaced_name']} instead'].join(' · '),
-                style: AppText.s(12.5, W.w5, color: AppColors.muted),
-              ),
-            ]),
-          ),
-          TextButton(
-            onPressed: () => setState(() {
-              e.skip = null;
-              if (e.sets.isEmpty) e.sets.add(_Set(key: _key(), bw: e.body, rest: e.restWork > 0 ? e.restWork : null));
-            }),
-            child: Text('UNDO', style: AppText.s(13.5, W.w7, color: AppColors.accent, ls: .6)),
-          ),
-        ]),
+  Widget _skippedEx(_Ex e) {
+    final by = '${e.skip!['replaced_by'] ?? ''}';
+    final instead = _ex.where((x) => x.exId == by).firstOrNull;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
+      child: skippedCard(
+        name: e.name,
+        reason: '${e.skip!['reason'] ?? ''}',
+        instead: instead?.name ?? ('${e.skip!['replaced_name'] ?? ''}'.isEmpty ? null : '${e.skip!['replaced_name']}'),
+        onUndo: () => _undoSkip(e, instead),
+      ),
+    );
+  }
+
+  /// UNDO on a skip; when it was replaced, keep the exercise done instead or remove it too.
+  Future<void> _undoSkip(_Ex e, _Ex? instead) async {
+    var drop = false;
+    if (instead == null) {
+      final ok = await confirmAction(context, title: 'Undo skip?', body: '${e.name} comes back.', confirm: 'Undo skip', icon: AppIcons.restart, center: true);
+      if (!ok) return;
+    } else {
+      final pick = await showAppSheet<String>(
+        context,
+        title: 'Undo skip of ${e.name}?',
+        sub: 'You did ${instead.name} instead. Keep it or remove it?',
+        builder: (ctx) => Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
+            CaButton('Undo skip, keep ${instead.name}', onPressed: () => Navigator.of(ctx).pop('keep')),
+            CaButton('Undo skip, remove ${instead.name}', kind: CaBtnKind.out, onPressed: () => Navigator.of(ctx).pop('drop')),
+          ]),
+        ),
       );
+      if (pick == null) return;
+      drop = pick == 'drop';
+    }
+    if (!mounted) return;
+    setState(() {
+      e.skip = null;
+      if (e.sets.isEmpty) e.sets.add(_Set(key: _key(), bw: e.body, rest: e.restWork > 0 ? e.restWork : null));
+      if (drop && instead != null) _drop(instead);
+    });
+  }
+
+  void _drop(_Ex e) {
+    for (final s in e.sets) {
+      s.dispose();
+    }
+    _ex.remove(e);
+  }
+
+  Future<void> _removeAdded(_Ex e) async {
+    final ok = await confirmAction(context, title: 'Remove ${e.name}?', body: 'You added it; it leaves this workout.', confirm: 'Remove', danger: true, icon: AppIcons.trash, center: true);
+    if (ok && mounted) setState(() => _drop(e));
+  }
 
   Widget _exercise(_Ex e) {
     final weight = !e.cardio && !e.timed;
@@ -998,9 +1040,9 @@ class _EditPageState extends State<_EditPage> {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(spacing: 8, children: [
             Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
-                Text(e.name, style: AppText.s(16, W.w6, color: AppColors.accentText)),
-                if (e.added) Text('Added by you', style: AppText.s(12.5, W.w5, color: AppColors.muted)),
+              child: Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                Text(e.name, style: AppText.s(17, W.w7, color: AppColors.accentText)),
+                if (e.added) addedChip(),
               ]),
             ),
             // the focus metric chip, as in the logger; no ⋯ beside it (Probid 19 Nov); Skip (30 Nov) for planned ones
@@ -1021,7 +1063,10 @@ class _EditPageState extends State<_EditPage> {
                   ),
                 ),
               ),
-            if (!e.added) CaIconBtn(AppIcons.close, tooltip: 'Skip exercise', onTap: () => _skip(e)),
+            // coach's exercise: skip or replace; one the client added: remove it
+            e.added
+                ? CaIconBtn(AppIcons.trash, tooltip: 'Remove exercise', onTap: () => _removeAdded(e))
+                : CaIconBtn(AppIcons.close, tooltip: 'Skip or replace', onTap: () => _skip(e)),
           ]),
         ),
         const SizedBox(height: 10),

@@ -6,6 +6,7 @@ import '../../../app/services.dart';
 import '../../../core/api/api_error.dart';
 import '../../../core/icons/app_icons.dart';
 import '../../../core/theme/theme.dart';
+import '../../../core/widgets/body_comp.dart';
 import '../../../core/widgets/badge.dart';
 import '../../../core/widgets/button.dart';
 import '../../../core/widgets/card.dart';
@@ -673,6 +674,7 @@ Widget _weekly(BuildContext context, CpController c, Map r, Map d, _Nav nav, Voi
   final reviewed = r['status'] == 'reviewed';
   return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
     if (kpis.isNotEmpty) CpKpis(kpis),
+    if (d['body_comp'] is Map) Padding(padding: const EdgeInsets.only(top: 8, bottom: 4), child: BodyCompCard(d['body_comp'] as Map)),
     if (qa.isNotEmpty) CpQa(qa),
     cpDrSub('Progress photos'),
     if (photos.isEmpty) Text('No photos this week', style: AppText.sub) else CpPhotoRow(photos, title: '${c.first}’s photos · week ${r['week']}'),
