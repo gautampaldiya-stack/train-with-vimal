@@ -56,8 +56,8 @@ Widget loggerMi(String title, {AppIconData? icon, String? sub, bool danger = fal
           if (icon != null) Padding(padding: EdgeInsets.only(top: sub == null ? 0 : 2), child: AppIcon(icon, size: 16, color: danger ? AppColors.badText : AppColors.text2)),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
-              Text(title, style: AppText.s(13.5, W.w6, color: danger ? AppColors.badText : AppColors.text)),
-              if (sub != null) Text(sub, style: AppText.s(12, W.w4, color: AppColors.muted)),
+              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13.5, W.w6, color: danger ? AppColors.badText : AppColors.text)),
+              if (sub != null) Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12, W.w4, color: AppColors.muted)),
             ]),
           ),
         ]),

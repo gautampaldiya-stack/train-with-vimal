@@ -74,6 +74,21 @@ def measure_rows(client, keys=None, settings=None):
     return [row(k, lbl, u) for k, lbl, u in MEASURES if k in keys]
 
 
+def body_comp_input(client):
+    """What the weekly form needs to show the estimated body fat live while the client types (Probid 30 Nov):
+    sex, height, the latest weight, the formula and the last estimate (for the change)."""
+    from django.utils import timezone
+
+    from .bodycomp import card, formula
+    from .models import WeightLog
+
+    cp = getattr(client, "client_profile", None)
+    w = WeightLog.objects.filter(client=client).order_by("-date").values_list("weight_kg", flat=True).first()
+    last = card(client, timezone.localdate()).get("now")
+    return {"sex": getattr(client, "gender", "") or "", "height_cm": float(cp.height_cm) if cp and cp.height_cm else None,
+            "weight_kg": float(w) if w is not None else None, "formula": formula(), "last": last}
+
+
 def last_number(client, q):
     """Quick pick starts from her last answer: a weight question from her last weigh-in, else her last answer to
     this question (or the master question it was copied from)."""
@@ -113,6 +128,8 @@ def form_payload(form, coach_first, photos=True, client=None):
                "required": q.required, "metric": q.metric, "chip": _chip(q)}
         if q.type == QuestionType.MEASURES:
             row["measures"] = measure_rows(client, q.options, q.settings)
+            if client is not None:
+                row["body_comp"] = body_comp_input(client)
         if q.type == QuestionType.NUMBER and client is not None and (q.settings or {}).get("quick"):
             row["last"] = last_number(client, q)
         out.append(row)

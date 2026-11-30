@@ -321,42 +321,88 @@ class CaEmpty extends StatelessWidget {
 /// Progress, Past check-ins). Only a quick flick counts, so lists still scroll up and down and inner sliders keep their
 /// own drags.
 class CaSwipe extends StatefulWidget {
-  const CaSwipe({super.key, required this.index, required this.count, required this.onPick, required this.child});
+  const CaSwipe({super.key, required this.index, required this.count, required this.onPick, required this.child, this.page});
   final int index, count;
   final ValueChanged<int> onPick;
   final Widget child;
+
+  /// Builds any tab's content. With it the next tab is already there while you drag, like the Exercise details
+  /// pages (Probid 30 Nov): the two move together and nothing jumps when you let go.
+  final Widget Function(int i)? page;
 
   @override
   State<CaSwipe> createState() => _CaSwipeState();
 }
 
-/// The content follows the finger while it is dragged, and a new tab slides in from its side (a tap on a tab too):
-/// it never just jumps to the other tab (Probid 19 Nov: "ache se slide ho, ek dum na aaye").
+/// The content follows the finger; let go past a quarter (or flick) and it carries on out while the next tab comes
+/// in from that side; a tap on a tab slides the same way (Probid 19 + 30 Nov: smooth, never a jump).
 class _CaSwipeState extends State<CaSwipe> with SingleTickerProviderStateMixin {
-  late final _back = AnimationController(vsync: this, duration: const Duration(milliseconds: 200));
-  double _dx = 0, _from = 0;
+  late final _a = AnimationController(vsync: this);
+  Animation<double>? _run;
+  double _dx = 0, _w = 360;
   int _dir = 1;
+  int? _old; // the tab sliding out after a tab tap (with [CaSwipe.page])
+  bool _fromDrag = false;
 
   @override
   void initState() {
     super.initState();
-    _back.addListener(() => setState(() => _dx = _from * (1 - Curves.easeOut.transform(_back.value))));
+    _a.addListener(() {
+      final r = _run;
+      if (r != null) setState(() => _dx = r.value);
+    });
+  }
+
+  void _slide(double from, double to, {int ms = 260, VoidCallback? done}) {
+    _a
+      ..stop()
+      ..duration = Duration(milliseconds: ms);
+    _run = Tween<double>(begin: from, end: to).chain(CurveTween(curve: Curves.easeOutCubic)).animate(_a);
+    _dx = from;
+    _a.forward(from: 0).then((_) {
+      _run = null;
+      if (mounted) done?.call();
+    });
   }
 
   @override
   void didUpdateWidget(CaSwipe old) {
     super.didUpdateWidget(old);
-    if (old.index != widget.index) _dir = widget.index > old.index ? 1 : -1;
+    if (old.index == widget.index) return;
+    _dir = widget.index > old.index ? 1 : -1;
+    if (Motion.off(context)) {
+      _dx = 0;
+      _fromDrag = false;
+      return;
+    }
+    if (_fromDrag) {
+      _fromDrag = false;
+      // with pages the next tab is already in place; without, it comes in from its side
+      if (widget.page != null) {
+        _a.stop();
+        _run = null;
+        _dx = 0;
+      } else {
+        _slide(_dir * _w * .6, 0, ms: 220);
+      }
+      return;
+    }
+    // a tap on a tab
+    if (widget.page != null) _old = old.index;
+    _slide(_dir * _w, 0, done: () => setState(() => _old = null));
   }
 
   @override
   void dispose() {
-    _back.dispose();
+    _a.dispose();
     super.dispose();
   }
 
   void _drag(DragUpdateDetails d) {
-    _back.stop();
+    if (_fromDrag) return;
+    _a.stop();
+    _run = null;
+    _old = null;
     var dx = _dx + d.delta.dx;
     // no tab on that side: it gives a little, like a page at its end
     final edge = (widget.index == 0 && dx > 0) || (widget.index >= widget.count - 1 && dx < 0);
@@ -364,25 +410,51 @@ class _CaSwipeState extends State<CaSwipe> with SingleTickerProviderStateMixin {
     setState(() => _dx = dx);
   }
 
-  void _end(DragEndDetails d, double width) {
+  void _end(DragEndDetails d) {
+    if (_fromDrag) return;
     final v = d.primaryVelocity ?? 0;
-    final next = (v < -350 || _dx < -width * .28) && widget.index < widget.count - 1;
-    final prev = (v > 350 || _dx > width * .28) && widget.index > 0;
+    final next = (v < -350 || _dx < -_w * .25) && widget.index < widget.count - 1;
+    final prev = (v > 350 || _dx > _w * .25) && widget.index > 0;
     if (next || prev) {
-      _dir = next ? 1 : -1;
-      setState(() => _dx = 0);
-      widget.onPick(widget.index + (next ? 1 : -1));
+      _fromDrag = true;
+      final to = next ? widget.index + 1 : widget.index - 1;
+      _slide(_dx, next ? -_w : _w, ms: 220, done: () {
+        widget.onPick(to);
+        // the parent did not move (it said no): come back
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _fromDrag) {
+            _fromDrag = false;
+            _slide(_dx, 0, ms: 200);
+          }
+        });
+        WidgetsBinding.instance.ensureVisualUpdate();
+      });
       return;
     }
-    _from = _dx;
-    _back.forward(from: 0);
+    _slide(_dx, 0, ms: 200);
   }
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
         builder: (context, box) {
-          final w = box.maxWidth.isFinite ? box.maxWidth : MediaQuery.sizeOf(context).width;
+          final w = _w = box.maxWidth.isFinite ? box.maxWidth : MediaQuery.sizeOf(context).width;
           final off = Motion.off(context);
+          final page = widget.page;
+          // the neighbour on screen: the old tab after a tap, or the one the drag shows
+          int? other;
+          double at = 0;
+          if (page != null && !off) {
+            if (_old != null) {
+              other = _old;
+              at = _dx - _dir * w;
+            } else if (_dx < 0 && widget.index < widget.count - 1) {
+              other = widget.index + 1;
+              at = _dx + w;
+            } else if (_dx > 0 && widget.index > 0) {
+              other = widget.index - 1;
+              at = _dx - w;
+            }
+          }
           return GestureDetector(
             behavior: HitTestBehavior.translucent,
             onHorizontalDragUpdate: off ? null : _drag,
@@ -393,30 +465,21 @@ class _CaSwipeState extends State<CaSwipe> with SingleTickerProviderStateMixin {
                 if (v > 350 && widget.index > 0) widget.onPick(widget.index - 1);
                 return;
               }
-              _end(d, w);
+              _end(d);
             },
             // phone: the content slides out to the screen's edge, not cut at the page padding; wider screens clip it
             child: ClipRect(
               clipper: MediaQuery.sizeOf(context).width < Breakpoints.tablet ? const _SideOpen() : null,
-              child: Transform.translate(
-                offset: Offset(_dx, 0),
-                child: off
-                    ? widget.child
-                    : AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 260),
-                        switchInCurve: Curves.easeOutCubic,
-                        switchOutCurve: Curves.easeOutCubic,
-                        layoutBuilder: (cur, prev) => Stack(alignment: Alignment.topCenter, children: [...prev, ?cur]),
-                        transitionBuilder: (child, a) {
-                          final incoming = child.key == ValueKey<int>(widget.index);
-                          final tween = incoming
-                              ? Tween<Offset>(begin: Offset(_dir.toDouble(), 0), end: Offset.zero)
-                              : Tween<Offset>(begin: Offset(-_dir.toDouble(), 0), end: Offset.zero);
-                          return SlideTransition(position: tween.animate(a), child: child);
-                        },
-                        child: KeyedSubtree(key: ValueKey<int>(widget.index), child: widget.child),
-                      ),
-              ),
+              child: Stack(clipBehavior: Clip.none, children: [
+                Transform.translate(offset: Offset(_dx, 0), child: KeyedSubtree(key: ValueKey<int>(widget.index), child: widget.child)),
+                if (other != null)
+                  Positioned(
+                    left: at,
+                    top: 0,
+                    width: w,
+                    child: IgnorePointer(child: KeyedSubtree(key: ValueKey<String>('peek-$other'), child: page!(other))),
+                  ),
+              ]),
             ),
           );
         },

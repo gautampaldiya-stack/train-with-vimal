@@ -138,6 +138,7 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
             index: c.tab == 'plan' ? 0 : 1,
             count: 2,
             onPick: (i) => c.pickTab(i == 0 ? 'plan' : 'log'),
+            page: (i) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: i == 0 ? _plan(d) : _log(d)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: _list(d)),
           ),
         ]),

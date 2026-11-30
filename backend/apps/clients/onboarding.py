@@ -310,8 +310,10 @@ def text(user, key, value=None):
             v = ((user.client_profile.onboarding or {}).get("about") or {}).get("weight_kg") or v
         return f"{float(v):g} cm" if key == "height_cm" else f"{float(v):g} kg"
     if f.kind == "phone":
-        d = re.sub(r"\D", "", str(v))[-10:]
-        return f"+91 {d[:5]} {d[5:]}" if len(d) == 10 else str(v)
+        p = _phone(v)
+        if p.startswith("+91") and len(p) == 13:
+            return f"+91 {p[3:8]} {p[8:]}"
+        return p
     if f.kind == "int" and key == "workout_days":
         return f"{v} day{'s' if v != 1 else ''} a week"
     return str(v)
@@ -540,14 +542,16 @@ def _check(f, v, user):
             return "Pick a date."
         return None if 10 <= years(d) <= 100 else "Pick your real date of birth."
     if k == "phone":
+        # any country (Probid 30 Nov): "+<code><number>"; bare digits are Indian numbers as before
         from apps.accounts.models import User
+        from apps.common.validators import PHONE_RE
 
-        digits = re.sub(r"\D", "", str(v))
-        if len(digits) == 12 and digits.startswith("91"):
-            digits = digits[2:]
-        if not re.fullmatch(r"[6-9]\d{9}", digits):
+        full = _phone(v)
+        if full.startswith("+91") and not re.fullmatch(r"[6-9]\d{9}", full[3:]):
             return "Enter a 10-digit mobile number."
-        if User.objects.filter(phone=f"+91{digits}").exclude(id=user.id).exists():
+        if not PHONE_RE.match(full):
+            return "Enter a valid mobile number."
+        if User.objects.filter(phone=full).exclude(id=user.id).exists():
             return "Another account uses this number."
         return None
     if k in ("yesno", "agree"):
@@ -555,10 +559,20 @@ def _check(f, v, user):
     return None
 
 
+def _phone(v):
+    """'+1 415 555 0123' -> '+14155550123'; bare numbers are Indian ('98765 01234' -> '+919876501234')."""
+    s = str(v).strip()
+    digits = re.sub(r"\D", "", s)
+    if s.startswith("+"):
+        return "+" + digits
+    if len(digits) == 12 and digits.startswith("91"):
+        digits = digits[2:]
+    return "+91" + digits[-10:]
+
+
 def _norm(f, v):
     if f.kind == "phone":
-        digits = re.sub(r"\D", "", str(v))
-        return "+91" + digits[-10:]
+        return _phone(v)
     if f.kind == "int":
         return int(float(v))
     if f.kind in ("num", "measure"):

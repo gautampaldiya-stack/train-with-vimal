@@ -83,6 +83,7 @@ class _ClientProgressScreenState extends State<ClientProgressScreen> {
           index: const ['Weight', 'Body', 'Strength'].indexOf(_tab),
           count: 3,
           onPick: (i) => setState(() => _tab = const ['Weight', 'Body', 'Strength'][i]),
+          page: (i) => _tabCard(d, const ['Weight', 'Body', 'Strength'][i]),
           child: _tabCard(d),
         ),
         _photos(d),
@@ -248,7 +249,7 @@ class _ClientProgressScreenState extends State<ClientProgressScreen> {
     context.go('/progress/compare?a=${d.sets.first.id}&b=${d.sets.last.id}');
   }
 
-  Widget _tabCard(PxData d) => switch (_tab) {
+  Widget _tabCard(PxData d, [String? tab]) => switch (tab ?? _tab) {
     'Body' => _body(d),
     'Strength' => _strength(d),
     _ => _weight(d),

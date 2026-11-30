@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' show DateFormat, NumberFormat;
-import 'package:video_player/video_player.dart';
 
 import '../../../app/services.dart';
 import '../../../core/api/api_error.dart';
@@ -10,7 +9,7 @@ import '../../../core/icons/app_icons.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/client.dart' show CaBackBtn;
 import '../../../core/widgets/hover.dart';
-import '../../../core/widgets/media.dart' show YoutubeBox, NetImage, mediaClock;
+import '../../../core/widgets/media.dart' show YoutubeBox, NetImage, mediaClock, VideoCtl, VideoBox;
 import '../../../core/widgets/skeleton.dart';
 import 'train_model.dart' show kg, regionsOf;
 import 'train_parts.dart' show BodyMap;
@@ -460,31 +459,13 @@ class _Media extends StatefulWidget {
 }
 
 class _MediaState extends State<_Media> {
-  VideoPlayerController? _v;
-  bool _failed = false;
-
   Map get _m => (widget.ex['media'] as Map?) ?? const {};
   String get _kind => '${_m['kind'] ?? ''}';
   String get _yt => _kind == 'youtube' ? '${_m['url'] ?? ''}' : (_kind.isEmpty ? '${widget.ex['youtube_url'] ?? ''}' : '');
 
-  @override
-  void initState() {
-    super.initState();
-    if (_kind == 'video' && '${_m['url'] ?? ''}'.isNotEmpty) _start();
-  }
-
-  Future<void> _start() async {
-    final v = _v = VideoPlayerController.networkUrl(Uri.parse('${_m['url']}'));
-    try {
-      await v.initialize();
-      await v.setLooping(true);
-      await v.setVolume(0);
-      await v.play();
-    } catch (_) {
-      _failed = true;
-    }
-    if (mounted) setState(() {});
-  }
+  /// Uploaded video: loads and waits with the normal player controls (play, seek bar, full screen); it never
+  /// starts by itself (Probid 30 Nov).
+  late final VideoCtl? _v = _kind == 'video' && '${_m['url'] ?? ''}'.isNotEmpty ? VideoCtl('${_m['url']}') : null;
 
   @override
   void dispose() {
@@ -502,18 +483,8 @@ class _MediaState extends State<_Media> {
     final Widget face;
     if (_yt.isNotEmpty) {
       face = YoutubeBox(url: _yt, openLink: false);
-    } else if (v != null && v.value.isInitialized && !_failed) {
-      face = GestureDetector(
-        onTap: () async {
-          v.value.isPlaying ? await v.pause() : await v.play();
-          if (mounted) setState(() {});
-        },
-        child: Container(
-          height: h,
-          color: AppColors.white,
-          child: Center(child: AspectRatio(aspectRatio: v.value.aspectRatio, child: VideoPlayer(v))),
-        ),
-      );
+    } else if (v != null && !v.failed) {
+      face = VideoBox(ctl: v, label: () => '', bg: AppColors.videoDark.first, fg: AppColors.white, height: h, radius: 0, poster: cover.isEmpty ? null : cover);
     } else if (pic.isNotEmpty) {
       // the cover while the clip loads (or when it can't play), or the picture / GIF itself
       face = SizedBox(height: h, width: double.infinity, child: NetImage(pic, fit: BoxFit.contain, height: h));
@@ -532,8 +503,6 @@ class _MediaState extends State<_Media> {
         // Gym visual's media must always carry its credit (dataset NOTICE)
         if ('${widget.ex['credit'] ?? ''}'.isNotEmpty && pic.isNotEmpty)
           Positioned(left: 10, top: 8, child: Text('${widget.ex['credit']}', style: AppText.s(10.5, W.w5, color: AppColors.muted))),
-        if (v != null && v.value.isInitialized && !v.value.isPlaying)
-          const Positioned.fill(child: IgnorePointer(child: Center(child: AppIcon(AppIcons.pause, size: 34, color: AppColors.muted)))),
       ]),
     );
   }

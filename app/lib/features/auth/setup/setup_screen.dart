@@ -165,7 +165,7 @@ class _SetupScreenState extends State<SetupScreen> {
   @override
   Widget build(BuildContext context) {
     final last = step == SetupState.count - 1;
-    final nextT = widget.edit ? 'Save changes' : (last ? 'Finish' : 'Continue · ${SetupState.shorts[step + 1]}');
+    final nextT = widget.edit ? 'Save changes' : (last ? 'Finish' : 'Next');
     final hasBack = step > 0 && !widget.edit;
     // The phone's back button: the page's own Back, never closing the app (Probid 2026-11-04).
     return PopScope(
@@ -195,6 +195,8 @@ class _SetupScreenState extends State<SetupScreen> {
           CaLink('Finish later', size: 13, onTap: () => showLaterSheet(context, saveStep: step)),
         ]),
         CaSegments(count: SetupState.count, isDone: st.done.contains, current: step),
+        // the steps by name (Probid 30 Nov: "tabs kahi dikhte nahi"): done ones ticked, tap to go back to one
+        if (!authSplit(context)) _StepTabs(current: step, onTap: _goStep),
         if (!st.loaded)
           const Padding(
             padding: EdgeInsets.all(40),
@@ -207,13 +209,22 @@ class _SetupScreenState extends State<SetupScreen> {
     );
   }
 
+  void _goStep(int i) {
+    if (i == step) return;
+    final ft = st.firstTodo;
+    if (widget.edit || st.done.contains(i) || i == ft) {
+      context.go('/setup?step=$i${widget.edit ? '&edit=1' : ''}');
+    } else {
+      showToast(context, 'Finish ${SetupState.titles[ft < 0 ? 0 : ft].toLowerCase()} first', sub: 'Steps go in order', kind: ToastKind.info);
+    }
+  }
+
   // ─────────────────────────────── one step, field by field
 
   List<Widget> _step() {
     final fs = st.fieldsOf(step);
     final out = <Widget>[];
-    if (step == 1) out.add(CaCaption('Hello there! Fill every detail carefully: $coach makes your workout and meal plans from these answers.'));
-    if (step == 5) out.add(const CaCaption('What you eat on a normal day now. Write None if you skip a meal.'));
+    if (step == 5) out.add(const CaCaption('What you eat on a normal day. Write None if you skip a meal.'));
     if (step == 7) {
       out.add(const CaHint('Measure in the morning, before you eat, in a resting state. Use a tape in cm.', icon: AppIcons.ruler));
     }
@@ -232,7 +243,6 @@ class _SetupScreenState extends State<SetupScreen> {
       out.addAll(_one(f));
     }
     if (step == 8 && !st.asks('terms')) out.addAll(_extras());
-    if (const [1, 3, 6].contains(step)) out.add(const CaCaption('Only you and your coach can see this.', icon: AppIcons.lock, pullUp: 8));
     return out;
   }
 
@@ -248,44 +258,58 @@ class _SetupScreenState extends State<SetupScreen> {
     );
   }
 
+  /// Every question looks the same (Probid 30 Nov): its title (red * when required) and help on top, then the
+  /// answer; every single pick is the same option cards, every multi pick the same cards with ticks.
   List<Widget> _one(SetupField f) {
     final q = _Q(f.label, req: f.required, help: f.help);
+    String? sub(String? x) => x == null || x.isEmpty ? null : x;
     switch (f.kind) {
       case 'goal':
-        return [_Q(f.label, req: f.required, help: f.help), _goals(), _err(f.key)];
-      case 'choice' when f.options.every((o) => o.$3 != null) && f.options.length <= 3:
-        return [
-          q,
-          _Seg(options: [for (final o in f.options) (o.$2, o.$3!)], index: f.options.indexWhere((o) => o.$1 == st.v[f.key]), onPick: (i) => st.set(f.key, f.options[i].$1)),
-          _err(f.key),
-        ];
-      case 'choice' when f.options.every((o) => o.$3 != null):
-        return [
-          q,
-          CaRadioCards(options: [for (final o in f.options) (o.$2, o.$3!)], index: f.options.indexWhere((o) => o.$1 == st.v[f.key]), onPick: (i) => st.set(f.key, f.options[i].$1)),
-          _err(f.key),
-        ];
+        return [q, _goals(), _err(f.key)];
       case 'choice' || 'gender':
-        return [q, _pick(f, f.options), _err(f.key)];
+        return [
+          q,
+          _Options(
+            items: [for (final o in f.options) (o.$2, sub(o.$3))],
+            isOn: (i) => st.v[f.key] == f.options[i].$1,
+            onTap: (i) => st.set(f.key, f.options[i].$1),
+          ),
+          _err(f.key),
+        ];
       case 'other':
         final open = st.otherOpen.contains(f.key);
+        final opts = [...f.options, ('\u0000other', f.other ?? 'Other', null)];
         return [
           q,
-          if (f.key == 'diet_type') _diets(f) else _pick(f, [...f.options, ('\u0000other', f.other ?? 'Other', null)]),
+          if (f.key == 'diet_type')
+            _diets(f)
+          else
+            _Options(
+              items: [for (final o in opts) (o.$2, sub(o.$3))],
+              isOn: (i) => opts[i].$1 == '\u0000other' ? open : !open && st.v[f.key] == opts[i].$1,
+              onTap: (i) {
+                if (opts[i].$1 == '\u0000other') {
+                  st.otherOpen.add(f.key);
+                  st.set(f.key, _c(f.key).text);
+                } else {
+                  st.otherOpen.remove(f.key);
+                  st.set(f.key, opts[i].$1);
+                }
+              },
+            ),
           if (open) _Input(controller: _c(f.key), hint: _otherHints[f.key] ?? 'Write your answer', maxLength: f.maxLen, autofocus: true),
           _err(f.key),
         ];
       case 'multi':
+        final cur = [for (final e in (st.v[f.key] as List?) ?? const []) '$e'];
         return [
           q,
-          CaChips<(String, String, String?)>(
-            options: f.options,
-            label: (x) => x.$2,
-            checkWhenOn: true,
-            isOn: (x) => ((st.v[f.key] as List?) ?? const []).contains(x.$1),
-            onTap: (x) {
-              final cur = [for (final e in (st.v[f.key] as List?) ?? const []) '$e'];
-              final n = x.$1;
+          _Options(
+            multi: true,
+            items: [for (final o in f.options) (o.$2, sub(o.$3))],
+            isOn: (i) => cur.contains(f.options[i].$1),
+            onTap: (i) {
+              final n = f.options[i].$1;
               st.set(
                   f.key,
                   n == 'none'
@@ -293,7 +317,7 @@ class _SetupScreenState extends State<SetupScreen> {
                       : (cur.contains(n) ? (List.of(cur)..remove(n)) : [...cur.where((e) => e != 'none'), n]));
             },
           ),
-          if (f.key == 'conditions' && ((st.v[f.key] as List?) ?? const []).contains('heart'))
+          if (f.key == 'conditions' && cur.contains('heart'))
             CaHint('With a heart condition, get your doctor’s OK before you start. $coach checks this before your first session.', icon: AppIcons.heart, tone: CaTone.amber),
           _err(f.key),
         ];
@@ -311,36 +335,41 @@ class _SetupScreenState extends State<SetupScreen> {
       case 'yesno':
         return [
           q,
-          CaChips<(String, bool)>(
-            options: const [('Yes', true), ('No', false)],
-            label: (x) => x.$1,
-            isOn: (x) => st.v[f.key] == x.$2,
-            onTap: (x) => st.set(f.key, x.$2),
-          ),
+          _Options(items: const [('Yes', null), ('No', null)], isOn: (i) => st.v[f.key] == (i == 0), onTap: (i) => st.set(f.key, i == 0)),
           _err(f.key),
         ];
       case 'int':
         final lo = (f.min ?? 1).round(), hi = (f.max ?? 7).round();
+        final ns = [for (var n = lo; n <= hi; n++) n];
         return [
           q,
-          CaChips<int>(
-            options: [for (var n = lo; n <= hi; n++) n],
-            label: (n) => n == 1 ? '1 day' : '$n days',
-            isOn: (n) => '${st.v[f.key]}' == '$n',
-            onTap: (n) => st.set(f.key, n),
+          _Options(
+            columns: 4,
+            items: [for (final n in ns) (n == 1 ? '1 day' : '$n days', null)],
+            isOn: (i) => '${st.v[f.key]}' == '${ns[i]}',
+            onTap: (i) => st.set(f.key, ns[i]),
           ),
           _err(f.key),
         ];
       case 'date':
-        return [_DateInput(label: f.label, req: f.required, value: st.v[f.key] as String?, error: st.errors[f.key], onPick: (d) => st.set(f.key, d))];
+        return [q, _DateInput(label: '', req: f.required, value: st.v[f.key] as String?, error: st.errors[f.key], onPick: (d) => st.set(f.key, d))];
       case 'phone':
-        return [_Input(label: f.label, req: f.required, controller: _c(f.key), keyboard: TextInputType.phone, leading: '+91', hint: '98765 43210', error: st.errors[f.key])];
+        return [
+          q,
+          _Input(
+            controller: _c(f.key),
+            keyboard: TextInputType.phone,
+            hint: st.phoneCc == '+91' ? '98765 43210' : 'Mobile number',
+            error: st.errors[f.key],
+            lead: _CountryCode(value: st.phoneCc, onPick: (cc) => setState(() => st.phoneCc = cc)),
+          ),
+        ];
       case 'agree':
         return [_terms(), CaCheckRow(on: st.v[f.key] == true, onTap: () => st.set(f.key, st.v[f.key] != true), title: st.agreeText.isEmpty ? f.label : st.agreeText), _err(f.key)];
       case 'long':
         return [q, _Input(controller: _c(f.key), lines: 3, maxLength: f.maxLen, hint: _hint(f)), _err(f.key)];
       default: // text
-        return [_Input(label: f.label, req: f.required, help: f.help, controller: _c(f.key), maxLength: f.maxLen, hint: _hint(f), error: st.errors[f.key])];
+        return [q, _Input(controller: _c(f.key), maxLength: f.maxLen, hint: _hint(f), error: st.errors[f.key])];
     }
   }
 
@@ -353,23 +382,6 @@ class _SetupScreenState extends State<SetupScreen> {
     if (f.help.startsWith('Write None')) return 'Write None if there is nothing';
     return f.kind == 'num' ? null : 'Write your answer';
   }
-
-  /// Single pick as chips; the `\u0000other` chip opens the client's own words.
-  Widget _pick(SetupField f, List<(String, String, String?)> options) => CaChips<(String, String, String?)>(
-        options: options,
-        label: (x) => x.$2,
-        isOn: (x) => x.$1 == '\u0000other' ? st.otherOpen.contains(f.key) : !st.otherOpen.contains(f.key) && st.v[f.key] == x.$1,
-        onTap: (x) {
-          if (x.$1 == '\u0000other') {
-            st.otherOpen.add(f.key);
-            final t = _c(f.key).text;
-            st.set(f.key, t);
-          } else {
-            st.otherOpen.remove(f.key);
-            st.set(f.key, x.$1);
-          }
-        },
-      );
 
   Widget _goals() {
     final split = authSplit(context);
@@ -593,59 +605,6 @@ const _otherHints = <String, String>{
 
 /// `wl-seg` (twv.css): a grey track of 2–3 tiles, a bold 13 px title over an 11 px grey line; the picked tile is
 /// white with a soft ring and its title turns blue. Taller tiles and a clear picked state (Gautam, round 3).
-class _Seg extends StatelessWidget {
-  const _Seg({required this.options, required this.index, required this.onPick});
-  final List<(String, String)> options;
-  final int index;
-  final ValueChanged<int> onPick;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(color: AppColors.sub, borderRadius: BorderRadius.circular(12)),
-        child: IntrinsicHeight(
-          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 4, children: [
-            for (var i = 0; i < options.length; i++)
-              Expanded(
-                child: Semantics(
-                  button: true,
-                  selected: i == index,
-                  child: Hover(
-                    onTap: () => onPick(i),
-                    builder: (_, h, _) {
-                      final on = i == index;
-                      return AnimatedContainer(
-                        duration: const Duration(milliseconds: 120),
-                        constraints: const BoxConstraints(minHeight: 52),
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 9),
-                        decoration: BoxDecoration(
-                          color: on ? AppColors.card : (h ? AppColors.outlineHover : null),
-                          borderRadius: BorderRadius.circular(9),
-                          border: Border.all(color: on ? AppColors.accent : AppColors.sub, width: 1.2),
-                          boxShadow: on ? const [BoxShadow(color: AppColors.shadowSoft, blurRadius: 2, offset: Offset(0, 1))] : null,
-                        ),
-                        child: Column(mainAxisAlignment: MainAxisAlignment.center, spacing: 2, children: [
-                          CutText(options[i].$1,
-                              textAlign: TextAlign.center,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppText.s(13, W.w7, color: on ? AppColors.accentText : AppColors.text2)),
-                          CutText(options[i].$2,
-                              textAlign: TextAlign.center,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppText.s(11, W.w5, color: AppColors.muted, h: 1.3)),
-                        ]),
-                      );
-                    },
-                  ),
-                ),
-              ),
-          ]),
-        ),
-      );
-}
-
 /// `wl-q` with a red mark on required questions and the form's help line.
 class _Q extends StatelessWidget {
   const _Q(this.title, {required this.req, this.help = ''});
@@ -664,11 +623,13 @@ class _Q extends StatelessWidget {
 /// `wl-fld` + `wl-in`: the setup input — one line (44 high) or a few lines — with the field label, a red mark on
 /// required ones, a unit or "+91" and the error line. Typing follows the app's input rules (digits, decimals…).
 class _Input extends StatefulWidget {
-  const _Input({required this.controller, this.label, this.req = false, this.help = '', this.hint, this.error, this.keyboard, this.leading, this.trailing, this.lines = 1, this.maxLength, this.autofocus = false});
+  const _Input({required this.controller, this.label, this.req = false, this.hint, this.error, this.keyboard, this.trailing, this.lines = 1, this.maxLength, this.autofocus = false, this.lead});
   final TextEditingController controller;
-  final String? label, hint, error, leading, trailing;
+
+  /// A widget in front of the text (the country code picker).
+  final Widget? lead;
+  final String? label, hint, error, trailing;
   final bool req, autofocus;
-  final String help;
   final TextInputType? keyboard;
   final int lines;
   final int? maxLength;
@@ -705,7 +666,6 @@ class _InputState extends State<_Input> {
           TextSpan(text: widget.label, children: [if (widget.req) TextSpan(text: ' *', style: AppText.s(12.5, W.w7, color: AppColors.badText))]),
           style: AppText.s(12.5, W.w7, color: AppColors.text2),
         ),
-      if (widget.help.isNotEmpty) Text(widget.help, style: AppText.s(12, W.w4, color: AppColors.muted)),
       MouseRegion(
         onEnter: (_) => setState(() => _hover = true),
         onExit: (_) => setState(() => _hover = false),
@@ -725,12 +685,7 @@ class _InputState extends State<_Input> {
                     : null,
           ),
           child: Row(crossAxisAlignment: multi ? CrossAxisAlignment.start : CrossAxisAlignment.center, spacing: 8, children: [
-            if (widget.leading != null)
-              Container(
-                padding: const EdgeInsets.only(right: 6),
-                decoration: const BoxDecoration(border: Border(right: BorderSide(color: AppColors.line))),
-                child: Text(widget.leading!, style: AppText.s(14.5, W.w6, color: AppColors.muted)),
-              ),
+            ?widget.lead,
             Expanded(
               child: SizedBox(
                 height: multi ? null : 44,
@@ -776,10 +731,11 @@ class _DateInput extends StatelessWidget {
     final d = DateTime.tryParse(value ?? '');
     final bad = error != null;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 5, children: [
-      Text.rich(
-        TextSpan(text: label, children: [if (req) TextSpan(text: ' *', style: AppText.s(12.5, W.w7, color: AppColors.badText))]),
-        style: AppText.s(12.5, W.w7, color: AppColors.text2),
-      ),
+      if (label.isNotEmpty)
+        Text.rich(
+          TextSpan(text: label, children: [if (req) TextSpan(text: ' *', style: AppText.s(12.5, W.w7, color: AppColors.badText))]),
+          style: AppText.s(12.5, W.w7, color: AppColors.text2),
+        ),
       Hover(
         onTap: () async {
           final now = DateTime.now();
@@ -1039,4 +995,168 @@ Future<void> showLaterSheet(BuildContext context, {int? saveStep}) {
       ]),
     ),
   );
+}
+
+
+/// The answer cards of a question (Probid 30 Nov: one design for every pick): a radio dot (or a tick box for
+/// [multi]), the option and its line. Two a row when the options are short, one a row when they have a line.
+class _Options extends StatelessWidget {
+  const _Options({required this.items, required this.isOn, required this.onTap, this.multi = false, this.columns});
+  final List<(String, String?)> items;
+  final bool Function(int) isOn;
+  final ValueChanged<int> onTap;
+  final bool multi;
+  final int? columns;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (_, b) {
+        const gap = 8.0;
+        final long = items.any((x) => x.$2 != null) || items.any((x) => x.$1.length > 22);
+        final cols = columns ?? (long ? 1 : (b.maxWidth >= 520 ? 3 : 2));
+        final w = (b.maxWidth - gap * (cols - 1)) / cols;
+        return Wrap(spacing: gap, runSpacing: gap, children: [
+          for (var i = 0; i < items.length; i++)
+            SizedBox(
+              width: w,
+              child: Semantics(
+                button: true,
+                selected: isOn(i),
+                child: Hover(
+                  onTap: () => onTap(i),
+                  builder: (_, h, _) {
+                    final on = isOn(i);
+                    final mark = multi
+                        ? Container(
+                            width: 18,
+                            height: 18,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: on ? AppColors.accent : AppColors.white,
+                              borderRadius: BorderRadius.circular(5),
+                              border: Border.all(color: on ? AppColors.accent : AppColors.line2, width: 1.4),
+                            ),
+                            child: on ? const AppIcon(AppIcons.check, size: 12, color: AppColors.white, stroke: 3) : null,
+                          )
+                        : Container(
+                            width: 18,
+                            height: 18,
+                            decoration: BoxDecoration(color: AppColors.white, shape: BoxShape.circle, border: Border.all(color: on ? AppColors.accent : AppColors.line2, width: on ? 5 : 1.4)),
+                          );
+                    return AnimatedContainer(
+                      duration: const Duration(milliseconds: 120),
+                      constraints: const BoxConstraints(minHeight: 46),
+                      padding: EdgeInsets.symmetric(horizontal: columns != null && columns! >= 4 ? 8 : 12, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: on ? AppColors.pickBg : AppColors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: on ? AppColors.accent : (h ? AppColors.lineHover : AppColors.line2), width: on ? 1.4 : 1),
+                      ),
+                      child: Row(spacing: columns != null && columns! >= 4 ? 6 : 10, children: [
+                        if (columns == null || columns! < 4) mark,
+                        Expanded(
+                          child: Column(crossAxisAlignment: columns != null && columns! >= 4 ? CrossAxisAlignment.center : CrossAxisAlignment.start, spacing: 1, children: [
+                            Text(items[i].$1, textAlign: columns != null && columns! >= 4 ? TextAlign.center : TextAlign.start, style: AppText.s(13.5, W.w7, color: on ? AppColors.accentText : AppColors.text)),
+                            if (items[i].$2 != null) Text(items[i].$2!, style: AppText.s(12.5, W.w4, color: AppColors.text2, h: 1.35)),
+                          ]),
+                        ),
+                      ]),
+                    );
+                  },
+                ),
+              ),
+            ),
+        ]);
+      });
+}
+
+/// The steps by name on a phone, in a row you can scroll; the current one is blue, done ones have a tick.
+class _StepTabs extends StatefulWidget {
+  const _StepTabs({required this.current, required this.onTap});
+  final int current;
+  final ValueChanged<int> onTap;
+  @override
+  State<_StepTabs> createState() => _StepTabsState();
+}
+
+class _StepTabsState extends State<_StepTabs> {
+  final _keys = List.generate(SetupState.count, (_) => GlobalKey());
+
+  void _show() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        final c = _keys[widget.current].currentContext;
+        if (c != null) Scrollable.ensureVisible(c, alignment: .5, duration: const Duration(milliseconds: 220));
+      });
+
+  @override
+  void initState() {
+    super.initState();
+    _show();
+  }
+
+  @override
+  void didUpdateWidget(_StepTabs old) {
+    super.didUpdateWidget(old);
+    if (old.current != widget.current) _show();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final st = SetupState.instance;
+    return Pull(
+      top: 4,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(spacing: 6, children: [
+          for (var i = 0; i < SetupState.count; i++)
+            Hover(
+              key: _keys[i],
+              onTap: () => widget.onTap(i),
+              builder: (_, h, _) {
+                final on = i == widget.current, done = st.done.contains(i);
+                return Container(
+                  height: 32,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: on ? AppColors.accentSoft : (h ? AppColors.outlineHover : AppColors.white),
+                    borderRadius: BorderRadius.circular(99),
+                    border: Border.all(color: on ? AppColors.accentRing : AppColors.line),
+                  ),
+                  child: Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
+                    if (done && !on)
+                      const AppIcon(AppIcons.checkCircle, size: 14, color: AppColors.okText)
+                    else
+                      Text('${i + 1}', style: AppText.s(12, W.w8, color: on ? AppColors.accentText : AppColors.muted)),
+                    Text(SetupState.shorts[i], style: AppText.s(12.5, on ? W.w8 : W.w6, color: on ? AppColors.accentText : AppColors.text2)),
+                  ]),
+                );
+              },
+            ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Country code in front of the mobile number (Probid 30 Nov): +91 by default, the client picks theirs.
+class _CountryCode extends StatelessWidget {
+  const _CountryCode({required this.value, required this.onPick});
+  final String value;
+  final ValueChanged<String> onPick;
+
+  @override
+  Widget build(BuildContext context) => Builder(
+        builder: (anchor) => Hover(
+          onTap: () => showAppMenu(anchor, [
+            for (final (code, name) in SetupState.countryCodes) MenuEntry('$name  $code', selected: code == value, onTap: () => onPick(code)),
+          ], width: 240, alignRight: false),
+          builder: (_, h, _) => Container(
+            height: 44,
+            padding: const EdgeInsets.only(right: 8),
+            decoration: const BoxDecoration(border: Border(right: BorderSide(color: AppColors.line))),
+            child: Row(mainAxisSize: MainAxisSize.min, spacing: 3, children: [
+              Text(value, style: AppText.s(14.5, W.w7, color: h ? AppColors.accentText : AppColors.text)),
+              const AppIcon(AppIcons.chevronDown, size: 14, color: AppColors.muted),
+            ]),
+          ),
+        ),
+      );
 }

@@ -91,3 +91,14 @@ def test_card_says_what_is_missing(client_user):
     Measurement.objects.filter(client=u).delete()
     c = card(u, timezone.localdate())
     assert c["now"] is None and {"waist", "neck", "hips"} <= set(c["missing"])
+
+
+@pytest.mark.django_db
+def test_weekly_form_gets_what_the_live_estimate_needs(client_user):
+    from apps.accounts.models import User
+    from apps.checkins.client_page import body_comp_input
+
+    u = User.objects.get(email="riya@example.com")
+    b = body_comp_input(u)
+    assert set(b) == {"sex", "height_cm", "weight_kg", "formula", "last"}
+    assert b["formula"]["male"]["a"] == 86.010

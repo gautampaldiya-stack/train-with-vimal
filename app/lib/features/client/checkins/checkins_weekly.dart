@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../app/shell/back_nav.dart';
 import '../../../core/icons/app_icons.dart';
 import '../../../core/theme/theme.dart';
+import '../../../core/widgets/body_comp.dart';
 import '../../../core/widgets/client.dart';
 import '../../../core/widgets/hover.dart';
 import '../../../core/widgets/overlays.dart';
@@ -409,36 +410,74 @@ class _WeeklyCheckinState extends State<WeeklyCheckin> {
     }
 
     return [
-      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        for (final (i, m) in q.measures.indexed) _measureRow(m, got, put, first: i == 0),
-      ]),
+      // two tiles a row: name, the number, and the last one or the change (Probid 30 Nov: "ache se ho")
+      LayoutBuilder(builder: (_, b) {
+        const gap = 10.0;
+        final cols = b.maxWidth >= 520 ? 3 : 2;
+        final w = (b.maxWidth - gap * (cols - 1)) / cols;
+        return Wrap(spacing: gap, runSpacing: gap, children: [
+          for (final m in q.measures) SizedBox(width: w, child: _measureTile(m, got, put)),
+        ]);
+      }),
+      // the estimate updates while she types (worked out from waist / neck / hips and height, never entered)
+      if (q.j['body_comp'] is Map) BodyCompCard(_estimate(q, got)),
       Text(
-        got.isEmpty ? 'Skip this step if you did not measure this week.' : '${got.length} measured · they also go on your Progress page',
-        style: AppText.s(12, W.w5, color: got.isEmpty ? AppColors.muted : AppColors.okText),
+        got.isEmpty ? 'Skip this step if you did not measure this week.' : '${got.length} of ${q.measures.length} measured · they also go on your Progress page',
+        style: AppText.s(12, W.w6, color: got.isEmpty ? AppColors.muted : AppColors.okText),
       ),
     ];
   }
 
-  Widget _measureRow(Map<String, dynamic> m, Map<String, dynamic> got, void Function(String, double?) put, {required bool first}) {
+  Map _estimate(CkQ q, Map<String, dynamic> got) {
+    double? cm(String k) {
+      final m = q.measures.where((x) => '${x['key']}' == k).firstOrNull;
+      final v = (got[k] as num?)?.toDouble() ?? (m?['last'] as num?)?.toDouble();
+      if (v == null) return null;
+      return '${m?['unit']}' == 'in' ? v * 2.54 : v;
+    }
+
+    // this week's weight when the form asks it, else the last weigh-in
+    double? weight;
+    for (final x in qs) {
+      if (x.metric == 'weight') weight = double.tryParse('${_v['${x.id}'] ?? ''}') ?? weight;
+    }
+    return BodyCompCard.estimate(q.j['body_comp'] as Map, waist: cm('waist'), neck: cm('neck'), hips: cm('hips'), weight: weight);
+  }
+
+  Widget _measureTile(Map<String, dynamic> m, Map<String, dynamic> got, void Function(String, double?) put) {
     final k = '${m['key']}', unit = '${m['unit']}';
     final last = (m['last'] as num?)?.toDouble();
     final lastOn = m['last_date'] == null ? null : DateTime.tryParse('${m['last_date']}');
-    final on = got.containsKey(k);
+    final now = (got[k] as num?)?.toDouble();
+    final on = now != null;
+    final diff = on && last != null ? now - last : null;
+    final String foot;
+    Color footInk = AppColors.muted;
+    if (diff != null) {
+      foot = diff.abs() < .05 ? 'Same as last time' : '${diff > 0 ? '+' : '−'}${pxAmt(diff.abs(), unit)} since ${lastOn == null ? 'last time' : pxDm(lastOn)}';
+      footInk = AppColors.text2;
+    } else if (on) {
+      foot = 'First time';
+    } else {
+      foot = last == null ? 'Not measured yet' : 'Last ${pxAmt(last, unit)}${lastOn == null ? '' : ' · ${pxDm(lastOn)}'}';
+    }
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      decoration: BoxDecoration(border: first ? null : const Border(top: BorderSide(color: AppColors.line))),
-      child: Row(spacing: 10, children: [
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
-            Text('${m['label']}${m['required'] == true ? ' *' : ''}', style: AppText.s(13.5, W.w7, color: on ? AppColors.text : AppColors.text2)),
-            Text(
-              on ? 'Will be saved' : (last == null ? 'Not measured yet' : 'Last ${pxAmt(last, unit)}${lastOn == null ? '' : ' · ${pxDm(lastOn)}'}'),
-              style: AppText.s(12, W.w4, color: on ? AppColors.okText : AppColors.muted),
-            ),
-          ]),
-        ),
-        // A plain number box (E29); empty = not measured this week.
-        MeasureField(value: (got[k] as num?)?.toDouble(), hint: last, unit: unit, name: '${m['label']}', onChanged: (n) => put(k, n)),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: on ? AppColors.okBg : AppColors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: on ? AppColors.okText.withValues(alpha: .35) : AppColors.line),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
+        Row(spacing: 6, children: [
+          Expanded(
+            child: Text('${m['label']}${m['required'] == true ? ' *' : ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13, W.w7)),
+          ),
+          if (on) const AppIcon(AppIcons.checkCircle, size: 15, color: AppColors.okText),
+        ]),
+        // a plain number box (E29); empty = not measured this week
+        MeasureField(value: now, hint: last, unit: unit, name: '${m['label']}', width: double.infinity, onChanged: (n) => put(k, n)),
+        Text(foot, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(11.5, W.w5, color: footInk)),
       ]),
     );
   }

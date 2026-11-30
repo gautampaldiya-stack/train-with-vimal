@@ -18,6 +18,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+## 2026-11-30 (5) · Phone test round 2
+- **Pehle:** Train strip 2 rows; video khud chalta tha; Reset / Delete top bar me; tabs sirf current content hilata tha; onboarding me har sawal alag design, "Continue · X", sirf +91; Pick an alternative me search nahi.
+- **Ab:** Train strip Food jaisi swipe row; bouncing scroll; Reset / Delete / Workout time ⋯ me; finish page simple; CaSwipe pager jaisa (`page:` builder se agla tab saath aata hai); Compare weeks dropdown + ‹ ›; weekly measurements tiles + live body comp (`body_comp` input measures question par); onboarding `_Options` cards, step tabs, Next, country code (backend koi bhi `+<code>` number leta hai); video normal controls; swap-options `q` search.
+- **Kyun:** Probid 30 Nov 15:13 phone test.
+- **Updated:** app.dart, client.dart (CaSwipe), body_comp.dart, train_screen, workout_edit, workout_screen, logger_menus, exercise_details, progress_screen / pages / weeks / parts, food_screen, checkins_weekly, setup_screen / state, cp_plans_meal_edit; clients/onboarding.py (_phone), checkins/client_page.py (body_comp_input), nutrition/views.py (q); tests
+
 ## 2026-11-30 (4) · Phone test round + body fat calculated
 - **Pehle:** About / guide me media ki jagah muscle figure aata tha, video par play button; logger me added aur coach wale exercise ek jaise, replacement list ke end me; Train strip ek week; body fat haath se log hota tha.
 - **Ab:** About / guide upar media (warna icon), muscles neeche; video autoplay. Logger: Added chip, lines, added = Remove, coach wale = Skip / Replace, replacement skipped ke neeche, Undo par rakhein / hatayein. Picker me added ticked. Strip 2 weeks. Rest edit ke baad sheet wapas. Title 31. Body fat ab measurements (waist, neck, women hips) + profile height / sex se US Navy formula (inches) se banta hai, `Measurement.values.body_fat` me save; weekly check-in detail par `body_comp` (Est. body fat / fat mass / lean mass + change). Formula `GymSettings.body_fat_formula` se badalta hai.

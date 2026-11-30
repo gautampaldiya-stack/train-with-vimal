@@ -252,7 +252,7 @@ Generated from the Django URL config. Base: `/api/v1/`. Full request/response sh
 | `foods/<pk>/delete-preview/` | GET | FoodViewSet | Food library (staff). Clients search foods through /me/foods/. |
 | `foods/<pk>/duplicate/` | POST | FoodViewSet | Food library (staff). Clients search foods through /me/foods/. |
 | `foods/<pk>/restore/` | POST | FoodViewSet | Food library (staff). Clients search foods through /me/foods/. |
-| `foods/<pk>/swap-options/` | GET | FoodViewSet | Food library (staff). Clients search foods through /me/foods/. |
+| `foods/<pk>/swap-options/` | GET | FoodViewSet | Pick an alternative: `scope=group|all`, `grams`, `client_diet`, `exclude`, `q` (name search over the whole library, up to 30 rows), each with match %. |
 | `foods/<pk>/units/` | POST | FoodViewSet | Food library (staff). Clients search foods through /me/foods/. |
 | `foods/<pk>/used-in/` | GET | FoodViewSet | Food library (staff). Clients search foods through /me/foods/. |
 | `foods/counts/` | GET | FoodViewSet | Food library (staff). Clients search foods through /me/foods/. |

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -13,6 +15,45 @@ class BodyCompCard extends StatelessWidget {
   final bool boxed;
 
   static double? _n(Object? v) => v is num ? v.toDouble() : null;
+
+  /// The same card worked out on the phone while the weekly form is filled (Probid 30 Nov), from the form's
+  /// `body_comp` input ({sex, height_cm, weight_kg, formula, last}) and the waist / neck / hips typed (cm).
+  /// Same US Navy formula as the server (inches), so the saved number matches.
+  static Map estimate(Map input, {double? waist, double? neck, double? hips, double? weight}) {
+    final sex = '${input['sex'] ?? ''}', h = _n(input['height_cm']);
+    final w = weight ?? _n(input['weight_kg']);
+    final missing = [
+      if (waist == null) 'waist',
+      if (neck == null) 'neck',
+      if (sex == 'female' && hips == null) 'hips',
+      if (h == null) 'height',
+      if (sex != 'male' && sex != 'female') 'sex',
+    ];
+    final k = ((input['formula'] as Map?)?[sex] as Map?) ?? const {};
+    final a = _n(k['a']), b = _n(k['b']), c = _n(k['c']);
+    if (missing.isNotEmpty || a == null || b == null || c == null) return {'now': null, 'missing': missing};
+    const inch = 2.54;
+    final span = sex == 'male' ? (waist! - neck!) / inch : (waist! + hips! - neck!) / inch;
+    if (span <= 0) return {'now': null, 'missing': const []};
+    final raw = a * math.log(span) / math.ln10 - b * math.log(h! / inch) / math.ln10 + c;
+    if (raw < 2 || raw > 70) return {'now': null, 'missing': const []};
+    final bf = (raw * 10).round() / 10;
+    final fat = w == null ? null : (w * bf).round() / 100;
+    final lean = w == null || fat == null ? null : ((w - fat) * 100).round() / 100;
+    final now = {'body_fat': bf, 'fat_kg': fat, 'lean_kg': lean};
+    final last = input['last'] as Map?;
+    double? d(String key) {
+      final x = _n(now[key]), y = _n(last?[key]);
+      return x == null || y == null ? null : ((x - y) * 100).round() / 100;
+    }
+
+    return {
+      'now': now,
+      'previous': last,
+      'missing': const [],
+      'change': last == null ? null : {for (final key in const ['body_fat', 'fat_kg', 'lean_kg']) key: d(key)},
+    };
+  }
   static String _f(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : (v * 10 == (v * 10).roundToDouble() ? v.toStringAsFixed(1) : v.toStringAsFixed(2));
 
   static const _names = {'waist': 'waist', 'neck': 'neck', 'hips': 'hips', 'height': 'height in the profile', 'sex': 'sex in the profile'};

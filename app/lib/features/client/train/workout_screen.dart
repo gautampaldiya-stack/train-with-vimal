@@ -1461,12 +1461,12 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   /// Title ⋯: pause / resume the clock, restart. (Cancel workout is at the end of the page.)
   void _workoutMenu(BuildContext anchor, WorkoutController c) {
     setState(() => act = null);
-    _popover(anchor, width: 230, builder: (ctx, close) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    _popover(anchor, width: 250, builder: (ctx, close) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           _mi(c.paused ? 'Resume timer' : 'Pause timer', icon: c.paused ? AppIcons.play : AppIcons.pause, onTap: () {
             close();
             c.pauseToggle();
           }),
-          _mi('Restart workout', icon: AppIcons.restart, sub: 'Untick every set, timer from 0:00', onTap: () {
+          _mi('Restart workout', icon: AppIcons.restart, sub: 'Untick sets, timer to 0:00', onTap: () {
             close();
             _askRestart(c);
           }),
@@ -2091,68 +2091,61 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     Widget q(String t) => Text(t, style: AppText.s(15, W.w8));
     final n = c.workoutNumber;
     final fmt = NumberFormat.decimalPattern('en_IN');
+    // Simple finish page (Probid 30 Nov): a big tick, four numbers, each exercise's best set, then effort + note.
+    Widget stat(String value, String label) => Expanded(
+          child: Column(spacing: 2, children: [
+            Text(value, maxLines: 1, style: AppText.s(18, W.w8, tabular: true)),
+            Text(label, style: AppText.s(11.5, W.w6, color: AppColors.muted)),
+          ]),
+        );
+    Widget vline() => Container(width: 1, height: 30, color: AppColors.line);
     final content = Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
       Padding(
-        padding: const EdgeInsets.fromLTRB(0, 18, 0, 6),
+        padding: const EdgeInsets.fromLTRB(0, 22, 0, 4),
         child: Column(spacing: 4, children: [
           Container(
-            width: 64,
-            height: 64,
-            margin: const EdgeInsets.only(bottom: 8),
+            width: 68,
+            height: 68,
+            margin: const EdgeInsets.only(bottom: 10),
             alignment: Alignment.center,
-            decoration: const BoxDecoration(color: AppColors.accent, shape: BoxShape.circle, boxShadow: [BoxShadow(color: AppColors.accentSoft, spreadRadius: 8)]),
-            child: const AppIcon(AppIcons.star, size: 30, color: AppColors.white),
+            decoration: const BoxDecoration(color: AppColors.okSolid, shape: BoxShape.circle, boxShadow: [BoxShadow(color: AppColors.okBg, spreadRadius: 9)]),
+            child: const AppIcon(AppIcons.check, size: 34, color: AppColors.white, stroke: 3),
           ),
-          Text('Congratulations!', style: AppText.s(24, W.w8)),
-          Text(n == null ? 'Workout saved' : 'That’s your ${_nth(n)} workout!', textAlign: TextAlign.center, style: AppText.s(14, W.w6, color: AppColors.text2)),
+          Text('Workout complete', style: AppText.s(24, W.w8)),
+          Text(
+            n == null ? '${c.name} · ${DateFormat('EEE, d MMM').format(c.date)}' : 'That’s your ${_nth(n)} workout. Well done!',
+            textAlign: TextAlign.center,
+            style: AppText.s(14, W.w6, color: AppColors.text2),
+          ),
         ]),
       ),
-      // The workout card (Strong's finish page): name, date, time, volume, bests, each exercise with its best set.
       card([
-        Text(c.name, style: AppText.s(17, W.w8)),
-        Text(DateFormat('EEEE, d MMMM y').format(c.date), style: AppText.s(13, W.w5, color: AppColors.muted)),
-        Wrap(spacing: 16, runSpacing: 6, children: [
-          _fact(AppIcons.clock, clockText(total)),
-          if (c.volume > 0) _fact(AppIcons.dumbbell, '${fmt.format(c.volume.round())} kg'),
-          if (c.prs > 0) _fact(AppIcons.award, '${c.prs} ${c.prs == 1 ? 'PR' : 'PRs'}'),
-          _fact(AppIcons.check, '${c.setsDone}/${c.setsAll} sets'),
+        Row(children: [
+          stat(clockText(total), 'Time'),
+          vline(),
+          stat(c.volume > 0 ? '${fmt.format(c.volume.round())} kg' : '—', 'Volume'),
+          vline(),
+          stat('${c.setsDone}/${c.setsAll}', 'Sets'),
+          vline(),
+          stat('${c.prs}', c.prs == 1 ? 'PR' : 'PRs'),
         ]),
-        if (c.summary.isNotEmpty)
-          Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
-            Row(children: [
-              Expanded(child: Text('Exercise', style: AppText.s(12.5, W.w8, color: AppColors.text2))),
-              Text('Best set', style: AppText.s(12.5, W.w8, color: AppColors.text2)),
-            ]),
-            for (final r in c.summary)
-              Row(spacing: 10, children: [
-                Expanded(child: CutText(r.line, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13.5, W.w5, color: AppColors.text2))),
-                Text(r.best, style: AppText.s(13.5, W.w6, tabular: true)),
-              ]),
+        if (total > 0)
+          Text('Active ${clockText(active)} · Rest ${clockText(rest)}', textAlign: TextAlign.center, style: AppText.s(12.5, W.w5, color: AppColors.muted)),
+      ], gap: 10),
+      if (c.summary.isNotEmpty)
+        card([
+          Row(children: [
+            Expanded(child: Text(c.name, style: AppText.s(15, W.w8))),
+            Text('Best set', style: AppText.s(12, W.w7, color: AppColors.muted)),
           ]),
-      ], gap: 8),
-      card([
-        q('Where the time went'),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(99),
-          child: Container(
-            height: 10,
-            color: AppColors.sub,
-            child: Row(children: [
-              if (active > 0) Expanded(flex: active, child: Container(color: AppColors.accent)),
-              if (rest > 0) Expanded(flex: rest, child: Container(color: AppColors.restAmber)),
-              if (active + rest == 0) const Spacer(),
+          for (final (i, r) in c.summary.indexed) ...[
+            if (i > 0) const Divider(height: 1, thickness: 1, color: AppColors.line),
+            Row(spacing: 10, children: [
+              Expanded(child: CutText(r.line, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(14, W.w6))),
+              Text(r.best, style: AppText.s(14, W.w7, tabular: true, color: AppColors.accentText)),
             ]),
-          ),
-        ),
-        Row(spacing: 16, children: [
-          _leg(AppColors.accent, 'Active', clockText(active)),
-          _leg(AppColors.restAmber, 'Rest', clockText(rest)),
-        ]),
-        Column(children: [
-          for (final (i, x) in c.ex.indexed) _exTime(c, i, x),
-        ]),
-        Text('$coach sees the same times with your workout.', style: AppText.s(12.5, W.w4, color: AppColors.muted)),
-      ]),
+          ],
+        ], gap: 9),
       card([
         q('How hard was it?'),
         Row(spacing: 4, children: [
@@ -2270,41 +2263,6 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final t = n % 100;
     final suf = (t >= 11 && t <= 13) ? 'th' : switch (n % 10) { 1 => 'st', 2 => 'nd', 3 => 'rd', _ => 'th' };
     return '$n$suf';
-  }
-
-  Widget _fact(AppIconData icon, String text) => Row(mainAxisSize: MainAxisSize.min, spacing: 5, children: [
-        AppIcon(icon, size: 15, color: AppColors.muted),
-        Text(text, style: AppText.s(13, W.w6, color: AppColors.text2, tabular: true)),
-      ]);
-
-  Widget _leg(Color color, String label, String value) => Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
-        Container(width: 10, height: 10, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3))),
-        Text.rich(
-          TextSpan(children: [TextSpan(text: '$label '), TextSpan(text: value, style: const TextStyle(fontWeight: W.w8, color: AppColors.text))]),
-          style: AppText.s(13, W.w6, color: AppColors.muted),
-        ),
-      ]);
-
-  Widget _exTime(WorkoutController c, int i, TrainEx x) {
-    final xs = c.sets[i];
-    final done = xs.where((s) => s.done).toList();
-    final t = c.exTime(i);
-    final machine = x.kind == ExKind.cardio && t != null ? ' · ${(done.fold(0, (a, s) => a + (s.seconds ?? 0)) / 60).round()} min on the machine' : '';
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
-      child: Row(spacing: 10, children: [
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(x.name, style: AppText.s(14, W.w7)),
-            Text('${done.length} of ${xs.length} ${xs.length == 1 ? 'set' : 'sets'}$machine', style: AppText.s(12.5, W.w4, color: AppColors.muted)),
-          ]),
-        ),
-        t == null
-            ? Text('Skipped', style: AppText.s(13, W.w6, color: AppColors.muted))
-            : Text(clockText(t), style: AppText.s(15, W.w8, tabular: true)),
-      ]),
-    );
   }
 
   Future<void> _send(WorkoutController c) async {

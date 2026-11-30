@@ -527,6 +527,18 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
 70b. ✅ Body fat calculate, log nahi *(client spec, Probid 30 Nov)*: US Navy formula inches me (cm / 2.54), height profile se, sex profile se. Fat mass = weight × BF% / 100, lean = weight − fat. Weekly check-in (client sheet + coach Check-ins + client profile logs) par "Body composition (estimated)": Est. body fat / Est. fat mass / Est. lean mass + pichle se change. Coefficients `GymSettings.body_fat_formula` me (backend se badal sakte). Neck default measure, body fat input hata. Note: women ka −104.912 cm wala constant hai; inches ke saath same answer ke liye −78.387 use kiya (72/98/32 cm, 163 cm = 28.2% dono se).
 71. ◐ Home progress card wahi data source use kare. *(Home Progress card tabs `89658d4` Progress page ke numbers se; comparison ke saath jodna baaki)*
 
+70c. ✅ Phone test round 2 *(Probid 30 Nov 15:13)*
+    * ✅ Train strip Food jaisi: 14 din ek row me swipe, is hafte par khulti, poora box tap.
+    * ✅ Native feel: har list ke end par halka rubber-band (bouncing scroll).
+    * ✅ Edit / Log workout: Reset + Delete ab naam ke ⋯ me (Workout time bhi), time sheet naya (length upar, Start / End tiles). Logger ⋯ "Restart workout" ek line.
+    * ✅ Finish workout page simple: tick, 4 numbers (time, volume, sets, PRs), best set list, effort + note.
+    * ✅ Tabs Exercise details jaise: agla tab finger ke saath dikhta hai (Progress, Food, Progress photos, Photo compare); All history ranges aur Check-in history bhi slide.
+    * ✅ Compare weeks: Week A / B dabao = weeks ki list, ‹ › bhi; A vs B cards.
+    * ✅ Weekly check-in measurements: tiles (last / change), live Est. body fat / fat mass / lean mass.
+    * ✅ Onboarding: har sawal ek layout (title upar), har single pick same option cards, multi = tick cards, phone par step tabs, "Next" button, mobile number country code (+91 default), faltu lines hatayi.
+    * ✅ Video: autoplay nahi, normal player controls (play, seek, full screen); YouTube ke apne controls.
+    * ✅ Admin client food plan → Swap → Pick an alternative → All foods: search bar (poori library), % match ke saath.
+
 ### M. Admin Panel
 
 71a. ⬜ Exercise form (admin round, Probid 30 Nov "yaad rakhna"): About / Quick guide me jo bhi dikhta hai sab admin exercise form se bhar sake: image / GIF / video / YouTube, body part, category, equipment, level, rest timer, steps, main + also works muscles, form cues, credit.

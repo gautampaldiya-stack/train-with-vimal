@@ -581,7 +581,8 @@ class PxEntryRow extends StatelessWidget {
 /// A plain number box for one measurement (E29: no − / +): the unit beside it, the last value as the hint.
 /// Empty = not measured this time.
 class MeasureField extends StatefulWidget {
-  const MeasureField({super.key, this.value, this.hint, required this.unit, required this.onChanged, this.name = ''});
+  const MeasureField({super.key, this.value, this.hint, required this.unit, required this.onChanged, this.name = '', this.width = 112});
+  final double width;
   final double? value;
   final double? hint;
   final String unit, name;
@@ -602,7 +603,7 @@ class _MeasureFieldState extends State<MeasureField> {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    width: 112,
+    width: widget.width,
     child: Semantics(
       label: widget.name,
       textField: true,

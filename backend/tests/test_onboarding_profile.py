@@ -73,6 +73,14 @@ def test_required_answers_terms_photos_and_phone():
     r = c.post("/api/v1/me/onboarding/", {"step": "about", "data": {**STEPS["about"], "phone": "12345"}},
                format="json")
     assert r.status_code == 400 and "phone" in r.json()["error"]["fields"]
+    # any country code (Probid 30 Nov)
+    r = c.post("/api/v1/me/onboarding/", {"step": "about", "data": {**STEPS["about"], "phone": "+1 415 555 0123"}},
+               format="json")
+    assert r.status_code in (200, 201), r.content
+    from apps.accounts.models import User
+    assert User.objects.get(email=EMAIL).phone == "+14155550123"
+    r = c.post("/api/v1/me/onboarding/", {"step": "about", "data": {**STEPS["about"], "phone": "+44 12"}}, format="json")
+    assert r.status_code == 400 and "phone" in r.json()["error"]["fields"]
     meds = {**STEPS["supplements"], "takes_medicines": True}
     r = c.post("/api/v1/me/onboarding/", {"step": "supplements", "data": meds}, format="json")
     assert r.status_code == 400 and "medicines_detail" in r.json()["error"]["fields"]

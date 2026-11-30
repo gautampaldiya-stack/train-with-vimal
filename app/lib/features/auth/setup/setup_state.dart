@@ -92,6 +92,18 @@ class SetupState extends SafeNotifier {
 
   /// Answers by field key (text fields hold what is typed until saved).
   Map<String, dynamic> v = {};
+
+  /// The mobile number's country code (Probid 30 Nov); [v]['phone'] holds the number without it.
+  String phoneCc = '+91';
+  static const countryCodes = [
+    ('+91', 'India'), ('+1', 'USA / Canada'), ('+44', 'United Kingdom'), ('+971', 'UAE'), ('+966', 'Saudi Arabia'),
+    ('+974', 'Qatar'), ('+965', 'Kuwait'), ('+968', 'Oman'), ('+973', 'Bahrain'), ('+61', 'Australia'),
+    ('+64', 'New Zealand'), ('+65', 'Singapore'), ('+60', 'Malaysia'), ('+977', 'Nepal'), ('+880', 'Bangladesh'),
+    ('+94', 'Sri Lanka'), ('+92', 'Pakistan'), ('+49', 'Germany'), ('+33', 'France'), ('+39', 'Italy'),
+    ('+34', 'Spain'), ('+31', 'Netherlands'), ('+353', 'Ireland'), ('+27', 'South Africa'), ('+254', 'Kenya'),
+    ('+234', 'Nigeria'), ('+81', 'Japan'), ('+82', 'South Korea'), ('+86', 'China'), ('+852', 'Hong Kong'),
+    ('+66', 'Thailand'), ('+62', 'Indonesia'), ('+63', 'Philippines'), ('+55', 'Brazil'), ('+52', 'Mexico'),
+  ];
   Map<String, dynamic> extraAnswers = {};
 
   /// Start photos already saved (pose → url) and the ones picked now (pose → data URL).
@@ -141,7 +153,16 @@ class SetupState extends SafeNotifier {
     extra = [for (final q in (r['extra'] as List? ?? const [])) SetupExtra(q as Map)];
     v = {...((r['values'] as Map?)?.cast<String, dynamic>() ?? const {})};
     final ph = '${v['phone'] ?? ''}';
-    if (ph.startsWith('+91')) v['phone'] = ph.substring(3);
+    phoneCc = '+91';
+    if (ph.startsWith('+')) {
+      // the longest code that fits ("+971…" before "+9…")
+      final codes = [for (final c in countryCodes) c.$1]..sort((a, b) => b.length.compareTo(a.length));
+      final cc = codes.where(ph.startsWith).firstOrNull;
+      if (cc != null) {
+        phoneCc = cc;
+        v['phone'] = ph.substring(cc.length);
+      }
+    }
     extraAnswers = {...((r['extra_answers'] as Map?)?.cast<String, dynamic>() ?? const {})};
     photos = {for (final e in ((r['photos'] as Map?) ?? const {}).entries) '${e.key}': '${e.value}'};
     newPhotos = {};
@@ -191,7 +212,10 @@ class SetupState extends SafeNotifier {
       }
       switch (f.kind) {
         case 'phone':
-          if (!isMobile('$x')) e[f.key] = 'Enter a 10-digit mobile number.';
+          final digits = '$x'.replaceAll(RegExp(r'[^0-9]'), '');
+          if (phoneCc == '+91' ? !isMobile('$x') : (digits.length < 6 || digits.length > 13)) {
+            e[f.key] = phoneCc == '+91' ? 'Enter a 10-digit mobile number.' : 'Enter a valid mobile number.';
+          }
         case 'num' || 'measure':
           final n = double.tryParse('$x');
           if (n == null) {
@@ -240,7 +264,7 @@ class SetupState extends SafeNotifier {
         case 'int':
           out[f.key] = empty(x) ? null : int.tryParse('$x');
         case 'phone':
-          out[f.key] = '$x'.replaceAll(RegExp(r'[^0-9]'), '');
+          out[f.key] = '$phoneCc${'$x'.replaceAll(RegExp(r'[^0-9]'), '')}';
         case 'text' || 'long' || 'other':
           out[f.key] = x == null ? '' : '$x'.trim();
         default:

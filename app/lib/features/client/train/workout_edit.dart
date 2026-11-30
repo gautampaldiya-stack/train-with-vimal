@@ -583,6 +583,28 @@ class _EditPageState extends State<_EditPage> {
     sheet(() {});
   }
 
+  /// The workout's ⋯ (Probid 30 Nov): time, start over, delete; Reset and Delete left the top bar.
+  void _workoutMenu(BuildContext anchor) {
+    if (!_ready || _saving) return;
+    loggerPopover(anchor, width: 250, builder: (ctx, close) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          loggerMi('Workout time', icon: AppIcons.clock, onTap: () {
+            close();
+            _timeSheet();
+          }),
+          // start this page over (Probid 27 Nov): Edit = back to how it was saved, Log yesterday = the plan, empty
+          loggerMi(_past ? 'Start over' : 'Reset changes', icon: AppIcons.restart, onTap: () {
+            close();
+            _reset();
+          }),
+          // a workout logged by mistake can go (Probid 26 Nov): today's / yesterday's, after a centred confirm
+          if (!_past)
+            loggerMi('Delete workout', icon: AppIcons.trash, danger: true, onTap: () {
+              close();
+              _delete();
+            }),
+        ]));
+  }
+
   /// Start and end time (the workout's ⋯, or a tap on its time line).
   Future<void> _timeSheet() => showAppSheet<void>(
         context,
@@ -632,20 +654,6 @@ class _EditPageState extends State<_EditPage> {
           CaBarIcon(icon: const AppIcon(AppIcons.close, size: 22, color: AppColors.text, stroke: 2), tooltip: 'Close', onTap: _close),
           const SizedBox(width: 8),
           Expanded(child: Text(_title, style: AppText.s(18, W.w6))),
-          // start this page over (Probid 27 Nov): Edit = back to how it was saved, Log yesterday = the plan, empty
-          if (_ready)
-            CaBarIcon(
-              tooltip: 'Reset this workout',
-              onTap: _saving ? null : _reset,
-              icon: const AppIcon(AppIcons.restart, size: 21, stroke: 2, color: AppColors.text),
-            ),
-          // a workout logged by mistake can go (Probid 26 Nov): today's / yesterday's, after a centred confirm
-          if (!_past && _ready)
-            CaBarIcon(
-              tooltip: 'Delete this workout',
-              onTap: _saving ? null : _delete,
-              icon: const AppIcon(AppIcons.trash, size: 21, stroke: 2, color: AppColors.badText),
-            ),
           CaBarIcon(
             tooltip: _past ? 'Save workout' : 'Save changes',
             onTap: _ready && !_saving ? _save : null,
@@ -681,7 +689,7 @@ class _EditPageState extends State<_EditPage> {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(spacing: 6, children: [
             Flexible(child: Text(_name, style: AppText.s(22, W.w7, ls: -0.3))),
-            _dots(_timeSheet, 'Workout time'),
+            Builder(builder: (anchor) => _dots(() => _workoutMenu(anchor), 'Workout menu')),
           ]),
         ),
         // the time line opens the start / end times too
@@ -1245,42 +1253,49 @@ class _EditPageState extends State<_EditPage> {
 
   Widget _times(StateSetter sheet) {
     final segs = _segments;
-    Widget line(String label, String value, VoidCallback onTap) => Hover(
-          onTap: onTap,
-          builder: (_, h, _) => Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            child: Row(children: [
-              Expanded(child: Text(label, style: AppText.s(14, W.w6))),
-              Text(value, style: AppText.s(14, W.w7, color: h ? AppColors.accentText : AppColors.accent)),
-            ]),
+    Widget tile(String label, DateTime t, VoidCallback onTap) => Expanded(
+          child: Hover(
+            onTap: onTap,
+            builder: (_, h, _) => Container(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              decoration: BoxDecoration(
+                color: h ? AppColors.accentSoft : AppColors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: h ? AppColors.accentRing : AppColors.line),
+              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4, children: [
+                Text(label.toUpperCase(), style: AppText.s(11, W.w7, color: AppColors.muted, ls: .6)),
+                Row(spacing: 6, children: [
+                  Expanded(child: Text(DateFormat('h:mm a').format(t), style: AppText.s(20, W.w7, tabular: true))),
+                  const AppIcon(AppIcons.edit, size: 15, color: AppColors.accent),
+                ]),
+              ]),
+            ),
           ),
         );
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
+    String? note;
+    if (segs.length > 1 && !_timesChanged) {
+      // sets added after finishing ("Log more sets") were timed on their own (H55)
+      note = 'Workout ${(((segs.first['seconds'] as num?) ?? 0) / 60).round()} min + added sets '
+          '${[for (final s in segs.skip(1)) '${(((s['seconds'] as num?) ?? 0) / 60).round()} min'].join(' + ')}';
+    } else if (segs.length > 1) {
+      note = 'The new start and end become the whole workout time.';
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
       Container(
-        decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.line)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          line('Start', DateFormat('h:mm a').format(_start), () => _pickTime(true, sheet)),
-          const Divider(height: 1, color: AppColors.line),
-          line('End', DateFormat('h:mm a').format(_end), () => _pickTime(false, sheet)),
-          const Divider(height: 1, color: AppColors.line),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            child: Row(children: [
-              Expanded(child: Text('Duration', style: AppText.s(14, W.w6))),
-              Text(_len(), style: AppText.s(14, W.w7)),
-            ]),
-          ),
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        decoration: BoxDecoration(color: AppColors.accentSoft, borderRadius: BorderRadius.circular(14)),
+        child: Column(spacing: 2, children: [
+          Text(_len(), style: AppText.s(26, W.w8, color: AppColors.sessText, tabular: true)),
+          Text('Workout length', style: AppText.s(12.5, W.w6, color: AppColors.sessText)),
         ]),
       ),
-      // sets added after finishing ("Log more sets") were timed on their own (H55)
-      if (segs.length > 1 && !_timesChanged)
-        Text(
-          'Workout ${(((segs.first['seconds'] as num?) ?? 0) / 60).round()} min + added sets ${[for (final s in segs.skip(1)) '${(((s['seconds'] as num?) ?? 0) / 60).round()} min'].join(' + ')}',
-          style: AppText.s(12.5, W.w5, color: AppColors.muted),
-        ),
-      if (segs.length > 1 && _timesChanged)
-        Text('The new start and end become the whole workout time.', style: AppText.s(12.5, W.w5, color: AppColors.muted)),
-      Text('Moving the start keeps the length; change the end to make it longer or shorter.', style: AppText.s(12.5, W.w4, color: AppColors.muted)),
+      Row(spacing: 10, children: [
+        tile('Start', _start, () => _pickTime(true, sheet)),
+        tile('End', _end, () => _pickTime(false, sheet)),
+      ]),
+      if (note != null) Text(note, style: AppText.s(12.5, W.w5, color: AppColors.muted)),
+      Text('Changing the start keeps the length. Change the end to make it longer or shorter.', style: AppText.s(12.5, W.w4, color: AppColors.muted, h: 1.4)),
     ]);
   }
 }

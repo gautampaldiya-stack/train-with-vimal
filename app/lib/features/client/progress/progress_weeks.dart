@@ -7,6 +7,9 @@ import '../../../core/api/api_error.dart';
 import '../../../core/icons/app_icons.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/client.dart' show CaIconBtn;
+import '../../../core/widgets/hover.dart';
+import '../../../core/widgets/overlays.dart' show showAppMenu, MenuEntry;
+import '../../../core/widgets/tooltip.dart' show CutText;
 import '../home/home_parts.dart' show ChCard;
 import '../train/exercise_details.dart' show showExerciseDetails;
 import 'progress_pages.dart' show pxHeader, pxPage;
@@ -63,29 +66,63 @@ class _ProgressWeeksScreenState extends State<ProgressWeeksScreen> {
     return '${DateFormat('d MMM').format(m)} – ${DateFormat('d MMM').format(m.add(const Duration(days: 6)))}';
   }
 
-  Widget _picker(String tag, DateTime m, ValueChanged<DateTime> set) {
+  String _range(DateTime m) => '${DateFormat('d MMM').format(m)} – ${DateFormat('d MMM').format(m.add(const Duration(days: 6)))}';
+
+  /// Week A / Week B (Probid 30 Nov): tap the week for a list of weeks, or step with ‹ ›.
+  Widget _picker(String tag, DateTime m, ValueChanged<DateTime> set, {required bool accent}) {
+    final now = _monday(DateTime.now());
     final next = m.add(const Duration(days: 7));
-    final canNext = !next.isAfter(_monday(DateTime.now()));
+    final canNext = !next.isAfter(now);
+    void go(DateTime w) {
+      if (w == m) return;
+      set(w);
+      _load();
+    }
+
+    final named = _label(m);
+    final ink = accent ? AppColors.accentText : AppColors.text2;
     return Expanded(
-      child: ChCard(children: [
-        Text(tag, style: AppText.s(11.5, W.w8, color: AppColors.muted, ls: 1)),
-        Row(children: [
-          CaIconBtn(AppIcons.chevronLeft, tooltip: 'Week before', onTap: () {
-            set(m.subtract(const Duration(days: 7)));
-            _load();
-          }),
-          Expanded(child: Text(_label(m), textAlign: TextAlign.center, style: AppText.s(14, W.w7))),
-          Opacity(
-            opacity: canNext ? 1 : .3,
-            child: CaIconBtn(AppIcons.chevronRight, tooltip: 'Week after', onTap: canNext
-                ? () {
-                    set(next);
-                    _load();
-                  }
-                : () {}),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(6, 10, 6, 8),
+        decoration: BoxDecoration(
+          color: accent ? AppColors.accentSoft : AppColors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: accent ? AppColors.accentRing : AppColors.line),
+        ),
+        child: Column(spacing: 4, children: [
+          Text(tag, style: AppText.s(11, W.w8, color: ink, ls: 1)),
+          Builder(
+            builder: (anchor) => Hover(
+              onTap: () => showAppMenu(anchor, [
+                for (var i = 0; i < 16; i++)
+                  () {
+                    final w = now.subtract(Duration(days: 7 * i));
+                    final l = _label(w);
+                    return MenuEntry(l, sub: l == _range(w) ? null : _range(w), selected: w == m, onTap: () => go(w));
+                  }(),
+              ], width: 220, alignRight: false),
+              builder: (_, h, _) => Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                decoration: BoxDecoration(color: h ? AppColors.outlineHover : null, borderRadius: BorderRadius.circular(10)),
+                child: Column(children: [
+                  Row(mainAxisSize: MainAxisSize.min, spacing: 4, children: [
+                    Flexible(child: CutText(named, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(15, W.w8))),
+                    const AppIcon(AppIcons.chevronDown, size: 16, color: AppColors.muted),
+                  ]),
+                  if (named != _range(m)) Text(_range(m), style: AppText.s(11.5, W.w5, color: AppColors.muted)),
+                ]),
+              ),
+            ),
           ),
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            CaIconBtn(AppIcons.chevronLeft, size: 30, tooltip: 'Week before', onTap: () => go(m.subtract(const Duration(days: 7)))),
+            Opacity(
+              opacity: canNext ? 1 : .3,
+              child: CaIconBtn(AppIcons.chevronRight, size: 30, tooltip: 'Week after', onTap: canNext ? () => go(next) : () {}),
+            ),
+          ]),
         ]),
-      ]),
+      ),
     );
   }
 
@@ -93,9 +130,19 @@ class _ProgressWeeksScreenState extends State<ProgressWeeksScreen> {
   Widget build(BuildContext context) {
     final d = _d;
     final head = pxHeader('Progress', () => context.go('/progress'), 'Compare weeks', 'Pick two weeks and see what changed');
-    final pick = Row(spacing: 10, children: [
-      _picker('WEEK A', _a, (v) => _a = v),
-      _picker('WEEK B', _b, (v) => _b = v),
+    final pick = Stack(alignment: Alignment.center, children: [
+      Row(spacing: 12, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _picker('WEEK A', _a, (v) => _a = v, accent: false),
+        _picker('WEEK B', _b, (v) => _b = v, accent: true),
+      ]),
+      // "vs" between the two weeks
+      Container(
+        width: 28,
+        height: 28,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: AppColors.white, shape: BoxShape.circle, border: Border.all(color: AppColors.line)),
+        child: Text('vs', style: AppText.s(11, W.w8, color: AppColors.muted)),
+      ),
     ]);
     if (d == null) {
       return pxPage(context, [
@@ -154,10 +201,13 @@ class _ProgressWeeksScreenState extends State<ProgressWeeksScreen> {
       Row(children: [
         Expanded(child: Text(title, style: AppText.s(15.5, W.w8))),
         SizedBox(width: 72, child: Text('A', textAlign: TextAlign.right, style: AppText.s(12, W.w8, color: AppColors.muted))),
-        SizedBox(width: 72, child: Text('B', textAlign: TextAlign.right, style: AppText.s(12, W.w8, color: AppColors.muted))),
+        SizedBox(width: 72, child: Text('B', textAlign: TextAlign.right, style: AppText.s(12, W.w8, color: AppColors.accentText))),
       ]),
       if (kids.isEmpty) Text('Nothing logged in these weeks', style: AppText.s(13, W.w5, color: AppColors.muted)),
-      ...kids,
+      for (final (i, k) in kids.indexed) ...[
+        if (i > 0) const Divider(height: 1, thickness: 1, color: AppColors.line),
+        k,
+      ],
     ]);
   }
 
@@ -196,7 +246,7 @@ class _ProgressWeeksScreenState extends State<ProgressWeeksScreen> {
       Row(children: [
         Expanded(child: Text('Best set per exercise', style: AppText.s(15.5, W.w8))),
         SizedBox(width: 72, child: Text('A', textAlign: TextAlign.right, style: AppText.s(12, W.w8, color: AppColors.muted))),
-        SizedBox(width: 72, child: Text('B', textAlign: TextAlign.right, style: AppText.s(12, W.w8, color: AppColors.muted))),
+        SizedBox(width: 72, child: Text('B', textAlign: TextAlign.right, style: AppText.s(12, W.w8, color: AppColors.accentText))),
       ]),
       if (keys.isEmpty) Text('No weighted sets in these weeks', style: AppText.s(13, W.w5, color: AppColors.muted)),
       for (final k in keys)

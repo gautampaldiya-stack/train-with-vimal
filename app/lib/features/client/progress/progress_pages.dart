@@ -184,7 +184,15 @@ class _ProgressHistoryScreenState extends State<ProgressHistoryScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
               CaPageTitle('All history', sub: 'All your logs in one place${_rangeLbl.isEmpty ? '' : ' · $_rangeLbl'}'),
               ...head.sublist(2),
-              if (empty) SizedBox(height: 240, child: pxLoading(h.loading ? null : h.error, h.load, 'your history')) else ...[_summary(), ..._days()],
+              // a flick left / right moves between the ranges, sliding like Exercise details (Probid 30 Nov)
+              CaSwipe(
+                index: ri,
+                count: HistoryController.ranges.length,
+                onPick: (i) => h.setRange(HistoryController.ranges[i].$1),
+                child: empty
+                    ? SizedBox(height: 240, child: pxLoading(h.loading ? null : h.error, h.load, 'your history'))
+                    : Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [_summary(), ..._days()]),
+              ),
             ]),
           ),
         );
@@ -439,7 +447,8 @@ class _ProgressPhotosScreenState extends State<ProgressPhotosScreen> {
         months.last.$2.add(s);
       }
 
-      Widget tile(PxSet s) {
+      Widget tile(PxSet s, [String? pose]) {
+        final pose0 = pose ?? _pose;
         final pk = pick.indexOf(s.id);
         return Semantics(
           button: true,
@@ -450,7 +459,7 @@ class _ProgressPhotosScreenState extends State<ProgressPhotosScreen> {
             builder: (_, h, _) => Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
-                child: PxTile(set: s, pose: _pose, label: _pose, badge: pk < 0 ? null : 'AB'[pk], badgeAccent: true, selected: pk >= 0),
+                child: PxTile(set: s, pose: pose0, label: pose0, badge: pk < 0 ? null : 'AB'[pk], badgeAccent: true, selected: pk >= 0),
               ),
               CutText(pxWdm(s.date), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12.5, W.w8, color: h ? AppColors.accentText : AppColors.text)),
               Text([if (s.kg != null) pxAmt(s.kg!, 'kg'), s.label].join(' · '), style: AppText.s(11, W.w4, color: AppColors.muted, h: 1.3)),
@@ -459,13 +468,24 @@ class _ProgressPhotosScreenState extends State<ProgressPhotosScreen> {
         );
       }
 
-      Widget grid(List<PxSet> list) => LayoutBuilder(builder: (_, b) {
+      Widget grid(List<PxSet> list, [String? pose]) => LayoutBuilder(builder: (_, b) {
         final gap = web ? 12.0 : 8.0;
         // Phone: 3 a row. Web: as many 140–160 wide as fit, left aligned.
         final cols = web ? math.max(1, ((b.maxWidth + gap) / (140 + gap)).floor()) : 3;
         final w = web ? math.min(160.0, (b.maxWidth - gap * (cols - 1)) / cols) : (b.maxWidth - gap * 2) / 3;
-        return Wrap(spacing: gap, runSpacing: gap, children: [for (final s in list) SizedBox(width: w, child: tile(s))]);
+        return Wrap(spacing: gap, runSpacing: gap, children: [for (final s in list) SizedBox(width: w, child: tile(s, pose))]);
       });
+
+      Widget byMonth(String pose) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
+            for (final (m, list) in months)
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
+                Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, spacing: 8, children: [
+                  Text(m, style: AppText.s(14, W.w8)),
+                  Text('${list.length} ${list.length == 1 ? 'set' : 'sets'}', style: AppText.s(12, W.w6, color: AppColors.muted)),
+                ]),
+                grid(list, pose),
+              ]),
+          ]);
 
       final ready = pick.length == 2;
       final a = ready ? byId[pick[0]]! : null, b = ready ? byId[pick[1]]! : null;
@@ -524,16 +544,8 @@ class _ProgressPhotosScreenState extends State<ProgressPhotosScreen> {
             index: pxPoses.indexOf(_pose),
             count: pxPoses.length,
             onPick: (i) => setState(() => _pose = pxPoses[i]),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
-              for (final (m, list) in months)
-                Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
-                  Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, spacing: 8, children: [
-                    Text(m, style: AppText.s(14, W.w8)),
-                    Text('${list.length} ${list.length == 1 ? 'set' : 'sets'}', style: AppText.s(12, W.w6, color: AppColors.muted)),
-                  ]),
-                  grid(list),
-                ]),
-            ]),
+            page: (i) => byMonth(pxPoses[i]),
+            child: byMonth(_pose),
           ),
           ChCard(padding: const EdgeInsets.all(12), children: [
             Row(spacing: 10, children: [
@@ -623,12 +635,13 @@ class _ProgressCompareScreenState extends State<ProgressCompareScreen> {
         });
       }
 
-      Widget side(PxSet s, int i, String letter, bool acc) {
+      Widget side(PxSet s, int i, String letter, bool acc, [String? pose]) {
+        final pose0 = pose ?? _pose;
         final lo = acc ? ai + 1 : 0, hi = acc ? sets.length - 1 : bi - 1;
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
           ConstrainedBox(
             constraints: BoxConstraints(maxHeight: web ? 520 : double.infinity),
-            child: PxTile(set: s, pose: _pose, badge: letter, badgeAccent: acc, label: '${pxDm(s.date)} · $_pose', figure: .40),
+            child: PxTile(set: s, pose: pose0, badge: letter, badgeAccent: acc, label: '${pxDm(s.date)} · $pose0', figure: .40),
           ),
           Row(spacing: 4, children: [
             Expanded(
@@ -659,11 +672,17 @@ class _ProgressCompareScreenState extends State<ProgressCompareScreen> {
           ? 'No measurements near these dates yet.'
           : 'In $days ${days == 1 ? 'day' : 'days'}: ${rows.take(3).map((r) => '${r.$1.toLowerCase()} ${r.$4}').join(', ')}.';
       // a swipe on the two photos moves to the next pose; they slide, never jump (Probid 19 Nov)
-      Widget swipe(Widget w) => CaSwipe(index: pxPoses.indexOf(_pose), count: pxPoses.length, onPick: (i) => setState(() => _pose = pxPoses[i]), child: w);
-      final photos = Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: web ? 16 : 10, children: [
-        Expanded(child: side(a, ai, 'A', false)),
-        Expanded(child: side(b, bi, 'B', true)),
-      ]);
+      Widget pair(String pose) => Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: web ? 16 : 10, children: [
+            Expanded(child: side(a, ai, 'A', false, pose)),
+            Expanded(child: side(b, bi, 'B', true, pose)),
+          ]);
+      Widget swipe(Widget w) => CaSwipe(
+          index: pxPoses.indexOf(_pose),
+          count: pxPoses.length,
+          onPick: (i) => setState(() => _pose = pxPoses[i]),
+          page: (i) => pair(pxPoses[i]),
+          child: w);
+      final photos = pair(_pose);
       final table = ChCard(children: [
         PxHead('Measurements', '$days ${days == 1 ? 'day' : 'days'} apart · measured on the nearest check-in'),
         if (rows.isNotEmpty) PxTable(heads: (pxDm(a.date), pxDm(b.date)), rows: rows),

@@ -164,13 +164,17 @@ class FoodViewSet(SoftDeleteViewMixin, viewsets.ModelViewSet):
         """'Add alternative' → Pick an alternative: same group (or `scope=all`), best match % first (top 8).
         `grams`: how much of this food is planned; each row gets the amount giving the same calories (`quantity`
         in `unit`, its default unit, else grams). `client_diet`: only foods that fit that diet. `exclude`: food ids
-        already picked (comma separated)."""
+        already picked (comma separated). `q`: search the whole library by name (Probid 30 Nov), up to 30 rows."""
         food = self.get_object()
         p = request.query_params
         qs = (Food.objects.filter(owner_client__isnull=True).exclude(id=food.id)
               .select_related("default_unit").prefetch_related("units"))
-        if p.get("scope", "group") == "group":
+        term = (p.get("q") or "").strip()
+        if term:
+            qs = qs.filter(name__icontains=term)
+        elif p.get("scope", "group") == "group":
             qs = qs.filter(group=food.group)
+        cap = 30 if term else 8
         fits = {"veg": ["veg", "vegan"], "egg": ["veg", "vegan", "egg"],
                 "vegan": ["vegan"]}.get(p.get("client_diet", ""))
         if fits:
@@ -192,7 +196,7 @@ class FoodViewSet(SoftDeleteViewMixin, viewsets.ModelViewSet):
             g = q * float(u.grams) if u else q
             if g > 1000 or (u is not None and q > 10):  # nobody eats 22 cups of black coffee instead
                 continue
-            if len(rows) == 8:
+            if len(rows) == cap:
                 break
             rows.append({**FoodPickSerializer(f).data, "match": m, "same_kcal_grams": same_kcal_grams(food, grams, f),
                          "quantity": q, "unit": u.id if u else None, "unit_name": u.name if u else "g",

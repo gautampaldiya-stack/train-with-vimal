@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -936,18 +937,25 @@ class _MealEditorState extends State<MealEditor> {
   Future<void> _pickAlternative(BuildContext anchor, Map it) async {
     final f = (it['food_detail'] as Map?) ?? const {};
     final scope = ValueNotifier('group');
+    // All foods: search the whole food library by name (Probid 30 Nov), still with the match %
+    final term = ValueNotifier('');
+    final search = TextEditingController();
+    Timer? wait;
     final por = _portion(_d(it['quantity']), unitOf(it)?['name'] as String?);
     final cache = <String, Future<List<Map>>>{};
-    Future<List<Map>> load(String s) => cache[s] ??= Services.api.get<List>('foods/${f['id'] ?? it['food']}/swap-options/', query: {
+    Future<List<Map>> load(String s, String t) => cache['$s|$t'] ??= Services.api.get<List>('foods/${f['id'] ?? it['food']}/swap-options/', query: {
           'scope': s,
+          if (t.isNotEmpty) 'q': t,
           'grams': _n(_d(it['grams'])),
           'client_diet': '${data['diet'] ?? ''}',
           'exclude': [for (final x in swapsOf(it)) x['food']].join(','),
         }).then((r) => [for (final x in r) x as Map]);
-    Widget body(VoidCallback close) => ValueListenableBuilder(
-          valueListenable: scope,
+    Widget body(VoidCallback close) => ListenableBuilder(
+          listenable: Listenable.merge([scope, term]),
           // Header and footnote stay put; only the rows scroll, so the popover (or sheet) never runs off the window.
-          builder: (_, s, _) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          builder: (_, _) {
+            final s = scope.value, t = s == 'all' ? term.value : '';
+            return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Container(
               padding: const EdgeInsets.fromLTRB(4, 2, 4, 8),
               margin: const EdgeInsets.only(bottom: 4),
@@ -957,14 +965,33 @@ class _MealEditorState extends State<MealEditor> {
                 SegmentedTabs(height: 28, items: const [TabItem('group', 'Same group'), TabItem('all', 'All foods')], value: s, onChanged: (v) => scope.value = v),
               ]),
             ),
+            if (s == 'all')
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 2, 4, 6),
+                child: AppSearchField(
+                  controller: search,
+                  icon: AppIcons.search,
+                  placeholder: 'Search all foods',
+                  onChanged: (v) {
+                    wait?.cancel();
+                    wait = Timer(const Duration(milliseconds: 300), () => term.value = v.trim());
+                  },
+                ),
+              ),
             Flexible(
               child: FutureBuilder<List<Map>>(
-                future: load(s),
+                future: load(s, t),
                 builder: (_, snap) {
                   if (snap.hasError) return Padding(padding: const EdgeInsets.all(12), child: Text('Could not load the foods', style: AppText.s(12.5, W.w5, color: AppColors.muted)));
                   if (!snap.hasData) return const Padding(padding: EdgeInsets.all(16), child: Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent))));
                   final rows = snap.data!;
-                  if (rows.isEmpty) return Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12), child: Text('No other foods in this group.', style: AppText.s(12.5, W.w5, color: AppColors.muted)));
+                  if (rows.isEmpty) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                      child: Text(t.isNotEmpty ? 'No food named “$t”.' : (s == 'all' ? 'No foods found.' : 'No other foods in this group.'),
+                          style: AppText.s(12.5, W.w5, color: AppColors.muted)),
+                    );
+                  }
                   return SingleChildScrollView(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 2, children: [
                       for (final (i, r) in rows.indexed)
@@ -1006,14 +1033,18 @@ class _MealEditorState extends State<MealEditor> {
               decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
               child: Text('Amounts give the same calories as $por.', style: AppText.s(11.5, W.w6, color: AppColors.muted)),
             ),
-          ]),
+          ]);
+          },
         );
     if (anchor.isPhone) {
       await showAppSheet(context, title: 'Swap for ${f['name'] ?? ''}', sub: '${draft[pick!.$1]['name']} · only for $first', fixedBody: true, builder: (ctx) => body(() => Navigator.of(ctx).pop()));
     } else {
       await _popover(anchor, width: 400, alignRight: true, builder: (close) => body(close));
     }
+    wait?.cancel();
     scope.dispose();
+    term.dispose();
+    search.dispose();
   }
 }
 

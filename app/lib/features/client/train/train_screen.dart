@@ -78,6 +78,7 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
   void dispose() {
     WorkoutController.saved.removeListener(_reload);
     _tick?.cancel();
+    _stripCtl?.dispose();
     c.dispose();
     super.dispose();
   }
@@ -215,26 +216,33 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
     final narrow = MediaQuery.sizeOf(context).width < 1180;
     // the tapped day has loaded: go back to what the data says
     if (_tapped != null && d.strip.any((x) => x.today && DateUtils.isSameDay(x.date, _tapped))) _tapped = null;
+    // Same strip as Food (Probid 30 Nov): last week and this week in one row you swipe, opened on this week
+    // (on a Monday from last Saturday, so the last days show too).
+    final pad = web ? 5.0 : 8.0;
     return Container(
-      // Same box as the Food week strip (Probid 2026-11-20): "Today" label, 18 px marks, weekday / date / mark.
-      padding: EdgeInsets.all(web ? 5 : 8),
+      padding: EdgeInsets.all(pad),
       decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.line)),
-      // two weeks (Probid 30 Nov): last week over this week, each with its label
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
-        for (var w = 0; w * 7 < d.strip.length; w++) ...[
-          if (d.strip.length > 7)
-            Padding(
-              padding: const EdgeInsets.only(left: 4, top: 2),
-              child: Text(w == 0 && d.strip.length > 7 ? 'LAST WEEK' : 'THIS WEEK', style: AppText.s(10.5, W.w7, color: AppColors.muted, ls: .8)),
+      child: LayoutBuilder(builder: (_, b) {
+        final w = b.maxWidth / 7;
+        final start = d.strip.length <= 7 ? 0 : (DateTime.now().weekday == 1 ? 5 : 7);
+        return SizedBox(
+          height: web ? 48 : 72,
+          child: ListView.builder(
+            controller: _stripCtl ??= ScrollController(initialScrollOffset: w * start),
+            scrollDirection: Axis.horizontal,
+            itemExtent: w,
+            itemCount: d.strip.length,
+            itemBuilder: (_, i) => Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: _weekDay(d.strip[i], web: web, narrow: narrow),
             ),
-          Row(spacing: web ? 4 : 0, children: [
-            for (final day in d.strip.skip(w * 7).take(7))
-              Expanded(child: Padding(padding: EdgeInsets.symmetric(horizontal: web ? 0 : 2), child: _weekDay(day, web: web, narrow: narrow))),
-          ]),
-        ],
-      ]),
+          ),
+        );
+      }),
     );
   }
+
+  ScrollController? _stripCtl;
 
   /// The day just tapped: it lights up at once, before the day's data comes back (taps felt missed, Probid 30 Nov).
   DateTime? _tapped;
