@@ -12,7 +12,7 @@ from .models import ActivityEvent, Kind
 from .serializers import ActivityEventSerializer
 
 
-class ActivityViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
+class ActivityViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     """GET /activity/?range=7d&kind=plan&who=team&person=<id>
 
     Admin sees everything. A trainer sees rows about their own clients and their own actions.
@@ -39,8 +39,18 @@ class ActivityViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
                         mine = Q(client_id=client)
                 except (ValueError, DjangoValidationError):
                     pass
+            if self.action == "retrieve":  # a row about one of their clients opens, whoever wrote it
+                from apps.clients.services import visible_clients
+
+                mine |= Q(client__in=visible_clients(user))
             qs = qs.filter(mine)
         return qs
+
+    def retrieve(self, request, *args, **kwargs):
+        """GET /activity/<id>/ → the detail sheet (M77): same visibility as the list."""
+        from .detail import build
+
+        return Response(build(self.get_object()))
 
     @action(detail=False)
     def counts(self, request):

@@ -8,6 +8,7 @@ import '../../../core/theme/theme.dart';
 import '../../../core/widgets/badge.dart';
 import '../../../core/widgets/card.dart';
 import '../../../core/widgets/hover.dart';
+import '../../admin/activity/activity_detail.dart';
 import '../../../core/widgets/overlays.dart';
 import '../../../core/widgets/tooltip.dart';
 import 'cp_common.dart';
@@ -259,7 +260,9 @@ class _ActRow extends StatelessWidget {
       padding: const EdgeInsets.only(top: 5),
       child: Text(cpTime(r['created_at']), style: AppText.s(12, W.w5, color: AppColors.muted)),
     );
-    return Stack(children: [
+    return Hover(
+      onTap: () => showActivityDetail(context, r, onOpen: (tab, log) => c.setTab(tab, log: log)),
+      builder: (_, h, _) => Stack(children: [
       if (!last)
         Positioned(left: 13, top: 34, bottom: 0, child: Container(width: 1.5, color: AppColors.line)),
       Padding(
@@ -294,7 +297,8 @@ class _ActRow extends StatelessWidget {
           if (src.isEmpty) time else AppTooltip(message: src, side: TipSide.below, child: time),
         ]),
       ),
-    ]);
+    ]),
+    );
   }
 }
 

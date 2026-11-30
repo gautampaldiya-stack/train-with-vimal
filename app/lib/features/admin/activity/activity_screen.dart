@@ -18,6 +18,7 @@ import '../../../core/widgets/input.dart';
 import '../../../core/widgets/overlays.dart';
 import '../../../core/widgets/responsive.dart';
 import '../../../core/widgets/tooltip.dart';
+import 'activity_detail.dart';
 
 /// Board ranges → API `range`.
 const _ranges = [('today', 'Today'), ('7d', 'Last 7 days'), ('30d', 'Last 30 days'), ('3m', 'Last 3 months'), ('all', 'All time')];
@@ -398,7 +399,9 @@ class ActivityLogRow extends StatelessWidget {
       padding: const EdgeInsets.only(top: 5),
       child: Text(_time, style: AppText.s(12, W.w5, color: AppColors.muted)),
     );
-    return Stack(children: [
+    return Hover(
+      onTap: r['id'] == null ? null : () => showActivityDetail(context, r),
+      builder: (_, h, _) => Stack(children: [
       if (!last) Positioned(left: 13, top: 34, bottom: 0, child: Container(width: 1.5, color: AppColors.line)),
       Padding(
         padding: const EdgeInsets.fromLTRB(0, 5, 0, 7),
@@ -432,7 +435,8 @@ class ActivityLogRow extends StatelessWidget {
           if (src.isEmpty) time else AppTooltip(message: src, side: TipSide.below, child: time),
         ]),
       ),
-    ]);
+    ]),
+    );
   }
 }
 

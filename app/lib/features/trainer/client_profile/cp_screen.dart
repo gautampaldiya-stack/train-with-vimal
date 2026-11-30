@@ -33,9 +33,12 @@ import '../../../core/widgets/tooltip.dart';
 /// Client profile, trainer view (boards `TrainerClientProfile` + `TrainerClientProfileMobile`): breadcrumb, header
 /// with Edit profile / Assign plan / ⋯, 4 stats, 9 tabs. Only the trainer's own clients open (API 404 otherwise).
 class TrainerClientProfileScreen extends StatefulWidget {
-  const TrainerClientProfileScreen({super.key, required this.id, this.tab, this.admin = false});
+  const TrainerClientProfileScreen({super.key, required this.id, this.tab, this.log, this.admin = false});
   final String id;
   final String? tab;
+
+  /// Logs sub-tab (workouts / meals / daily / weekly): Activity → View client opens the log the row was about.
+  final String? log;
 
   /// Admin view (board `ClientProfile`, D-47): "Clients" breadcrumb, "Trainer Aman Verma" in the header line,
   /// Change trainer in ⋯ and the Coaching card, Sign-in (new password, reset link) in Edit profile.
@@ -62,6 +65,7 @@ class _TrainerClientProfileScreenState extends State<TrainerClientProfileScreen>
     super.initState();
     if (_canAssign) c.changeTrainer = _changeTrainer;
     if (widget.tab != null && CpController.tabs.any((t) => t.$1 == widget.tab)) c.tab = widget.tab!;
+    if (widget.log != null) c.logSlot = widget.log!;
     c.load();
   }
 

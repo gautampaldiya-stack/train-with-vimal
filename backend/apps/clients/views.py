@@ -109,10 +109,24 @@ class ClientViewSet(viewsets.ModelViewSet):
         from .history import goal_snapshot, log_goal_changes
 
         before = goal_snapshot(user)
+        # goal / goal weight / target date / health notes already get their own History rows (log_goal_changes)
+        keys = [k for k in request.data if k not in ("password", "goal", "target_weight_kg", "target_date",
+                                                      "health_notes")]
+        was = _snapshot(user, keys)
         new_password = "_password" in s.validated_data
         s.save()
-        activity_log("edited client details", "client", actor=request.user, target=user,
-                     target_label=user.full_name, client=user)
+        user.refresh_from_db()
+        if hasattr(user, "client_profile"):
+            user.client_profile.refresh_from_db()
+        now = _snapshot(user, keys)
+        changed = [k for k in keys if was.get(k) != now.get(k)]
+        # Activity (M77): one row per field, old → new, with who changed it
+        for k in changed[:8]:
+            activity_log(f"changed {_LABELS.get(k, k.replace('_', ' '))}", "client", actor=request.user, target=user,
+                         target_label=user.full_name, client=user, change=(_show(was[k]), _show(now[k])))
+        if not changed and not new_password and before == goal_snapshot(user):
+            activity_log("edited client details", "client", actor=request.user, target=user,
+                         target_label=user.full_name, client=user)
         if new_password:  # her other devices log out; she is told (board: "She gets a notice")
             user.sessions.filter(revoked_at__isnull=True).update(revoked_at=timezone.now())
             notify(user, "password_changed", "Your password was changed",
@@ -846,3 +860,51 @@ class MyProblemReportView(APIView):
                f"{r.get_category_display()}: {text[:200]}", data={"route": "/settings", "report": str(r.id)},
                channels=["in_app", "email"], actor=request.user)
         return Response({"id": str(r.id)}, status=status.HTTP_201_CREATED)
+
+
+_LABELS = {"full_name": "name", "height_cm": "height", "start_weight_kg": "start weight",
+           "target_weight_kg": "goal weight", "current_weight_kg": "current weight", "date_of_birth": "date of birth",
+           "package_name": "package", "package_ends_on": "package end date", "daily_checkin": "Daily check-in",
+           "weekly_checkin": "Weekly check-in", "water": "Water"}
+
+
+def _snapshot(user, keys):
+    """Readable current values for the activity rows of a client edit."""
+    from . import toggles
+
+    out = {}
+    profile = getattr(user, "client_profile", None)
+    for k in keys:
+        if k == "daily_checkin":
+            v = toggles.daily_on(user)
+        elif k == "weekly_checkin":
+            v = toggles.weekly_on(user)
+        elif k == "water":
+            v = toggles.water_on(user)
+        elif hasattr(user, k) and not callable(getattr(user, k)):
+            v = getattr(user, k)
+        elif profile is not None and hasattr(profile, k):
+            v = getattr(profile, k)
+        else:
+            continue
+        out[k] = v
+    return out
+
+
+def _show(v):
+    if v is None or v == "":
+        return "—"
+    if isinstance(v, bool):
+        return "On" if v else "Off"
+    if hasattr(v, "strftime"):
+        return v.strftime("%d %b %Y")
+    if isinstance(v, (list, tuple)):
+        return ", ".join(str(x) for x in v) or "—"
+    try:
+        from decimal import Decimal
+
+        if isinstance(v, (Decimal, float)):
+            return f"{float(v):g}"
+    except Exception:  # noqa: BLE001
+        pass
+    return str(v)

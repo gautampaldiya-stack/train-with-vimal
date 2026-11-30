@@ -31,6 +31,7 @@ Generated from the Django URL config. Base: `/api/v1/`. Full request/response sh
 | Path | Methods | View | Notes |
 |---|---|---|---|
 | `activity/` | GET | ActivityViewSet | GET /activity/?range=7d&kind=plan&who=team&person=<id>&search=. `search` matches the person, the client, the item or the change text (Activity log, D-48). Cursor paged. |
+| `activity/<id>/` | GET | ActivityViewSet | Activity row detail (M77): `{id, kind, title, who, when, source, change {from,to}|null, target, client {id,name}|null, tab, log, stats [{label,value}], sections [{title, sub, rows [{label,value,sub}]}], note}`. Workout / meal / check-in rows carry their sets / foods / answers; `tab` + `log` = where View client opens. Trainers: rows of their own clients. |
 | `activity/counts/` | GET | ActivityViewSet | GET /activity/?range=7d&kind=plan&who=team&person=<id> |
 | `activity/export/` | GET | ActivityViewSet | GET /activity/?range=7d&kind=plan&who=team&person=<id> |
 | `dashboard/admin/` | GET | AdminDashboardView | Admin Dashboard in one call: greeting, `subline`, stats, glance (`onboarding_pending.forms_missing`), `needs_action` rows `{key, kind, title, sub, cta, route}`, trainer performance (`?period=month` = 30-day adherence), at-risk, recent activity, bell `notices` + `unread`. |

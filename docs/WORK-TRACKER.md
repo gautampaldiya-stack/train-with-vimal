@@ -601,7 +601,7 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
     * ✅ *(30 Nov: Number "Compare with": "5 kg to lose" line, rule any / less / more)* Dependent questions (jaise weight aur goal weight): numeric values numerically compare ("5 kg to lose"). Baaki types ke rules plan mode me propose karo.
     * ✅ *(30 Nov: Decimals on/off, Field ke liye max digits)* Number question type (check-in builder): do modes, Field ya Stepper, dono me optional min/max. Field: seedha entry, configurable max digits (jaise phone number ke liye 10). Stepper: range ke andar, type bhi ho sake.
     * ✅ *(30 Nov: badi screen par form builder me sirf sawal scroll; meal builder me meals scroll, right cards fixed)* Layout: question list scroll kare jabki left aur top navigation fixed. Meal builder me right side card fixed, meal-time cards scroll.
-77. ⬜ Activity feed
+77. ✅ Activity feed *(30 Nov: row tap = detail drawer (Activity log + client profile Activity) server se `activity/<id>/`; workout = exercises + sets (kg × reps, time, BPM vs target), volume, effort; meal = foods, quantity, time, kcal / P-C-F (meal log ab feed me, ek meal ek din ek row); check-in = answers; change = purani → nayi value + kisne. "View client" sahi tab / log par kholta hai. Coach ka client edit ab har field ki alag row, purani → nayi aur editor ke naam ke saath)*
     * Item tap (workout, meal, check-in, admin/trainer change) = detail sheet: workout (exercises, sets, weights, reps, time, cardio BPM), meal (foods, quantities, meal time), daily check-in (answers, date), change (kya, purani se nayi value, kisne).
     * "View client" link relevant tab par client profile kholta hai.
     * Admin aur trainer ke changes log hon aur feed me editor ke naam ke saath dikhein.

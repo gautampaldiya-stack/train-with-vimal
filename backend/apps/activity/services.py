@@ -27,6 +27,7 @@ def log(
     trainer=None,
     source=None,
     meta=None,
+    now=False,
 ):
     """Record one row on the timeline. Written after the surrounding transaction commits,
     so a rolled-back change never shows up in the log."""
@@ -56,4 +57,6 @@ def log(
         trainer=trainer,
         meta=meta or {},
     )
+    if now:  # inside the caller's transaction: rolls back with it, and a second call in it can see the row
+        return ActivityEvent.objects.create(**data)
     transaction.on_commit(lambda: ActivityEvent.objects.create(**data))

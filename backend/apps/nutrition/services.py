@@ -307,6 +307,17 @@ def remove_meal_photos(state):
 
 
 @transaction.atomic
+def meal_activity(client, day, meal_name):
+    """Activity feed (M77): one "logged Breakfast" row per client, day and meal, however many foods go in."""
+    from apps.activity.models import ActivityEvent
+
+    if not meal_name or ActivityEvent.objects.filter(client=client, kind="meal", meta__date=str(day),
+                                                     meta__meal=meal_name).exists():
+        return
+    activity_log(f"logged {meal_name}", "meal", actor=client, target_label=meal_name, client=client,
+                 meta={"date": str(day), "meal": meal_name}, now=True)
+
+
 def mark_eaten(client, meal, day, photo=None):
     """Logs a planned meal: every food not skipped on its own is eaten. [photo] (optional): a picture of it."""
     state, _ = MealDayState.objects.get_or_create(client=client, date=day, meal=meal)
@@ -325,6 +336,7 @@ def mark_eaten(client, meal, day, photo=None):
     state.option = opt
     state.logged_at = timezone.now()
     state.save()
+    meal_activity(client, day, meal.name)
     return state
 
 
@@ -427,6 +439,7 @@ def log_food(client, *, meal_name, food=None, quantity=1, unit=None, name="", kc
         if mp and not mp.followed.allow_off_plan and food.id not in planned_ids:
             raise ValidationError("Your plan does not allow food outside it. Tell your coach in your check-in.")
         _check_macros(food.name, food.kcal, food.protein, food.carbs, food.fat)
+        meal_activity(client, day, meal_name)
         return FoodLogEntry.objects.create(
             client=client, date=day, meal_name=meal_name, food=food, name=food.name, quantity=quantity,
             unit_name=unit.name if unit else "g", grams=grams, kcal=m["kcal"], protein=m["protein"],
@@ -434,6 +447,7 @@ def log_food(client, *, meal_name, food=None, quantity=1, unit=None, name="", kc
             source=FoodLogEntry.Source.PLAN if food.id in planned_ids and not off_plan
             else FoodLogEntry.Source.OFF_PLAN)
     _check_macros(name or "Quick add", kcal, protein, carbs, fat)
+    meal_activity(client, day, meal_name)
     return FoodLogEntry.objects.create(client=client, date=day, meal_name=meal_name, name=name or "Quick add",
                                        quantity=1, unit_name="serving", kcal=kcal, protein=protein or 0,
                                        carbs=carbs or 0, fat=fat or 0, reason=reason if off_plan else "",

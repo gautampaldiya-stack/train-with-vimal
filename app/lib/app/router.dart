@@ -190,7 +190,7 @@ final Map<String, Widget Function(GoRouterState)> trainerScreens = {
   '/notifications': (st) => StaffNotificationsScreen(key: ValueKey(st.uri.toString()), unreadOnly: st.uri.queryParameters['tab'] == 'unread'),
   '/me': (_) => const TrainerMeScreen(key: ValueKey('me')),
   '/me/:id': (st) => TrainerMeScreen(key: const ValueKey('me'), tab: st.pathParameters['id']),
-  '/clients/:id': (st) => TrainerClientProfileScreen(key: ValueKey(st.uri.toString()), id: st.pathParameters['id']!, tab: st.uri.queryParameters['tab']),
+  '/clients/:id': (st) => TrainerClientProfileScreen(key: ValueKey(st.uri.toString()), id: st.pathParameters['id']!, tab: st.uri.queryParameters['tab'], log: st.uri.queryParameters['log']),
 };
 
 /// Admin pages built so far; the library pages are shared with trainers (admin sees every item).
@@ -198,7 +198,7 @@ final Map<String, Widget Function(GoRouterState)> adminScreens = {
   '/dashboard': (_) => const AdminDashboardScreen(),
   '/more': (_) => const AdminMoreScreen(),
   '/clients': (st) => TrainerClientsScreen(key: ValueKey(st.uri.toString()), admin: true, openAdd: st.uri.queryParameters['add'] == '1'),
-  '/clients/:id': (st) => TrainerClientProfileScreen(key: ValueKey(st.uri.toString()), id: st.pathParameters['id']!, tab: st.uri.queryParameters['tab'], admin: true),
+  '/clients/:id': (st) => TrainerClientProfileScreen(key: ValueKey(st.uri.toString()), id: st.pathParameters['id']!, tab: st.uri.queryParameters['tab'], log: st.uri.queryParameters['log'], admin: true),
   '/approvals': (st) => ApprovalsScreen(tab: st.uri.queryParameters['tab']),
   '/trainers': (st) => TrainersScreen(key: ValueKey(st.uri.toString()), openAdd: st.uri.queryParameters['add'] == '1'),
   '/trainers/:id': (st) => TrainerProfileScreen(

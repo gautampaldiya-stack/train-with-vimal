@@ -18,6 +18,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+## 2026-11-30 (13) · Activity feed: tap a row for details, meal logs in the feed, coach edits old → new
+- **Pehle:** Activity log aur client profile Activity ki rows tap nahi hoti thi. Meal log feed me aata hi nahi tha. Coach client edit kare to sirf "edited client details", kya badla pata nahi.
+- **Ab:** Row tap = drawer: workout (exercises, har set kg × reps / time / BPM, cardio target vs mila BPM, volume, effort), meal (foods, quantity, time, kcal + P/C/F), check-in (answers), change (purani → nayi, kisne, kahan se). "View client" client profile ke sahi tab / log par kholta hai (profile ke andar wahi tab badal deta hai). Meal log ab feed me ek row per meal per din ("logged Breakfast"). Coach ka client edit har badli field ki alag row, purani → nayi value aur editor ke naam ke saath (goal / goal weight / date / health pehle ki tarah History rows).
+- **Kyun:** WORK-TRACKER M77 (Probid 30 Nov plan).
+- **Updated:** backend/apps/activity/{detail,views,services}.py, apps/nutrition/services.py, apps/clients/views.py, tests/test_activity_detail_m77.py, app admin/activity/{activity_detail,activity_screen}.dart, trainer/client_profile/{cp_activity,cp_screen}.dart, app/router.dart, test/activity_detail_test.dart, docs/architecture/api-endpoints.md, docs/WORK-TRACKER.md
+
 ## 2026-11-30 (12) · Client toggles: Daily check-in, Weekly check-in, Water (M72, K68); Edit plan from the header
 - **Pehle:** Har client ko daily aur weekly check-in card dikhte, plan ho ya na ho (naya client bina plan bhi). Coach kisi client ke liye check-in band nahi kar sakta tha (sirf weekly form "Stop", jo Home nahi maanta tha). Water card sirf water habit se, par profile se on / off nahi. Header ke Assign plan drawer se "Duplicate current" ya "Edit copy after assign" dabane par kuch nahi hota agar Plans tab khula nahi tha.
 - **Ab:** Client profile Overview par "What X sees" card: Daily check-in, Weekly check-in, Water switches. Check-ins apne aap plan ke saath (active workout ya meal plan = on, nahi to off); coach on / off kare to wahi chale, "Follow plan" se wapas auto. Off = Home, Check-ins page aur weekly reminder me nahi, daily adherence me nahi gina jata. Water on = gym ki water habit (purani ho to wahi wapas), off = khatam. Edit plan: event Plans tab ke khulne tak rukta hai aur drawer Plans tab khol deta hai.
