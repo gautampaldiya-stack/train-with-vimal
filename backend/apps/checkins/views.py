@@ -105,6 +105,7 @@ class FormViewSet(SoftDeleteViewMixin, viewsets.ModelViewSet):
         ctx = self.get_serializer_context()
         data = FormDetailSerializer(f, context=ctx).data
         data["stats"] = library.form_stats(f, request.user, ctx["live"])
+        data["answered"] = {str(k): v for k, v in library.answer_counts(f).items()}
         return Response(data)
 
     @action(detail=False)

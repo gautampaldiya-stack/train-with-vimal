@@ -16,6 +16,9 @@ import '../../../core/widgets/select.dart';
 import '../../../core/widgets/tabs.dart';
 import '../../../core/widgets/tooltip.dart';
 import '../../trainer/client_profile/cp_content_drawers.dart' show DrSwitch, drField;
+import '../../client/checkins/checkins_model.dart' show CkQ, shownQs, compareLine;
+import '../../client/checkins/checkins_parts.dart' show CkChoice, CkDate, CkInput, CkPhone, CkScale;
+import 'options_editor.dart';
 
 /// Shared bits of Forms & check-ins and the Form builder (boards `Forms` / `FormBuilder` and their Mobile boards,
 /// D-50): form kinds and answer types with their icons, the status badge, the Create form modal, the fillable
@@ -56,6 +59,8 @@ const qTypes = [
   ('yes_no', 'Yes / No'),
   ('photo', 'Photo upload'),
   ('measures', 'Body measurements'),
+  ('date', 'Date'),
+  ('phone', 'Phone number'),
 ];
 const choiceTypes = {'single', 'multiple', 'dropdown'};
 
@@ -71,6 +76,8 @@ AppIconData qTypeIcon(String t) => switch (t) {
       'yes_no' => AppIcons.checkCircle,
       'photo' => AppIcons.camera,
       'measures' => AppIcons.ruler,
+      'date' => AppIcons.calendar,
+      'phone' => AppIcons.phone,
       _ => AppIcons.qShort,
     };
 
@@ -330,108 +337,98 @@ class _Preview extends StatefulWidget {
 }
 
 class _PreviewState extends State<_Preview> {
-  final picked = <int, List<String>>{};
+  /// The answers typed in the preview, by question index (never sent).
+  final ans = <int, Object?>{};
+  final _texts = <int, TextEditingController>{};
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 14),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 18, children: [
-          for (final (i, q) in widget.qs.indexed) _q(i, q),
-          if (widget.qs.isEmpty)
-            Container(
-              padding: const EdgeInsets.all(18),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(color: AppColors.tableHead, borderRadius: AppRadius.all(10), border: Border.all(color: AppColors.line)),
-              child: Text('This form has no questions yet.', style: AppText.s(13, W.w5, color: AppColors.muted)),
-            ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(color: AppColors.sub, borderRadius: AppRadius.all(8)),
-            child: Row(spacing: 8, children: [
-              const AppIcon(AppIcons.eye, size: 16, color: AppColors.muted),
-              Expanded(child: Text('This is a preview. Answers typed here are not saved.', style: AppText.s(12.5, W.w6, color: AppColors.muted))),
-            ]),
-          ),
-        ]),
-      );
+  void dispose() {
+    for (final t in _texts.values) {
+      t.dispose();
+    }
+    super.dispose();
+  }
 
-  Widget _q(int i, FmQ q) {
-    final got = picked[i] ?? const <String>[];
-    void pick(String o) => setState(() {
-          picked[i] = q.type == 'multiple' ? (got.contains(o) ? [...got.where((x) => x != o)] : [...got, o]) : [o];
-        });
-    Widget box(String label, bool on, VoidCallback tap) => Expanded(
-          child: Hover(
-            onTap: tap,
-            builder: (_, h, _) => Container(
-              height: 36,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: on ? AppColors.accentSoft : null,
-                borderRadius: AppRadius.all(8),
-                border: Border.all(color: on ? AppColors.accent : (h ? AppColors.lineHover : AppColors.line2)),
-              ),
-              child: Text(label, style: AppText.s(13, W.w7, color: on ? AppColors.accentText : AppColors.text2)),
-            ),
+  /// The questions as the client app reads them, so the preview uses the client's own answer widgets (M76: "admin
+  /// preview client jaisa").
+  late final cks = [for (final (i, q) in widget.qs.indexed) CkQ({...q.toJson(), 'id': i})];
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = shownQs(cks, (q) => ans[q.id]);
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 18, children: [
+        for (final q in shown) _q(q),
+        if (widget.qs.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(18),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: AppColors.tableHead, borderRadius: AppRadius.all(10), border: Border.all(color: AppColors.line)),
+            child: Text('This form has no questions yet.', style: AppText.s(13, W.w5, color: AppColors.muted)),
           ),
-        );
-    final answer = switch (q.type) {
-      'short' || 'number' => AppTextField(placeholder: q.type == 'number' ? '0' : 'Your answer', keyboard: q.type == 'number' ? TextInputType.number : null),
-      'long' => const AppTextField(placeholder: 'Your answer', maxLines: 4, minLines: 3),
-      'scale' => Row(spacing: 6, children: [for (var n = 1; n <= 5; n++) box('$n', got.contains('$n'), () => pick('$n'))]),
-      'yes_no' => Row(spacing: 6, children: [box('Yes', got.contains('Yes'), () => pick('Yes')), box('No', got.contains('No'), () => pick('No'))]),
-      'single' || 'multiple' => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
-          for (final o in [...q.options, if (q.other) 'Other'])
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => pick(o),
-              child: Row(spacing: 10, children: [
-                FmCheck(on: got.contains(o), square: q.type == 'multiple'),
-                Expanded(child: Text(o, style: AppText.s(13.5, W.w5))),
-              ]),
-            ),
-        ]),
-      'dropdown' => AppSelect(got.isEmpty ? 'Choose one' : got.first, entries: [
-          for (final o in [...q.options, if (q.other) 'Other']) MenuEntry(o, selected: got.contains(o), onTap: () => pick(o)),
-        ]),
-      'measures' => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(color: AppColors.sub, borderRadius: AppRadius.all(8)),
+          child: Row(spacing: 8, children: [
+            const AppIcon(AppIcons.eye, size: 16, color: AppColors.muted),
+            Expanded(child: Text('This is how the client sees it. Answers typed here are not saved; follow-ups show as you answer.', style: AppText.s(12.5, W.w6, color: AppColors.muted))),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  void _set(CkQ q, Object? v) => setState(() => ans[q.id] = v);
+
+  Widget _q(CkQ q) {
+    final v = ans[q.id];
+    final answer = <Widget>[
+      if (q.type == 'scale') CkScale(labels: q.labels, value: q.scaleOf(v), onPick: (n) => _set(q, n), lg: true),
+      if (q.isChoice || q.type == 'multiple') CkChoice(q: q, value: v, onChanged: (x) => _set(q, x)),
+      if (q.type == 'date') CkDate(q: q, value: v, onPick: (d) => _set(q, d)),
+      if (q.type == 'phone') CkPhone(q: q, value: v, onChanged: (x) => _set(q, x)),
+      if (q.type == 'short' || q.type == 'long' || q.type == 'number') ...[
+        CkInput(
+          controller: _texts[q.id] ??= TextEditingController(),
+          hint: q.type == 'number' ? 'Type a number${q.unitLabel == null ? '' : ' in ${q.unitLabel}'}' : 'Type your answer',
+          area: q.type == 'long',
+          keyboard: q.type == 'number' ? TextInputType.numberWithOptions(decimal: q.decimals) : null,
+          onChanged: () => _set(q, _texts[q.id]!.text.trim().isEmpty ? null : _texts[q.id]!.text.trim()),
+        ),
+        if (q.type == 'number' && compareLine(q, cks, (x) => ans[x.id]) != null)
+          Text(compareLine(q, cks, (x) => ans[x.id])!, style: AppText.s(12.5, W.w7, color: AppColors.accentText)),
+        if (q.suggestions.isNotEmpty) Wrap(spacing: 6, runSpacing: 6, children: [for (final t in q.suggestions) CaChip(t)]),
+      ],
+      if (q.type == 'measures')
+        Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
           for (final (k, l) in measureKeys)
             if (q.options.isEmpty ? defaultMeasures.contains(k) : q.options.contains(k))
               Row(children: [Expanded(child: Text(l, style: AppText.s(13.5, W.w5))), Text('—', style: AppText.s(13, W.w7, color: AppColors.muted))]),
         ]),
-      _ => Container(
+      if (q.type == 'photo')
+        Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(borderRadius: AppRadius.all(10), border: Border.all(color: AppColors.line2, width: 1.5)),
           child: Column(spacing: 3, children: [
             const AppIcon(AppIcons.camera, size: 20, color: AppColors.muted),
             Text('Add photos', style: AppText.s(13, W.w7, color: AppColors.text2)),
-            Text('Camera or gallery · up to 3', style: AppText.s(12, W.w6, color: AppColors.muted)),
+            Text(q.slots.join(' · '), style: AppText.s(12, W.w6, color: AppColors.muted)),
           ]),
         ),
-    };
+    ];
+    final n = cks.indexOf(q) + 1;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
-      Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
-        Container(
-          width: 22,
-          height: 22,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(color: AppColors.sub, borderRadius: AppRadius.all(6)),
-          child: Text('${i + 1}', style: AppText.s(11.5, W.w8, color: AppColors.text2)),
-        ),
-        Expanded(child: Text(q.text, style: AppText.s(14, W.w7, h: 1.4))),
-        if (q.required) Padding(padding: const EdgeInsets.only(top: 2), child: Text('Required', style: AppText.s(11, W.w7, color: AppColors.muted))),
-      ]),
-      Padding(
-        padding: const EdgeInsets.only(left: 30),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
-          if (q.help.isNotEmpty) Text(q.help, style: AppText.s(12, W.w5, color: AppColors.muted)),
-          answer,
-          if (got.contains('Other') && q.type != 'scale') const AppTextField(placeholder: 'Type your answer'),
-          if (q.suggestions.isNotEmpty && (q.type == 'short' || q.type == 'long'))
-            Wrap(spacing: 6, runSpacing: 6, children: [for (final t in q.suggestions) CaChip(t)]),
-          if (q.type == 'photo' && q.allowSkip) Row(spacing: 10, children: [const FmCheck(on: false, square: true), Text('No photos this week', style: AppText.s(13.5, W.w5))]),
+      Text.rich(
+        TextSpan(children: [
+          TextSpan(text: '$n. ', style: AppText.s(15, W.w8, color: AppColors.accentText)),
+          TextSpan(text: q.text),
+          if (q.required) TextSpan(text: ' *', style: AppText.s(15, W.w8, color: AppColors.badText)),
         ]),
+        style: AppText.s(15, W.w8, h: 1.35),
       ),
+      if (q.help.isNotEmpty) Text(q.help, style: AppText.descSm),
+      ...answer,
     ]);
   }
 }
@@ -487,7 +484,8 @@ String followLine(FmQ q, List<FmQ> all) {
   final uid = (q.settings['show_if'] as Map?)?['uid'];
   if (uid == null) return '';
   final i = all.indexWhere((x) => x.settings['uid'] == uid);
-  return i < 0 ? '' : 'Shows if question ${i + 1} is Yes';
+  final no = (q.settings['show_if'] as Map?)?['is'] == 'no';
+  return i < 0 ? '' : 'Shows if question ${i + 1} is ${no ? 'No' : 'Yes'}';
 }
 
 /// [parents]: the Yes / No questions above it, which it can follow (shown only when that one is answered Yes).
@@ -498,12 +496,29 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
     int total = 0,
     String profileLabel = '',
     Set<String> used = const {},
-    List<(int, FmQ)> parents = const []}) {
+    List<(int, FmQ)> parents = const [],
+    List<(int, FmQ)> numbers = const [],
+    Map? answered}) {
   final w = q.copy();
   final text = TextEditingController(text: w.text);
+  // M76: each option is a card (title, subtitle, icon, hint, None); older forms kept only subtitles in `subs`
   final subs0 = ((w.settings['subs'] as Map?) ?? const {}).cast<String, dynamic>();
-  final opts = TextEditingController(
-      text: w.type == 'photo' ? '' : [for (final o in w.options) subs0[o] == null ? o : '$o | ${subs0[o]}'].join('\n'));
+  final meta0 = (w.settings['opts'] as List?) ?? const [];
+  final optRows = <OptDraft>[
+    for (final (i, o) in w.options.indexed)
+      OptDraft(o, i < meta0.length && meta0[i] is Map ? meta0[i] as Map : (subs0[o] == null ? null : {'sub': subs0[o]})),
+  ];
+  if (choiceTypes.contains(w.type) && optRows.isEmpty) optRows.addAll([OptDraft('', null), OptDraft('', null)]);
+  final uses = {for (final e in ((answered?['options'] as Map?) ?? const {}).entries) '${e.key}': (e.value as num).toInt()};
+  final nAnswers = ((answered?['n'] as num?) ?? 0).toInt();
+  // the answer type stays once clients answered it (old answers stay readable), and on profile fields
+  final locked = w.keyed || (!isNew && nAnswers > 0);
+  final minPicks = TextEditingController(text: '${w.settings['min_picks'] ?? ''}');
+  final maxPicks = TextEditingController(text: '${w.settings['max_picks'] ?? ''}');
+  final minAge = TextEditingController(text: '${w.settings['min_age'] ?? ''}');
+  final maxAge = TextEditingController(text: '${w.settings['max_age'] ?? ''}');
+  final digits = TextEditingController(text: '${w.settings['digits'] ?? ''}');
+  final cc = TextEditingController(text: '${w.settings['cc'] ?? '+91'}');
   final slots = TextEditingController(text: w.type == 'photo' ? w.options.join('\n') : '');
   String n(String k) => w.settings[k] == null ? '' : '${w.settings[k]}'.replaceFirst(RegExp(r'\.0$'), '');
   final nMin = TextEditingController(text: n('min')), nMax = TextEditingController(text: n('max'));
@@ -529,12 +544,12 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
       builder: (ctx, set) {
         void save() {
           final t = text.text.trim();
-          // "Option | subtitle": the part after | is the option's subtitle on the big boxes
-          final rows = [for (final l in opts.text.split('\n')) if (l.split('|').first.trim().isNotEmpty) l.split('|')];
-          final list = [for (final r in rows) r.first.trim()];
-          final subs = {for (final r in rows) if (r.length > 1 && r.sublist(1).join('|').trim().isNotEmpty) r.first.trim(): r.sublist(1).join('|').trim()};
+          final kept = [for (final r in optRows) if (r.title.text.trim().isNotEmpty) r];
+          final list = [for (final r in kept) r.title.text.trim()];
           textErr = t.isEmpty ? 'Enter the question.' : null;
-          optErr = w.choice && !w.keyed && list.length + (w.other ? 1 : 0) < 2 ? 'Add at least two options.' : null;
+          optErr = w.choice && !w.keyed && list.length + (w.other ? 1 : 0) < 2
+              ? 'Add at least two options.'
+              : (list.map((x) => x.toLowerCase()).toSet().length != list.length ? 'Two options are the same.' : null);
           if (textErr != null || optErr != null) return set(() {});
           w
             ..text = t
@@ -546,6 +561,7 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
             if (l.contains('weight') && !used.contains('weight')) w.metric = 'weight';
             if (l.contains('height') && !used.contains('height')) w.metric = 'height';
           }
+          if (w.keyed && w.choice) w.options = list; // same options, maybe a new order
           if (!w.keyed) {
             w.options = w.choice
                 ? list
@@ -554,6 +570,7 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
                     : (w.type == 'measures' ? w.options : []);
           }
           double? num(TextEditingController c) => double.tryParse(c.text.trim().replaceAll(',', '.'));
+          int? whole(TextEditingController c) => int.tryParse(c.text.trim());
           final units = numberUnits(w);
           w.settings = {
             ...switch (w.type) {
@@ -565,12 +582,25 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
                   'quick': w.settings['quick'] == true,
                   'quick_step': num(qStep),
                   if (units.length > 1 && w.settings['unit'] == units[1]) 'unit': units[1],
+                  'decimals': w.settings['decimals'] != false,
+                  if (w.settings['input'] == 'field' && whole(digits) != null) 'digits': whole(digits),
+                  if (w.settings['compare'] != null) 'compare': w.settings['compare'],
                 },
-              'single' || 'multiple' => {'subs': subs},
+              'single' || 'multiple' || 'dropdown' => {
+                  'opts': [for (final r in kept) r.meta(multi: w.type == 'multiple', dropdown: w.type == 'dropdown')],
+                  if (w.type == 'multiple' && whole(minPicks) != null) 'min_picks': whole(minPicks),
+                  if (w.type == 'multiple' && whole(maxPicks) != null) 'max_picks': whole(maxPicks),
+                },
+              'date' => {
+                  'when': w.settings['when'] ?? 'past',
+                  if (whole(minAge) != null) 'min_age': whole(minAge),
+                  if (whole(maxAge) != null) 'max_age': whole(maxAge),
+                },
+              'phone' => {'cc': cc.text.trim().isEmpty ? '+91' : cc.text.trim()},
               'measures' => {'units': w.settings['units'] ?? {}, 'required': w.settings['required'] ?? []},
               _ => <String, dynamic>{},
             },
-            if (w.type == 'yes_no' && w.settings['uid'] != null) 'uid': w.settings['uid'],
+            if ((w.type == 'yes_no' || w.type == 'number') && w.settings['uid'] != null) 'uid': w.settings['uid'],
             if (w.settings['show_if'] != null) 'show_if': w.settings['show_if'],
           };
           if (!w.choice) w.other = false;
@@ -588,21 +618,49 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
             'Answer type',
             Wrap(spacing: 6, runSpacing: 6, children: [
               for (final (k, l) in qTypes)
-                if (!w.keyed || k == w.type)
-                  _TypeChip(k, l, on: w.type == k, onTap: w.keyed ? null : () => set(() => w.type = k)),
+                if (!locked || k == w.type)
+                  _TypeChip(k, l, on: w.type == k, onTap: locked ? null : () => set(() {
+                        w.type = k;
+                        if (choiceTypes.contains(k) && optRows.isEmpty) optRows.addAll([OptDraft('', null), OptDraft('', null)]);
+                      })),
             ]),
           ),
           if (w.keyed)
-            FmNote(AppIcons.info, 'This question fills ${profileLabel.isEmpty ? 'a field' : '"$profileLabel"'} in the client profile, so its answer type and options stay as they are. You can change its words, description and Required.'),
-          if (w.choice && !w.keyed) ...[
-            Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
-              Text('Options, one per line', style: AppText.label),
-              Text('Add a subtitle after a |, e.g. "Yes, all week | Seven days on plan"', style: AppText.s(12, W.w5, color: AppColors.muted)),
-              AppTextField(controller: opts, maxLines: 8, minLines: 4, error: optErr),
-              if (optErr == null) Text('Add at least two options.', style: AppText.s(12, W.w5, color: AppColors.muted)),
-            ]),
-            DrSwitch(title: 'Add an "Other" option', sub: 'The client can pick Other and type their own answer', value: w.other, onChanged: (v) => set(() => w.other = v)),
+            FmNote(AppIcons.info, 'This question fills ${profileLabel.isEmpty ? 'a field' : '"$profileLabel"'} in the client profile, so its answer type and options stay. You can change its words, description, Required, and the options\' order and looks.')
+          else if (locked)
+            FmNote(AppIcons.info, '$nAnswers ${nAnswers == 1 ? 'answer' : 'answers'} so far, so the answer type stays. You can still change the words, options and description.'),
+          if (w.choice) ...[
+            OptionsEditor(rows: optRows, type: w.type, uses: uses, fixed: w.keyed, error: optErr),
+            if (!w.keyed)
+              DrSwitch(title: 'Add an "Other" option', sub: 'The client can pick Other and type their own answer', value: w.other, onChanged: (v) => set(() => w.other = v)),
+            if (w.type == 'multiple')
+              Row(spacing: 8, children: [
+                Expanded(child: drField('Pick at least (optional)', AppTextField(controller: minPicks, placeholder: 'Any', keyboard: TextInputType.number))),
+                Expanded(child: drField('Pick up to (optional)', AppTextField(controller: maxPicks, placeholder: 'Any', keyboard: TextInputType.number))),
+              ]),
           ],
+          if (w.type == 'date') ...[
+            drField(
+              'Dates the client can pick',
+              Wrap(spacing: 6, runSpacing: 6, children: [
+                for (final (k, l) in const [('past', 'Past, e.g. date of birth'), ('future', 'Today or later'), ('any', 'Any date')])
+                  _Pick(l, on: (w.settings['when'] ?? 'past') == k, onTap: () => set(() => w.settings['when'] = k)),
+              ]),
+            ),
+            if ((w.settings['when'] ?? 'past') == 'past')
+              Row(spacing: 8, children: [
+                Expanded(child: drField('Youngest age (optional)', AppTextField(controller: minAge, placeholder: 'e.g. 14', keyboard: TextInputType.number))),
+                Expanded(child: drField('Oldest age (optional)', AppTextField(controller: maxAge, placeholder: 'e.g. 90', keyboard: TextInputType.number))),
+              ]),
+          ],
+          if (w.type == 'phone')
+            drField(
+              'Country code',
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
+                AppTextField(controller: cc, placeholder: '+91', keyboard: TextInputType.phone),
+                Text('+91 takes a 10-digit mobile number. Other codes take 6 to 13 digits.', style: AppText.descSm),
+              ]),
+            ),
           if (w.type == 'photo') ...[
             const FmNote(AppIcons.camera, 'The client takes up to 3 photos or picks them from the gallery. They show in the client profile under Progress.'),
             drField(
@@ -681,6 +739,44 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
               Expanded(child: drField('Step', AppTextField(controller: nStep, placeholder: '0.1', keyboard: const TextInputType.numberWithOptions(decimal: true)))),
             ]),
             DrSwitch(
+              title: 'Decimals',
+              sub: 'Off = whole numbers only, e.g. days or steps',
+              value: w.settings['decimals'] != false,
+              onChanged: (v) => set(() => w.settings['decimals'] = v),
+            ),
+            if (w.settings['input'] == 'field')
+              drField('Max digits (optional)', AppTextField(controller: digits, placeholder: 'e.g. 10 for a phone number', keyboard: TextInputType.number)),
+            if (numbers.isNotEmpty)
+              drField(
+                'Compare with (optional)',
+                Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
+                  AppSelect(
+                    () {
+                      final uid = (w.settings['compare'] as Map?)?['uid'];
+                      final p = numbers.where((x) => uid != null && x.$2.settings['uid'] == uid);
+                      return p.isEmpty ? 'None' : 'Question ${p.first.$1 + 1} · ${p.first.$2.text}';
+                    }(),
+                    entries: [
+                      MenuEntry('None', selected: w.settings['compare'] == null, onTap: () => set(() => w.settings.remove('compare'))),
+                      for (final (i, p) in numbers)
+                        MenuEntry('Question ${i + 1}',
+                            sub: p.text,
+                            selected: p.settings['uid'] != null && (w.settings['compare'] as Map?)?['uid'] == p.settings['uid'],
+                            onTap: () => set(() {
+                              p.settings['uid'] ??= 'q${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}';
+                              w.settings['compare'] = {'uid': p.settings['uid'], 'rule': (w.settings['compare'] as Map?)?['rule'] ?? 'any'};
+                            })),
+                    ],
+                  ),
+                  if (w.settings['compare'] != null)
+                    Wrap(spacing: 6, runSpacing: 6, children: [
+                      for (final (k, l) in const [('any', 'Any value'), ('less', 'Must be less'), ('more', 'Must be more')])
+                        _Pick(l, on: ((w.settings['compare'] as Map)['rule'] ?? 'any') == k, onTap: () => set(() => w.settings['compare'] = {...(w.settings['compare'] as Map), 'rule': k})),
+                    ]),
+                  Text('The client sees the difference under the answer, e.g. Goal weight vs Weight: "5 kg to lose".', style: AppText.descSm),
+                ]),
+              ),
+            DrSwitch(
               title: 'Quick pick',
               sub: 'Chips around the client\'s last answer, e.g. 72.0 · 72.2 · 72.4 · 72.6 · 72.8',
               value: w.settings['quick'] == true,
@@ -718,22 +814,26 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
                   () {
                     final uid = (w.settings['show_if'] as Map?)?['uid'];
                     final p = parents.where((x) => x.$2.settings['uid'] == uid && uid != null);
-                    return p.isEmpty ? 'Always' : 'Only if question ${p.first.$1 + 1} is Yes';
+                    final no = (w.settings['show_if'] as Map?)?['is'] == 'no';
+                    return p.isEmpty ? 'Always' : 'Only if question ${p.first.$1 + 1} is ${no ? 'No' : 'Yes'}';
                   }(),
                   entries: [
                     MenuEntry('Always', selected: w.settings['show_if'] == null, onTap: () => set(() => w.settings.remove('show_if'))),
                     for (final (i, p) in parents)
-                      MenuEntry('Only if question ${i + 1} is Yes',
-                          sub: p.text,
-                          selected: p.settings['uid'] != null && (w.settings['show_if'] as Map?)?['uid'] == p.settings['uid'],
-                          onTap: () => set(() {
-                            // the Yes / No question gets its id here; it is saved with the form's list
-                            p.settings['uid'] ??= 'q${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}';
-                            w.settings['show_if'] = {'uid': p.settings['uid'], 'is': 'yes'};
-                          })),
+                      for (final ans in const ['yes', 'no'])
+                        MenuEntry('Only if question ${i + 1} is ${ans == 'yes' ? 'Yes' : 'No'}',
+                            sub: p.text,
+                            selected: p.settings['uid'] != null &&
+                                (w.settings['show_if'] as Map?)?['uid'] == p.settings['uid'] &&
+                                ((w.settings['show_if'] as Map?)?['is'] ?? 'yes') == ans,
+                            onTap: () => set(() {
+                              // the Yes / No question gets its id here; it is saved with the form's list
+                              p.settings['uid'] ??= 'q${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}';
+                              w.settings['show_if'] = {'uid': p.settings['uid'], 'is': ans};
+                            })),
                   ],
                 ),
-                Text('A follow-up: the client sees it only after answering Yes, and Required counts only then. On No it is skipped.',
+                Text('A follow-up: the client sees it only after that answer, and Required counts only then. Otherwise it is skipped.',
                     style: AppText.s(12, W.w5, color: AppColors.muted)),
               ]),
             ),

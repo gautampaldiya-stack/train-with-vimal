@@ -43,9 +43,14 @@ def is_yes(v):
     return v is True or str(v).strip().lower() in ("yes", "true", "1")
 
 
+def is_no(v):
+    return v is False or str(v).strip().lower() in ("no", "false", "0")
+
+
 def visible_questions(questions, raw):
-    """Ids of the questions the client is asked. A follow-up (`settings.show_if = {"uid": …}`) shows only while
-    the Yes / No question with that `settings.uid` is answered Yes; a follow-up of a hidden one stays hidden.
+    """Ids of the questions the client is asked. A follow-up (`settings.show_if = {"uid": …, "is": "yes" | "no"}`)
+    shows only while the Yes / No question with that `settings.uid` has that answer (Yes by default; No too since
+    M76); a follow-up of a hidden one stays hidden.
     `raw(q)` gives the answer sent for q."""
     by_uid = {(q.settings or {}).get("uid"): q for q in questions if (q.settings or {}).get("uid")}
     memo = {}
@@ -57,7 +62,8 @@ def visible_questions(questions, raw):
         parent = by_uid.get(cond.get("uid")) if isinstance(cond, dict) else None
         ok = True
         if parent is not None and parent.id != q.id and depth < 10:
-            ok = shows(parent, depth + 1) and is_yes(raw(parent))
+            want = is_no if cond.get("is") == "no" else is_yes
+            ok = shows(parent, depth + 1) and want(raw(parent))
         memo[q.id] = ok
         return ok
 
@@ -93,7 +99,16 @@ def _clean_value(q, v):
         if (lo is not None and n < Decimal(str(lo))) or (hi is not None and n > Decimal(str(hi))):
             raise ValidationError({str(q.id): [f"Enter a number from {lo:g} to {hi:g}." if lo is not None and hi is not None
                                                else (f"Enter {lo:g} or more." if lo is not None else f"Enter {hi:g} or less.")]})
+        st = q.settings or {}
+        if st.get("decimals") is False and n != n.to_integral_value():
+            raise ValidationError({str(q.id): ["Enter a whole number."]})
+        if st.get("digits") and len(str(abs(n)).replace(".", "").lstrip("0") or "0") > st["digits"]:
+            raise ValidationError({str(q.id): [f"Up to {st['digits']} digits."]})
         return float(n)
+    if t == QuestionType.DATE:
+        return _clean_date(q, v)
+    if t == QuestionType.PHONE:
+        return _clean_phone(q, v)
     if t == QuestionType.MEASURES:  # {key: number}, every row optional
         if not isinstance(v, dict):
             raise ValidationError({str(q.id): ["Send the measurements as {name: number}."]})
@@ -135,8 +150,78 @@ def _clean_value(q, v):
                 out.append(x)
             else:
                 raise ValidationError({str(q.id): ["Pick one of the options."]})
-        return out if t == QuestionType.MULTIPLE else out[0]
+        if t == QuestionType.MULTIPLE:
+            out = list(dict.fromkeys(out))
+            st = q.settings or {}
+            nones = {o for o, m in zip(q.options, st.get("opts") or []) if isinstance(m, dict) and m.get("none")}
+            if len(out) > 1 and nones & set(out):
+                raise ValidationError({str(q.id): [f"{next(iter(nones & set(out)))} goes alone."]})
+            if st.get("min_picks") and len(out) < st["min_picks"] and not (nones & set(out)):
+                raise ValidationError({str(q.id): [f"Pick at least {st['min_picks']}."]})
+            if st.get("max_picks") and len(out) > st["max_picks"]:
+                raise ValidationError({str(q.id): [f"Pick up to {st['max_picks']}."]})
+            return out
+        return out[0]
     return None
+
+
+def _clean_date(q, v):
+    """A date question (M76): ISO date, past or future as the coach set, and the age limits when it asks them."""
+    from datetime import date as _date
+
+    try:
+        d = _date.fromisoformat(str(v)[:10])
+    except ValueError:
+        raise ValidationError({str(q.id): ["Pick a date."]}) from None
+    st = q.settings or {}
+    today = timezone.localdate()
+    when = st.get("when") or "past"
+    if when == "past" and d > today:
+        raise ValidationError({str(q.id): ["Pick a date that has passed."]})
+    if when == "future" and d < today:
+        raise ValidationError({str(q.id): ["Pick today or a later date."]})
+    age = today.year - d.year - ((today.month, today.day) < (d.month, d.day))
+    if st.get("min_age") is not None and age < st["min_age"]:
+        raise ValidationError({str(q.id): [f"You need to be at least {st['min_age']}."]})
+    if st.get("max_age") is not None and age > st["max_age"]:
+        raise ValidationError({str(q.id): ["Check the year."]})
+    return d.isoformat()
+
+
+def _clean_phone(q, v):
+    """A phone question (M76): "+<code> <number>"; India (+91) takes 10 digits starting 6-9, others 6-13."""
+    import re
+
+    raw = str(v).strip()
+    cc = (q.settings or {}).get("cc") or "+91"
+    m = re.match(r"^(\+\d{1,4})[\s-]*(.*)$", raw)
+    if m:
+        cc, raw = m.group(1), m.group(2)
+    digits = re.sub(r"\D", "", raw)
+    ok = bool(re.match(r"^[6-9]\d{9}$", digits)) if cc == "+91" else 6 <= len(digits) <= 13
+    if not ok:
+        raise ValidationError({str(q.id): ["Enter a 10-digit mobile number." if cc == "+91" else "Enter a valid number."]})
+    return f"{cc} {digits}"
+
+
+def compare_errors(questions, cleaned):
+    """Number questions compared with another (`settings.compare` {uid, rule}): with rule less / more the answer
+    must be below / above the other one (e.g. a goal weight under the weight for fat loss)."""
+    by_uid = {(q.settings or {}).get("uid"): q for q in questions if (q.settings or {}).get("uid")}
+    errs = {}
+    for q in questions:
+        cmp = (q.settings or {}).get("compare") or {}
+        other = by_uid.get(cmp.get("uid"))
+        a, b = cleaned.get(q.id), cleaned.get(other.id) if other else None
+        if other is None or a is None or b is None or cmp.get("rule") not in ("less", "more"):
+            continue
+        fa = float(a) * UNIT_FACTOR.get((q.settings or {}).get("unit"), 1)
+        fb = float(b) * UNIT_FACTOR.get((other.settings or {}).get("unit"), 1)
+        if cmp["rule"] == "less" and not fa < fb:
+            errs[str(q.id)] = [f"Should be less than {other.text.lower()}."]
+        if cmp["rule"] == "more" and not fa > fb:
+            errs[str(q.id)] = [f"Should be more than {other.text.lower()}."]
+    return errs
 
 
 def _measures(key, v, allowed=None):
@@ -273,6 +358,9 @@ def submit(client, form, answers, files=None, *, request_obj=None, submission=No
         mv = _metric_value(q, v)
         if mv is not None:
             metrics[q.metric] = mv
+    errs = compare_errors(questions, cleaned)
+    if errs:
+        raise ValidationError(errs)
     if note:
         metrics["note"] = note[:200]
     today = day or timezone.localdate()

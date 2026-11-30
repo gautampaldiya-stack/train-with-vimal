@@ -373,6 +373,8 @@ class _WeeklyCheckinState extends State<WeeklyCheckin> {
     if (q.isChoice || q.type == 'multiple') {
       return [CkChoice(q: q, value: v, onChanged: (x) => _set(q, x))];
     }
+    if (q.type == 'date') return [CkDate(q: q, value: v, onPick: (d) => _set(q, d))];
+    if (q.type == 'phone') return [CkPhone(q: q, value: v, onChanged: (x) => _set(q, x))];
     if (q.type == 'photo') return _photosQ();
     if (q.type == 'measures') return _measuresQ(q);
     final t = _texts[q.id] ??= TextEditingController(text: '${v ?? ''}');

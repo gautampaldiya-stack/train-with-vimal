@@ -317,38 +317,10 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
   List<Widget> _answer(CkQ q) {
     final v = _v['${q.id}'];
     if (q.type == 'scale') return [CkScale(labels: q.labels, value: q.scaleOf(v), onPick: (n) => _set(q, n), lg: true)];
-    if (q.type == 'multiple') {
-      final sel = [...((v as List?) ?? const [])];
-      return [
-        Column(
-          children: [
-            for (final (i, o) in q.options.indexed)
-              _Check(
-                o,
-                on: sel.contains(o),
-                first: i == 0,
-                onTap: () {
-                  // "None" / "None of these" clears the others, and the others clear it.
-                  bool none(Object? x) => '$x'.toLowerCase().startsWith('none');
-                  if (sel.contains(o)) {
-                    sel.remove(o);
-                  } else if (none(o)) {
-                    sel
-                      ..clear()
-                      ..add(o);
-                  } else {
-                    sel
-                      ..removeWhere(none)
-                      ..add(o);
-                  }
-                  _set(q, sel.isEmpty ? null : sel);
-                },
-              ),
-          ],
-        ),
-      ];
-    }
-    if (q.isChoice) return [CkChoice(q: q, value: v, onChanged: (x) => _set(q, x))];
+    // one option design for every choice type, multiple included (M76)
+    if (q.isChoice || q.type == 'multiple') return [CkChoice(q: q, value: v, onChanged: (x) => _set(q, x))];
+    if (q.type == 'date') return [CkDate(q: q, value: v, onPick: (d) => _set(q, d))];
+    if (q.type == 'phone') return [CkPhone(q: q, value: v, onChanged: (x) => _set(q, x))];
     if (q.type == 'photo') return _photosQ(q);
     final t = _texts[q.id] ??= TextEditingController(text: '${v ?? ''}');
     void changed() {
@@ -362,9 +334,11 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
         controller: t,
         hint: q.type == 'number' ? 'Type a number${q.unitLabel == null ? '' : ' in ${q.unitLabel}'}' : 'Type your answer',
         area: q.type == 'long',
-        keyboard: q.type == 'number' ? const TextInputType.numberWithOptions(decimal: true) : null,
+        keyboard: q.type == 'number' ? TextInputType.numberWithOptions(decimal: q.decimals) : null,
         onChanged: changed,
       ),
+      if (q.type == 'number' && compareLine(q, _f!.questions, (x) => _v['${x.id}']) != null)
+        Text(compareLine(q, _f!.questions, (x) => _v['${x.id}'])!, style: AppText.s(12.5, W.w7, color: AppColors.accentText)),
     ];
   }
 
@@ -597,39 +571,3 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
   }
 }
 
-/// `fl-off` with `fl-cb`: a checkbox row (pick all that apply).
-class _Check extends StatelessWidget {
-  const _Check(this.label, {required this.on, required this.first, required this.onTap});
-  final String label;
-  final bool on, first;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    selected: on,
-    child: Hover(
-      onTap: onTap,
-      builder: (_, h, _) => Container(
-        padding: const EdgeInsets.symmetric(vertical: 11),
-        decoration: BoxDecoration(border: first ? null : const Border(top: BorderSide(color: AppColors.line))),
-        child: Row(
-          spacing: 10,
-          children: [
-            Container(
-              width: 18,
-              height: 18,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: on ? AppColors.accent : AppColors.white,
-                borderRadius: BorderRadius.circular(5),
-                border: Border.all(color: on ? AppColors.accent : (h ? AppColors.lineHover : AppColors.line2), width: 1.5),
-              ),
-              child: on ? const AppIcon(AppIcons.check, size: 12, color: AppColors.white, stroke: 3) : null,
-            ),
-            Expanded(child: Text(label, style: AppText.s(13.5, W.w7))),
-          ],
-        ),
-      ),
-    ),
-  );
-}

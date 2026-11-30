@@ -479,10 +479,31 @@ List<CkQ> shownQs(List<CkQ> all, Object? Function(CkQ q) ans) {
     final p = q.followsUid == null ? null : byUid[q.followsUid];
     if (p == null || identical(p, q) || depth > 9) return true;
     final a = ans(p);
-    return shows(p, depth + 1) && (a == true || '$a'.toLowerCase() == 'yes');
+    final yes = a == true || '$a'.toLowerCase() == 'yes';
+    final no = a == false || '$a'.toLowerCase() == 'no';
+    // a follow-up hangs on Yes, or on No (M76)
+    return shows(p, depth + 1) && (q.followsNo ? no : yes);
   }
 
   return [for (final q in all) if (shows(q)) q];
+}
+
+/// The line under a number compared with another (M76, `settings.compare`): "5 kg to lose" for a goal weight
+/// against the weight, else "3 cm less than waist". Null until both are answered.
+String? compareLine(CkQ q, List<CkQ> all, Object? Function(CkQ q) ans) {
+  final other = q.compareUid == null ? null : all.where((x) => x.uid == q.compareUid && !identical(x, q)).firstOrNull;
+  if (other == null) return null;
+  double? n(Object? v) => double.tryParse('${v ?? ''}'.replaceAll(',', '.'));
+  final a = n(ans(q)), b = n(ans(other));
+  if (a == null || b == null) return null;
+  final d = a * q.factor - b * other.factor;
+  final x = ((d.abs() / q.factor) * 10).round() / 10;
+  final xs = x == x.roundToDouble() ? '${x.toInt()}' : '$x';
+  final u = q.unitLabel == null ? '' : ' ${q.unitLabel}';
+  if (x == 0) return 'Same as ${other.text.toLowerCase()}';
+  final weight = q.metric == 'weight' || q.unitLabel == 'kg' || q.unitLabel == 'lb';
+  if (weight) return d < 0 ? '$xs$u to lose' : '$xs$u to gain';
+  return '$xs$u ${d < 0 ? 'less' : 'more'} than ${other.text.toLowerCase()}';
 }
 
 class CkQ {
@@ -507,6 +528,7 @@ class CkQ {
   /// A Yes / No question others follow, and the one this follows (shown only when that is Yes).
   String? get uid => settings['uid'] as String?;
   String? get followsUid => (settings['show_if'] as Map?)?['uid'] as String?;
+  bool get followsNo => (settings['show_if'] as Map?)?['is'] == 'no';
   /// Number: the unit the coach asks it in ("lb", "in"), else kg / cm by its tag.
   String? get unit => settings['unit'] as String?;
   /// The unit shown next to a number: the coach's, else kg for weight and cm for a body size.
@@ -526,8 +548,39 @@ class CkQ {
   double? get last => (j['last'] as num?)?.toDouble();
   /// Single / multiple: one look chosen from the question itself, never by the coach (Probid 2026-11-02): the
   /// weekly check-in's big boxes, or small chips for 5+ short options with no subtitles (e.g. "6 h", "7 h"…).
-  bool get compact => options.length >= 5 && options.every((o) => o.length <= 14) && !options.any((o) => (subOf(o) ?? '').isNotEmpty);
-  String? subOf(String o) => ((settings['subs'] as Map?) ?? const {})[o] as String?;
+  bool get compact =>
+      options.length >= 5 && options.every((o) => o.length <= 14) && !options.any((o) => (subOf(o) ?? '').isNotEmpty || iconOf(o) != null || hintOf(o) != null);
+
+  /// An option's look (M76, `settings.opts`, in the options' order): subtitle, icon name, hint once picked, None.
+  Map<String, dynamic> metaOf(String o) {
+    final i = options.indexOf(o);
+    final l = settings['opts'] as List?;
+    return i >= 0 && l != null && i < l.length && l[i] is Map ? (l[i] as Map).cast<String, dynamic>() : const {};
+  }
+
+  String? subOf(String o) => (metaOf(o)['sub'] as String?) ?? ((settings['subs'] as Map?) ?? const {})[o] as String?;
+  String? iconOf(String o) => metaOf(o)['icon'] as String?;
+  String? hintOf(String o) {
+    final h = metaOf(o)['hint'] as String?;
+    return h == null || h.isEmpty ? null : h;
+  }
+
+  /// Multiple choice: picking it clears the others (the coach's None, else an option named "None…").
+  bool isNone(String o) => metaOf(o)['none'] == true || (!options.any((x) => metaOf(x)['none'] == true) && o.toLowerCase().startsWith('none'));
+  int? get maxPicks => (settings['max_picks'] as num?)?.toInt();
+  int? get minPicks => (settings['min_picks'] as num?)?.toInt();
+
+  /// Number: whole numbers only, the most digits a field takes, and the number it is compared with.
+  bool get decimals => settings['decimals'] != false;
+  int? get digits => (settings['digits'] as num?)?.toInt();
+  String? get compareUid => (settings['compare'] as Map?)?['uid'] as String?;
+  String get compareRule => '${(settings['compare'] as Map?)?['rule'] ?? 'any'}';
+
+  /// Date: past (default), future or any; the age limits. Phone: the country code.
+  String get when => '${settings['when'] ?? 'past'}';
+  int? get minAge => (settings['min_age'] as num?)?.toInt();
+  int? get maxAge => (settings['max_age'] as num?)?.toInt();
+  String get cc => '${settings['cc'] ?? '+91'}';
   List<String> get options => type == 'yes_no' ? const ['Yes', 'No'] : [for (final o in (j['options'] as List? ?? [])) '$o'];
   List<String> get labels {
     final l = [for (final o in (j['scale_labels'] as List? ?? [])) '$o'];

@@ -18,6 +18,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+## 2026-11-30 (10) · Question types done well (M76): option cards, Yes + No follow-ups, compare, date, phone, type lock
+- **Pehle:** Options ek textarea me ("Option | subtitle"). Follow-up sirf Yes par. Number me decimals / digits nahi, goal weight ka weight se koi rishta nahi. Date / phone sirf onboarding code me. Jawab aane ke baad bhi type badal sakte the. Preview apna alag design.
+- **Ab:** Har option ek card: title, subtitle, icon (app ke icon set se), hint (pick karne par dikhe), multiple me "None" (akela) + pick at least / up to. `settings.opts` option order me (`subs` purane apps ke liye). Follow-up Yes ya No par (`show_if.is`). Number: Decimals on/off, Field me max digits, "Compare with" doosra number (client ko "5 kg to lose"; rule less / more server check karta). Naye types Date (past / future / any, age limits) aur Phone (country code; +91 = 10 digit). Jawab aaya to type lock; jawab wale option ko hatane / naam badalne par warning (`forms/<id>/` → `answered`). Builder preview me client ke hi widgets. Client: CkOpt me icon / hint / tick box; form page multiple bhi CkChoice se.
+- **Kyun:** Probid 30 Nov: "questions ache se banane padenge... question type ache karne padenge" (M76 plan OK).
+- **Updated:** backend/apps/checkins/{models,serializers,services,library,views}.py + migration 0012, tests/test_question_types_m76.py, app admin/forms/{forms_common,options_editor,form_builder_screen}.dart, core/icons/option_icons.dart, client/checkins/{checkins_model,checkins_parts,checkins_form,checkins_weekly,checkins_daily}.dart, test/question_types_test.dart, docs api-endpoints, WORK-TRACKER 76
+
 ## 2026-11-30 (9) · Onboarding: numbered questions, scroll to top / to the missed answer, Finish after I agree
 - **Pehle:** Next par naya step wahi scroll position par khulta. Sawal bina number. Required chhuta to sirf toast. Finish "I agree" ke bina bhi dab sakta (phir error).
 - **Ab:** Naya step (Next / Back / tab) top se. Har step me sawal 1, 2, 3… (title ke aage blue number). Required chhuta = toast + pehle chhute sawal tak scroll, text box ho to cursor usme. Finish / Save tab tak disabled jab tak I agree tick nahi; tick karte hi on.

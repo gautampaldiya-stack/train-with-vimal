@@ -74,19 +74,54 @@ def shown_questions(form):
 
 
 def _keep_keyed(form, items):
-    """A question that fills a profile field (`profile_key`) keeps its answer type and options; only its words, help
-    and Required change. New questions never get a key."""
+    """A question that fills a profile field (`profile_key`) keeps its answer type and its set of options (they are
+    profile values); its words, help, Required, the options' order and their subtitle / icon / hint change (M76).
+    New questions never get a key. A question that already has answers keeps its type (old answers stay readable)."""
     keyed = {q.id: q for q in form.questions.all() if q.profile_key}
+    answered = answered_types(form)
     out = []
     for d in items:
         d = {k: v for k, v in d.items() if k in Q_FIELDS or k == "id"}
         q = keyed.get(d.get("id"))
         if q:
-            d.update(type=q.type, options=q.options, scale_labels=q.scale_labels, allow_other=q.allow_other,
-                     metric=q.metric, profile_key=q.profile_key)
+            opts = d.get("options") or []
+            st = dict(d.get("settings") or {})
+            if sorted(opts) != sorted(q.options):
+                meta = dict(zip(opts, st.get("opts") or []))
+                old = dict(zip(q.options, (q.settings or {}).get("opts") or []))
+                opts = list(q.options)
+                if "opts" in st:
+                    st["opts"] = [meta.get(o) or old.get(o) or {} for o in opts]
+            d.update(type=q.type, options=opts, scale_labels=q.scale_labels, allow_other=q.allow_other,
+                     metric=q.metric, profile_key=q.profile_key, settings=st)
         else:
             d["profile_key"] = ""
+            was = answered.get(d.get("id"))
+            if was and d.get("type") != was:
+                from rest_framework.exceptions import ValidationError
+
+                raise ValidationError({"questions": [f"\"{d.get('text', '')[:60]}\" already has answers, so its "
+                                                     "answer type cannot change. Add a new question instead."]})
         out.append(d)
+    return out
+
+
+def answered_types(form):
+    """{question id: type} of this form's questions that have answers."""
+    ids = set(Answer.objects.filter(question__form=form).values_list("question_id", flat=True).distinct())
+    return {q.id: q.type for q in form.questions.all() if q.id in ids}
+
+
+def answer_counts(form):
+    """For the builder (M76): {question id: {"n": answers, "options": {option: answers that picked it}}}, so it can
+    lock the type of an answered question and warn before an option with answers is renamed or removed."""
+    out = {}
+    for qid, v in Answer.objects.filter(question__form=form).values_list("question_id", "value"):
+        row = out.setdefault(qid, {"n": 0, "options": {}})
+        row["n"] += 1
+        for x in v if isinstance(v, list) else [v]:
+            if isinstance(x, str):
+                row["options"][x] = row["options"].get(x, 0) + 1
     return out
 
 

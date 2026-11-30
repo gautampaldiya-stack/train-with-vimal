@@ -1,3 +1,5 @@
+import re
+
 from rest_framework import serializers
 
 from apps.common.validators import IMAGE_EXTENSIONS
@@ -33,18 +35,56 @@ def _num(v, key, lo=-100000, hi=100000):
     return n
 
 
+ICON_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9_]{0,39}$")
+
+
 def _settings(t, s, opts, metric=""):
-    """Keeps only what the question's type uses, checked (Question.settings), plus the follow-up keys every type
-    can carry: `uid` (a Yes / No question others follow) and `show_if` {"uid"} (shown only while that one is Yes)."""
+    """Keeps only what the question's type uses, checked (Question.settings), plus the follow-up keys:
+    `uid` (a Yes / No question others follow, or a number another number is compared with) and `show_if`
+    {"uid", "is": "yes" | "no"} (shown only while that Yes / No question has that answer; Probid 30 Nov, M76)."""
     if not isinstance(s, dict):
         raise serializers.ValidationError({"settings": ["Send the settings as an object."]})
     out = _settings_type(t, s, opts, metric)
     uid = str(s.get("uid") or "").strip()[:40]
-    if uid and t == QuestionType.YES_NO:
+    if uid and t in (QuestionType.YES_NO, QuestionType.NUMBER):
         out["uid"] = uid
     cond = s.get("show_if")
     if isinstance(cond, dict) and str(cond.get("uid") or "").strip():
-        out["show_if"] = {"uid": str(cond["uid"]).strip()[:40], "is": "yes"}
+        out["show_if"] = {"uid": str(cond["uid"]).strip()[:40], "is": "no" if cond.get("is") == "no" else "yes"}
+    return out
+
+
+def _option_meta(t, s, opts):
+    """Each option's look (M76), in the options' order: subtitle, icon (a name from the app's icon set), the hint
+    shown once it is picked, and for multiple choice `none` (picking it clears the others). Older forms sent only
+    `subs` {option: subtitle}; it is read too."""
+    raw = s.get("opts")
+    subs = s.get("subs") if isinstance(s.get("subs"), dict) else {}
+    if raw is not None and not isinstance(raw, list):
+        raise serializers.ValidationError({"settings": ["Option details go as a list, one per option."]})
+    raw = raw or []
+    if raw and len(raw) != len(opts):
+        raise serializers.ValidationError({"settings": ["Send one detail row per option."]})
+    out = []
+    for i, o in enumerate(opts):
+        d = raw[i] if i < len(raw) and isinstance(raw[i], dict) else {}
+        sub = " ".join(str((d.get("sub") if raw else subs.get(o)) or "").split())[:80]
+        icon = str(d.get("icon") or "").strip()
+        if icon and not ICON_RE.match(icon):
+            raise serializers.ValidationError({"settings": [f"{o}: unknown icon."]})
+        hint = " ".join(str(d.get("hint") or "").split())[:200]
+        m = {}
+        if sub:
+            m["sub"] = sub
+        if icon and t != QuestionType.DROPDOWN:
+            m["icon"] = icon
+        if hint and t != QuestionType.DROPDOWN:
+            m["hint"] = hint
+        if d.get("none") and t == QuestionType.MULTIPLE:
+            m["none"] = True
+        out.append(m)
+    if sum(1 for m in out if m.get("none")) > 1:
+        raise serializers.ValidationError({"settings": ["Only one option can be None."]})
     return out
 
 
@@ -66,16 +106,52 @@ def _settings_type(t, s, opts, metric):
         step = _num(s.get("step"), "Step", 0.01, 1000) or 0.1
         qstep = _num(s.get("quick_step"), "Quick pick step", 0.01, 1000) or step
         out.update({"min": lo, "max": hi, "step": step, "quick": bool(s.get("quick")), "quick_step": qstep})
+        out["decimals"] = s.get("decimals") is not False  # off = whole numbers only
+        digits = _num(s.get("digits"), "Max digits", 1, 15)
+        if digits and out["input"] == "field":
+            out["digits"] = int(digits)
+        cmp = s.get("compare")
+        if isinstance(cmp, dict) and str(cmp.get("uid") or "").strip():
+            # e.g. Goal weight compared with Weight: the client sees "5 kg to lose"; the rule can make it a check
+            rule = cmp.get("rule") if cmp.get("rule") in ("less", "more") else "any"
+            out["compare"] = {"uid": str(cmp["uid"]).strip()[:40], "rule": rule}
         # kg / cm are the default and not stored; an untagged number (an onboarding field) may take either
         if s.get("unit") in (number_units(metric)[1:] if metric else ("lb", "in")):
             out["unit"] = s["unit"]
         return out
-    if t in (QuestionType.SINGLE, QuestionType.MULTIPLE):
-        subs = s.get("subs") or {}
-        if not isinstance(subs, dict):
-            raise serializers.ValidationError({"settings": ["Subtitles go as {option: text}."]})
-        subs = {o: " ".join(str(subs[o]).split())[:80] for o in opts if str(subs.get(o) or "").strip()}
-        return {"subs": subs}  # one look for every choice question: the big boxes (Probid 2026-11-02)
+    if t in CHOICE_TYPES:
+        meta = _option_meta(t, s, opts)
+        out = {"opts": meta,
+               # older app builds read the subtitles from here
+               "subs": {o: m["sub"] for o, m in zip(opts, meta) if m.get("sub")}}
+        if t == QuestionType.MULTIPLE:
+            lo = _num(s.get("min_picks"), "Pick at least", 0, 30)
+            hi = _num(s.get("max_picks"), "Pick up to", 1, 30)
+            if lo is not None and hi is not None and lo > hi:
+                raise serializers.ValidationError({"settings": ["Pick at least must not be more than Pick up to."]})
+            if lo:
+                out["min_picks"] = int(lo)
+            if hi:
+                out["max_picks"] = int(hi)
+        return out
+    if t == QuestionType.DATE:
+        out = {}
+        for k, label in (("min_age", "Youngest age"), ("max_age", "Oldest age")):
+            n = _num(s.get(k), label, 0, 120)
+            if n is not None:
+                out[k] = int(n)
+        if out.get("min_age") is not None and out.get("max_age") is not None and out["min_age"] > out["max_age"]:
+            raise serializers.ValidationError({"settings": ["Youngest age must be less than Oldest age."]})
+        if s.get("past") is False or s.get("when") == "future":
+            out["when"] = "future"
+        elif s.get("when") == "any":
+            out["when"] = "any"
+        return out
+    if t == QuestionType.PHONE:
+        cc = str(s.get("cc") or "+91").strip()
+        if not re.match(r"^\+\d{1,4}$", cc):
+            raise serializers.ValidationError({"settings": ["Country code looks off (e.g. +91)."]})
+        return {"cc": cc}
     if t == QuestionType.MEASURES:
         units = s.get("units") or {}
         req = s.get("required") or []

@@ -330,6 +330,11 @@ class _DailyCheckinState extends State<DailyCheckin> {
       );
     }
     final label = v == null ? (q.required ? 'Pick one' : 'Optional') : (q.type == 'scale' ? (q.show(v, short: true) ?? 'Pick one') : (q.show(v) ?? '$v'));
+    if (q.type == 'date' || q.type == 'phone') {
+      return CkQCard(title: title, sub: q.help, label: v == null ? (q.required ? 'Add it' : 'Optional') : label, got: v != null, children: [
+        q.type == 'date' ? CkDate(q: q, value: v, onPick: (d) => _set(q, d)) : CkPhone(q: q, value: v, onChanged: (x) => _set(q, x)),
+      ]);
+    }
     if (q.isChoice || q.type == 'multiple') {
       return CkQCard(
         title: title,

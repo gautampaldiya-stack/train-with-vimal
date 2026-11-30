@@ -1,0 +1,109 @@
+"""M76 (Probid 30 Nov, plan OK'd): question types done well, the same for check-ins and onboarding. Option cards
+with subtitle / icon / hint, an exclusive None and pick limits, follow-ups on No as well as Yes, number compare
+(goal weight vs weight), whole numbers and max digits, date and phone types, and an answered question keeps its
+type in the builder."""
+import pytest
+from rest_framework.exceptions import ValidationError
+
+from apps.accounts.models import User
+from apps.checkins import library
+from apps.checkins.models import Answer, Form, Question
+from apps.checkins.serializers import QuestionSerializer
+from apps.checkins.services import submit
+
+
+@pytest.fixture
+def riya(db):
+    return User.objects.get(email="riya@example.com")
+
+
+def _ok(**d):
+    s = QuestionSerializer(data={"text": "Q", **d})
+    assert s.is_valid(), s.errors
+    return s.validated_data["settings"]
+
+
+def test_option_details_are_kept_in_order_and_old_subs_still_read():
+    st = _ok(type="single", options=["Gym", "Home"],
+             settings={"opts": [{"sub": "With machines", "icon": "dumbbell", "hint": "Bring shoes"}, {}]})
+    assert st["opts"] == [{"sub": "With machines", "icon": "dumbbell", "hint": "Bring shoes"}, {}]
+    assert st["subs"] == {"Gym": "With machines"}
+    assert _ok(type="single", options=["A", "B"], settings={"subs": {"B": "Bee"}})["opts"] == [{}, {"sub": "Bee"}]
+    assert _ok(type="dropdown", options=["A", "B"], settings={"opts": [{"icon": "x", "sub": "s"}, {}]})["opts"][0] == {"sub": "s"}
+    bad = QuestionSerializer(data={"text": "Q", "type": "single", "options": ["A", "B"], "settings": {"opts": [{}]}})
+    assert not bad.is_valid()
+
+
+def test_multiple_none_goes_alone_and_pick_limits(riya):
+    form = Form.objects.create(name="Health", type="survey", status="published")
+    q = Question.objects.create(form=form, text="Injuries?", type="multiple", options=["Knee", "Back", "None"],
+                                settings=_ok(type="multiple", options=["Knee", "Back", "None"],
+                                             settings={"opts": [{}, {}, {"none": True}], "max_picks": 1}))
+    with pytest.raises(ValidationError):
+        submit(riya, form, {str(q.id): ["Knee", "None"]})
+    with pytest.raises(ValidationError):
+        submit(riya, form, {str(q.id): ["Knee", "Back"]})
+    s = submit(riya, form, {str(q.id): ["None"]})
+    assert Answer.objects.get(submission=s, question=q).value == ["None"]
+
+
+def test_a_follow_up_can_hang_on_no(riya):
+    form = Form.objects.create(name="Health", type="survey", status="published")
+    yn = Question.objects.create(form=form, order=1, text="Cleared by a doctor?", type="yes_no", settings={"uid": "doc"})
+    why = Question.objects.create(form=form, order=2, text="Why not?", type="short", required=True,
+                                  settings=_ok(type="short", settings={"show_if": {"uid": "doc", "is": "no"}}))
+    submit(riya, form, {str(yn.id): True})  # Yes: not asked
+    with pytest.raises(ValidationError):
+        submit(riya, form, {str(yn.id): False})
+    s = submit(riya, form, {str(yn.id): False, str(why.id): "Waiting for tests"})
+    assert Answer.objects.get(submission=s, question=why).value == "Waiting for tests"
+
+
+def test_goal_weight_is_compared_with_weight(riya):
+    form = Form.objects.create(name="Goal", type="survey", status="published")
+    w = Question.objects.create(form=form, order=1, text="Weight", type="number", settings=_ok(type="number", settings={"uid": "w"}))
+    g = Question.objects.create(form=form, order=2, text="Goal weight", type="number",
+                                settings=_ok(type="number", settings={"compare": {"uid": "w", "rule": "less"}}))
+    with pytest.raises(ValidationError) as e:
+        submit(riya, form, {str(w.id): 80, str(g.id): 85})
+    assert "less than weight" in str(e.value)
+    submit(riya, form, {str(w.id): 80, str(g.id): 75})
+
+
+def test_whole_numbers_and_max_digits(riya):
+    form = Form.objects.create(name="N", type="survey", status="published")
+    q = Question.objects.create(form=form, text="Steps", type="number",
+                                settings=_ok(type="number", settings={"input": "field", "decimals": False, "digits": 5}))
+    with pytest.raises(ValidationError):
+        submit(riya, form, {str(q.id): "12.5"})
+    with pytest.raises(ValidationError):
+        submit(riya, form, {str(q.id): "123456"})
+    submit(riya, form, {str(q.id): "12000"})
+
+
+def test_date_and_phone_types(riya):
+    form = Form.objects.create(name="About", type="survey", status="published")
+    dob = Question.objects.create(form=form, order=1, text="Date of birth", type="date",
+                                  settings=_ok(type="date", settings={"min_age": 14}))
+    ph = Question.objects.create(form=form, order=2, text="Phone", type="phone", settings=_ok(type="phone", settings={}))
+    with pytest.raises(ValidationError):
+        submit(riya, form, {str(dob.id): "2099-01-01"})
+    with pytest.raises(ValidationError):
+        submit(riya, form, {str(dob.id): "2020-01-01"})  # under 14
+    with pytest.raises(ValidationError):
+        submit(riya, form, {str(dob.id): "1995-05-04", str(ph.id): "12345"})
+    s = submit(riya, form, {str(dob.id): "1995-05-04", str(ph.id): "98765 43210"})
+    assert Answer.objects.get(submission=s, question=ph).value == "+91 9876543210"
+    assert Answer.objects.get(submission=s, question=dob).value == "1995-05-04"
+
+
+def test_an_answered_question_keeps_its_type_and_the_builder_sees_counts(riya):
+    form = Form.objects.create(name="Diet", type="survey", status="draft")
+    q = Question.objects.create(form=form, text="Diet?", type="single", options=["Veg", "Non-veg"])
+    submit(riya, form, {str(q.id): "Veg"})
+    assert library.answer_counts(form)[q.id] == {"n": 1, "options": {"Veg": 1}}
+    with pytest.raises(ValidationError):
+        library.save_builder(form, [{"id": q.id, "text": "Diet?", "type": "short", "options": [], "settings": {}}])
+    library.save_builder(form, [{"id": q.id, "text": "Your diet?", "type": "single", "options": ["Veg", "Vegan"],
+                                 "settings": {}}])
+    assert Question.objects.get(id=q.id).text == "Your diet?"

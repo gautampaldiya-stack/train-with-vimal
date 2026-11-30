@@ -62,11 +62,11 @@ def test_question_settings_are_checked_and_used(client_user):
                                                                                  "quick": True, "junk": 1}})
     assert s.is_valid(), s.errors
     assert s.validated_data["settings"] == {"input": "field", "min": 0.0, "max": 50000.0, "step": 0.1, "quick": True,
-                                            "quick_step": 0.1}
+                                            "quick_step": 0.1, "decimals": True}
     assert not QuestionSerializer(data={"text": "x", "type": "number", "settings": {"min": 5, "max": 1}}).is_valid()
     s = QuestionSerializer(data={"text": "Diet?", "type": "single", "options": ["Yes", "No"],
                                  "settings": {"subs": {"Yes": "All week", "Maybe": "x"}}})
-    assert s.is_valid() and s.validated_data["settings"] == {"subs": {"Yes": "All week"}}
+    assert s.is_valid() and s.validated_data["settings"] == {"subs": {"Yes": "All week"}, "opts": [{"sub": "All week"}, {}]}
     s = QuestionSerializer(data={"text": "Sizes", "type": "measures", "options": ["waist", "hips"],
                                  "settings": {"units": {"waist": "in", "body_fat": "in"}, "required": ["waist", "chest"]}})
     assert s.is_valid() and s.validated_data["settings"] == {"units": {"waist": "in"}, "required": ["waist"]}

@@ -61,6 +61,9 @@ class QuestionType(models.TextChoices):
     PHOTO = "photo", "Photo upload"
     # One card of the coach's body measurements (options = measure keys; none = the client's tracked ones).
     MEASURES = "measures", "Body measurements"
+    # Probid 30 Nov (M76): onboarding asks these too, so the builder has them.
+    DATE = "date", "Date"
+    PHONE = "phone", "Phone number"
 
 
 CHOICE_TYPES = {QuestionType.SINGLE, QuestionType.MULTIPLE, QuestionType.DROPDOWN}

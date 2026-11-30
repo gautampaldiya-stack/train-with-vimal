@@ -591,14 +591,14 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
     * Cardio: admin har cardio exercise ka target BPM range set kare.
     * Verify: ye sab plan banate waqt aur client ke maujooda plan ko client profile se edit karte waqt bhi set ho, sirf global template me nahi.
 76. 🔧 Onboarding aur form builder *(form builder thread me kuch hissa chal raha; D-88 Progress tag ho chuka)*
-    * ⬜ Publish ke baad edit: clients ke answer dene ke baad bhi admin question text, type, options edit kar sake. Purane answers stored aur linked rahein. Edit existing answers ko affect kare to warn karo.
-    * ⬜ Options builder: options ek ek karke, har ek ka required title, optional subtitle/description, optional icon (choice questions).
-    * ⬜ Question types fixed. Admin sirf answer options add, edit, remove, reorder kare.
-    * ⬜ Yes/No conditional logic: admin Yes aur No ke liye follow-up questions chune. Abhi toota hai, fix karo.
-    * ⬜ Selection par hint: option select hone par uska hint dikhe, client view jaisa.
-    * ⬜ Admin preview answers client jaise dikhaye, pehle onboarding question ka layout bhi.
-    * ⬜ Dependent questions (jaise weight aur goal weight): numeric values numerically compare ("5 kg to lose"). Baaki types ke rules plan mode me propose karo.
-    * 🔧 Number question type (check-in builder): do modes, Field ya Stepper, dono me optional min/max. Field: seedha entry, configurable max digits (jaise phone number ke liye 10). Stepper: range ke andar, type bhi ho sake.
+    * ✅ *(30 Nov: text / options / help edit; jawab aa gaye to type lock; jawab wale option ko hatane / badalne par warning)* Publish ke baad edit: clients ke answer dene ke baad bhi admin question text, type, options edit kar sake. Purane answers stored aur linked rahein. Edit existing answers ko affect kare to warn karo.
+    * ✅ *(30 Nov: har option card, upar / neeche, icon app ke set se, hint, None)* Options builder: options ek ek karke, har ek ka required title, optional subtitle/description, optional icon (choice questions).
+    * ✅ *(30 Nov: Date + Phone naye types; jawab ke baad type lock)* Question types fixed. Admin sirf answer options add, edit, remove, reorder kare.
+    * ✅ *(30 Nov: Yes aur No dono par follow-up)* Yes/No conditional logic: admin Yes aur No ke liye follow-up questions chune. Abhi toota hai, fix karo.
+    * ✅ Selection par hint: option select hone par uska hint dikhe, client view jaisa.
+    * ◐ *(30 Nov: preview me client ke hi widgets; onboarding wala layout baaki)* Admin preview answers client jaise dikhaye, pehle onboarding question ka layout bhi.
+    * ✅ *(30 Nov: Number "Compare with": "5 kg to lose" line, rule any / less / more)* Dependent questions (jaise weight aur goal weight): numeric values numerically compare ("5 kg to lose"). Baaki types ke rules plan mode me propose karo.
+    * ✅ *(30 Nov: Decimals on/off, Field ke liye max digits)* Number question type (check-in builder): do modes, Field ya Stepper, dono me optional min/max. Field: seedha entry, configurable max digits (jaise phone number ke liye 10). Stepper: range ke andar, type bhi ho sake.
     * ⬜ Layout: question list scroll kare jabki left aur top navigation fixed. Meal builder me right side card fixed, meal-time cards scroll.
 77. ⬜ Activity feed
     * Item tap (workout, meal, check-in, admin/trainer change) = detail sheet: workout (exercises, sets, weights, reps, time, cardio BPM), meal (foods, quantities, meal time), daily check-in (answers, date), change (kya, purani se nayi value, kisne).

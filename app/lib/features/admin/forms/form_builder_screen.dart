@@ -137,7 +137,7 @@ class _FormBuilderScreenState extends State<FormBuilderScreen> {
   Future<void> _patch(Map body) async {
     try {
       final r = await Services.api.patch<Map>('forms/${widget.id}/', body);
-      if (mounted) setState(() => f = {...f, ...r, 'questions': f['questions'], 'stats': f['stats'], 'built_in': f['built_in'], 'sent_by': f['sent_by']});
+      if (mounted) setState(() => f = {...f, ...r, 'questions': f['questions'], 'stats': f['stats'], 'answered': f['answered'], 'built_in': f['built_in'], 'sent_by': f['sent_by']});
     } on ApiError catch (e) {
       if (mounted) {
         showToast(context, 'Could not save', sub: e.fields['name']?.first ?? e.message, kind: ToastKind.err);
@@ -288,7 +288,11 @@ class _FormBuilderScreenState extends State<FormBuilderScreen> {
 
   Future<void> _add(String type) async {
     final q = await showQuestionEditor(context,
-        q: FmQ.blank(type), isNew: true, used: {for (final x in qs) x.metric}, parents: [for (final (k, x) in qs.indexed) if (x.type == 'yes_no') (k, x)]);
+        q: FmQ.blank(type),
+        isNew: true,
+        used: {for (final x in qs) x.metric},
+        parents: [for (final (k, x) in qs.indexed) if (x.type == 'yes_no') (k, x)],
+        numbers: [for (final (k, x) in qs.indexed) if (x.type == 'number') (k, x)]);
     if (q == null || !mounted) return;
     _change(() => qs.add(q), toast: 'Question added', sub: 'Placed at the end of the form');
   }
@@ -397,7 +401,9 @@ class _FormBuilderScreenState extends State<FormBuilderScreen> {
         index: i,
         total: qs.length,
         used: {for (final (k, x) in qs.indexed) if (k != i) x.metric},
-        parents: [for (final (k, x) in qs.indexed) if (k < i && x.type == 'yes_no') (k, x)]);
+        parents: [for (final (k, x) in qs.indexed) if (k < i && x.type == 'yes_no') (k, x)],
+        numbers: [for (final (k, x) in qs.indexed) if (k != i && x.type == 'number') (k, x)],
+        answered: qs[i].id == null ? null : (f['answered'] as Map?)?['${qs[i].id}'] as Map?);
     if (q == null || !mounted) return;
     _change(() => qs[i] = q, toast: 'Question saved');
   }

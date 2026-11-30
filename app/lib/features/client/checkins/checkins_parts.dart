@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../../../core/icons/app_icons.dart';
+import '../../../core/icons/option_icons.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/button.dart';
 import '../../../core/widgets/client.dart';
@@ -632,7 +633,20 @@ class _CkChoiceState extends State<CkChoice> {
   void _tap(String o) {
     final sel = _sel;
     if (_multi) {
-      sel.contains(o) ? sel.remove(o) : sel.add(o);
+      if (sel.contains(o)) {
+        sel.remove(o);
+      } else if (q.isNone(o)) {
+        // None goes alone; another pick clears it (M76)
+        sel
+          ..clear()
+          ..add(o);
+      } else {
+        sel
+          ..removeWhere((x) => q.isNone('$x'))
+          ..add(o);
+        final most = q.maxPicks;
+        if (most != null && sel.length > most) sel.removeAt(0);
+      }
       widget.onChanged(sel.isEmpty ? null : sel);
     } else {
       widget.onChanged(q.type == 'yes_no' ? o == 'Yes' : o);
@@ -663,8 +677,16 @@ class _CkChoiceState extends State<CkChoice> {
             onChanged: () => widget.onChanged(_multi ? [..._sel.where((x) => !_isOther(x)), _mine] : _mine),
           )
         : null;
+    final limit = _multi && (q.maxPicks != null || (q.minPicks ?? 0) > 1)
+        ? Text(
+            q.maxPicks != null && q.minPicks != null
+                ? 'Pick ${q.minPicks} to ${q.maxPicks}'
+                : (q.maxPicks != null ? 'Pick up to ${q.maxPicks}' : 'Pick at least ${q.minPicks}'),
+            style: AppText.descSm)
+        : null;
     if (q.compact) {
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
+        ?limit,
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final o in q.options) CkPickChip(o, on: sel.contains(o), onTap: () => _tap(o)),
           if (other) CkPickChip('Other', on: otherOn, onTap: () => _tapOther(otherOn)),
@@ -673,19 +695,23 @@ class _CkChoiceState extends State<CkChoice> {
       ]);
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
-      for (final o in q.options) CkOpt(o, sub: q.subOf(o), on: sel.contains(o), onTap: () => _tap(o)),
-      if (other) CkOpt('Other', on: otherOn, onTap: () => _tapOther(otherOn)),
+      ?limit,
+      for (final o in q.options)
+        CkOpt(o, sub: q.subOf(o), icon: optionIcon(q.iconOf(o)), hint: q.hintOf(o), check: _multi, on: sel.contains(o), onTap: () => _tap(o)),
+      if (other) CkOpt('Other', check: _multi, on: otherOn, onTap: () => _tapOther(otherOn)),
       ?box,
     ]);
   }
 }
 
-/// `dr-opt`: a radio row (an option of a choice question).
+/// `dr-opt`: a radio row (an option of a choice question), a tick box for multiple choice. The coach can give it a
+/// subtitle, an icon and a hint that shows once it is picked (M76); one look for check-ins, forms and onboarding.
 class CkOpt extends StatelessWidget {
-  const CkOpt(this.label, {super.key, this.sub, required this.on, required this.onTap});
+  const CkOpt(this.label, {super.key, this.sub, this.icon, this.hint, this.check = false, required this.on, required this.onTap});
   final String label;
-  final String? sub;
-  final bool on;
+  final String? sub, hint;
+  final AppIconData? icon;
+  final bool on, check;
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Semantics(
@@ -704,19 +730,47 @@ class CkOpt extends StatelessWidget {
         child: Row(
           spacing: 12,
           children: [
-            Container(
-              width: 18,
-              height: 18,
-              decoration: BoxDecoration(
-                color: AppColors.white,
-                shape: BoxShape.circle,
-                border: Border.all(color: on ? AppColors.accent : AppColors.line2, width: on ? 5 : 1.5),
+            check
+                ? Container(
+                    width: 20,
+                    height: 20,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: on ? AppColors.accent : AppColors.white,
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: on ? AppColors.accent : AppColors.line2, width: 1.5),
+                    ),
+                    child: on ? const AppIcon(AppIcons.check, size: 13, color: AppColors.white) : null,
+                  )
+                : Container(
+                    width: 18,
+                    height: 18,
+                    decoration: BoxDecoration(
+                      color: AppColors.white,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: on ? AppColors.accent : AppColors.line2, width: on ? 5 : 1.5),
+                    ),
+                  ),
+            if (icon != null)
+              Container(
+                width: 34,
+                height: 34,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: on ? AppColors.accentSoft : AppColors.sub, borderRadius: BorderRadius.circular(9)),
+                child: AppIcon(icon!, size: 17, color: on ? AppColors.accentText : AppColors.text2),
               ),
-            ),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
                 Text(label, style: AppText.s(13.5, W.w7)),
-                if (sub != null && sub!.isNotEmpty) Text(sub!, style: AppText.s(12, W.w5, color: AppColors.muted)),
+                if (sub != null && sub!.isNotEmpty) Text(sub!, style: AppText.descSm),
+                if (on && hint != null && hint!.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 5, children: [
+                      const Padding(padding: EdgeInsets.only(top: 2), child: AppIcon(AppIcons.info, size: 13, color: AppColors.accentText)),
+                      Expanded(child: Text(hint!, style: AppText.s(12, W.w5, color: AppColors.accentText, h: 1.4))),
+                    ]),
+                  ),
               ]),
             ),
           ],
@@ -766,3 +820,99 @@ Future<bool?> ckAskLeave(BuildContext context) => showAppModal<bool>(
     return ctx.isPhone ? [Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [save, discard])] : [discard, save];
   },
 );
+
+/// A date answer (M76): a box that opens the date picker, limited to the past or the future and to the coach's age
+/// range. The answer is kept as yyyy-mm-dd.
+class CkDate extends StatelessWidget {
+  const CkDate({super.key, required this.q, required this.value, required this.onPick});
+  final CkQ q;
+  final Object? value;
+  final ValueChanged<String?> onPick;
+
+  static String iso(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+  static const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  @override
+  Widget build(BuildContext context) {
+    final d = DateTime.tryParse('${value ?? ''}');
+    final now = DateUtils.dateOnly(DateTime.now());
+    DateTime yearsAgo(int n) => DateTime(now.year - n, now.month, now.day);
+    final last = q.when == 'past' ? (q.minAge != null ? yearsAgo(q.minAge!) : now) : DateTime(now.year + 5, 12, 31);
+    final first = q.when == 'future' ? now : (q.maxAge != null ? yearsAgo(q.maxAge! + 1) : DateTime(now.year - 100));
+    return Semantics(
+      button: true,
+      child: Hover(
+        onTap: () async {
+          final init = d ?? (q.minAge != null ? yearsAgo(q.minAge! + 10) : now);
+          final got = await showDatePicker(
+            context: context,
+            initialDate: init.isBefore(first) ? first : (init.isAfter(last) ? last : init),
+            firstDate: first,
+            lastDate: last,
+            initialEntryMode: q.minAge != null ? DatePickerEntryMode.input : DatePickerEntryMode.calendar,
+          );
+          if (got != null) onPick(iso(got));
+        },
+        builder: (_, h, _) => Container(
+          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: AppColors.white,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: h ? AppColors.lineHover : AppColors.line),
+          ),
+          child: Row(spacing: 10, children: [
+            const AppIcon(AppIcons.calendar, size: 16, color: AppColors.muted),
+            Expanded(
+              child: Text(d == null ? 'Pick a date' : '${d.day} ${_months[d.month - 1]} ${d.year}',
+                  style: AppText.s(14, d == null ? W.w5 : W.w7, color: d == null ? AppColors.muted : AppColors.text)),
+            ),
+            const AppIcon(AppIcons.chevronDown, size: 16, color: AppColors.muted),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// A phone answer (M76): the coach's country code, then the number. Sent as "+91 9876543210".
+class CkPhone extends StatefulWidget {
+  const CkPhone({super.key, required this.q, required this.value, required this.onChanged});
+  final CkQ q;
+  final Object? value;
+  final ValueChanged<String?> onChanged;
+  @override
+  State<CkPhone> createState() => _CkPhoneState();
+}
+
+class _CkPhoneState extends State<CkPhone> {
+  late final _t = TextEditingController(text: '${widget.value ?? ''}'.replaceFirst(RegExp(r'^\+\d{1,4}\s*'), ''));
+
+  @override
+  void dispose() {
+    _t.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Row(spacing: 8, children: [
+        Container(
+          height: 40,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: AppColors.sub, borderRadius: BorderRadius.circular(8), border: Border.all(color: AppColors.line)),
+          child: Text(widget.q.cc, style: AppText.s(14, W.w7)),
+        ),
+        Expanded(
+          child: CkInput(
+            controller: _t,
+            hint: widget.q.cc == '+91' ? '10-digit mobile number' : 'Phone number',
+            keyboard: TextInputType.phone,
+            onChanged: () {
+              final d = _t.text.replaceAll(RegExp(r'\D'), '');
+              widget.onChanged(d.isEmpty ? null : '${widget.q.cc} $d');
+            },
+          ),
+        ),
+      ]);
+}
