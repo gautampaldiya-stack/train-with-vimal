@@ -5,6 +5,7 @@ import '../../../core/icons/app_icons.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/body_comp.dart';
 import '../../../core/widgets/client.dart';
+import '../../../core/widgets/skeleton.dart';
 import '../../../core/widgets/hover.dart';
 import '../../../core/widgets/overlays.dart';
 import '../../../core/widgets/photo_viewer.dart';
@@ -244,6 +245,18 @@ class _ClientCheckinsScreenState extends State<ClientCheckinsScreen> {
   Widget? _setup(CheckinsData d) {
     final ob = d.onboarding;
     if (ob == null) return null;
+    if (ob['complete'] == true) {
+      // sent today: still editable until the day ends (Probid 30 Nov)
+      return ChCard(gap: 10, children: [
+        ChHead(
+          lead: const ChIcon(AppIcons.user, tone: ChTone.purple),
+          title: 'Onboarding',
+          sub: 'Sent today · you can change your answers until tonight',
+          action: hkPill('Sent', bg: AppColors.okBg, fg: AppColors.okText),
+        ),
+        Align(alignment: Alignment.centerLeft, child: CaButton('Edit answers', small: true, expand: false, kind: CaBtnKind.out, icon: AppIcons.edit, onPressed: () => context.go('/setup/done'))),
+      ]);
+    }
     final n = (ob['filled'] as num?)?.toInt() ?? 0, t = (ob['total'] as num?)?.toInt() ?? 0;
     return ChCard(
       gap: 10,
@@ -303,7 +316,10 @@ class _ClientCheckinsScreenState extends State<ClientCheckinsScreen> {
         // when it is due (moved here from the trainer sheet, Probid 30 Nov)
         _when('Every day · open until the end of the next day'),
         if (dd.strip.isNotEmpty) _dayStrip(dd, realToday),
-        if (s == null && !dd.editable)
+        // a strip day not loaded yet: its shape while it comes (Probid 30 Nov)
+        if (c.switchingDay)
+          const Skeleton(child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [SkelBox(width: 220, height: 12), SkelBox(width: 160, height: 30, radius: 10)]))
+        else if (s == null && !dd.editable)
           Text('Not filled. Only today and yesterday can be filled, older days are view only.',
               style: AppText.s(12.5, W.w4, color: AppColors.muted, h: 1.45))
         else if (s == null) ...[
@@ -447,15 +463,17 @@ class _ClientCheckinsScreenState extends State<ClientCheckinsScreen> {
           sub: s == null
               ? (!w.open
                   ? 'Opens ${w.due}'
-                  : (w.late ? 'Was due ${w.due} · open until ${dayShort(w.closes)}' : 'Due today, ${clock(w.dueAt)} · open until ${dayShort(w.closes)}'))
+                  : (w.late
+                      ? 'Was due ${w.due} · fill it by ${dayShort(w.closes)}'
+                      : (dueToday ? 'Due today, ${clock(w.dueAt)}' : 'Due ${w.due} · you can fill it now')))
               : sentSub(),
           action: s == null
               ? (!w.open
                   ? hkPill('Opens ${dayName(w.dueAt)}', bg: AppColors.sub, fg: AppColors.text2)
-                  : hkPill(w.late ? 'Still open' : (dueToday ? 'Due today' : 'Open'), bg: AppColors.amberBg, fg: AppColors.amberText))
+                  : hkPill(w.late ? 'Fill this' : (dueToday ? 'Due today' : 'Open'), bg: AppColors.amberBg, fg: AppColors.amberText))
               : hkPill('Sent', bg: AppColors.okBg, fg: AppColors.okText),
         ),
-        _when('Every ${const ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][w.dueAt.weekday - 1]}, ${clock(w.dueAt)} · open for 3 days'),
+        _when('Every ${const ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][w.dueAt.weekday - 1]}, ${clock(w.dueAt)} · fill it any time'),
         if (f.description.isNotEmpty) _desc(f.description),
         if (s == null) ...[
           // No question chips on the card (E28): only how long it takes.
@@ -471,7 +489,7 @@ class _ClientCheckinsScreenState extends State<ClientCheckinsScreen> {
                 Text('Draft · $answered of ${f.questions.length} answered', style: AppText.s(12, W.w7, color: AppColors.muted)),
               ],
             ),
-          // Only on its due day and the 2 days after (E23).
+          // Any time (Probid 30 Nov: no day lock; the server always sends open).
           Align(
             alignment: Alignment.centerLeft,
             child: CaButton(

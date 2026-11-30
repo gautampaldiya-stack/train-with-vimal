@@ -33,10 +33,31 @@ def _num(v, key, lo=-100000, hi=100000):
     return n
 
 
-def _settings(t, s, opts):
-    """Keeps only what the question's type uses, checked (Question.settings)."""
+def _settings(t, s, opts, metric=""):
+    """Keeps only what the question's type uses, checked (Question.settings), plus the follow-up keys every type
+    can carry: `uid` (a Yes / No question others follow) and `show_if` {"uid"} (shown only while that one is Yes)."""
     if not isinstance(s, dict):
         raise serializers.ValidationError({"settings": ["Send the settings as an object."]})
+    out = _settings_type(t, s, opts, metric)
+    uid = str(s.get("uid") or "").strip()[:40]
+    if uid and t == QuestionType.YES_NO:
+        out["uid"] = uid
+    cond = s.get("show_if")
+    if isinstance(cond, dict) and str(cond.get("uid") or "").strip():
+        out["show_if"] = {"uid": str(cond["uid"]).strip()[:40], "is": "yes"}
+    return out
+
+
+# Units a number question can ask in, by its tag (Probid 30 Nov): weight kg / lb, body sizes cm / in.
+def number_units(metric):
+    if metric == "weight":
+        return ("kg", "lb")
+    if metric in ("height", *(set(MEASURE_KEYS) - {"body_fat", "muscle_mass"})):
+        return ("cm", "in")
+    return ()
+
+
+def _settings_type(t, s, opts, metric):
     if t == QuestionType.NUMBER:
         out = {"input": "field" if s.get("input") == "field" else "stepper"}
         lo, hi = _num(s.get("min"), "Min"), _num(s.get("max"), "Max")
@@ -45,6 +66,9 @@ def _settings(t, s, opts):
         step = _num(s.get("step"), "Step", 0.01, 1000) or 0.1
         qstep = _num(s.get("quick_step"), "Quick pick step", 0.01, 1000) or step
         out.update({"min": lo, "max": hi, "step": step, "quick": bool(s.get("quick")), "quick_step": qstep})
+        # kg / cm are the default and not stored; an untagged number (an onboarding field) may take either
+        if s.get("unit") in (number_units(metric)[1:] if metric else ("lb", "in")):
+            out["unit"] = s["unit"]
         return out
     if t in (QuestionType.SINGLE, QuestionType.MULTIPLE):
         subs = s.get("subs") or {}
@@ -114,7 +138,7 @@ class QuestionSerializer(serializers.ModelSerializer):
         attrs["suggestions"] = list(dict.fromkeys(tips))
         if t != QuestionType.PHOTO:
             attrs["allow_skip"] = True
-        attrs["settings"] = _settings(t, attrs.get("settings") or {}, opts)
+        attrs["settings"] = _settings(t, attrs.get("settings") or {}, opts, attrs.get("metric") or "")
         if attrs["settings"].get("required"):
             attrs["required"] = True  # a measurement that must be filled makes the card required
         if t == QuestionType.SCALE:

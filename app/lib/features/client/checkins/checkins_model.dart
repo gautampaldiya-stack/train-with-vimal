@@ -43,8 +43,13 @@ class CheckinsController extends SafeNotifier {
     final t = DateTime.now();
     final today = DateTime(t.year, t.month, t.day);
     pickedDay = DateTime(d.year, d.month, d.day) == today ? null : d;
+    switchingDay = true;
+    notifyListeners();
     load();
   }
+
+  /// A strip day is loading: the daily card shows a skeleton under the strip (Probid 30 Nov).
+  bool switchingDay = false;
   ApiError? error;
   final rows = <CkRow>[];
   bool hasMore = false, _more = false;
@@ -146,6 +151,7 @@ class CheckinsController extends SafeNotifier {
     } on ApiError catch (e) {
       error = e;
     }
+    switchingDay = false;
     notifyListeners();
   }
 
@@ -465,6 +471,20 @@ class CkForm {
   CkQ? byMetric(String m) => questions.where((q) => q.metric == m).firstOrNull;
 }
 
+/// The questions the client is asked now: a follow-up (`settings.show_if`) shows only while its Yes / No question
+/// is answered Yes (Probid 30 Nov); [ans] gives the current answer of a question.
+List<CkQ> shownQs(List<CkQ> all, Object? Function(CkQ q) ans) {
+  final byUid = {for (final q in all) if (q.uid != null) q.uid!: q};
+  bool shows(CkQ q, [int depth = 0]) {
+    final p = q.followsUid == null ? null : byUid[q.followsUid];
+    if (p == null || identical(p, q) || depth > 9) return true;
+    final a = ans(p);
+    return shows(p, depth + 1) && (a == true || '$a'.toLowerCase() == 'yes');
+  }
+
+  return [for (final q in all) if (shows(q)) q];
+}
+
 class CkQ {
   CkQ(this.j);
   final Map<String, dynamic> j;
@@ -484,6 +504,16 @@ class CkQ {
 
   /// Builder settings (Question.settings, Probid 2026-11-02).
   Map<String, dynamic> get settings => ((j['settings'] as Map?) ?? const {}).cast<String, dynamic>();
+  /// A Yes / No question others follow, and the one this follows (shown only when that is Yes).
+  String? get uid => settings['uid'] as String?;
+  String? get followsUid => (settings['show_if'] as Map?)?['uid'] as String?;
+  /// Number: the unit the coach asks it in ("lb", "in"), else kg / cm by its tag.
+  String? get unit => settings['unit'] as String?;
+  /// The unit shown next to a number: the coach's, else kg for weight and cm for a body size.
+  String? get unitLabel => unit ?? (metric == 'weight' ? 'kg' : (metric == 'height' || _lengths.contains(metric) ? 'cm' : null));
+  static const _lengths = {'waist', 'hips', 'chest', 'abdomen', 'neck', 'bicep_l', 'bicep_r', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r'};
+  /// One of the question's units in kg / cm.
+  double get factor => unit == 'lb' ? 0.45359237 : (unit == 'in' ? 2.54 : 1);
   double? _sn(String k) => (settings[k] as num?)?.toDouble();
   /// Number: typed in a plain box instead of − / +.
   bool get asField => settings['input'] == 'field';

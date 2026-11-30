@@ -130,7 +130,7 @@ class _MeAccountTabState extends State<MeAccountTab> {
             Text('Use at least 8 letters and a number', style: AppText.s(12.5, W.w5, color: AppColors.muted)),
           ]),
           AppButton('Change password', icon: AppIcons.lock, expand: phone, onPressed: () async {
-            if (await _changePassword(context) && mounted) {
+            if (await showChangePassword(context) && mounted) {
               widget.c.reloadMe();
               _devices();
             }
@@ -194,7 +194,8 @@ class _MeAccountTabState extends State<MeAccountTab> {
 }
 
 /// "Change password" modal: Current, New (8+ with a letter and a number), Type it again. Other devices log out.
-Future<bool> _changePassword(BuildContext context) async {
+/// Also on the client Privacy & security page.
+Future<bool> showChangePassword(BuildContext context) async {
   final cur = TextEditingController(), nw = TextEditingController(), again = TextEditingController();
   String? eCur, eNew, eAgain;
   var saving = false;

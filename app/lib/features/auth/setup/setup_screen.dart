@@ -448,8 +448,10 @@ class _SetupScreenState extends State<SetupScreen> {
   /// Weight, height, goal weight (and other numbers): boxes with the unit, 2 a row (3 on the web).
   List<Widget> _numbers(List<SetupField> run, {bool measure = false}) {
     final split = authSplit(context);
-    String unit(SetupField f) => measure || f.key.endsWith('_cm') ? 'cm' : (f.key.endsWith('_kg') ? 'kg' : '');
-    final w = double.tryParse('${st.v['weight_kg'] ?? ''}'), t = double.tryParse('${st.v['target_weight_kg'] ?? ''}');
+    String unit(SetupField f) => f.unit.isNotEmpty ? f.unit : (measure || f.key.endsWith('_cm') ? 'cm' : (f.key.endsWith('_kg') ? 'kg' : ''));
+    // in kg, whatever unit the admin asks them in
+    double? kgOf(String k) => (double.tryParse('${st.v[k] ?? ''}') ?? 0) == 0 ? null : double.parse('${st.v[k]}') * (st.field(k)?.factor ?? 1);
+    final w = kgOf('weight_kg'), t = kgOf('target_weight_kg');
     final diff = w == null || t == null ? null : ((w - t) * 10).round() / 10;
     final line = diff == null
         ? null
@@ -459,7 +461,7 @@ class _SetupScreenState extends State<SetupScreen> {
                 ? 'Goal: gain ${SetupState.num1(-diff)} kg. $coach plans a small surplus.'
                 : 'Goal: keep your weight and change your shape.';
     return [
-      if (measure) const _Q('Current measurements', req: false, help: 'In cm. Same time of day each time you measure.'),
+      if (measure) _Q('Current measurements', req: false, help: '${run.every((f) => f.unit == 'in') ? 'In inches' : (run.any((f) => f.unit == 'in') ? 'In the unit next to each box' : 'In cm')}. Same time of day each time you measure.'),
       _Grid(columns: split ? 3 : 2, children: [
         for (final f in run)
           _Input(
@@ -520,7 +522,7 @@ class _SetupScreenState extends State<SetupScreen> {
 
   /// Questions the admin added to the onboarding form (no profile field): asked here, kept with the answers.
   List<Widget> _extras() => [
-        for (final q in st.extra) ...[
+        for (final q in st.shownExtra) ...[
           _Q(q.text, req: q.required, help: q.help),
           switch (q.type) {
             'single' || 'dropdown' || 'multiple' || 'yes_no' || 'scale' => CaChips<String>(

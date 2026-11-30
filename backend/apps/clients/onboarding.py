@@ -190,10 +190,12 @@ def form_questions(form=None):
     if form is None:
         return None, []
     live = [q for q in form.questions.all() if not q.is_removed]
-    asks = {q.profile_key: {"label": q.text, "required": q.required, "help": q.help_text}
+    asks = {q.profile_key: {"label": q.text, "required": q.required, "help": q.help_text,
+                            "unit": (q.settings or {}).get("unit") or ""}
             for q in live if q.profile_key in BY_KEY}
     extra = [{"id": q.id, "text": q.text, "type": q.type, "options": q.options, "scale_labels": q.scale_labels,
-              "required": q.required, "help": q.help_text, "allow_other": q.allow_other}
+              "required": q.required, "help": q.help_text, "allow_other": q.allow_other,
+              "settings": q.settings or {}}
              for q in live if q.profile_key not in BY_KEY and q.type != "photo"]
     return (asks or None), extra
 
@@ -496,7 +498,19 @@ def check_step(step, data, user):
         if not isinstance(given, dict):
             given = {}
         out = {}
+        from apps.checkins.services import is_yes
+
+        by_uid = {(q.get("settings") or {}).get("uid"): q for q in extra if (q.get("settings") or {}).get("uid")}
+
+        def shows(q, depth=0):  # a follow-up asks only while its Yes / No question is Yes (Probid 30 Nov)
+            parent = by_uid.get(((q.get("settings") or {}).get("show_if") or {}).get("uid"))
+            if parent is None or parent is q or depth > 9:
+                return True
+            return shows(parent, depth + 1) and is_yes(given.get(str(parent["id"])))
+
         for q in extra:
+            if not shows(q):
+                continue
             v = given.get(str(q["id"]))
             if v in (None, "", []):
                 if q["required"]:
@@ -700,7 +714,8 @@ def setup_fields(asks):
                     "help": a.get("help", f.help) if asks is not None else f.help,
                     "required": a.get("required", f.req) if asks is not None else f.req,
                     "options": _opts(f), "other": f.other if f.kind == "other" else None,
-                    "min": f.lo or None, "max": f.hi or None, "max_len": f.max_len})
+                    "min": f.lo or None, "max": f.hi or None, "max_len": f.max_len,
+                    "unit": a.get("unit") or ""})  # the admin's lb / in: the app converts to kg / cm
     return out
 
 
@@ -714,7 +729,11 @@ def status(user):
     still shown: the card never hides behind a "skipped" flag)."""
     cp = user.client_profile
     if is_complete(cp):
-        return {"filled": 0, "total": 0, "complete": True}
+        # sent today: the card stays with "Edit answers" until the day ends (Probid 30 Nov)
+        at = cp.terms_agreed_at
+        today = bool(at) and timezone.localtime(at).date() == timezone.localdate()
+        return {"filled": 0, "total": 0, "complete": True, "editable": today,
+                "sent_at": at if today else None}
     asks, extra = form_questions()
     fields = setup_fields(asks)
     vals = values(user)

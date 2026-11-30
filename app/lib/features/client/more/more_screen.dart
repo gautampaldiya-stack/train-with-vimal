@@ -420,7 +420,8 @@ class _ClientMoreScreenState extends State<ClientMoreScreen> {
   }
 
   List<Widget> _settingsRows(MoData d, {required bool web}) => [
-        MoMenuRow(first: true, icon: AppIcons.shield, title: 'Privacy & data', sub: 'Who sees your data · download · delete', onTap: () => showPrivacySheet(context, c)),
+        // one page for every privacy, data and security option, like a normal app's settings (Probid 30 Nov)
+        MoMenuRow(first: true, icon: AppIcons.shield, title: 'Privacy & security', sub: 'Password, devices, your data, delete account', onTap: () => context.go('/more/privacy')),
         if (!web) MoMenuRow(icon: AppIcons.pulse, title: 'My activity', sub: 'Everything you logged, newest first', onTap: () => context.go('/more/activity')),
         MoMenuRow(
           icon: AppIcons.bellRing,
@@ -428,7 +429,8 @@ class _ClientMoreScreenState extends State<ClientMoreScreen> {
           sub: '${WorkoutFeel.sound ? 'Sound on' : 'Sound off'} · ${WorkoutFeel.haptics ? 'vibration on' : 'vibration off'}',
           onTap: _workoutFeel,
         ),
-        MoMenuRow(icon: AppIcons.help, title: 'Help & about', sub: 'Questions, report a problem, version', onTap: () => _help()),
+        MoMenuRow(icon: AppIcons.help, title: 'Help & support', sub: 'Report a problem, contact the gym', onTap: () => _help()),
+        MoMenuRow(icon: AppIcons.info, title: 'About', sub: 'App version, what’s new', onTap: () => context.go('/more/about')),
       ];
 
   /// Sound and vibration on "set complete" and "rest is over" (tracker G50). Kept on this phone.

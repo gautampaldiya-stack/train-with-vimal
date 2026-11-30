@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../theme/theme.dart';
@@ -6,6 +8,8 @@ enum TipSide { above, below, left, right }
 
 /// The board tooltip (`[data-tip]:hover::after`): white card, thin line border, soft shadow,
 /// dark 12.5/600 text, no arrow. Shows while the pointer is on [child], on the given [side].
+/// On a phone there is no hover (Probid 30 Nov: the (i) icons showed nothing): a tap on something that is not a
+/// button itself (an info icon, a cut text) shows it, a long press shows it on a button; it goes after 3 s.
 class AppTooltip extends StatefulWidget {
   const AppTooltip({super.key, required this.message, required this.child, this.side = TipSide.above, this.gap = 6, this.when});
   final String message;
@@ -23,6 +27,25 @@ class AppTooltip extends StatefulWidget {
 class _AppTooltipState extends State<AppTooltip> {
   final _tip = OverlayPortalController();
   Rect? _target;
+  Timer? _auto;
+
+  @override
+  void dispose() {
+    _auto?.cancel();
+    super.dispose();
+  }
+
+  /// Tap / long press: shown for a few seconds.
+  void _showTimed() {
+    _show();
+    _auto?.cancel();
+    _auto = Timer(const Duration(seconds: 3), _hide);
+  }
+
+  void _hide() {
+    _auto?.cancel();
+    if (_tip.isShowing) _tip.hide();
+  }
 
   void _show() {
     final box = context.findRenderObject() as RenderBox?;
@@ -36,26 +59,32 @@ class _AppTooltipState extends State<AppTooltip> {
 
   @override
   Widget build(BuildContext context) => Semantics(
-        tooltip: widget.message,
-        child: MouseRegion(
-          onEnter: (_) => _show(),
-          onExit: (_) => _tip.hide(),
+    tooltip: widget.message,
+    child: MouseRegion(
+      onEnter: (_) => _show(),
+      onExit: (_) => _hide(),
+      child: Builder(
+        // an inner button keeps its tap (the deepest one wins); a tap nothing else takes shows the tip
+        builder: (_) => GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          // a cut text (when != null) sits inside buttons and rows: a tap there stays theirs, a long press shows it
+          onTap: widget.when == null ? _showTimed : null,
+          onLongPress: _showTimed,
           child: OverlayPortal(
             controller: _tip,
             overlayChildBuilder: (_) => _target == null
                 ? const SizedBox.shrink()
                 : Positioned.fill(
                     child: IgnorePointer(
-                      child: CustomSingleChildLayout(
-                        delegate: _TipLayout(_target!, widget.side, widget.gap),
-                        child: _TipCard(widget.message),
-                      ),
+                      child: CustomSingleChildLayout(delegate: _TipLayout(_target!, widget.side, widget.gap), child: _TipCard(widget.message)),
                     ),
                   ),
             child: widget.child,
           ),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 /// Places the tip on its side of the target and keeps it inside the screen (8 px from every edge);
@@ -100,27 +129,36 @@ class _TipCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        decoration: BoxDecoration(
-          color: AppColors.card,
-          borderRadius: AppRadius.all(AppRadius.input),
-          border: Border.all(color: AppColors.line),
-          boxShadow: const [
-            BoxShadow(color: Color(0x1F171717), blurRadius: 16, offset: Offset(0, 4)),
-            BoxShadow(color: Color(0x0F171717), blurRadius: 3, offset: Offset(0, 1)),
-          ],
-        ),
-        child: Text(text, style: AppText.s(12.5, W.w6, h: 1.3)),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+    decoration: BoxDecoration(
+      color: AppColors.card,
+      borderRadius: AppRadius.all(AppRadius.input),
+      border: Border.all(color: AppColors.line),
+      boxShadow: const [
+        BoxShadow(color: Color(0x1F171717), blurRadius: 16, offset: Offset(0, 4)),
+        BoxShadow(color: Color(0x0F171717), blurRadius: 3, offset: Offset(0, 1)),
+      ],
+    ),
+    child: Text(text, style: AppText.s(12.5, W.w6, h: 1.3)),
+  );
 }
 
 /// A Text that ends in "…" when there is no room, and then shows the whole text in a tooltip on hover
 /// (Gautam, 22 Oct: every cut text shows its full text on hover). Same look as Text; one line unless [maxLines].
 class CutText extends StatelessWidget {
-  const CutText(String this.data, {super.key, this.style, this.maxLines, this.textAlign, this.overflow = TextOverflow.ellipsis, this.softWrap}) : span = null;
+  const CutText(String this.data, {super.key, this.style, this.maxLines, this.textAlign, this.overflow = TextOverflow.ellipsis, this.softWrap})
+    : span = null;
 
   /// For a Text.rich ("Riya Sharma · Daily check-in"): the tooltip shows the plain text.
-  const CutText.rich(InlineSpan this.span, {super.key, this.style, this.maxLines, this.textAlign, this.overflow = TextOverflow.ellipsis, this.softWrap}) : data = null;
+  const CutText.rich(
+    InlineSpan this.span, {
+    super.key,
+    this.style,
+    this.maxLines,
+    this.textAlign,
+    this.overflow = TextOverflow.ellipsis,
+    this.softWrap,
+  }) : data = null;
   final String? data;
   final InlineSpan? span;
   final TextStyle? style;

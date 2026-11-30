@@ -164,7 +164,7 @@ class FoodViewSet(SoftDeleteViewMixin, viewsets.ModelViewSet):
         """'Add alternative' → Pick an alternative: same group (or `scope=all`), best match % first (top 8).
         `grams`: how much of this food is planned; each row gets the amount giving the same calories (`quantity`
         in `unit`, its default unit, else grams). `client_diet`: only foods that fit that diet. `exclude`: food ids
-        already picked (comma separated). `q`: search the whole library by name (Probid 30 Nov), up to 30 rows."""
+        already picked (comma separated). `q`: search the whole library by name (Probid 30 Nov). Same group: top 8; All foods / a search: up to 60."""
         food = self.get_object()
         p = request.query_params
         qs = (Food.objects.filter(owner_client__isnull=True).exclude(id=food.id)
@@ -174,7 +174,8 @@ class FoodViewSet(SoftDeleteViewMixin, viewsets.ModelViewSet):
             qs = qs.filter(name__icontains=term)
         elif p.get("scope", "group") == "group":
             qs = qs.filter(group=food.group)
-        cap = 30 if term else 8
+        # All foods shows a long list (Probid 30 Nov: "sare foods nahi aa rahe"); a search shows every match
+        cap = 8 if not term and p.get("scope", "group") == "group" else 60
         fits = {"veg": ["veg", "vegan"], "egg": ["veg", "vegan", "egg"],
                 "vegan": ["vegan"]}.get(p.get("client_diet", ""))
         if fits:
@@ -191,10 +192,10 @@ class FoodViewSet(SoftDeleteViewMixin, viewsets.ModelViewSet):
             grams = 100.0
         kcal = float(food.kcal) * grams / 100
         rows = []
-        for m, f in sorted(((match_percent(food, f), f) for f in qs[:500]), key=lambda t: (-t[0], t[1].name)):
+        for m, f in sorted(((match_percent(food, f), f) for f in qs[:2000]), key=lambda t: (-t[0], t[1].name)):
             q, u = same_kcal_amount(kcal, f)
             g = q * float(u.grams) if u else q
-            if g > 1000 or (u is not None and q > 10):  # nobody eats 22 cups of black coffee instead
+            if not term and (g > 1000 or (u is not None and q > 10)):  # nobody eats 22 cups of black coffee instead
                 continue
             if len(rows) == cap:
                 break

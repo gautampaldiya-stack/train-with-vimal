@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../core/icons/app_icons.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/client.dart';
+import '../../../core/widgets/skeleton.dart';
 import '../../../core/widgets/hover.dart';
 import '../../../core/widgets/overlays.dart';
 import '../../../core/widgets/responsive.dart';
@@ -48,7 +49,11 @@ class _ClientHabitsScreenState extends State<ClientHabitsScreen> {
             final e = c.error;
             return Center(
               child: e == null
-                  ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))
+                  ? const SingleChildScrollView(
+                      physics: NeverScrollableScrollPhysics(),
+                      padding: EdgeInsets.fromLTRB(16, 60, 16, 20),
+                      child: Skeleton(child: Column(spacing: 12, children: [SkelCard(lines: 1), SkelCard(lines: 3), SkelCard(lines: 2)])),
+                    )
                   : Padding(
                       padding: const EdgeInsets.all(24),
                       child: Column(mainAxisSize: MainAxisSize.min, spacing: 10, children: [
@@ -84,9 +89,11 @@ class _ClientHabitsScreenState extends State<ClientHabitsScreen> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
                 if (!_week) ...[
                   _strip(d, web: false),
-                  _dayLine(d),
-                  ..._habitCards(d),
-                  _supps(d),
+                  if (c.switching) _switching() else ...[
+                    _dayLine(d),
+                    ..._habitCards(d),
+                    _supps(d),
+                  ],
                 ] else
                   ..._weekView(d, two: false),
               ]),
@@ -115,6 +122,9 @@ class _ClientHabitsScreenState extends State<ClientHabitsScreen> {
                     Align(alignment: Alignment.centerLeft, child: _tabs(web: true)),
                     if (!_week) ...[
                       _strip(d, web: (box.maxWidth - 12) / 7 >= 92),
+                      if (c.switching)
+                        _switching()
+                      else ...[
                       _dayLine(d),
                       if (two)
                         Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 20, children: [
@@ -124,6 +134,7 @@ class _ClientHabitsScreenState extends State<ClientHabitsScreen> {
                       else ...[
                         ..._habitCards(d),
                         _supps(d),
+                      ],
                       ],
                     ] else
                       ..._weekView(d, two: two),
@@ -178,6 +189,9 @@ class _ClientHabitsScreenState extends State<ClientHabitsScreen> {
   }
 
   // ─────────────────────────────── Day: week strip
+
+  /// A strip day not loaded yet: its shape while it comes (Probid 30 Nov).
+  Widget _switching() => const Skeleton(child: Column(spacing: 12, children: [SkelCard(lines: 1), SkelCard(lines: 3), SkelCard(lines: 2)]));
 
   Widget _strip(HabitsData d, {required bool web}) => Container(
         padding: EdgeInsets.all(web ? 6 : 8),

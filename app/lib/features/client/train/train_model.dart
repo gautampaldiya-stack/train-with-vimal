@@ -35,9 +35,27 @@ class TrainController extends SafeNotifier {
   /// Day picked in the week strip; null = today.
   DateTime? day;
 
+  /// Days seen or fetched ahead in this visit: a strip tap shows one at once and refreshes it; [switching] = a
+  /// day not loaded yet is coming (the page shows a skeleton, Probid 30 Nov).
+  final Map<String, Map<String, dynamic>> _days = {};
+  bool switching = false;
+  static String _k(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
+
+  void _prefetch(DateTime d) {
+    for (final x in [d.subtract(const Duration(days: 1)), d.add(const Duration(days: 1))]) {
+      if (_days.containsKey(_k(x))) continue;
+      Services.api.get<Map<String, dynamic>>('me/train/', query: {'date': _k(x)}).then((j) => _days[_k(x)] ??= j).catchError((_) => <String, dynamic>{});
+    }
+  }
+
   void pick(DateTime d) {
     final now = DateTime.now();
+    if (data != null) _days[_k(data!.date)] = data!.json;
     day = DateUtils.isSameDay(d, now) ? null : d;
+    final seen = _days[_k(day ?? now)];
+    if (seen != null) data = TrainData(seen);
+    switching = seen == null;
+    notifyListeners();
     _busy = false;
     load();
   }
@@ -67,6 +85,9 @@ class TrainController extends SafeNotifier {
       if (d != day) return; // another day was picked meanwhile
       if (d == null) unawaited(Services.cache.write(cacheKey, j));
       data = TrainData(j);
+      _days[_k(d ?? DateTime.now())] = j;
+      switching = false;
+      _prefetch(d ?? DateTime.now());
       error = null;
     } on ApiError catch (e) {
       error = e;

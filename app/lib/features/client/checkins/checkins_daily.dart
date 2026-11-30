@@ -51,10 +51,12 @@ class _DailyCheckinState extends State<DailyCheckin> {
 
   /// Only the coach's own questions, each answered the way its type asks (E25). Photos and body measurements
   /// belong to the weekly check-in, so the daily one never asks them.
-  List<CkQ> get qs => [
+  List<CkQ> get _all => [
     for (final q in f.questions)
       if (q.type != 'photo' && q.type != 'measures') q,
   ];
+  // follow-ups of a Yes / No show only on Yes
+  List<CkQ> get qs => shownQs(_all, (q) => _v[q.id]);
   CkRow? get today => _sent ?? d.sent ?? CheckinsController.queuedDaily;
   String get coach => c.data!.coachFirst;
 
@@ -65,12 +67,12 @@ class _DailyCheckinState extends State<DailyCheckin> {
     if (!_editing) _readDraft();
     final m = today?.metrics ?? const {};
     final a = today?.answers ?? const {};
-    for (final q in qs) {
+    for (final q in _all) {
       // The answer as sent; older rows only have the numbers (metrics), so fit those to the question.
       final sent = a['${q.id}'];
       final v = sent ?? m[q.metric];
       if (q.metric == 'weight') {
-        _v[q.id] = (v is num ? v.toDouble() : null) ?? d.todayWeight ?? d.lastWeight ?? 70.0;
+        _v[q.id] = (sent is num ? sent.toDouble() : null) ?? ((((v is num ? v.toDouble() : null) ?? d.todayWeight ?? d.lastWeight ?? 70.0) / q.factor) * 10).round() / 10;
       } else if (v == null) {
         continue;
       } else if (q.type == 'scale') {
@@ -311,7 +313,7 @@ class _DailyCheckinState extends State<DailyCheckin> {
       final x = (v as num?)?.toDouble() ?? q.last ?? q.min ?? 0;
       double fit(double n) => n.clamp(q.min ?? -1e9, q.max ?? 1e9).toDouble();
       final last = d.lastWeight, when = d.lastWeightDate;
-      final diff = q.metric == 'weight' && last != null && when != null ? '${kgChange(x - last, zero: '±0.0 kg')} since ${dayName(when)}' : _tag(q);
+      final diff = q.metric == 'weight' && last != null && when != null ? '${kgChange(x * q.factor - last, zero: '±0.0 kg')} since ${dayName(when)}' : _tag(q);
       return CkQCard(
         title: title,
         sub: q.help,
@@ -319,7 +321,7 @@ class _DailyCheckinState extends State<DailyCheckin> {
         children: [
           CkStepper(
             value: x.toStringAsFixed(1),
-            suffix: q.metric == 'weight' ? 'kg' : null,
+            suffix: q.unitLabel,
             onMinus: () => _set(q, fit(((x - q.step) * 100).round() / 100)),
             onPlus: () => _set(q, fit(((x + q.step) * 100).round() / 100)),
             onType: (n) => _set(q, n),

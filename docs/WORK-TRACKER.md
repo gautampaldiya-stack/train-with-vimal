@@ -547,6 +547,18 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
     * ✅ Trainer sheet: Next session card sirf session ho tab, Add to calendar usi me; check-in times hataye (ab Check-ins page par).
     * ✅ Progress: Body measurements card = abhi + pichla; naya page /progress/measurements (har measurement now / before / since start, har entry); Log measurements sheet tiles + "Your entries" → page; Log weight sheet naya; Strength sheet (Best / Started / Gain, graph, recent); Compare chip → timeline Compare page (upar Apart / Weight / measurement change).
 
+70e. ◐ Phone test round 4 *(Probid 30 Nov 17:31)*
+    * ✅ Pick an alternative → All foods: poori library (group ki limit nahi), search par 60 tak; pehle 8 hi aate the aur kcal filter kuch foods chhupa deta tha. (Backend: deploy ke baad hi LIVE app me dikhega.)
+    * ✅ Forms: Yes / No ke follow-up sawal. Builder me har sawal par "Show this question: Always / Only if question N is Yes". Follow-up sirf Yes par dikhta hai aur Required sirf tab; No par skip, purana jawab bhi nahi rakhte (check-ins + onboarding extra sawal).
+    * ✅ Builder: Number sawal par Unit picker, tag ke hisaab se: weight kg / lb, height aur body sizes cm / in (onboarding ke weight / measurement fields bhi). Client usi unit me bharta hai; Progress me kg / cm me convert hokar jaata hai.
+    * ✅ Onboarding: phone ka status bar (time, network) ab dikhta hai (dark icons light page par).
+    * ✅ Onboarding aaj submit hua to aaj raat tak edit: Home + Check-ins card "Sent today · Edit answers".
+    * ✅ Weekly check-in: day lock hata, kabhi bhi bhar sakte. Due din nikal gaya to 2 din "Fill this", phir agla (wo bhi turant bhar sakte). Reminders due din se hi.
+    * ✅ Settings: naya Privacy & security page (who sees data, photo sharing, usage data, change password, logged-in devices, download data, privacy policy, terms, delete account). About me sirf app info (version, What's new, Rate, licences). Help & support: Report a problem + gym contact; Common questions hataye.
+    * ✅ Loading: Food, Train, Habits pehli baar skeleton (spinner nahi). Week strip par naya din = neeche skeleton, aas-paas ke din pehle se load (dobara tap turant). Check-ins daily card bhi skeleton.
+    * ✅ (i) / info tooltips: phone par tap se khulte (3 sec), button par long press.
+    * ⬜ Account delete (deletion requested, admin ke 2 options): plan bheja, Probid ki haan ka intezaar.
+
 ### M. Admin Panel
 
 71a. ⬜ Exercise form (admin round, Probid 30 Nov "yaad rakhna"): About / Quick guide me jo bhi dikhta hai sab admin exercise form se bhar sake: image / GIF / video / YouTube, body part, category, equipment, level, rest timer, steps, main + also works muscles, form cues, credit.

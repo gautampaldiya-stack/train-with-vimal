@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:twv/core/widgets/twv_logo.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -112,8 +113,21 @@ class AuthFrame extends StatelessWidget {
   /// Phone log in page: sky blue top fading to white.
   final bool loginBackground;
 
+  // The phone's status bar (time, network, battery) in a colour that shows on the page: dark icons on the light
+  // page, light ones in dark mode. These pages are outside the app shell, so they kept Home's white icons and the
+  // bar looked empty on onboarding (Probid 30 Nov).
   @override
-  Widget build(BuildContext context) => authSplit(context) ? _web(context) : _phone(context);
+  Widget build(BuildContext context) {
+    final light = AppColors.caBg.computeLuminance() > .5;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: light ? Brightness.dark : Brightness.light,
+        statusBarBrightness: light ? Brightness.light : Brightness.dark,
+      ),
+      child: authSplit(context) ? _web(context) : _phone(context),
+    );
+  }
 
   Widget _phone(BuildContext context) {
     final pad = MediaQuery.paddingOf(context);

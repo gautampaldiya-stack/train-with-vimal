@@ -336,7 +336,7 @@ def checkin_today(client, today):
     from apps.clients.onboarding import status
 
     ob = status(client)
-    onboarding = None if ob["complete"] else ob
+    onboarding = None if ob["complete"] and not ob.get("editable") else ob  # sent today: still editable
     wform = _live_form("weekly")
     weekly = None
     if wform is not None:
@@ -344,7 +344,7 @@ def checkin_today(client, today):
         wsub = Submission.objects.filter(client=client, form_type="weekly",
                                          date__range=(cur["due"] - timedelta(days=schedule.OPEN_DAYS), cur["closes"])
                                          ).order_by("-created_at").first()
-        weekly = {"due": cur["due"], "due_at": cur["due_at"], "open": cur["open"], "late": cur["late"],
+        weekly = {"due": cur["due"], "due_at": cur["due_at"], "open": cur["open"], "late": cur["late"], "started": cur["started"],
                   "closes": cur["closes"], "sent": wsub is not None, "sent_at": wsub.created_at if wsub else None}
     form = _live_form("daily")
     if not form:

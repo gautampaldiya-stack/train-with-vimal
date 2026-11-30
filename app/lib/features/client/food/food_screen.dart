@@ -7,6 +7,7 @@ import '../../../core/icons/app_icons.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/animated_rows.dart';
 import '../../../core/widgets/client.dart';
+import '../../../core/widgets/skeleton.dart';
 import '../../../core/widgets/hover.dart';
 import '../../../core/widgets/overlays.dart';
 import '../../../core/widgets/responsive.dart';
@@ -96,7 +97,12 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
         final e = c.error;
         return Center(
           child: e == null
-              ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))
+              // first open with nothing saved on the phone: the page's shape, not a spinner (Probid 30 Nov)
+              ? const SingleChildScrollView(
+                  physics: NeverScrollableScrollPhysics(),
+                  padding: EdgeInsets.fromLTRB(16, 60, 16, 20),
+                  child: Skeleton(child: Column(spacing: 12, children: [SkelCard(lines: 1), SkelCard(lines: 3), SkelCard(lines: 2), SkelCard(lines: 4)])),
+                )
               : Padding(
                   padding: const EdgeInsets.all(24),
                   child: Column(mainAxisSize: MainAxisSize.min, spacing: 10, children: [
@@ -219,7 +225,10 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
     }),
   );
 
-  List<Widget> _left(FoodDay d) => [if (d.hasPlan) _calories(d), _weekCard(d), _waterCard(d)];
+  // a strip day not loaded yet: its shape while it comes (Probid 30 Nov), the strip stays as it is
+  List<Widget> _left(FoodDay d) => c.switching
+      ? const [Skeleton(child: Column(spacing: 12, children: [SkelCard(lines: 3), SkelCard(lines: 2), SkelCard(lines: 2)]))]
+      : [if (d.hasPlan) _calories(d), _weekCard(d), _waterCard(d)];
 
   // ─────────────────────────────── Header and strip
 
@@ -611,7 +620,7 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
 
   // ─────────────────────────────── Tabs and lists
 
-  Widget _tabs(FoodDay d) => TwoTabs(
+  Widget _tabs(FoodDay d) => c.switching ? const Skeleton(child: SkelCard(lines: 4)) : TwoTabs(
     labels: ['My plan', 'Food log · ${logRows(d).length}'],
     index: c.tab == 'plan' ? 0 : 1,
     onPick: (i) => c.pickTab(i == 0 ? 'plan' : 'log'),

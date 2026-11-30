@@ -440,7 +440,7 @@ class MySubmissionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mi
         else:
             form = get_object_or_404(Form, id=request.data.get("form"), status="published",
                                      type__in=["weekly", "daily"])
-        from apps.common.utils import dfmt, sync_day
+        from apps.common.utils import sync_day
 
         from . import schedule
 
@@ -450,11 +450,8 @@ class MySubmissionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mi
             if Submission.objects.filter(client=u, form_type="daily", date=day).exists():
                 raise serializers.ValidationError("You sent this day's check-in. Use Edit answers to change it.")
         elif form.type == "weekly" and req is None:
-            # Only from its due day, for the open window; stored on its due date (E23).
+            # Any time (Probid 30 Nov); stored on the due date of the one shown (E23).
             cur = schedule.current(u)
-            if not cur["open"]:
-                raise serializers.ValidationError(
-                    f"Your weekly check-in opens on {dfmt(cur['due'], '%a, %-d %b')}.")
             day = cur["due"]
         else:
             day = sync_day(request.data.get("date"), back_days=2)

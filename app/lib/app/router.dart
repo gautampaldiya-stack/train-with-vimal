@@ -45,6 +45,7 @@ import '../features/client/home/home_screen.dart';
 import '../features/client/library/library_screen.dart';
 import '../features/client/more/about_screen.dart';
 import '../features/client/more/more_screen.dart';
+import '../features/client/more/privacy_screen.dart';
 import '../features/client/train/train_history.dart';
 import '../features/client/water/water.dart' show WaterHistoryScreen;
 import '../features/client/train/train_screen.dart';
@@ -155,6 +156,8 @@ final Map<String, Widget Function(GoRouterState)> screens = {
   '/more': (_) => const ClientMoreScreen(),
   '/more/:id': (st) => st.pathParameters['id'] == 'about'
       ? const ClientAboutScreen()
+      : st.pathParameters['id'] == 'privacy'
+      ? const ClientPrivacyScreen()
       : ClientMoreScreen(key: ValueKey(st.uri.toString()), view: st.pathParameters['id']!, from: st.uri.queryParameters['from']),
 };
 

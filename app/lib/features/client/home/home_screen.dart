@@ -545,7 +545,10 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
     final ci = d.checkin!;
     final ob = ci.onboarding, wk = ci.weekly;
     final rows = <Widget>[];
-    if (ob != null) {
+    if (ob != null && ob['complete'] == true) {
+      // sent today: the answers can still be changed until the day ends (Probid 30 Nov)
+      rows.add(_ciRow(title: 'Onboarding', sub: 'Sent today · you can edit it until tonight', done: true, onTap: () => context.go('/setup/done')));
+    } else if (ob != null) {
       final n = (ob['filled'] as num?)?.toInt() ?? 0, t = (ob['total'] as num?)?.toInt() ?? 0;
       rows.add(_ciRow(
         title: 'Onboarding',
@@ -573,7 +576,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
           : open
           ? _ciRow(
               title: 'Weekly check-in',
-              sub: wk['late'] == true ? 'Was due $dayTxt · still open' : 'Due today',
+              sub: wk['late'] == true ? 'Was due $dayTxt · fill this' : (wk['started'] == false ? 'Due $dayTxt · you can fill it now' : 'Due today'),
               action: 'Fill now',
               onTap: () => context.go('/checkins/weekly'),
             )
@@ -583,8 +586,8 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
     // Header like every Home card: icon, title and a line on what is left (Probid 2026-11-04).
     final c0 = d.checkin!;
     final w0 = c0.weekly;
-    final left = (c0.onboarding != null ? 1 : 0) + (c0.form.isNotEmpty && !c0.sent ? 1 : 0) +
-        (w0 != null && w0['open'] == true && w0['sent'] != true ? 1 : 0);
+    final left = (c0.onboarding != null && c0.onboarding!['complete'] != true ? 1 : 0) + (c0.form.isNotEmpty && !c0.sent ? 1 : 0) +
+        (w0 != null && w0['open'] == true && w0['started'] != false && w0['sent'] != true ? 1 : 0);
     return ChCard(gap: 0, children: [
       Padding(
         padding: const EdgeInsets.only(bottom: 6),

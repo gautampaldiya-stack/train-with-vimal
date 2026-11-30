@@ -42,7 +42,8 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
   Map<String, dynamic>? _sent;
 
   String get _id => widget.id;
-  List<CkQ> get qs => _f!.questions;
+  // follow-ups of a Yes / No show only on Yes
+  List<CkQ> get qs => shownQs(_f!.questions, (q) => _v['${q.id}']);
   String get coach => '${_j?['from'] ?? 'Your coach'}';
   String get name => '${_j?['name'] ?? 'Form'}';
   DateTime? get _due => DateTime.tryParse('${_j?['due_at']}')?.toLocal();
@@ -90,7 +91,7 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
       }
       _step = ((dr['step'] as num?)?.toInt() ?? 0).clamp(0, qs.length);
     }
-    for (final q in qs) {
+    for (final q in _f!.questions) {
       if (q.type == 'short' || q.type == 'long' || q.type == 'number') _texts[q.id] = TextEditingController(text: '${_v['${q.id}'] ?? ''}');
     }
   }
@@ -359,7 +360,7 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
     return [
       CkInput(
         controller: t,
-        hint: q.type == 'number' ? 'Type a number' : 'Type your answer',
+        hint: q.type == 'number' ? 'Type a number${q.unitLabel == null ? '' : ' in ${q.unitLabel}'}' : 'Type your answer',
         area: q.type == 'long',
         keyboard: q.type == 'number' ? const TextInputType.numberWithOptions(decimal: true) : null,
         onChanged: changed,

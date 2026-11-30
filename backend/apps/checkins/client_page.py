@@ -96,8 +96,8 @@ def last_number(client, q):
 
     if q.metric == "weight":
         w = WeightLog.objects.filter(client=client).order_by("-date").values_list("weight_kg", flat=True).first()
-        if w is not None:
-            return float(w)
+        if w is not None:  # kg; a question asked in lb gets it in lb
+            return round(float(w) / 0.45359237, 1) if (q.settings or {}).get("unit") == "lb" else float(w)
     ids = [i for i in (q.id, q.copied_from_id) if i]
     v = (Answer.objects.filter(submission__client=client, question_id__in=ids).exclude(value=None)
          .order_by("-submission__date", "-submission__created_at").values_list("value", flat=True).first())
@@ -449,4 +449,4 @@ def _onboarding(client):
     from apps.clients.onboarding import status
 
     st = status(client)
-    return None if st["complete"] else st
+    return None if st["complete"] and not st.get("editable") else st

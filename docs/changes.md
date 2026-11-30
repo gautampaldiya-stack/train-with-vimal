@@ -18,6 +18,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+## 2026-11-30 (7) · Phone test round 4: forms follow-ups + units, weekly check-in any time, Privacy & security
+- **Pehle:** Form ka har sawal hamesha dikhta tha, Required hamesha. Number sawal sirf kg / cm. Weekly check-in sirf due din se 2 din tak. Privacy & data ek sheet thi, Help & about me common questions + About me coach / contact / terms. Info tooltips sirf mouse hover par.
+- **Ab:** `Question.settings.uid` (Yes / No) + `settings.show_if {uid}`: follow-up sirf Yes par dikhta / required, No par uska jawab nahi rakhte (`services.visible_questions`, onboarding extras bhi). Number sawal `settings.unit` lb / in: jawab jaisa likha, Progress metric kg / cm me. Weekly check-in hamesha open (`schedule.current` open = True, `started` = due din aaya, reminders tabhi). Onboarding aaj complete = aaj edit (`status().editable`). Client `/more/privacy` page; About sirf app info. AppTooltip tap / long press par bhi.
+- **Kyun:** Probid phone test round 4 (30 Nov 17:31).
+- **Updated:** backend/apps/checkins/{services,serializers,schedule,views,client_page}.py, apps/clients/onboarding.py, apps/activity/dashboard.py, apps/notifications/reminders.py, app forms builder, check-in pages, setup, more/privacy_screen.dart, about, tooltip, docs/WORK-TRACKER.md 70e
+
 ## 2026-11-30 (6) · Phone test round 3
 - **Pehle:** app-wide bouncing scroll; strip ka highlight data aane ke baad; ADD EXERCISES soft blue box; trainer sheet me check-in times aur hamesha Add to calendar; Body card first → now, expand rows; Log measurements me lambi list.
 - **Ab:** default scroll wapas; strip turant select; ADD EXERCISES plain text button, last exercise ke neeche line; trainer sheet me session card; check-in schedule Check-ins page par; Body measurements page; sheets naye; Compare chip timeline compare kholta hai (`from=progress`).
@@ -101,6 +107,7 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Ab:** Workout history / workout page rangeen tiles + pills + skeleton. Discard / not ticked / photo delete confirm phone par beech me dialog. CaPinned scroll update layout ke dauran agle frame me (crash gaya). Food history (/food/history + /food/history/<date>), Water history page (/food/water), Check-in history page (/checkins/history, Weekly / Daily swipe). Past check-ins card aur "Ate something else" hataye. Naam: Workout history, Food history, Water history, Check-in history, All history (Progress). Stats saade: Food history averages, din page macros, Check-in history totals ek white card me; Check-in aur All history ke list items alag cards, bade icons. Phir stats thode ache (HistStats: rangeen icon, number, target bar) aur All history me meal item Food history jaisa.
 - **Kyun:** Probid 19 Nov.
 - **Updated:** core/widgets/client.dart (CaPinned), overlays.dart (showAppModal / confirmAction center), train_history.dart (HistPill, histTile, histPage, HistSkeleton), food_history.dart (new), checkins_history.dart (new), water.dart (WaterHistoryScreen), food_screen, home_screen, checkins_screen, progress_pages, progress_sheets, workout_edit, router; backend checkins/progress.py (meal entry kcal / protein / carbs / fat / logged / planned / foods); api-endpoints, WORK-TRACKER 53o–53x
+
 
 ### 2026-11-19 · Brand — dark-theme logo (white letters)
 - **Pehle:** Sirf ek logo tha (kaale letters). Black screen par letters gayab ho jaate the.

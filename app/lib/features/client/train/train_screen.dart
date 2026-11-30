@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/icons/app_icons.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/client.dart';
+import '../../../core/widgets/skeleton.dart';
 import '../../../core/widgets/hover.dart';
 import '../../../core/widgets/overlays.dart';
 import '../../../core/widgets/responsive.dart';
@@ -92,7 +93,11 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
             final e = c.error;
             return Center(
               child: e == null
-                  ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))
+                  ? const SingleChildScrollView(
+                      physics: NeverScrollableScrollPhysics(),
+                      padding: EdgeInsets.fromLTRB(16, 60, 16, 20),
+                      child: Skeleton(child: Column(spacing: 12, children: [SkelCard(lines: 1), SkelCard(lines: 3), SkelCard(lines: 4)])),
+                    )
                   : Padding(
                       padding: const EdgeInsets.all(24),
                       child: Column(mainAxisSize: MainAxisSize.min, spacing: 10, children: [
@@ -138,8 +143,8 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
             Padding(padding: const EdgeInsets.only(bottom: 4), child: CaPageTitle('Train', sub: d.programLine)),
             if (d.strip.isNotEmpty) _week(d, web: false),
             _today(d),
-            ?_note(d, web: false),
-            for (final b in d.blocks) _block(d, b),
+            if (!c.switching) ?_note(d, web: false),
+            if (!c.switching) for (final b in d.blocks) _block(d, b),
           ]),
         ),
       ),
@@ -174,8 +179,8 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
                 constraints: const BoxConstraints(maxWidth: 1080),
                 child: LayoutBuilder(builder: (context, box) {
                   final two = box.maxWidth >= 680;
-                  final left = [for (final b in d.blocks) _block(d, b)];
-                  final right = [_today(d), ?_note(d, web: true)];
+                  final left = [if (!c.switching) for (final b in d.blocks) _block(d, b)];
+                  final right = [_today(d), if (!c.switching) ?_note(d, web: true)];
                   return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 18, children: [
                     if (d.live != null) _liveBanner(d, d.live!),
                     if (d.strip.isNotEmpty) _week(d, web: (box.maxWidth - 10) / 7 >= 92),
@@ -313,6 +318,8 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
   }
 
   Widget _today(TrainData d) {
+    // a strip day not loaded yet: its shape while it comes (Probid 30 Nov)
+    if (c.switching) return const Skeleton(child: Column(spacing: 12, children: [SkelCard(lines: 3), SkelCard(lines: 4)]));
     if (!d.hasPlan) {
       return ChCard(children: [
         ChHead(lead: const ChIcon(AppIcons.dumbbell, tone: ChTone.green), title: 'No plan yet', sub: '${d.coachFirst} is setting up your training plan'),

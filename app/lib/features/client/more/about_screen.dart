@@ -11,14 +11,14 @@ import '../../../core/widgets/client.dart';
 import '../../../core/widgets/hover.dart';
 import '../../../core/widgets/overlays.dart';
 import '../../../core/widgets/responsive.dart';
-import '../../auth/sheets.dart' show gymInfo, prettyPhone;
+import '../../auth/sheets.dart' show gymInfo;
 import '../progress/progress_screen.dart' show pxLoading;
 import 'more_parts.dart';
 import '../../../core/widgets/tooltip.dart';
 
-/// About (boards `ClientAbout` phone and `ClientAboutWeb`): the app card with the version, the head coach,
-/// contact rows and the app rows (What's new, Rate the app, Terms, Privacy, Open-source licences).
-/// Contact and coach words come from the gym settings (`gym/`).
+/// About (boards `ClientAbout` phone and `ClientAboutWeb`): app info only (Probid 30 Nov): the app card with the
+/// version and the app rows (What's new, Rate the app, Open-source licences). The gym's contact rows are in Help &
+/// support, Terms and Privacy policy in Privacy & security.
 class ClientAboutScreen extends StatefulWidget {
   const ClientAboutScreen({super.key});
   @override
@@ -34,20 +34,6 @@ const _news = [
   ('Reset your password', 'Forgot it? Get a link and set a new one in a minute.'),
   ('Health & injuries', 'Tell your coach about injuries and health conditions in setup.'),
   ('Smarter permissions', 'We explain notifications and camera before your phone asks.'),
-];
-
-const _terms = [
-  ('Coaching, not medical care', 'Your coach gives training and food advice. See a doctor for medical problems.'),
-  ('Your account', 'Keep your password safe. One account per person.'),
-  ('Health waiver', 'You confirm you are fit to exercise and will tell your coach about any injury or pain.'),
-  ('Leaving', 'You can delete your account any time from My account.'),
-];
-
-const _privacy = [
-  ('What we keep', 'Only what coaching needs: workouts, meals, check-ins and progress.'),
-  ('Progress photos', 'Private. Only you and your coach see them.'),
-  ('Who sees your data', 'Your coach and the Train With Vimal team. We never sell it.'),
-  ('Your control', 'Download or delete your data any time from Privacy & data.'),
 ];
 
 const _licences = [
@@ -83,8 +69,8 @@ class _ClientAboutScreenState extends State<ClientAboutScreen> {
   Widget build(BuildContext context) {
     if (gym == null) return pxLoading(error, _load, 'the About page');
     final phone = context.isPhone;
-    final left = [_appCard(), _coachCard()];
-    final right = [moSec('Contact'), _contact(), moSec('App'), _appRows()];
+    final left = [_appCard()];
+    final right = [moSec('App'), _appRows()];
     final made = Padding(
       padding: const EdgeInsets.only(top: 0),
       child: Text('© 2026 ${_s('name').isEmpty ? 'Train With Vimal' : _s('name')} · Made in India',
@@ -120,7 +106,7 @@ class _ClientAboutScreenState extends State<ClientAboutScreen> {
                 if (two)
                   Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 20, children: [
                     Expanded(child: col(left)),
-                    Expanded(child: col([Padding(padding: const EdgeInsets.only(left: 2), child: Text('CONTACT', style: AppText.s(12, W.w8, color: AppColors.muted, ls: 0.48))), ...right.sublist(1)])),
+                    Expanded(child: col([Padding(padding: const EdgeInsets.only(left: 2), child: Text('APP', style: AppText.s(12, W.w8, color: AppColors.muted, ls: 0.48))), ...right.sublist(1)])),
                   ])
                 else
                   col([...left, ...right]),
@@ -180,78 +166,15 @@ class _ClientAboutScreenState extends State<ClientAboutScreen> {
         ),
       ]));
 
-  Widget _coachCard() {
-    final c = (gym?['coach'] as Map?) ?? const {};
-    final name = '${c['name'] ?? 'Vimal'}';
-    final photo = '${c['photo'] ?? ''}';
-    final stats = [for (final s in (c['stats'] as List? ?? const [])) ('${s['value']}', '${s['label']}')];
-    return _card(Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
-      Row(spacing: 12, children: [
-        Container(
-          width: 44,
-          height: 44,
-          clipBehavior: Clip.antiAlias,
-          alignment: Alignment.center,
-          decoration: const BoxDecoration(color: AppColors.accent, shape: BoxShape.circle),
-          child: photo.isNotEmpty
-              ? Image.network(photo, width: 44, height: 44, fit: BoxFit.cover)
-              : Text(name.isEmpty ? 'V' : name[0].toUpperCase(), style: AppText.s(17, W.w8, color: AppColors.white)),
-        ),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
-            Text(name, style: AppText.s(15, W.w8)),
-            Text('${c['role'] ?? ''}', style: AppText.s(12.5, W.w4, color: AppColors.muted)),
-          ]),
-        ),
-      ]),
-      if ('${c['intro'] ?? ''}'.isNotEmpty) Text('${c['intro']}', style: AppText.s(13.5, W.w4, color: AppColors.text2, h: 1.5)),
-      if (stats.isNotEmpty)
-        Row(spacing: 6, children: [
-          for (final (v, l) in stats)
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-                decoration: BoxDecoration(color: AppColors.accentSoft, borderRadius: BorderRadius.circular(12)),
-                child: Column(spacing: 1, children: [
-                  FittedBox(fit: BoxFit.scaleDown, child: Text(v, style: AppText.s(19, W.w8, color: AppColors.accentText, h: 1.2))),
-                  CutText(l, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(11, W.w6, color: AppColors.text2)),
-                ]),
-              ),
-            ),
-        ]),
-    ]));
-  }
-
   Widget _list(List<Widget> rows) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
         decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.line)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows),
       );
 
-  Widget _contact() {
-    final phone = prettyPhone(_s('phone'));
-    final wa = prettyPhone(_s('whatsapp'));
-    final email = _s('email'), web = _s('website');
-    final dial = _s('phone').replaceAll(RegExp(r'[^0-9+]'), '');
-    final waNum = _s('whatsapp').replaceAll(RegExp(r'[^0-9]'), '');
-    return _list([
-      MoMenuRow(first: true, icon: AppIcons.whatsapp, title: 'WhatsApp', sub: wa.isEmpty ? 'Not added yet' : wa,
-          onTap: () => _open(waNum.isEmpty ? null : Uri.parse('https://wa.me/$waNum'), 'Opening WhatsApp', 'Chat with $wa', 'No WhatsApp number yet')),
-      MoMenuRow(icon: AppIcons.phone, title: 'Call', sub: phone.isEmpty ? 'Not added yet' : phone,
-          onTap: () => _open(dial.isEmpty ? null : Uri(scheme: 'tel', path: dial), 'Calling $phone', _s('hours'), 'No gym phone number yet')),
-      MoMenuRow(icon: AppIcons.mail, title: 'Email', sub: email.isEmpty ? 'Not added yet' : email,
-          onTap: () => _open(email.isEmpty ? null : Uri(scheme: 'mailto', path: email), 'Email draft opened', 'To $email', 'No support email yet')),
-      MoMenuRow(icon: AppIcons.globe, title: 'Website', sub: web.isEmpty ? 'Not added yet' : web,
-          onTap: () => _open(web.isEmpty ? null : Uri.parse(web.startsWith('http') ? web : 'https://$web'), 'Opening $web', 'In your browser', 'No website yet')),
-      MoMenuRow(icon: AppIcons.clock, title: 'Support hours', sub: _s('hours'), onTap: null),
-    ]);
-  }
-
   Widget _appRows() => _list([
         MoMenuRow(first: true, icon: AppIcons.gift, title: 'What’s new', sub: 'Version $appVersion · $_released', pill: 'New', onTap: _whatsNew),
         MoMenuRow(icon: AppIcons.star, title: 'Rate the app', sub: 'Tell others what you think', onTap: _rate),
-        MoMenuRow(icon: AppIcons.clipboard, title: 'Terms of use', sub: '', onTap: () => _doc('Terms of use', _terms)),
-        MoMenuRow(icon: AppIcons.shield, title: 'Privacy policy', sub: '', onTap: () => _doc('Privacy policy', _privacy)),
         MoMenuRow(icon: AppIcons.code, title: 'Open-source licences', sub: 'Software that helps run this app', onTap: _licencesSheet),
       ]);
 
@@ -301,15 +224,6 @@ class _ClientAboutScreenState extends State<ClientAboutScreen> {
         footerStretch: true,
         builder: (_) => _items(_news),
         footer: (ctx) => [CaButton('Got it', onPressed: () => Navigator.of(ctx).pop())],
-      );
-
-  Future<void> _doc(String title, List<(String, String)> items) => showAppSheet<void>(
-        context,
-        title: title,
-        sub: 'Last updated · 1 Sep 2026',
-        footerStretch: true,
-        builder: (_) => _items(items),
-        footer: (ctx) => [CaButton('Close', kind: CaBtnKind.out, onPressed: () => Navigator.of(ctx).pop())],
       );
 
   Future<void> _licencesSheet() => showAppSheet<void>(

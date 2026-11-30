@@ -143,7 +143,7 @@ Generated from the Django URL config. Base: `/api/v1/`. Full request/response sh
 | `me/account/` | GET | MyAccountView | Client More tab: profile, coach card, plan rows, goal, reminders, deletion date, gym contact. |
 | `me/activity/` | GET | MyActivityView | Client More → My activity: everything logged in the last 7 days, newest first, by day. |
 | `me/data-export/` | POST | MyDataExportView | Client More → Privacy & data → Download my data: a ZIP is built in the background and the link |
-| `me/onboarding/` | GET, POST, DELETE | MyOnboardingView | Client profile setup: the gym's coaching form in steps (D-36), each saved alone ("Finish later"). |
+| `me/onboarding/` | GET, POST, DELETE | MyOnboardingView | Client profile setup: the gym's coaching form in steps (D-36), each saved alone ("Finish later"). `fields[].unit` = the admin's lb / in (the app converts to kg / cm); `extra[].settings.show_if` = a follow-up asked only while its Yes / No is Yes. |
 | `me/report/` | POST | MyProblemReportView | Client More → Help & about → Report a problem. The admin gets it in the app and by email. |
 | `me/trainer/` | GET | MyTrainerView | Client More → My trainer: only the fields the trainer switched on in What clients see. |
 
@@ -252,7 +252,7 @@ Generated from the Django URL config. Base: `/api/v1/`. Full request/response sh
 | `foods/<pk>/delete-preview/` | GET | FoodViewSet | Food library (staff). Clients search foods through /me/foods/. |
 | `foods/<pk>/duplicate/` | POST | FoodViewSet | Food library (staff). Clients search foods through /me/foods/. |
 | `foods/<pk>/restore/` | POST | FoodViewSet | Food library (staff). Clients search foods through /me/foods/. |
-| `foods/<pk>/swap-options/` | GET | FoodViewSet | Pick an alternative: `scope=group|all`, `grams`, `client_diet`, `exclude`, `q` (name search over the whole library, up to 30 rows), each with match %. |
+| `foods/<pk>/swap-options/` | GET | FoodViewSet | Pick an alternative: `scope=group|all`, `grams`, `client_diet`, `exclude`, `q` (name search over the whole library); same group top 8, All foods or a search up to 60, each with match %. |
 | `foods/<pk>/units/` | POST | FoodViewSet | Food library (staff). Clients search foods through /me/foods/. |
 | `foods/<pk>/used-in/` | GET | FoodViewSet | Food library (staff). Clients search foods through /me/foods/. |
 | `foods/counts/` | GET | FoodViewSet | Food library (staff). Clients search foods through /me/foods/. |

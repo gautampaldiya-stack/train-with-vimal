@@ -287,7 +287,8 @@ class _FormBuilderScreenState extends State<FormBuilderScreen> {
   }
 
   Future<void> _add(String type) async {
-    final q = await showQuestionEditor(context, q: FmQ.blank(type), isNew: true, used: {for (final x in qs) x.metric});
+    final q = await showQuestionEditor(context,
+        q: FmQ.blank(type), isNew: true, used: {for (final x in qs) x.metric}, parents: [for (final (k, x) in qs.indexed) if (x.type == 'yes_no') (k, x)]);
     if (q == null || !mounted) return;
     _change(() => qs.add(q), toast: 'Question added', sub: 'Placed at the end of the form');
   }
@@ -334,7 +335,8 @@ class _FormBuilderScreenState extends State<FormBuilderScreen> {
   Widget _card(int i) {
     final q = qs[i];
     final phone = context.isPhone;
-    final meta = [qTypeLabel(q.type), if (q.metric.isNotEmpty) 'Tag: ${tagLabel(q.metric)}', if (q.optionsLine.isNotEmpty) q.optionsLine, if (q.help.isNotEmpty) q.help].join(' · ');
+    final follow = followLine(q, qs);
+    final meta = [qTypeLabel(q.type), if (follow.isNotEmpty) follow, if (q.settings['unit'] != null) 'In ${q.settings['unit']}', if (q.metric.isNotEmpty) 'Tag: ${tagLabel(q.metric)}', if (q.optionsLine.isNotEmpty) q.optionsLine, if (q.help.isNotEmpty) q.help].join(' · ');
     return Hover(
       onTap: () => _edit(i),
       builder: (_, h, _) => Container(
@@ -389,7 +391,13 @@ class _FormBuilderScreenState extends State<FormBuilderScreen> {
       ]);
 
   Future<void> _edit(int i) async {
-    final q = await showQuestionEditor(context, q: qs[i], isNew: false, index: i, total: qs.length, used: {for (final (k, x) in qs.indexed) if (k != i) x.metric});
+    final q = await showQuestionEditor(context,
+        q: qs[i],
+        isNew: false,
+        index: i,
+        total: qs.length,
+        used: {for (final (k, x) in qs.indexed) if (k != i) x.metric},
+        parents: [for (final (k, x) in qs.indexed) if (k < i && x.type == 'yes_no') (k, x)]);
     if (q == null || !mounted) return;
     _change(() => qs[i] = q, toast: 'Question saved');
   }

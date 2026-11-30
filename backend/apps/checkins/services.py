@@ -35,6 +35,35 @@ def slot_key(label):
     return " ".join(str(label).split()).lower()
 
 
+# A number question's unit (`settings.unit`) → kg / cm.
+UNIT_FACTOR = {"lb": 0.45359237, "in": 2.54}
+
+
+def is_yes(v):
+    return v is True or str(v).strip().lower() in ("yes", "true", "1")
+
+
+def visible_questions(questions, raw):
+    """Ids of the questions the client is asked. A follow-up (`settings.show_if = {"uid": …}`) shows only while
+    the Yes / No question with that `settings.uid` is answered Yes; a follow-up of a hidden one stays hidden.
+    `raw(q)` gives the answer sent for q."""
+    by_uid = {(q.settings or {}).get("uid"): q for q in questions if (q.settings or {}).get("uid")}
+    memo = {}
+
+    def shows(q, depth=0):
+        if q.id in memo:
+            return memo[q.id]
+        cond = (q.settings or {}).get("show_if") or {}
+        parent = by_uid.get(cond.get("uid")) if isinstance(cond, dict) else None
+        ok = True
+        if parent is not None and parent.id != q.id and depth < 10:
+            ok = shows(parent, depth + 1) and is_yes(raw(parent))
+        memo[q.id] = ok
+        return ok
+
+    return {q.id for q in questions if shows(q)}
+
+
 def _clean_value(q, v):
     """Validate one answer against its question type. Returns the stored value (or None)."""
     if v in (None, "", []):
@@ -51,11 +80,14 @@ def _clean_value(q, v):
             n = Decimal(str(v).replace(",", "."))
         except InvalidOperation:
             raise ValidationError({str(q.id): ["Enter a number."]})
-        if q.metric == "weight" and not 20 <= n <= 400:
-            raise ValidationError({str(q.id): ["Enter your weight in kg."]})
-        if q.metric == "height" and not 100 <= n <= 250:
-            raise ValidationError({str(q.id): ["Enter your height in cm."]})
-        if q.metric in MEASURE_KEYS and not ((3 <= n <= 70) if q.metric == "body_fat" else (10 <= n <= 300)):
+        # the coach's unit for this question (lb / in): the answer stays as typed, its Progress number is kg / cm
+        unit = (q.settings or {}).get("unit")
+        m = n * Decimal(str(UNIT_FACTOR.get(unit, 1)))
+        if q.metric == "weight" and not 20 <= m <= 400:
+            raise ValidationError({str(q.id): [f"Enter your weight in {unit or 'kg'}."]})
+        if q.metric == "height" and not 100 <= m <= 250:
+            raise ValidationError({str(q.id): [f"Enter your height in {unit or 'cm'}."]})
+        if q.metric in MEASURE_KEYS and not ((3 <= m <= 70) if q.metric == "body_fat" else (10 <= m <= 300)):
             raise ValidationError({str(q.id): ["Check this number."]})
         lo, hi = (q.settings or {}).get("min"), (q.settings or {}).get("max")
         if (lo is not None and n < Decimal(str(lo))) or (hi is not None and n > Decimal(str(hi))):
@@ -128,6 +160,9 @@ def _measures(key, v, allowed=None):
 def _metric_value(q, v):
     if v is None or not q.metric:
         return None
+    unit = (q.settings or {}).get("unit")
+    if q.type == QuestionType.NUMBER and unit in UNIT_FACTOR:
+        return round(float(v) * UNIT_FACTOR[unit], 1)
     if q.metric == "sleep_hours" and q.type == QuestionType.SCALE:
         labels = q.scale_labels or ["5 h", "6 h", "7 h", "8 h", "9 h"]
         return SCALE_HOURS.get(labels[v - 1], v + 4)
@@ -220,7 +255,11 @@ def submit(client, form, answers, files=None, *, request_obj=None, submission=No
         if not isinstance(taken_in, dict):
             raise ValidationError({"-1": ["Send the measurements as {name: number}."]})
         metrics.update(_measures("-1", taken_in))
+    shown = visible_questions(questions, lambda q: answers.get(str(q.id), answers.get(q.id)))
     for q in questions:
+        if q.id not in shown:  # a follow-up of a Yes / No answered No: not asked, not kept (Probid 30 Nov)
+            cleaned[q.id] = None
+            continue
         v = _clean_value(q, answers.get(str(q.id), answers.get(q.id)))
         has_photo = bool(files.get(str(q.id)))
         keep_photo = submission is not None and q.type == QuestionType.PHOTO and \

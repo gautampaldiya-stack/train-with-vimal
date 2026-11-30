@@ -41,7 +41,20 @@ class FoodController extends SafeNotifier {
   int? weekSel; // bar picked in "This week" (index 0–6); null = today
   int _seq = 0;
 
+  /// Days seen or fetched ahead in this visit (ymd → the API day): a strip tap shows one at once and refreshes it
+  /// in the background; [switching] = a day not loaded yet is coming (the page shows a skeleton, Probid 30 Nov).
+  final Map<String, Map<String, dynamic>> _days = {};
+  bool switching = false;
+
   DateTime get day => _day ?? today;
+
+  /// The days next to [d] load quietly, so the next strip tap is instant.
+  void _prefetch(DateTime d) {
+    for (final x in [d.subtract(const Duration(days: 1)), d.add(const Duration(days: 1))]) {
+      if (x.isAfter(today) || _days.containsKey(ymd(x))) continue;
+      Services.api.get<Map<String, dynamic>>('me/food/', query: {'date': ymd(x)}).then((j) => _days[ymd(x)] ??= j).catchError((_) => <String, dynamic>{});
+    }
+  }
 
   /// Opens on [d] instead of today (Log food for yesterday), before [start].
   void startOn(DateTime d) => _day = DateUtils0.dateOnly(d);
@@ -84,17 +97,24 @@ class FoodController extends SafeNotifier {
       if (DateUtils0.same(d, today) && data != null && DateUtils0.same(data!.date, d) && await Services.outbox.hasPending('food:day')) return;
       if (DateUtils0.same(d, today)) unawaited(Services.cache.write(_cacheKey, j));
       data = FoodDay(j);
+      _days[ymd(d)] = j;
       error = null;
+      _prefetch(d);
     } on ApiError catch (e) {
       if (n != _seq) return;
       error = e;
     }
+    switching = false;
     notifyListeners();
   }
 
   void pick(DateTime d) {
+    if (data != null) _days[ymd(data!.date)] = data!.j;
     _day = DateUtils0.same(d, today) ? null : d;
     weekSel = null;
+    final seen = _days[ymd(day)];
+    if (seen != null) data = FoodDay(seen);
+    switching = seen == null;
     notifyListeners();
     load();
   }

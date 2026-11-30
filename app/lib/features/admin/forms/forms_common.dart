@@ -466,8 +466,39 @@ String tagLabel(String metric) => metric.isEmpty
     : [...questionTags('number'), ...questionTags('scale')].firstWhere((x) => x.$1 == metric, orElse: () => (metric, metric)).$2;
 
 /// [used]: tags other questions of this form already carry (a tag is used once a form).
+/// Units a number question can ask in (Probid 30 Nov): weight kg / lb, height and body sizes cm / in; the first is
+/// the default. Onboarding fields go by their profile field.
+List<String> numberUnits(FmQ q) {
+  final tag = q.metric.isNotEmpty
+      ? q.metric
+      : switch (q.profileKey) {
+          'weight_kg' || 'target_weight_kg' => 'weight',
+          'height_cm' => 'height',
+          final k when k.startsWith('measure_') => k.substring(8),
+          _ => '',
+        };
+  if (tag == 'weight') return const ['kg', 'lb'];
+  if (tag == 'height' || measureKeys.any((m) => m.$1 == tag && tag != 'body_fat' && tag != 'muscle_mass')) return const ['cm', 'in'];
+  return const [];
+}
+
+/// "Shows if question 3 is Yes" on a follow-up's card; [all] = the form's questions.
+String followLine(FmQ q, List<FmQ> all) {
+  final uid = (q.settings['show_if'] as Map?)?['uid'];
+  if (uid == null) return '';
+  final i = all.indexWhere((x) => x.settings['uid'] == uid);
+  return i < 0 ? '' : 'Shows if question ${i + 1} is Yes';
+}
+
+/// [parents]: the Yes / No questions above it, which it can follow (shown only when that one is answered Yes).
 Future<FmQ?> showQuestionEditor(BuildContext context,
-    {required FmQ q, required bool isNew, int index = 0, int total = 0, String profileLabel = '', Set<String> used = const {}}) {
+    {required FmQ q,
+    required bool isNew,
+    int index = 0,
+    int total = 0,
+    String profileLabel = '',
+    Set<String> used = const {},
+    List<(int, FmQ)> parents = const []}) {
   final w = q.copy();
   final text = TextEditingController(text: w.text);
   final subs0 = ((w.settings['subs'] as Map?) ?? const {}).cast<String, dynamic>();
@@ -523,11 +554,24 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
                     : (w.type == 'measures' ? w.options : []);
           }
           double? num(TextEditingController c) => double.tryParse(c.text.trim().replaceAll(',', '.'));
-          w.settings = switch (w.type) {
-            'number' => {'input': w.settings['input'] ?? 'stepper', 'min': num(nMin), 'max': num(nMax), 'step': num(nStep), 'quick': w.settings['quick'] == true, 'quick_step': num(qStep)},
-            'single' || 'multiple' => {'subs': subs},
-            'measures' => {'units': w.settings['units'] ?? {}, 'required': w.settings['required'] ?? []},
-            _ => {},
+          final units = numberUnits(w);
+          w.settings = {
+            ...switch (w.type) {
+              'number' => {
+                  'input': w.settings['input'] ?? 'stepper',
+                  'min': num(nMin),
+                  'max': num(nMax),
+                  'step': num(nStep),
+                  'quick': w.settings['quick'] == true,
+                  'quick_step': num(qStep),
+                  if (units.length > 1 && w.settings['unit'] == units[1]) 'unit': units[1],
+                },
+              'single' || 'multiple' => {'subs': subs},
+              'measures' => {'units': w.settings['units'] ?? {}, 'required': w.settings['required'] ?? []},
+              _ => <String, dynamic>{},
+            },
+            if (w.type == 'yes_no' && w.settings['uid'] != null) 'uid': w.settings['uid'],
+            if (w.settings['show_if'] != null) 'show_if': w.settings['show_if'],
           };
           if (!w.choice) w.other = false;
           w.suggestions = w.type == 'short' || w.type == 'long'
@@ -612,6 +656,17 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
                     ]),
                   ),
             ]),
+          if (w.type == 'number' && numberUnits(w).isNotEmpty)
+            drField(
+              'Unit',
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
+                Wrap(spacing: 6, runSpacing: 6, children: [
+                  for (final (i, u) in numberUnits(w).indexed)
+                    _Pick(u, on: i == 0 ? w.settings['unit'] != numberUnits(w)[1] : w.settings['unit'] == u, onTap: () => set(() => i == 0 ? w.settings.remove('unit') : w.settings['unit'] = u)),
+                ]),
+                Text('The client types it in this unit. Progress keeps it in ${numberUnits(w).first}, worked out for them.', style: AppText.s(12, W.w5, color: AppColors.muted)),
+              ]),
+            ),
           if (w.type == 'number') ...[
             drField(
               'Input',
@@ -652,6 +707,33 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
                     if (k.isEmpty || !used.contains(k)) MenuEntry(l, selected: w.metric == k, onTap: () => set(() => w.metric = k)),
                 ]),
                 Text('The answer is saved there too: Weight → weigh-ins, Height → profile, Body fat, Muscle mass and body sizes → measurements. Progress and Home read it from there.',
+                    style: AppText.s(12, W.w5, color: AppColors.muted)),
+              ]),
+            ),
+          if (parents.isNotEmpty)
+            drField(
+              'Show this question',
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
+                AppSelect(
+                  () {
+                    final uid = (w.settings['show_if'] as Map?)?['uid'];
+                    final p = parents.where((x) => x.$2.settings['uid'] == uid && uid != null);
+                    return p.isEmpty ? 'Always' : 'Only if question ${p.first.$1 + 1} is Yes';
+                  }(),
+                  entries: [
+                    MenuEntry('Always', selected: w.settings['show_if'] == null, onTap: () => set(() => w.settings.remove('show_if'))),
+                    for (final (i, p) in parents)
+                      MenuEntry('Only if question ${i + 1} is Yes',
+                          sub: p.text,
+                          selected: p.settings['uid'] != null && (w.settings['show_if'] as Map?)?['uid'] == p.settings['uid'],
+                          onTap: () => set(() {
+                            // the Yes / No question gets its id here; it is saved with the form's list
+                            p.settings['uid'] ??= 'q${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}';
+                            w.settings['show_if'] = {'uid': p.settings['uid'], 'is': 'yes'};
+                          })),
+                  ],
+                ),
+                Text('A follow-up: the client sees it only after answering Yes, and Required counts only then. On No it is skipped.',
                     style: AppText.s(12, W.w5, color: AppColors.muted)),
               ]),
             ),

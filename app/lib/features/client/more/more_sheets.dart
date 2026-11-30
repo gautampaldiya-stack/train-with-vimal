@@ -16,7 +16,7 @@ import '../../../core/util/input_rules.dart';
 import '../../../core/widgets/client.dart';
 import '../../../core/widgets/hover.dart';
 import '../../../core/widgets/overlays.dart';
-import '../../auth/sheets.dart' show showTermsSheet;
+import '../../auth/sheets.dart' show prettyPhone;
 import '../home/home_model.dart' show clock, dayShort;
 import '../home/home_parts.dart';
 import '../progress/progress_sheets.dart' show pxFooter;
@@ -388,35 +388,6 @@ Future<void> showNoticeSheet(BuildContext context, MoreController c, MoNotice n,
   );
 }
 
-/// `ca-btn out sm mo-del`: outline button with red text.
-class _DangerOutline extends StatelessWidget {
-  const _DangerOutline(this.label, {required this.icon, required this.onTap, this.small = false});
-  final String label;
-  final AppIconData icon;
-  final VoidCallback onTap;
-  final bool small;
-  @override
-  Widget build(BuildContext context) {
-    final web = CaWeb.of(context);
-    return Semantics(
-      button: true,
-      label: label,
-      child: Hover(
-        onTap: onTap,
-        builder: (_, h, _) => Container(
-          height: small ? 34 : (web ? 40 : 44),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(color: h ? AppColors.badBg : AppColors.white, borderRadius: BorderRadius.circular(small ? 10 : 12), border: Border.all(color: AppColors.line)),
-          child: Row(mainAxisSize: small ? MainAxisSize.min : MainAxisSize.max, mainAxisAlignment: MainAxisAlignment.center, spacing: 6, children: [
-            AppIcon(icon, size: 15, color: AppColors.badText),
-            Text(label, style: AppText.s(small ? 13 : 14, W.w7, color: AppColors.badText)),
-          ]),
-        ),
-      ),
-    );
-  }
-}
-
 // ─────────────────────────────── Notification settings
 
 Future<void> showReminderSheet(BuildContext context, MoreController c) {
@@ -591,87 +562,7 @@ Future<void> showUnitsSheet(BuildContext context, MoreController c) {
   );
 }
 
-// ─────────────────────────────── Privacy & data, Delete account
-
-Future<void> showPrivacySheet(BuildContext context, MoreController c) {
-  final d = c.data!;
-  final dl = ValueNotifier('idle'); // idle | prep | sent
-  return showAppSheet(
-    context,
-    title: 'Privacy & data',
-    sub: 'Your data belongs to you',
-    listen: Listenable.merge([dl, Services.session]),
-    builder: (ctx) {
-      final me = Services.session.me!;
-      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
-        Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 4, children: [
-          Text('WHO CAN SEE YOUR DATA', style: AppText.s(11, W.w7, color: AppColors.muted, ls: 0.55)),
-          moKvs([('${d.coachFirst}, your coach', me.sharePhotos ? 'All your logs and photos' : 'All your logs, no new photos'), ('Gym admin', 'Profile and plan dates')], pad: 8),
-        ]),
-        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          MoToggleRow(
-            first: true,
-            title: 'Share progress photos with ${d.coachFirst}',
-            sub: 'Turn off to keep new photos only with you',
-            on: me.sharePhotos,
-            onTap: () {
-              final was = me.sharePhotos;
-              c.setPrefs({'share_photos': !was});
-              showToast(context, was ? 'Photos are private now' : '${d.coachFirst} can see your photos',
-                  sub: was ? 'New photos stay with you' : 'Check-in photos go to ${d.coachFirst}', kind: ToastKind.info, action: 'Undo',
-                  onAction: () => c.setPrefs({'share_photos': was}));
-            },
-          ),
-          MoToggleRow(
-            title: 'Help improve the app',
-            sub: 'Send anonymous usage data, never your logs',
-            on: me.usageData,
-            onTap: () => c.setPrefs({'usage_data': !me.usageData}),
-          ),
-        ]),
-        _box(
-          title: 'Download my data',
-          text: 'A ZIP with your profile, workouts, food logs, check-ins and photos. We email the link to ${d.email.isEmpty ? 'your email' : d.email}.',
-          action: Opacity(
-            opacity: dl.value == 'prep' ? .5 : 1,
-            child: chSm(dl.value == 'prep' ? 'Preparing your file…' : (dl.value == 'sent' ? 'Sent · send again' : 'Download my data'), () async {
-              if (dl.value == 'prep') return;
-              dl.value = 'prep';
-              showToast(context, 'Preparing your data', sub: 'This takes a few seconds', kind: ToastKind.info);
-              try {
-                final to = await c.exportData();
-                dl.value = 'sent';
-                if (context.mounted) showToast(context, 'Your data is on its way', sub: 'Download link sent to $to', kind: ToastKind.ok);
-              } catch (e) {
-                dl.value = 'idle';
-                if (context.mounted) moFailed(context, e);
-              }
-            }, icon: AppIcons.downloadAlt),
-          ),
-        ),
-        _box(
-          bad: true,
-          title: 'Delete my account',
-          text: 'Erases everything you logged. You get 14 days to change your mind.',
-          action: _DangerOutline('Delete account', small: true, icon: AppIcons.trash, onTap: () {
-            Navigator.of(ctx).pop();
-            showDeleteSheet(context, c);
-          }),
-        ),
-      ]);
-    },
-  );
-}
-
-Widget _box({required String title, required String text, required Widget action, bool bad = false}) => Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: bad ? AppColors.moBadBox : AppColors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: bad ? AppColors.moBadLine : AppColors.line)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4, children: [
-        Text(title, style: AppText.s(14, W.w7)),
-        Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(text, style: AppText.s(12.5, W.w4, color: AppColors.muted, h: 1.4))),
-        action,
-      ]),
-    );
+// ─────────────────────────────── Delete account (from Privacy & security)
 
 Future<void> showDeleteSheet(BuildContext context, MoreController c) {
   final day = DateTime.now().add(const Duration(days: 14));
@@ -751,17 +642,9 @@ class _DangerSolid extends StatelessWidget {
       );
 }
 
-// ─────────────────────────────── Help & about, Report a problem
-
-const _faq = [
-  ('How do I change my workout or meal plan?', 'Your plan is set by {coach}. Tell him what you want changed in your weekly check-in, or talk to him at your next session.'),
-  ('Why did I not get a reminder?', 'Check Notification settings and quiet hours. Notifications must also be allowed for the app in your phone settings.'),
-  ('How do I switch kg to lb?', 'Open Units & preferences on the More page. {coach} still sees your numbers in the units he uses.'),
-  ('What happens when my program ends?', '{program} ends on {end}. {coach} sets your next plan before that and it shows up in Train.'),
-];
+// ─────────────────────────────── Help & support, Report a problem
 
 class _Hp extends SafeNotifier {
-  int open = -1;
   bool report = false, attach = false, busy = false;
   String? cat;
   final text = TextEditingController();
@@ -777,14 +660,8 @@ class _Hp extends SafeNotifier {
 Future<void> showHelpAboutSheet(BuildContext context, MoreController c, {String? screenshot, String page = ''}) {
   final d = c.data!;
   final s = _Hp();
-  final p = d.program;
-  final coach = d.coachFirst;
-  String fill(String t) => t
-      .replaceAll('{coach}', coach)
-      .replaceAll('{program}', p == null ? 'Your program' : '${p['name']}')
-      .replaceAll('{end}', p == null ? 'its last day' : dayShort(DateTime.parse('${p['end']}')));
   const cats = [('broken', 'Something is broken'), ('numbers', 'Wrong numbers'), ('idea', 'An idea')];
-  final phone = '${d.gym['phone'] ?? ''}';
+  final phone = '${d.gym['phone'] ?? ''}', wa = '${d.gym['whatsapp'] ?? ''}', mail = '${d.gym['email'] ?? ''}';
 
   Future<void> send(BuildContext ctx) async {
     if (s.cat == null || s.text.text.trim().length < 3 || s.busy) return;
@@ -806,8 +683,8 @@ Future<void> showHelpAboutSheet(BuildContext context, MoreController c, {String?
   return showAppSheet(
     context,
     listen: s,
-    titleOf: () => s.report ? 'Report a problem' : 'Help & about',
-    subOf: () => s.report ? 'The gym team replies by email' : 'Answers, support and app version',
+    titleOf: () => s.report ? 'Report a problem' : 'Help & support',
+    subOf: () => s.report ? 'The gym team replies by email' : 'Report a problem or contact the gym',
     footerStretch: true,
     builder: (ctx) {
       if (s.report) {
@@ -834,29 +711,8 @@ Future<void> showHelpAboutSheet(BuildContext context, MoreController c, {String?
           CaCheckRow(on: s.attach, onTap: () => s.set(() => s.attach = !s.attach), title: 'Attach a screenshot of this screen', sub: screenshot == null ? 'Not available on this device' : 'Helps the team see the problem'),
         ]);
       }
+      // No common questions here any more (Probid 30 Nov): report a problem and the gym's contact rows.
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
-        Text('COMMON QUESTIONS', style: AppText.s(11, W.w7, color: AppColors.muted, ls: 0.55)),
-        Container(
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.line)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            for (final (i, (q, a)) in _faq.indexed)
-              Hover(
-                onTap: () => s.set(() => s.open = s.open == i ? -1 : i),
-                builder: (_, h, _) => Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  decoration: BoxDecoration(color: s.open == i ? AppColors.caWebBg : AppColors.white, border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line))),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
-                    Row(spacing: 8, children: [
-                      Expanded(child: Text(fill(q), style: AppText.s(13.5, W.w7, color: h ? AppColors.accentText : AppColors.text))),
-                      AnimatedRotation(turns: s.open == i ? .5 : 0, duration: const Duration(milliseconds: 150), child: const AppIcon(AppIcons.chevronDown, size: 15, color: AppColors.muted)),
-                    ]),
-                    if (s.open == i) Text(fill(a), style: AppText.s(12.5, W.w4, color: AppColors.text2, h: 1.45)),
-                  ]),
-                ),
-              ),
-          ]),
-        ),
         Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           row(AppIcons.flag, 'Report a problem', 'Something broken or wrong? Tell the gym team', () => s.set(() => s.report = true), first: true),
           row(AppIcons.phone, 'Gym front desk', [if (phone.isNotEmpty) phone, '${d.gym['hours']}'].join(' · '), () async {
@@ -867,17 +723,9 @@ Future<void> showHelpAboutSheet(BuildContext context, MoreController c, {String?
             }
             await launchUrl(Uri.parse('tel:$n')).catchError((_) => false);
           }),
-          row(AppIcons.file, 'Terms of use', 'What you agree to', () => showTermsSheet(context, readOnly: true)),
-          row(AppIcons.lock, 'Privacy policy', 'How we keep your data safe', () => showTermsSheet(context, readOnly: true)),
-          // Not on the board: the only way into the About page (ClientAbout), Gautam 2026-10-16.
-          row(AppIcons.info, 'About ${d.gym['name'] ?? 'Train With Vimal'}', 'Coach, contact and app version', () {
-            Navigator.of(ctx).pop();
-            context.go('/more/about');
-          }),
-        ]),
-        Column(children: [
-          Text('${d.gym['name'] ?? 'Train With Vimal'}', style: AppText.s(13, W.w7)),
-          Text('Version ${d.version} · Up to date', style: AppText.s(11.5, W.w4, color: AppColors.muted)),
+          if (wa.isNotEmpty)
+            row(AppIcons.whatsapp, 'WhatsApp', prettyPhone(wa), () => launchUrl(Uri.parse('https://wa.me/${wa.replaceAll(RegExp(r'[^0-9]'), '')}'), mode: LaunchMode.externalApplication).catchError((_) => false)),
+          if (mail.isNotEmpty) row(AppIcons.mail, 'Email', mail, () => launchUrl(Uri(scheme: 'mailto', path: mail)).catchError((_) => false)),
         ]),
       ]);
     },

@@ -47,8 +47,25 @@ class HabitsController extends SafeNotifier {
     await load();
   }
 
+  /// Days seen or fetched ahead in this visit: a strip tap shows one at once and refreshes it; [switching] = a
+  /// day not loaded yet is coming (the page shows a skeleton, Probid 30 Nov).
+  final Map<String, Map<String, dynamic>> _days = {};
+  bool switching = false;
+
+  void _prefetch(DateTime d) {
+    final today = DateUtils.dateOnly(DateTime.now());
+    for (final x in [d.subtract(const Duration(days: 1)), d.add(const Duration(days: 1))]) {
+      if (x.isAfter(today) || _days.containsKey(ymd(x))) continue;
+      Services.api.get<Map<String, dynamic>>('me/habits/', query: {'date': ymd(x)}).then((j) => _days[ymd(x)] ??= j).catchError((_) => <String, dynamic>{});
+    }
+  }
+
   void pick(DateTime d) {
     day = DateUtils.isSameDay(d, DateTime.now()) ? null : DateUtils.dateOnly(d);
+    final seen = _days[ymd(day ?? DateUtils.dateOnly(DateTime.now()))];
+    if (seen != null) data = HabitsData(seen);
+    switching = seen == null;
+    notifyListeners();
     _busy = false;
     load();
   }
@@ -62,6 +79,10 @@ class HabitsController extends SafeNotifier {
       if (d != day) return; // another day was picked meanwhile
       if (d == null) unawaited(Services.cache.write(_cacheKey, j));
       data = HabitsData(j);
+      final at = d ?? DateUtils.dateOnly(DateTime.now());
+      _days[ymd(at)] = j;
+      switching = false;
+      _prefetch(at);
       error = null;
     } on ApiError catch (e) {
       error = e;

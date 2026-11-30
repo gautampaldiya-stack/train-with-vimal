@@ -24,6 +24,7 @@ const _named = {
   '/progress/measurements': 'Body measurements',
   '/progress/weeks': 'Compare weeks',
   '/more/about': 'About',
+  '/more/privacy': 'Privacy & security',
 };
 
 /// The browser tab title for [path]: "My clients · Train With Vimal". Uses the sidebar names of the person's role,

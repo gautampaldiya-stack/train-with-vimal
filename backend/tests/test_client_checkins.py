@@ -322,8 +322,9 @@ def test_daily_accepts_multiple_choice_and_other(client_user):
     assert r.status_code == 201, r.content
 
 
-def test_weekly_opens_on_its_schedule_day_for_three_days(client_user):
-    """E23: the weekly check-in comes from the client's schedule, opens on its day and stays open 2 more days."""
+def test_weekly_can_be_filled_any_time_late_for_two_days_then_the_next(client_user):
+    """Probid 30 Nov (replaces E23's day lock): the weekly check-in can be filled any time; after its due day it
+    shows as late for 2 more days, then (or once sent) the next one is shown."""
     from datetime import timedelta
 
     from django.utils import timezone
@@ -335,18 +336,19 @@ def test_weekly_opens_on_its_schedule_day_for_three_days(client_user):
     riya = User.objects.get(email="riya@example.com")
     today = timezone.localdate()
     weekly = Form.objects.filter(type="weekly").first()
-    # due tomorrow: locked today
     FormSchedule.objects.create(client=riya, form=weekly, repeat="week", weekday=(today.weekday() + 1) % 7, time="09:00")
     cur = schedule.current(riya, today)
-    assert cur["due"] == today + timedelta(days=1) and not cur["open"]
-    d = client_user.get("/api/v1/me/checkins/").json()["weekly"]
-    assert d["open"] is False
-    r = client_user.post("/api/v1/me/submissions/", {"form": d["form"]["id"], "answers": {}}, format="json")
-    assert r.status_code == 400 and "opens on" in r.json()["error"]["message"]
-    # two days after the due day it is still open, the day after that it is not
-    assert schedule.current(riya, today + timedelta(days=3))["open"]
+    assert cur["due"] == today + timedelta(days=1) and cur["open"] and not cur["started"]
+    late = schedule.current(riya, today + timedelta(days=3))
+    assert late["due"] == today + timedelta(days=1) and late["late"]
     nxt = schedule.current(riya, today + timedelta(days=4))
-    assert not nxt["open"] and nxt["due"] == today + timedelta(days=8)
+    assert nxt["open"] and nxt["due"] == today + timedelta(days=8)
+    d = client_user.get("/api/v1/me/checkins/").json()["weekly"]
+    assert d["open"] is True
+    r = client_user.post("/api/v1/me/submissions/", {"form": d["form"]["id"], "answers": {}}, format="json")
+    assert r.status_code in (201, 400)
+    if r.status_code == 201:  # sent early: stored on its due date, and that week is done
+        assert r.json()["date"] == (today + timedelta(days=1)).isoformat()
 
 
 def test_daily_is_open_today_and_tomorrow_only(client_user):

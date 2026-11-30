@@ -21,8 +21,12 @@ class SetupField {
         min = (j['min'] as num?)?.toDouble(),
         max = (j['max'] as num?)?.toDouble(),
         maxLen = (j['max_len'] as num?)?.toInt() ?? 2000,
+        unit = '${j['unit'] ?? ''}',
         options = [for (final o in (j['options'] as List? ?? const [])) ('${o['value']}', '${o['label']}', o['line'] as String?)];
   final String key, step, kind, label, help;
+  /// The admin's unit for a number ("lb", "in"; empty = kg / cm). Typed in it, sent in kg / cm (Probid 30 Nov).
+  final String unit;
+  double get factor => unit == 'lb' ? 0.45359237 : (unit == 'in' ? 2.54 : 1);
   final bool required;
   final String? other;
   final double? min, max;
@@ -42,8 +46,12 @@ class SetupExtra {
         help = '${j['help'] ?? ''}',
         required = j['required'] == true,
         options = [for (final o in (j['options'] as List? ?? const [])) '$o'],
-        scale = [for (final o in (j['scale_labels'] as List? ?? const [])) '$o'];
+        scale = [for (final o in (j['scale_labels'] as List? ?? const [])) '$o'],
+        uid = ((j['settings'] as Map?)?['uid']) as String?,
+        followsUid = (((j['settings'] as Map?)?['show_if'] as Map?)?['uid']) as String?;
   final String id, text, type, help;
+  /// A Yes / No others follow, and the one this follows: asked only while that one is Yes (Probid 30 Nov).
+  final String? uid, followsUid;
   final bool required;
   final List<String> options, scale;
 }
@@ -118,8 +126,20 @@ class SetupState extends SafeNotifier {
 
   /// Questions answered so far and all of them (same count as the Home / Check-ins card, onboarding.status).
   static bool _has(Object? x) => x != null && x != '' && !(x is List && x.isEmpty) && !(x is Map && x.isEmpty);
-  int get filledCount => fields.where((f) => _has(v[f.key])).length + extra.where((q) => _has(extraAnswers[q.id])).length;
-  int get totalCount => fields.length + extra.length;
+  int get filledCount => fields.where((f) => _has(v[f.key])).length + shownExtra.where((q) => _has(extraAnswers[q.id])).length;
+  int get totalCount => fields.length + shownExtra.length;
+
+  /// The extra questions asked now: a follow-up only while its Yes / No is answered Yes.
+  List<SetupExtra> get shownExtra {
+    final byUid = {for (final q in extra) if (q.uid != null) q.uid!: q};
+    bool shows(SetupExtra q, [int depth = 0]) {
+      final p = q.followsUid == null ? null : byUid[q.followsUid];
+      if (p == null || identical(p, q) || depth > 9) return true;
+      return shows(p, depth + 1) && extraAnswers[p.id] == true;
+    }
+
+    return [for (final q in extra) if (shows(q)) q];
+  }
 
   int get firstTodo => List.generate(count, (i) => i).firstWhere((i) => !done.contains(i), orElse: () => -1);
 
@@ -164,6 +184,10 @@ class SetupState extends SafeNotifier {
       }
     }
     extraAnswers = {...((r['extra_answers'] as Map?)?.cast<String, dynamic>() ?? const {})};
+    for (final f in fields) {
+      final x = v[f.key];
+      if (f.factor != 1 && x is num) v[f.key] = ((x / f.factor) * 10).round() / 10; // kg → lb, cm → in
+    }
     photos = {for (final e in ((r['photos'] as Map?) ?? const {}).entries) '${e.key}': '${e.value}'};
     newPhotos = {};
     terms = '${r['terms'] ?? ''}';
@@ -220,8 +244,9 @@ class SetupState extends SafeNotifier {
           final n = double.tryParse('$x');
           if (n == null) {
             e[f.key] = 'Enter a number.';
-          } else if ((f.min != null && n < f.min!) || (f.max != null && n > f.max!)) {
-            e[f.key] = 'Enter a value between ${_g(f.min)} and ${_g(f.max)}.';
+          } else if ((f.min != null && n * f.factor < f.min!) || (f.max != null && n * f.factor > f.max!)) {
+            double? inUnit(double? d) => d == null ? null : (d / f.factor).roundToDouble();
+            e[f.key] = 'Enter a value between ${_g(inUnit(f.min))} and ${_g(inUnit(f.max))}${f.unit.isEmpty ? '' : ' ${f.unit}'}.';
           }
       }
     }
@@ -233,7 +258,7 @@ class SetupState extends SafeNotifier {
       if (v['takes_supplements'] == true && empty(v['supplements_detail']) && asks('supplements_detail')) e['supplements_detail'] = 'Tell your coach what you take.';
     }
     if (keys[step] == 'agree') {
-      for (final q in extra) {
+      for (final q in shownExtra) {
         if (q.required && empty(extraAnswers[q.id])) e['q${q.id}'] = 'This is required.';
       }
     }
@@ -260,7 +285,8 @@ class SetupState extends SafeNotifier {
           final p = newPhotos[poses[f.key]];
           if (p != null) out[f.key] = p;
         case 'num' || 'measure':
-          out[f.key] = empty(x) ? null : double.tryParse('$x');
+          final n = empty(x) ? null : double.tryParse('$x');
+          out[f.key] = n == null ? null : ((n * f.factor) * 100).round() / 100;
         case 'int':
           out[f.key] = empty(x) ? null : int.tryParse('$x');
         case 'phone':
@@ -271,7 +297,10 @@ class SetupState extends SafeNotifier {
           out[f.key] = x;
       }
     }
-    if (keys[step] == 'agree') out['extra'] = {for (final e in extraAnswers.entries) if (!empty(e.value)) e.key: e.value};
+    if (keys[step] == 'agree') {
+      final shown = {for (final q in shownExtra) q.id};
+      out['extra'] = {for (final e in extraAnswers.entries) if (!empty(e.value) && shown.contains(e.key)) e.key: e.value};
+    }
     return out;
   }
 

@@ -52,7 +52,8 @@ class _WeeklyCheckinState extends State<WeeklyCheckin> {
 
   CkWeekly get w => c.data!.weekly;
   CkForm get f => w.form!;
-  List<CkQ> get qs => f.questions;
+  // follow-ups of a Yes / No show only on Yes
+  List<CkQ> get qs => shownQs(f.questions, (q) => _v['${q.id}']);
   String get coach => c.data!.coachFirst;
   CkRow? get sent => _sent ?? w.sent ?? CheckinsController.queuedWeekly;
 
@@ -76,8 +77,8 @@ class _WeeklyCheckinState extends State<WeeklyCheckin> {
         _photos.addAll((dr['photos'] as Map? ?? {}).cast<String, String>());
         _noPhotos = dr['no_photos'] == true;
       }
-      for (final q in qs) {
-        if (q.metric == 'weight' && _v['${q.id}'] == null) _v['${q.id}'] = _todayWeight ?? w.lastWeight ?? 70.0;
+      for (final q in f.questions) {
+        if (q.metric == 'weight' && _v['${q.id}'] == null) _v['${q.id}'] = (((_todayWeight ?? w.lastWeight ?? 70.0) / q.factor) * 10).round() / 10;
         if (q.type == 'short' || q.type == 'long') _texts[q.id] = TextEditingController(text: '${_v['${q.id}'] ?? ''}');
       }
     });
@@ -316,7 +317,7 @@ class _WeeklyCheckinState extends State<WeeklyCheckin> {
       _v
         ..clear()
         ..addAll(row.answers.cast<String, Object?>());
-      for (final q in qs) {
+      for (final q in f.questions) {
         if (q.type == 'short' || q.type == 'long') _texts[q.id] = TextEditingController(text: '${_v['${q.id}'] ?? ''}');
       }
       _editing = true;
@@ -344,12 +345,12 @@ class _WeeklyCheckinState extends State<WeeklyCheckin> {
       final st = q.step;
       final last = w.lastWeight;
       final isW = q.metric == 'weight';
-      final d = last == null ? null : ((x - last) * 10).round() / 10;
+      final d = last == null ? null : ((x * q.factor - last) * 10).round() / 10;
       final diff = d == null || !isW ? null : (d == 0 ? 'Same as last week' : '${kgChange(d)} since last week');
       return [
         CkStepper(
           value: x.toStringAsFixed(1),
-          suffix: isW ? 'kg' : null,
+          suffix: q.unitLabel,
           onMinus: () => _set(q, fit(((x - st) * 100).round() / 100)),
           onPlus: () => _set(q, fit(((x + st) * 100).round() / 100)),
           onType: (n) => _set(q, n),

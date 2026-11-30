@@ -406,7 +406,7 @@ extension HomeExtras on HomeData {
     final c = checkin;
     if (c == null) return false;
     final w = c.weekly;
-    return c.onboarding != null || (c.form.isNotEmpty && !c.sent) || (w != null && w['open'] == true && w['sent'] != true);
+    return (c.onboarding != null && c.onboarding!['complete'] != true) || (c.form.isNotEmpty && !c.sent) || (w != null && w['open'] == true && w['started'] != false && w['sent'] != true);
   }
 
   /// The cards shown: the client's layout, with Check-ins put back on top while one is pending, even if it was
