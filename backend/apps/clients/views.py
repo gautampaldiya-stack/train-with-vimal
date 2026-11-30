@@ -731,6 +731,30 @@ class MyOnboardingView(APIView):
         return Response({"remind": remind})
 
 
+class MyCompareView(APIView):
+    """Client Progress → Compare weeks (tracker L69/L70): two periods side by side, the same numbers the coach's
+    Compare shows (workouts, best set per exercise, meals, check-ins, habits, body). ?a_from&a_to&b_from&b_to."""
+
+    permission_classes = [IsClient]
+
+    def get(self, request):
+        from django.utils.dateparse import parse_date
+
+        from . import logs
+
+        sides = []
+        for key in ("a", "b"):
+            try:
+                start = parse_date(request.query_params.get(f"{key}_from") or "")
+                end = parse_date(request.query_params.get(f"{key}_to") or "")
+            except ValueError:
+                start = end = None
+            if not start or not end or start > end or (end - start).days > 366:
+                raise ValidationError({key: ["Pick a start and an end date."]})
+            sides.append((start, end))
+        return Response(logs.compare(request.user, *sides))
+
+
 class MyTrainerView(APIView):
     """Client More → My trainer: only the fields the trainer switched on in What clients see."""
 

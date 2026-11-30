@@ -18,6 +18,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+## 2026-11-30 (2) · Compare weeks (client), tracker J checked
+- **Pehle:** client ke paas do weeks compare karne ka page nahi tha (sirf coach ke paas Compare).
+- **Ab:** Progress → Compare weeks: week A vs week B (default last week vs this week, ‹ › se badlo). Workouts, har exercise ka best set (A vs B, tap = details), meals, check-ins, habits, body. Coach ke Compare wale hi numbers (`logs.compare`). J60–J62 check kiye: pehle se bane hue the.
+- **Kyun:** Probid 30 Nov: "pehle ye, phir J, phir L".
+- **Updated:** clients/views.py (MyCompareView), clients/urls.py, tests/test_my_compare_l69.py; progress_weeks.dart (naya), progress_screen.dart, router.dart; WORK-TRACKER J60–J62, L69–L70
+
 ## 2026-11-30 · Exercise details round 2, guide page, Add / Skip exercise
 - **Pehle:** About me play guide kholta tha (clip wahin nahi chalta); Records / Charts har exercise ke liye weight wale; "?" purana "Exercise guide" kholta tha; client workout me exercise add / skip nahi kar sakta tha (28 Oct rule).
 - **Ab:** About: play = clip wahin muted loop, duration badge; Category (Duration for cardio), Rest timer. "?" = guide page (bina tabs, title = naam). Records / Charts weight / bodyweight / duration ke hisaab se, Lifetime stats ke saath. Logger + edit pages: "Add exercises" (picker) aur Skip (reason, replace ya skip), `WorkoutLog.skipped` me save; added exercises = sets bina program_exercise (`extra_exercises`). Coach ke workout detail aur client history me dikhta hai. Admin form me "Bodyweight" log type.

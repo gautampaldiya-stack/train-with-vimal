@@ -61,6 +61,7 @@ class _ClientProgressScreenState extends State<ClientProgressScreen> {
     // Strong (Probid 18 Nov): past logs icon and "+ Log weight" (with its name) in the bar, the title scrolls with the page
     head: CaTopBar(title: 'Progress', actions: [
       CaIconBtn(AppIcons.clock, plain: true, tooltip: 'View past logs', onTap: () => context.go('/progress/history')),
+      CaIconBtn(AppIcons.trendUp, plain: true, tooltip: 'Compare weeks', onTap: () => context.go('/progress/weeks')),
       CaBarText('Log weight', icon: AppIcons.plus, onTap: () => showLogWeight(context, c, onSaved: (day) => setState(() {
         _tab = 'Weight';
         _sel = day;
@@ -132,6 +133,10 @@ class _ClientProgressScreenState extends State<ClientProgressScreen> {
         chSm('View past logs', () => context.go('/progress/history'), icon: AppIcons.clock)
       else
         CaIconBtn(AppIcons.clock, tooltip: 'View past logs', onTap: () => context.go('/progress/history')),
+      if (web)
+        chSm('Compare weeks', () => context.go('/progress/weeks'), icon: AppIcons.trendUp)
+      else
+        CaIconBtn(AppIcons.trendUp, tooltip: 'Compare weeks', onTap: () => context.go('/progress/weeks')),
       chSm('Log weight', () => showLogWeight(context, c, onSaved: (day) => setState(() {
         _tab = 'Weight';
         _sel = day;

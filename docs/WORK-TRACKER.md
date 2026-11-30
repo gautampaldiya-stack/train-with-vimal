@@ -496,9 +496,9 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
 
 ### J. Habits aur Logging Modals
 
-60. ⬜ Step/tick habits (jaise Sleep steps): tap = manual entry field wali sheet. Aise sab habits ke liye same pattern.
-61. ⬜ Water: +/- ya quick-add, phir Save se commit (har tap par save nahi). Saved total dikhao.
-62. ⬜ Water target: admin client profile par set kare aur client ke water card par dikhe. Client edit nahi kar sakta. *(code me `water_ml` hai `backend/apps/nutrition/models.py:112`, par admin-only edit verify nahi)*
+60. ✅ *(30 Nov check: Habits page aur Home par counter habit = Add / Add steps sheet, sleep = Log sleep sheet, tick = Yes/No confirm; pehle hi bana hua)* Step/tick habits (jaise Sleep steps): tap = manual entry field wali sheet. Aise sab habits ke liye same pattern.
+61. ✅ *(30 Nov check: ek hi water sheet Home / Food / Habits par: − / amount / +, Save par hi save)* Water: +/- ya quick-add, phir Save se commit (har tap par save nahi). Saved total dikhao.
+62. ✅ *(30 Nov check: target coach ka — water habit ka target, warna meal plan ka water, warna 3 L (`nutrition/services.py water_goal`); client sheet par "set by your coach", edit nahi kar sakta)* Water target: admin client profile par set kare aur client ke water card par dikhe. Client edit nahi kar sakta. *(code me `water_ml` hai `backend/apps/nutrition/models.py:112`, par admin-only edit verify nahi)*
 
 ### K. Onboarding (Client)
 
@@ -511,8 +511,8 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
 
 ### L. Progress aur Comparison
 
-69. ⬜ Week-by-week comparison: do ya zyada weeks chuno, adherence, weight, measurements, workouts, volume, duration, sets compare. *(pichla D-74 "Progress Week by week" rollback bundle me)*
-70. ⬜ Per-exercise comparison (jaise Bench Press is hafte vs pichle hafte).
+69. ✅ *(30 Nov: Progress → Compare weeks icon, `/progress/weeks`, `me/compare/`; week A vs B ‹ › se, workouts, meals, check-ins, habits, body, B better = green)* Week-by-week comparison: do ya zyada weeks chuno, adherence, weight, measurements, workouts, volume, duration, sets compare. *(pichla D-74 "Progress Week by week" rollback bundle me)*
+70. ✅ *(30 Nov: Compare weeks me "Best set per exercise" A vs B, tap = exercise details)* Per-exercise comparison (jaise Bench Press is hafte vs pichle hafte).
 71. ◐ Home progress card wahi data source use kare. *(Home Progress card tabs `89658d4` Progress page ke numbers se; comparison ke saath jodna baaki)*
 
 ### M. Admin Panel
