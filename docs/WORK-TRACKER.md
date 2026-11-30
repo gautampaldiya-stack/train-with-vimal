@@ -494,6 +494,8 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
     * Skip: logger ⋯ "Skip exercise" / edit pages par ✕. Reason poochta hai (Pain, equipment busy, time, tired, Other + text), phir "Replace with another exercise" ya "Skip". Skipped row kata hua naam + reason + UNDO. Workout history aur coach ke workout detail me Skipped · reason · kya kiya instead.
 59c. ✅ Admin exercise form: "Client logs" me naya "Bodyweight" type (records / charts bodyweight wale). Baaki fields (instructions, cues, muscles, also works, level, video, cover) pehle se the.
 
+59d. ✅ Exercise library import (Probid 30 Nov): open exercises dataset ka data (MIT) `import_exercise_dataset` command se. ⬜ GIFs: Probid Gym visual se permission le, phir `--media-base` ke saath dobara chalana.
+
 ### J. Habits aur Logging Modals
 
 60. ✅ *(30 Nov check: Habits page aur Home par counter habit = Add / Add steps sheet, sleep = Log sleep sheet, tick = Yes/No confirm; pehle hi bana hua)* Step/tick habits (jaise Sleep steps): tap = manual entry field wali sheet. Aise sab habits ke liye same pattern.

@@ -60,8 +60,9 @@ class ExerciseSerializer(serializers.ModelSerializer):
         fields = ["id", "name", "muscle_group", "primary_muscle", "also_works", "equipment", "level", "is_builtin",
                   "source", "video", "video_title", "youtube_url", "thumb", "media", "cover_at_seconds", "cover_image", "cover_frame",
                   "how_to", "form_cues", "log_type", "default_sets", "default_reps", "default_rest_seconds",
-                  "default_rpe", "default_tempo", "duplicated_from", "programs", "can_edit", "created_at", "updated_at"]
-        read_only_fields = ["is_builtin", "duplicated_from"]
+                  "default_rpe", "default_tempo", "duplicated_from", "programs", "can_edit", "created_at", "updated_at",
+                  "dataset_id", "credit"]
+        read_only_fields = ["is_builtin", "duplicated_from", "dataset_id", "credit"]
 
     def _url(self, f):
         req = self.context.get("request")
@@ -82,7 +83,10 @@ class ExerciseSerializer(serializers.ModelSerializer):
         """The video or picture the guide shows (null: none uploaded; a YouTube link stays in youtube_url)."""
         from apps.content.library import media_of
 
-        return media_of(obj.video, self.context.get("request"))
+        m = media_of(obj.video, self.context.get("request"))
+        if m is None and obj.gif_url:  # the dataset's animation (only set once licensed)
+            m = {"id": "", "kind": "image", "url": obj.gif_url, "title": obj.name, "cover": "", "duration": 0}
+        return m
 
     def get_thumb(self, obj):
         """Picture for the exercise tile: an uploaded cover, else the chosen video frame, else the video's cover, else

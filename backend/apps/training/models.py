@@ -66,6 +66,11 @@ class Exercise(SoftDeleteModel):
     default_rpe = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MaxValueValidator(10)])
     default_tempo = models.CharField(max_length=12, blank=True, default="")
     duplicated_from = models.ForeignKey("self", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    # Imported from the open exercises dataset (github.com/hasaneyldrm/exercises-dataset, MIT for the data).
+    # gif_url stays empty until Gym visual's licence is in hand; credit is shown wherever its media is shown.
+    dataset_id = models.CharField(max_length=12, blank=True, default="", db_index=True)
+    gif_url = models.URLField(blank=True, default="")
+    credit = models.CharField(max_length=120, blank=True, default="")
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
                                    related_name="+")
 

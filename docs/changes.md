@@ -18,6 +18,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+## 2026-11-30 (3) · Exercise library from the open exercises dataset
+- **Pehle:** exercise library me sirf hamare apne / seed wale exercises the, bahut me steps aur muscles khaali.
+- **Ab:** `python manage.py import_exercise_dataset` github.com/hasaneyldrm/exercises-dataset (setup.html guide ke hisaab se `data/exercises.json`) se 1,324 exercises laata hai: naam, body part → muscle group, equipment, target → primary muscle, secondary → also works, English steps, log type (cardio = distance, body weight = bodyweight). Naye built-in bante hain, same naam wale me sirf khaali cheezein bharti hain; `dataset_id` se pehchaan (revert ho sakta hai). GIF / picture © Gym visual: sirf `--media-base <licensed URL>` se `gif_url` lagta hai, tab app me "© Gym visual — https://gymvisual.com/" credit dikhta hai. About me source line "open exercises dataset (MIT)". LICENSE + NOTICE `docs/third-party/` me.
+- **Kyun:** Probid 30 Nov: "is repo se lo, likhenge ki is repo se liya hai"; GIF permission Probid Gym visual se lega.
+- **Updated:** training models (dataset_id, gif_url, credit; migration 0012), serializers (media fallback, credit), common/management/commands/import_exercise_dataset.py, tests/test_import_exercise_dataset.py; exercise_details.dart; docs/third-party/
+
 ## 2026-11-30 (2) · Compare weeks (client), tracker J checked
 - **Pehle:** client ke paas do weeks compare karne ka page nahi tha (sirf coach ke paas Compare).
 - **Ab:** Progress → Compare weeks: week A vs week B (default last week vs this week, ‹ › se badlo). Workouts, har exercise ka best set (A vs B, tap = details), meals, check-ins, habits, body. Coach ke Compare wale hi numbers (`logs.compare`). J60–J62 check kiye: pehle se bane hue the.

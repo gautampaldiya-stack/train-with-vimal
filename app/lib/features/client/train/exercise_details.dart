@@ -365,6 +365,12 @@ class _AboutState extends State<_About> {
                 ),
               const SizedBox(height: 8),
             ],
+            if ('${ex['dataset_id'] ?? ''}'.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Text('Exercise info: open exercises dataset (github.com/hasaneyldrm/exercises-dataset, MIT)',
+                    style: AppText.s(11.5, W.w5, color: AppColors.muted)),
+              ),
             if (!guide) ...[
             Text('Your numbers', style: AppText.s(16, W.w7)),
             const SizedBox(height: 4),
@@ -492,6 +498,13 @@ class _MediaState extends State<_Media> {
                 ),
               ),
             ]),
+          ),
+        // Gym visual's media must always carry its credit (dataset NOTICE)
+        if ('${widget.ex['credit'] ?? ''}'.isNotEmpty && pic.isNotEmpty)
+          Positioned(
+            left: 10,
+            top: 8,
+            child: Text('${widget.ex['credit']}', style: AppText.s(10.5, W.w5, color: AppColors.muted)),
           ),
         if (_failed)
           Positioned(
