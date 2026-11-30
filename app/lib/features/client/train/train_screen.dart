@@ -106,13 +106,6 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
         },
       );
 
-  GuideInfo _info(TrainData d, TrainEx e) => GuideInfo(
-        context: '${d.dayName} · Exercise ${e.index + 1} of ${d.exercises.length}',
-        program: d.program,
-        coachFirst: d.coachFirst,
-        coachInitials: d.coachInitials,
-      );
-
   void _go(TrainData d) {
     if (d.live != null) {
       openWorkout(context);
@@ -502,7 +495,7 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             for (final (i, e) in b.items.indexed)
               Hover(
-                onTap: () => showExerciseDetails(context, exerciseId: e.exId, name: e.name, onGuide: () => showGuide(context, e, _info(d, e))),
+                onTap: () => showExerciseDetails(context, exerciseId: e.exId, name: e.name),
                 builder: (_, h, _) => Container(
                   padding: const EdgeInsets.symmetric(vertical: 11),
                   decoration: i == 0 ? null : const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),

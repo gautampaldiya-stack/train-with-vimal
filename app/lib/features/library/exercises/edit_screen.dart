@@ -62,6 +62,8 @@ const _what = {
 // Client logs tab → (log_type, reps label, default reps, caption).
 const _logs = {
   'w': ('weight_reps', 'Reps', '8–12', 'Client logs kg × reps per set, or Bodyweight (BW, BW+5, BW−10 for assistance).'),
+  // Strong's "weighted bodyweight" (push-up, pull-up, back extension): records show reps and the weight added
+  'b': ('bodyweight_reps', 'Reps', '10–15', 'Client logs bodyweight reps, with +kg added or −kg assistance. Records show max reps and weight added.'),
   't': ('time', 'Time per set', '30 s', 'Client logs seconds per set, for holds like plank or wall sit.'),
   'c': ('distance', 'Minutes', '20 min', 'Client logs minutes and distance (km). Speed, incline or level go in the program note.'),
 };
@@ -173,7 +175,7 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
     name.text = '${x['name'] ?? ''}';
     equipment = '${x['equipment'] ?? 'barbell'}';
     level = '${x['level'] ?? 'beginner'}';
-    lt = switch ('${x['log_type']}') { 'time' => 't', 'distance' => 'c', _ => 'w' };
+    lt = switch ('${x['log_type']}') { 'time' => 't', 'distance' => 'c', 'bodyweight_reps' => 'b', _ => 'w' };
     final g = '${x['muscle_group']}';
     primary = g == 'legs' && '${x['primary_muscle']}'.toLowerCase().contains('glute')
         ? 'Glutes'
@@ -370,7 +372,7 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
       return;
     }
     final keepPrimary = old != null && old!['muscle_group'] == _group[primary] && (primary != 'Glutes');
-    final type = _logs[lt]!.$1 == 'weight_reps' && old?['log_type'] == 'bodyweight_reps' ? 'bodyweight_reps' : _logs[lt]!.$1;
+    final type = _logs[lt]!.$1;
     final body = {
       'name': n,
       'equipment': equipment,
@@ -582,7 +584,7 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
         'Client logs',
         Align(
           alignment: Alignment.centerLeft,
-          child: _tabs(const [('w', 'Weight & reps'), ('t', 'Time'), ('c', 'Cardio')], lt, (v) {
+          child: _tabs(const [('w', 'Weight & reps'), ('b', 'Bodyweight'), ('t', 'Time'), ('c', 'Cardio')], lt, (v) {
             _set(() {
               final was = _logs[lt]!.$3;
               if (reps.text.trim().isEmpty || reps.text.trim() == was) reps.text = _logs[v]!.$3;

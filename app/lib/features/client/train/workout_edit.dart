@@ -13,6 +13,7 @@ import '../../../core/theme/theme.dart';
 import '../../../core/widgets/client.dart';
 import '../../../core/widgets/hover.dart';
 import '../../../core/widgets/overlays.dart';
+import 'exercise_picker.dart';
 import 'logger_menus.dart';
 import 'train_model.dart';
 import 'workout_feel.dart';
@@ -84,6 +85,10 @@ class _Ex {
   /// The sets of the workout before this one (the PREVIOUS column), working sets in order.
   final List<Map<String, dynamic>> prev;
   final List<_Set> sets;
+
+  /// Added on this page / in the logger on top of the plan, and the skip (reason, done instead), Probid 30 Nov.
+  bool added = false;
+  Map<String, dynamic>? skip;
   bool get cardio => logType == 'distance';
   bool get timed => logType == 'time';
   bool get body => logType == 'bodyweight_reps';
@@ -218,6 +223,19 @@ class _EditPageState extends State<_EditPage> {
           bpm: s['bpm'] == null ? '' : '${s['bpm']}',
         ));
       }
+      final extra = {for (final x in (j['extra_exercises'] as List? ?? const [])) '${(x as Map)['id']}'};
+      for (final e in _ex) {
+        e.added = extra.contains(e.exId);
+      }
+      for (final raw in (j['skipped'] as List? ?? const [])) {
+        final r = (raw as Map).cast<String, dynamic>();
+        var e = _ex.where((x) => x.exId == '${r['exercise']}').firstOrNull;
+        if (e == null) {
+          e = _Ex(exId: '${r['exercise']}', name: '${r['name'] ?? ''}', logType: 'weight_reps', peId: (r['program_exercise'] as num?)?.toInt());
+          _ex.add(e);
+        }
+        e.skip = r;
+      }
       _w = j;
       _error = null;
       _first = _snapshot();
@@ -237,6 +255,7 @@ class _EditPageState extends State<_EditPage> {
   String _snapshot() => [
         _start.toIso8601String(),
         _end.toIso8601String(),
+        for (final e in _ex) '${e.exId}|${e.skip?['reason']}|${e.skip?['replaced_by']}',
         for (final e in _ex)
           for (final s in e.sets) '${e.exId}|${s.kind.api}|${s.bw}|${s.done}|${s.kg.text}|${s.reps.text}|${s.secs.text}|${s.bpm.text}|${s.rest}',
       ].join(';');
@@ -454,6 +473,10 @@ class _EditPageState extends State<_EditPage> {
       'started_at': _start.toUtc().toIso8601String(),
       'finished_at': _end.toUtc().toIso8601String(),
       'sets': sets,
+      'skipped': [
+        for (final e in _ex)
+          if (e.skip != null) {'exercise': e.exId, 'program_exercise': e.peId, 'reason': e.skip!['reason'] ?? '', 'replaced_by': e.skip!['replaced_by']},
+      ],
     };
     try {
       if (_past) {
@@ -681,7 +704,13 @@ class _EditPageState extends State<_EditPage> {
               style: AppText.s(12.5, W.w5, color: AppColors.muted),
             ),
           ),
-        for (final e in _ex) _exercise(e),
+        for (final e in _ex) e.skip != null ? _skippedEx(e) : _exercise(e),
+        const SizedBox(height: 18),
+        // Strong: ADD EXERCISES under the last exercise (Probid 30 Nov)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: CaButton('Add exercises', kind: CaBtnKind.out, icon: AppIcons.plus, onPressed: _addExercises),
+        ),
         if (_ex.isEmpty)
           Padding(
             padding: const EdgeInsets.all(24),
@@ -910,6 +939,56 @@ class _EditPageState extends State<_EditPage> {
         ),
       );
 
+  _Ex _added(Map<String, dynamic> f) {
+    final rest = (f['default_rest_seconds'] as num?)?.toInt() ?? 0;
+    return _Ex(exId: '${f['id']}', name: '${f['name'] ?? ''}', logType: '${f['log_type'] ?? 'weight_reps'}', restWork: rest)
+      ..added = true
+      ..sets.add(_Set(key: _key(), bw: f['log_type'] == 'bodyweight_reps', rest: rest > 0 ? rest : null));
+  }
+
+  Future<void> _addExercises() async {
+    FocusScope.of(context).unfocus();
+    final picked = await pickExercises(context, exclude: {for (final e in _ex) e.exId});
+    if (picked == null || !mounted) return;
+    setState(() => _ex.addAll([for (final f in picked) _added(f)]));
+  }
+
+  Future<void> _skip(_Ex e) async {
+    FocusScope.of(context).unfocus();
+    final r = await askSkip(context, e.name, exclude: {for (final x in _ex) x.exId});
+    if (r == null || !mounted) return;
+    setState(() {
+      for (final s in e.sets) {
+        s.dispose();
+      }
+      e.sets.clear();
+      e.skip = {'reason': r.reason, 'replaced_by': r.replace?['id'], 'replaced_name': r.replace?['name']};
+      if (r.replace != null && !_ex.any((x) => x.exId == '${r.replace!['id']}')) _ex.add(_added(r.replace!));
+    });
+  }
+
+  Widget _skippedEx(_Ex e) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
+        child: Row(spacing: 8, children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
+              Text(e.name, style: AppText.s(16, W.w6, color: AppColors.muted).copyWith(decoration: TextDecoration.lineThrough)),
+              Text(
+                ['Skipped', if ('${e.skip!['reason'] ?? ''}'.isNotEmpty) '${e.skip!['reason']}', if ('${e.skip!['replaced_name'] ?? ''}'.isNotEmpty) 'did ${e.skip!['replaced_name']} instead'].join(' · '),
+                style: AppText.s(12.5, W.w5, color: AppColors.muted),
+              ),
+            ]),
+          ),
+          TextButton(
+            onPressed: () => setState(() {
+              e.skip = null;
+              if (e.sets.isEmpty) e.sets.add(_Set(key: _key(), bw: e.body, rest: e.restWork > 0 ? e.restWork : null));
+            }),
+            child: Text('UNDO', style: AppText.s(13.5, W.w7, color: AppColors.accent, ls: .6)),
+          ),
+        ]),
+      );
+
   Widget _exercise(_Ex e) {
     final weight = !e.cardio && !e.timed;
     return Padding(
@@ -918,8 +997,13 @@ class _EditPageState extends State<_EditPage> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(spacing: 8, children: [
-            Expanded(child: Text(e.name, style: AppText.s(16, W.w6, color: AppColors.accentText))),
-            // the focus metric chip, as in the logger; no ⋯ beside it (Probid 19 Nov)
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
+                Text(e.name, style: AppText.s(16, W.w6, color: AppColors.accentText)),
+                if (e.added) Text('Added by you', style: AppText.s(12.5, W.w5, color: AppColors.muted)),
+              ]),
+            ),
+            // the focus metric chip, as in the logger; no ⋯ beside it (Probid 19 Nov); Skip (30 Nov) for planned ones
             if (weight)
               Builder(
                 builder: (bc) => Semantics(
@@ -937,6 +1021,7 @@ class _EditPageState extends State<_EditPage> {
                   ),
                 ),
               ),
+            if (!e.added) CaIconBtn(AppIcons.close, tooltip: 'Skip exercise', onTap: () => _skip(e)),
           ]),
         ),
         const SizedBox(height: 10),

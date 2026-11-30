@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' show DateFormat, NumberFormat;
-import 'package:url_launcher/url_launcher.dart';
+import 'package:video_player/video_player.dart';
 
 import '../../../app/services.dart';
 import '../../../core/api/api_error.dart';
@@ -10,6 +10,7 @@ import '../../../core/icons/app_icons.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/client.dart' show CaBackBtn;
 import '../../../core/widgets/hover.dart';
+import '../../../core/widgets/media.dart' show YoutubeBox, NetImage, mediaClock;
 import '../../../core/widgets/skeleton.dart';
 import 'train_model.dart' show kg, regionsOf;
 import 'train_parts.dart' show BodyMap;
@@ -18,18 +19,25 @@ import 'train_parts.dart' show BodyMap;
 /// A tab row under the bar; the pages slide with the finger (a TabBarView), each keeps its scroll, nothing pops.
 /// The client opens it from the logger / Train / workout history; staff open the same page from a client's profile
 /// with [clientId] (the numbers come from the same backend code, so they always match).
-Future<void> showExerciseDetails(BuildContext context, {required String exerciseId, required String name, String? clientId, VoidCallback? onGuide}) =>
+Future<void> showExerciseDetails(BuildContext context, {required String exerciseId, required String name, String? clientId}) =>
     Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(
-      builder: (_) => ExerciseDetailsPage(exerciseId: exerciseId, name: name, clientId: clientId, onGuide: onGuide),
+      builder: (_) => ExerciseDetailsPage(exerciseId: exerciseId, name: name, clientId: clientId),
+    ));
+
+/// The guide (Strong's single About page, Probid 30 Nov): opened from the "?" in the start-workout sheet.
+/// No tabs; the bar is just ← and the exercise name. Media with play, Instructions, Body part, Category, Rest timer.
+Future<void> showExerciseGuide(BuildContext context, {required String exerciseId, required String name}) =>
+    Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(
+      builder: (_) => ExerciseDetailsPage(exerciseId: exerciseId, name: name, guide: true),
     ));
 
 class ExerciseDetailsPage extends StatefulWidget {
-  const ExerciseDetailsPage({super.key, required this.exerciseId, required this.name, this.clientId, this.onGuide});
+  const ExerciseDetailsPage({super.key, required this.exerciseId, required this.name, this.clientId, this.guide = false});
   final String exerciseId, name;
   final String? clientId;
 
-  /// Opens the exercise guide (video + steps) from About's play button.
-  final VoidCallback? onGuide;
+  /// The guide: About only, no tabs, no history load.
+  final bool guide;
   @override
   State<ExerciseDetailsPage> createState() => _ExerciseDetailsPageState();
 }
@@ -64,7 +72,7 @@ class _ExerciseDetailsPageState extends State<ExerciseDetailsPage> with SingleTi
         _d = d;
         _error = null;
       });
-      await _more();
+      if (!widget.guide) await _more();
     } on ApiError catch (e) {
       if (mounted) setState(() => _error = e.offline ? 'You are offline. Connect to see this exercise.' : 'Could not load this exercise. Try again.');
     }
@@ -118,7 +126,7 @@ class _ExerciseDetailsPageState extends State<ExerciseDetailsPage> with SingleTi
                   const SizedBox(width: 16),
                 ]),
               ),
-              TabBar(
+              if (!widget.guide) TabBar(
                 controller: _tabs,
                 isScrollable: true,
                 tabAlignment: TabAlignment.start,
@@ -137,13 +145,14 @@ class _ExerciseDetailsPageState extends State<ExerciseDetailsPage> with SingleTi
               ),
             ]),
           ),
-          Expanded(
+          if (widget.guide) Expanded(child: page((d) => _About(d: d, guide: true)))
+          else Expanded(
             // swipe follows the finger; each page keeps itself alive so nothing rebuilds or jumps on the way back
             child: TabBarView(controller: _tabs, children: [
-              _Keep(child: page((d) => _About(d: d, onGuide: widget.onGuide))),
+              _Keep(child: page((d) => _About(d: d))),
               _Keep(child: page((d) => _History(rows: _rows, loaded: _historyLoaded, loading: _loadingMore, hasMore: _next != null, onMore: _more))),
-              _Keep(child: page((d) => _Charts(series: [for (final x in (d['series'] as List? ?? const [])) x as Map]))),
-              _Keep(child: page((d) => _Records(r: (d['records'] as Map?) ?? const {}))),
+              _Keep(child: page((d) => _Charts(kind: '${d['kind'] ?? 'weight'}', series: [for (final x in (d['series'] as List? ?? const [])) x as Map]))),
+              _Keep(child: page((d) => _Records(d: d))),
             ]),
           ),
         ]),
@@ -234,12 +243,20 @@ class _Center extends StatelessWidget {
 // ─────────────────────────────── About
 
 class _About extends StatefulWidget {
-  const _About({required this.d, this.onGuide});
+  const _About({required this.d, this.guide = false});
   final Map<String, dynamic> d;
-  final VoidCallback? onGuide;
+  final bool guide;
   @override
   State<_About> createState() => _AboutState();
 }
+
+/// Category like Strong: the equipment for lifts, "Duration" / "Distance" for timed and cardio work.
+String _category(Map ex) => switch ('${ex['log_type'] ?? ''}') {
+      'time' => 'Duration',
+      'distance' => 'Distance',
+      'bodyweight_reps' => 'Bodyweight reps',
+      _ => _cap('${ex['equipment'] ?? ''}'),
+    };
 
 class _AboutState extends State<_About> {
   bool _all = false;
@@ -264,25 +281,17 @@ class _AboutState extends State<_About> {
   @override
   Widget build(BuildContext context) {
     final d = widget.d;
+    final guide = widget.guide;
     final ex = (d['exercise'] as Map?) ?? const {};
-    final thumb = '${ex['thumb'] ?? ''}';
-    final yt = '${ex['youtube_url'] ?? ''}';
-    final hasVideo = ex['media'] != null || yt.isNotEmpty;
     final how = [for (final x in (ex['how_to'] as List? ?? const [])) '$x'].where((x) => x.trim().isNotEmpty).toList();
     final cues = [for (final x in (ex['form_cues'] as List? ?? const [])) '$x'].where((x) => x.trim().isNotEmpty).toList();
     final shown = _all ? how : how.take(2).toList();
-    final map = _map(ex);
     final primary = '${ex['primary_muscle'] ?? ''}';
     final also = [for (final a in (ex['also_works'] as List? ?? const [])) if (a is Map) '${a['muscle']}'];
     final last = d['last'] as Map?;
     final times = (d['times'] as num?)?.toInt() ?? 0;
-    void play() {
-      if (widget.onGuide != null) {
-        widget.onGuide!();
-      } else if (yt.isNotEmpty) {
-        launchUrl(Uri.parse(yt), mode: LaunchMode.externalApplication);
-      }
-    }
+    final cardio = const {'time', 'distance'}.contains('${ex['log_type']}');
+    final rest = (ex['default_rest_seconds'] as num?)?.toInt() ?? 0;
 
     Widget fact(String k, String v) => Padding(
           padding: const EdgeInsets.only(bottom: 14),
@@ -297,38 +306,7 @@ class _AboutState extends State<_About> {
       physics: const ClampingScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 32),
       children: [
-        // the picture (or the muscle figure with the worked muscles coloured) with a small play button
-        Container(
-          color: AppColors.white,
-          child: Stack(children: [
-            thumb.isNotEmpty
-                ? SizedBox(
-                    height: 240,
-                    width: double.infinity,
-                    child: Image.network(thumb, fit: BoxFit.contain, errorBuilder: (_, _, _) => Center(child: BodyMap(map, figWidth: 80))),
-                  )
-                : Padding(padding: const EdgeInsets.symmetric(vertical: 14), child: Center(child: BodyMap(map, figWidth: 96))),
-            if (hasVideo || widget.onGuide != null)
-              Positioned(
-                right: 14,
-                bottom: 14,
-                child: Hover(
-                  onTap: play,
-                  builder: (_, h, _) => Container(
-                    width: 52,
-                    height: 36,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: h ? AppColors.accentText : AppColors.accent,
-                      borderRadius: BorderRadius.circular(8),
-                      boxShadow: const [BoxShadow(color: AppColors.shadowSoft, blurRadius: 6, offset: Offset(0, 2))],
-                    ),
-                    child: const AppIcon(AppIcons.play, size: 18, color: AppColors.white),
-                  ),
-                ),
-              ),
-          ]),
-        ),
+        _Media(ex: ex, map: _map(ex)),
         const Divider(height: 1, color: AppColors.line),
         Padding(
           padding: const EdgeInsets.fromLTRB(18, 18, 18, 0),
@@ -368,11 +346,13 @@ class _AboutState extends State<_About> {
                 ),
               const SizedBox(height: 12),
             ],
-            fact('Body part', primary.isEmpty ? _cap('${ex['muscle_group'] ?? ''}') : '$primary · ${_cap('${ex['muscle_group'] ?? ''}')}'),
-            if (also.isNotEmpty) fact('Also works', also.join(', ')),
-            fact('Category', _cap('${ex['equipment'] ?? ''}')),
-            if ('${ex['level'] ?? ''}'.isNotEmpty) fact('Level', _cap('${ex['level']}')),
-            if (cues.isNotEmpty) ...[
+            fact('Body part', cardio ? 'Cardio' : primary.isEmpty ? _cap('${ex['muscle_group'] ?? ''}') : '$primary · ${_cap('${ex['muscle_group'] ?? ''}')}'),
+            if (!guide && also.isNotEmpty) fact('Also works', also.join(', ')),
+            fact('Category', _category(ex)),
+            if (!guide && !cardio && '${ex['equipment'] ?? ''}'.isNotEmpty && _category(ex) != _cap('${ex['equipment']}')) fact('Equipment', _cap('${ex['equipment']}')),
+            if (!guide && '${ex['level'] ?? ''}'.isNotEmpty) fact('Level', _cap('${ex['level']}')),
+            if (rest > 0) fact('Rest timer', mediaClock(rest)),
+            if (!guide && cues.isNotEmpty) ...[
               Text('Form cues', style: AppText.s(16, W.w7)),
               const SizedBox(height: 6),
               for (final t in cues)
@@ -385,6 +365,7 @@ class _AboutState extends State<_About> {
                 ),
               const SizedBox(height: 8),
             ],
+            if (!guide) ...[
             Text('Your numbers', style: AppText.s(16, W.w7)),
             const SizedBox(height: 4),
             Text(
@@ -400,9 +381,125 @@ class _AboutState extends State<_About> {
                 style: AppText.s(14.5, W.w5, color: AppColors.text2, h: 1.4),
               ),
             ],
+            ],
           ]),
         ),
       ],
+    );
+  }
+}
+
+/// Top of About / the guide (Strong): the picture with a play button and the clip's length. Play swaps in the
+/// clip right there, muted and looping (a short "how to do it" animation); tap again to pause. A YouTube link plays
+/// in place too. No media: the muscle figure with the worked muscles coloured.
+class _Media extends StatefulWidget {
+  const _Media({required this.ex, required this.map});
+  final Map ex;
+  final Map<String, String> map;
+  @override
+  State<_Media> createState() => _MediaState();
+}
+
+class _MediaState extends State<_Media> {
+  VideoPlayerController? _v;
+  bool _on = false, _failed = false;
+
+  Map get _m => (widget.ex['media'] as Map?) ?? const {};
+  String get _kind => '${_m['kind'] ?? ''}';
+  String get _yt => _kind == 'youtube' ? '${_m['url'] ?? ''}' : '${widget.ex['youtube_url'] ?? ''}';
+
+  @override
+  void dispose() {
+    _v?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _play() async {
+    if (_kind != 'video') return setState(() => _on = true); // YouTube: the player takes over the box
+    if (_v != null) {
+      _v!.value.isPlaying ? await _v!.pause() : await _v!.play();
+      return setState(() {});
+    }
+    final v = _v = VideoPlayerController.networkUrl(Uri.parse('${_m['url']}'));
+    setState(() => _on = true);
+    try {
+      await v.initialize();
+      await v.setLooping(true);
+      await v.setVolume(0);
+      await v.play();
+    } catch (_) {
+      _failed = true;
+    }
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const h = 240.0;
+    final kind = _kind;
+    final pic = kind == 'image' ? '${_m['url']}' : '${(_m['cover'] ?? '').toString().isNotEmpty ? _m['cover'] : widget.ex['thumb'] ?? ''}';
+    final canPlay = kind == 'video' || _yt.isNotEmpty;
+    final secs = (_m['duration'] as num?)?.toInt() ?? 0;
+    final v = _v;
+
+    Widget face;
+    if (_on && kind != 'video' && _yt.isNotEmpty) {
+      face = YoutubeBox(url: _yt, openLink: false);
+    } else if (_on && v != null && v.value.isInitialized && !_failed) {
+      face = GestureDetector(
+        onTap: _play,
+        child: SizedBox(height: h, child: Center(child: AspectRatio(aspectRatio: v.value.aspectRatio, child: VideoPlayer(v)))),
+      );
+    } else {
+      face = SizedBox(
+        height: h,
+        width: double.infinity,
+        child: _on && !_failed
+            ? const Center(child: SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.accent)))
+            : pic.isNotEmpty
+                ? NetImage(pic, fit: BoxFit.contain, height: h)
+                : Center(child: BodyMap(widget.map, figWidth: 96)),
+      );
+    }
+    final playing = v != null && v.value.isPlaying;
+    return Container(
+      color: AppColors.white,
+      child: Stack(children: [
+        face,
+        if (canPlay && !(_on && kind != 'video'))
+          Positioned(
+            right: 14,
+            bottom: 14,
+            child: Row(spacing: 8, children: [
+              if (secs > 0 && !_on)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(color: AppColors.scrimSheet, borderRadius: BorderRadius.circular(6)),
+                  child: Text(mediaClock(secs), style: AppText.s(12, W.w7, color: AppColors.white, tabular: true)),
+                ),
+              Hover(
+                onTap: _failed ? null : _play,
+                builder: (_, hv, _) => Container(
+                  width: 52,
+                  height: 36,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: hv ? AppColors.accentText : AppColors.accent,
+                    borderRadius: BorderRadius.circular(8),
+                    boxShadow: const [BoxShadow(color: AppColors.shadowSoft, blurRadius: 6, offset: Offset(0, 2))],
+                  ),
+                  child: AppIcon(playing ? AppIcons.pause : AppIcons.play, size: 18, color: AppColors.white),
+                ),
+              ),
+            ]),
+          ),
+        if (_failed)
+          Positioned(
+            left: 14,
+            bottom: 18,
+            child: Text('Could not play this clip', style: AppText.s(12.5, W.w6, color: AppColors.muted)),
+          ),
+      ]),
     );
   }
 }
@@ -488,22 +585,38 @@ class _History extends StatelessWidget {
 // ─────────────────────────────── Charts
 
 class _Charts extends StatelessWidget {
-  const _Charts({required this.series});
+  const _Charts({required this.series, required this.kind});
   final List<Map> series;
+
+  /// weight / bodyweight / duration (Strong shows different charts for each)
+  final String kind;
 
   @override
   Widget build(BuildContext context) {
     if (series.isEmpty) return const _Center(title: 'No charts yet', sub: 'Your progress shows here after your first workout with this exercise.');
-    List<(DateTime, double)> pts(String k) => [
+    // [div] turns seconds into minutes; zero points (nothing of that kind that day) are left out
+    List<(DateTime, double)> pts(String k, {double div = 1, bool skipZero = false}) => [
           for (final x in series)
-            if (x[k] != null && DateTime.tryParse('${x['date']}') != null) (DateTime.parse('${x['date']}'), _n(x[k])),
+            if (x[k] != null && DateTime.tryParse('${x['date']}') != null && !(skipZero && _n(x[k]) == 0))
+              (DateTime.parse('${x['date']}'), _n(x[k]) / div),
         ];
-    final charts = [
-      ('Best set (est. 1RM)', 'kg', pts('e1rm')),
-      ('Best set (max weight)', 'kg', pts('max_weight')),
-      ('Total volume', 'kg', pts('volume')),
-      ('Best set (reps)', 'reps', pts('best_reps')),
-    ].where((c) => c.$3.isNotEmpty);
+    final charts = switch (kind) {
+      'bodyweight' => [
+          ('Total volume added', 'kg', pts('added_volume', skipZero: true)),
+          ('Best set (reps)', 'reps', pts('best_reps')),
+          ('Total reps', 'reps', pts('total_reps', skipZero: true)),
+        ],
+      'duration' => [
+          ('Total duration', 'min', pts('duration', div: 60, skipZero: true)),
+          ('Best set (duration)', 'min', pts('max_duration', div: 60, skipZero: true)),
+        ],
+      _ => [
+          ('Best set (est. 1RM)', 'kg', pts('e1rm')),
+          ('Best set (max weight)', 'kg', pts('max_weight')),
+          ('Total volume', 'kg', pts('volume')),
+          ('Best set (reps)', 'reps', pts('best_reps')),
+        ],
+    }.where((c) => c.$3.isNotEmpty);
     return ListView(
       physics: const ClampingScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
@@ -589,11 +702,13 @@ class _Line extends CustomPainter {
 // ─────────────────────────────── Records
 
 class _Records extends StatelessWidget {
-  const _Records({required this.r});
-  final Map r;
+  const _Records({required this.d});
+  final Map d;
 
   @override
   Widget build(BuildContext context) {
+    final r = (d['records'] as Map?) ?? const {};
+    final kind = '${d['kind'] ?? 'weight'}';
     final heavy = r['heaviest'] as Map?, vol = r['best_volume'] as Map?, e1 = r['best_e1rm'] as Map?;
     final byReps = {for (final x in (r['by_reps'] as List? ?? const [])) (x as Map)['reps'] as int: x};
     final oneRm = e1 == null ? null : _n(e1['e1rm']);
@@ -607,6 +722,36 @@ class _Records extends StatelessWidget {
             ]),
           ]),
         );
+    String plus(Object? v) => '+${kg(_n(v))} kg';
+    String dur(Object? v) {
+      final t = _n(v).round();
+      return t >= 3600 ? '${t ~/ 3600}h ${(t % 3600) ~/ 60}m' : mediaClock(t);
+    }
+
+    Map? m(String k) => r[k] as Map?;
+    final reps = (d['total_reps'] as num?)?.toInt() ?? 0;
+    final lifetime = [const SizedBox(height: 18), _section('Lifetime stats')];
+    if (kind != 'weight') {
+      return ListView(
+        physics: const ClampingScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 32),
+        children: [
+          _section('Personal records'),
+          if (kind == 'duration') ...[
+            rec('Max duration', m('max_duration') == null ? null : dur(m('max_duration')!['value']), m('max_duration')?['date']),
+            ...lifetime,
+            rec('Total duration', dur(d['total_seconds']), null),
+          ] else ...[
+            rec('Max volume added', m('max_added_volume') == null ? null : plus(m('max_added_volume')!['value']), m('max_added_volume')?['date']),
+            rec('Max reps', m('max_reps') == null ? null : '${m('max_reps')!['value']}', m('max_reps')?['date']),
+            rec('Max weight added', m('max_added') == null ? null : plus(m('max_added')!['value']), m('max_added')?['date']),
+            ...lifetime,
+            rec('Total reps', '$reps', null),
+            rec('Total weight added', plus(d['total_added']), null),
+          ],
+        ],
+      );
+    }
     return ListView(
       physics: const ClampingScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(18, 14, 18, 32),
@@ -648,6 +793,9 @@ class _Records extends StatelessWidget {
           padding: const EdgeInsets.only(top: 14),
           child: Text('Estimated weights for each rep count use Brzycki\'s formula from your estimated 1RM.', style: AppText.s(12.5, W.w5, color: AppColors.muted, h: 1.4)),
         ),
+        ...lifetime,
+        rec('Total reps', '$reps', null),
+        rec('Total volume', _kgs(d['total_volume']), null),
       ],
     );
   }

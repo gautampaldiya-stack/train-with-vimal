@@ -303,7 +303,22 @@ class TrainEx {
               : 'Strength';
 
   /// "3 × 15 · RPE 7 · rest 60 s", "35 min".
+  /// Added by the client on top of the plan (Probid 30 Nov): no coach target, tagged "Added".
+  bool get isAdded => json['extra'] == true;
+
+  /// An exercise the client added: the library exercise with no plan numbers.
+  static TrainEx added(Map<String, dynamic> full, int index) => TrainEx({
+        'id': 0,
+        'exercise': full['id'],
+        'exercise_full': full,
+        'sets': 0,
+        'reps': '',
+        'rest_seconds': full['default_rest_seconds'] ?? 90,
+        'extra': true,
+      }, index);
+
   String get target {
+    if (isAdded) return 'Added by you';
     if (kind == ExKind.cardio) return [reps, if (bpmText.isNotEmpty) bpmText, if (rpe != null) 'RPE $rpe'].where((s) => s.isNotEmpty).join(' · ');
     return ['$sets × $reps', if (targetKg != null) '${kg(targetKg!)} kg', if (rpe != null) 'RPE $rpe', if (rest > 0) 'rest ${restText(rest)}'].join(' · ');
   }
@@ -483,6 +498,9 @@ class PastDetail {
         groups = _group(j['sets'] as List? ?? const []);
   final Map<String, dynamic> j;
   final PastRow row;
+
+  /// Exercises skipped that day: name, reason, what was done instead (Probid 30 Nov).
+  List<Map> get skipped => [for (final x in (j['skipped'] as List? ?? const [])) x as Map];
   final List<({String name, String logType, bool pr, List<Map<String, dynamic>> sets})> groups;
 
   static List<({String name, String logType, bool pr, List<Map<String, dynamic>> sets})> _group(List sets) {

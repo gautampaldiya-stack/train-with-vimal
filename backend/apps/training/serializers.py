@@ -414,14 +414,28 @@ class WorkoutLogSerializer(serializers.ModelSerializer):
     form_videos = serializers.SerializerMethodField()
     edits = serializers.SerializerMethodField()
     body_kg = serializers.SerializerMethodField()
+    extra_exercises = serializers.SerializerMethodField()
 
     class Meta:
         model = WorkoutLog
         fields = ["id", "assignment", "program_day", "name", "date", "status", "started_at", "finished_at",
                   "duration_seconds", "time_breakdown", "effort", "note", "sets_done", "sets_planned", "auto_saved",
-                  "paused_at", "reopened_at", "segments", "sets", "form_videos", "edits", "body_kg"]
+                  "paused_at", "reopened_at", "segments", "sets", "form_videos", "edits", "body_kg", "skipped",
+                  "extra_exercises"]
         read_only_fields = ["status", "finished_at", "sets_done", "sets_planned", "auto_saved", "assignment",
-                            "started_at", "paused_at", "reopened_at", "segments"]
+                            "started_at", "paused_at", "reopened_at", "segments", "skipped"]
+
+    def get_extra_exercises(self, obj):
+        """Exercises the client added on top of the plan (Probid 30 Nov): their sets have no program exercise."""
+        if not obj.program_day_id:
+            return []
+        planned = set(obj.program_day.exercises.values_list("exercise_id", flat=True)) if obj.program_day else set()
+        seen, out = set(), []
+        for s in obj.sets.all():
+            if s.program_exercise_id is None and s.exercise_id not in seen and s.exercise_id not in planned:
+                seen.add(s.exercise_id)
+                out.append(ExerciseSerializer(s.exercise, context=self.context).data)
+        return out
 
     def get_form_videos(self, obj):
         return [form_video_json(v, self.context.get("request")) for v in obj.form_videos.select_related("exercise")]
@@ -571,7 +585,21 @@ class StateSetSerializer(serializers.Serializer):
     done_at = serializers.DateTimeField(required=False, allow_null=True)
 
 
+class SkipSerializer(serializers.Serializer):
+    """One skipped exercise: why, and what it was swapped for (none = just skipped)."""
+
+    exercise = serializers.UUIDField()
+    program_exercise = serializers.IntegerField(required=False, allow_null=True)
+    reason = serializers.CharField(max_length=200, allow_blank=True, required=False, default="")
+    replaced_by = serializers.UUIDField(required=False, allow_null=True)
+
+
+def _skips_field():
+    return SkipSerializer(many=True, required=False, max_length=30)
+
+
 class StateSerializer(serializers.Serializer):
+    skipped = _skips_field()
     started_at = serializers.DateTimeField(required=False)
     paused_at = serializers.DateTimeField(required=False, allow_null=True)
     sets = StateSetSerializer(many=True)
@@ -588,6 +616,7 @@ class EditWorkoutSerializer(serializers.Serializer):
     started_at = serializers.DateTimeField()
     finished_at = serializers.DateTimeField()
     sets = StateSetSerializer(many=True)
+    skipped = _skips_field()
 
     def validate_sets(self, v):
         if len(v) > 200:

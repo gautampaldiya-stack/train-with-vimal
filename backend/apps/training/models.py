@@ -221,6 +221,9 @@ class WorkoutLog(TimeStampedModel):
     # entry is the workout itself, each later one a "Log more sets" addition timed from 0:00.
     # duration_seconds = the sum, so 12 min + 4 min shows as 16 min with its parts.
     segments = models.JSONField(default=list, blank=True)
+    # Exercises the client skipped today (Probid 30 Nov): [{exercise, program_exercise, name, reason,
+    # replaced_by, replaced_name}]. Exercises the client added (not in the plan) are sets with no program_exercise.
+    skipped = models.JSONField(default=list, blank=True)
 
     class Meta:
         ordering = ["-date", "-started_at"]

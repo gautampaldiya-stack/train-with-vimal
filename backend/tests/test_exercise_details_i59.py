@@ -17,7 +17,7 @@ def test_records_history_and_staff_view(client_user, trainer):
     ex = Exercise.objects.get(name="Romanian Deadlift", is_builtin=True)
     e = str(ex.id)
     _workout(client_user, [
-        {"key": "w", "exercise": e, "set_number": 1, "weight_kg": "40", "reps": 10, "done": True, "set_type": "warmup"},
+        {"key": "w", "exercise": e, "set_number": 1, "weight_kg": "41", "reps": 10, "done": True, "set_type": "warmup"},
         {"key": "a", "exercise": e, "set_number": 2, "weight_kg": "60", "reps": 8, "done": True},
         {"key": "b", "exercise": e, "set_number": 3, "weight_kg": "70", "reps": 5, "done": True},
         {"key": "c", "exercise": e, "set_number": 4, "weight_kg": "60", "reps": 10, "done": True},
@@ -29,7 +29,7 @@ def test_records_history_and_staff_view(client_user, trainer):
     assert d["exercise"]["name"] == "Romanian Deadlift" and d["times"] >= 1
     assert rec["heaviest"]["weight_kg"] >= 70
     by_w = {x["weight_kg"]: x["reps"] for x in rec["best_reps"]}
-    assert by_w[60.0] >= 10 and 40.0 not in by_w  # warm-ups never count
+    assert by_w[60.0] >= 10 and 41.0 not in by_w  # warm-ups never count
     h = client_user.get(f"{W}exercise-history/", {"exercise": e}).json()["results"][0]
     assert h["volume"] == 60 * 8 + 70 * 5 + 60 * 10  # warm-up left out of volume
     riya = User.objects.get(email="riya@example.com")
@@ -90,3 +90,26 @@ def test_series_and_best_by_reps(client_user):
     assert last["e1rm"] == round(80 * (1 + 5 / 30), 1)
     by = {x["reps"]: x["weight_kg"] for x in d["records"]["by_reps"]}
     assert by[5] >= 80 and by[8] >= 70
+
+
+def test_records_by_exercise_kind(client_user):
+    """Probid 30 Nov (Strong): bodyweight exercises show added-weight records, timed ones show duration."""
+    bw = Exercise.objects.filter(log_type="bodyweight_reps").first()
+    tm = Exercise.objects.filter(log_type="time").first() or Exercise.objects.create(
+        name="Plank test", muscle_group=bw.muscle_group, equipment=bw.equipment, log_type="time")
+    b, t = str(bw.id), str(tm.id)
+    _workout(client_user, [
+        {"key": "a", "exercise": b, "set_number": 1, "weight_kg": "10", "reps": 8, "is_bodyweight": True, "done": True},
+        {"key": "b", "exercise": b, "set_number": 2, "reps": 12, "is_bodyweight": True, "done": True},
+        {"key": "c", "exercise": t, "set_number": 1, "seconds": 45, "done": True},
+        {"key": "d", "exercise": t, "set_number": 2, "seconds": 60, "done": True},
+    ])
+    d = client_user.get(f"{W}exercise-details/", {"exercise": b}).json()
+    r = d["records"]
+    assert d["kind"] == "bodyweight"
+    assert r["max_added"]["value"] == 10 and r["max_reps"]["value"] >= 12
+    assert r["max_added_volume"]["value"] >= 80 and d["total_added"] >= 80
+    assert d["series"][-1]["added_volume"] == 80 and d["series"][-1]["total_reps"] == 20
+    d = client_user.get(f"{W}exercise-details/", {"exercise": t}).json()
+    assert d["kind"] == "duration" and d["records"]["max_duration"]["value"] >= 60
+    assert d["series"][-1]["duration"] == 105 and d["total_seconds"] >= 105

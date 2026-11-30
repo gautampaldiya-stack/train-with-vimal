@@ -18,7 +18,8 @@ import '../../../core/widgets/responsive.dart';
 import '../../../core/widgets/tooltip.dart';
 import '../home/home_parts.dart';
 import 'train_model.dart';
-import 'exercise_details.dart' show showExerciseDetails;
+import 'exercise_details.dart' show showExerciseDetails, showExerciseGuide;
+import 'exercise_picker.dart';
 import 'logger_menus.dart';
 import 'train_parts.dart';
 import 'workout_model.dart';
@@ -383,7 +384,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                         Text(x.muscleLabel, style: AppText.s(12.5, W.w4, color: AppColors.muted)),
                       ]),
                     ),
-                    CaIconBtn(AppIcons.help, tooltip: 'How to do it', onTap: () => showGuide(context, x, _info(d, x))),
+                    CaIconBtn(AppIcons.help, tooltip: 'How to do it', onTap: () => showExerciseGuide(context, exerciseId: x.exId, name: x.name)),
                   ]),
                 ),
             ]),
@@ -415,13 +416,6 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     );
   }
 
-  GuideInfo _info(TrainData d, TrainEx e) => GuideInfo(
-        context: '${d.dayName} · Exercise ${e.index + 1} of ${d.exercises.length}',
-        program: d.program,
-        coachFirst: d.coachFirst,
-        coachInitials: d.coachInitials,
-      );
-
   // ─────────────────────────────── Logger
 
   Widget _logger(WorkoutController c, bool phone) {
@@ -432,6 +426,12 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       children: [
         Padding(padding: EdgeInsets.symmetric(horizontal: phone ? 14 : 28), child: _title(c)),
         for (var i = 0; i < c.ex.length; i++) _exercise(c, i, web: !phone),
+        const SizedBox(height: 14),
+        // Strong: one ADD EXERCISES under the last exercise (Probid 30 Nov); added ones are tagged "Added by you"
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: phone ? 14 : 28),
+          child: CaButton('Add exercises', kind: CaBtnKind.out, icon: AppIcons.plus, onPressed: () => _addExercises(c)),
+        ),
         const SizedBox(height: 12),
       ],
     );
@@ -611,8 +611,21 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
 
   // ─────────────────────────────── One exercise
 
+  Future<void> _addExercises(WorkoutController c) async {
+    setState(() => act = null);
+    final picked = await pickExercises(context, exclude: {for (final x in c.ex) x.exId});
+    if (picked != null && picked.isNotEmpty) c.addExercises(picked);
+  }
+
+  Future<void> _skip(WorkoutController c, int i) async {
+    final x = c.ex[i];
+    final r = await askSkip(context, x.name, exclude: {for (final e in c.ex) e.exId});
+    if (r != null) c.skip(i, r.reason, r.replace);
+  }
+
   Widget _exercise(WorkoutController c, int i, {required bool web}) {
     final x = c.ex[i];
+    if (c.isSkipped(i)) return _skippedEx(c, i, web: web);
     final cols = c.cols(x);
     final f = c.focus[i];
     final sub = [
@@ -631,7 +644,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               label: '${x.name}: history and records',
               child: Hover(
                 // the name opens Exercise details like Strong; "How to do it" is in ⋯ and on Overview (Probid 26 Nov)
-                onTap: () => showExerciseDetails(context, exerciseId: x.exId, name: x.name, onGuide: () => _guide(c, x)),
+                onTap: () => showExerciseDetails(context, exerciseId: x.exId, name: x.name),
                 builder: (_, h, _) => Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
                   Text(x.name, style: AppText.s(16, W.w6, color: AppColors.accentText).copyWith(decoration: h ? TextDecoration.underline : null)),
                   if (sub.isNotEmpty) Text(sub, style: AppText.s(12.5, W.w5, color: AppColors.muted)),
@@ -1413,7 +1426,28 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         ]));
   }
 
+  /// A skipped exercise: its name crossed out, the reason, and Undo.
+  Widget _skippedEx(WorkoutController c, int i, {required bool web}) {
+    final x = c.ex[i];
+    final r = c.skipped[x.exId]!;
+    final instead = r['replaced_by'] == null ? null : c.ex.where((e) => e.exId == '${r['replaced_by']}').firstOrNull?.name;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(web ? 28 : 14, 22, web ? 28 : 14, 0),
+      child: Row(spacing: 8, children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
+            Text(x.name, style: AppText.s(16, W.w6, color: AppColors.muted).copyWith(decoration: TextDecoration.lineThrough)),
+            Text(['Skipped', if ('${r['reason'] ?? ''}'.isNotEmpty) '${r['reason']}', if (instead != null) 'doing $instead instead'].join(' · '),
+                style: AppText.s(12.5, W.w5, color: AppColors.muted)),
+          ]),
+        ),
+        TextButton(onPressed: () => c.unskip(i), child: Text('UNDO', style: AppText.s(13.5, W.w7, color: AppColors.accent, ls: .6))),
+      ]),
+    );
+  }
+
   /// Exercise ⋯ for a client (Probid 2026-11-16): no Replace / Remove / Superset; the plan is the coach's.
+  /// Skip (with a reason, optionally doing another exercise instead) came in on 30 Nov.
   void _exMenu(BuildContext anchor, WorkoutController c, int i) {
     setState(() => act = null);
     final x = c.ex[i];
@@ -1424,7 +1458,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           }),
           _mi('History & records', icon: AppIcons.trendUp, sub: 'Every time you did it, your bests', onTap: () {
             close();
-            showExerciseDetails(context, exerciseId: x.exId, name: x.name, onGuide: () => _guide(c, x));
+            showExerciseDetails(context, exerciseId: x.exId, name: x.name);
           }),
           _mi('Rest timers', icon: AppIcons.clockAlt, sub: x.restLocked ? 'Set by ${c.plan.coachFirst}' : _restsLine(c.rests[i]), onTap: () {
             close();
@@ -1440,6 +1474,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               close();
               _focusMenu(anchor, c, i);
             }),
+          _mi('Skip exercise', icon: AppIcons.close, sub: 'Not today? Tell your coach why', onTap: () {
+            close();
+            _skip(c, i);
+          }),
         ]));
   }
 

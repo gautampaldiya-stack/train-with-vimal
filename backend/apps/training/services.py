@@ -11,6 +11,7 @@ from apps.notifications.services import notify
 
 from .models import (
     AssignmentStatus,
+    Exercise,
     Program,
     ProgramAssignment,
     ProgramDay,
@@ -449,6 +450,19 @@ def start_workout(client, *, program_day=None, name=""):
 
 
 @transaction.atomic
+def set_skipped(wl, rows):
+    """Store the skipped exercises (with names, so history reads well even if an exercise is renamed later)."""
+    ids = {r["exercise"] for r in rows} | {r["replaced_by"] for r in rows if r.get("replaced_by")}
+    names = dict(Exercise.objects.filter(id__in=ids).values_list("id", "name"))
+    wl.skipped = [{
+        "exercise": str(r["exercise"]), "program_exercise": r.get("program_exercise"),
+        "name": names.get(r["exercise"], ""), "reason": (r.get("reason") or "").strip(),
+        "replaced_by": str(r["replaced_by"]) if r.get("replaced_by") else None,
+        "replaced_name": names.get(r.get("replaced_by"), "") if r.get("replaced_by") else "",
+    } for r in rows if r["exercise"] in names]
+    wl.save(update_fields=["skipped", "updated_at"])
+
+
 def save_state(wl, data):
     """The logger saves the whole workout as it is now: timer start / pause and every set.
 
@@ -459,6 +473,8 @@ def save_state(wl, data):
     if "paused_at" in data:
         wl.paused_at = data["paused_at"]
     wl.save(update_fields=["started_at", "paused_at", "updated_at"])
+    if "skipped" in data:
+        set_skipped(wl, data["skipped"])
     have = {s.id: s for s in wl.sets.all()}
     by_key = {s.client_key: s for s in have.values() if s.client_key}
     pe_ids = set(ProgramExercise.objects.filter(day=wl.program_day).values_list("id", flat=True)) \
@@ -689,7 +705,7 @@ def _changes(before, after, times_changed):
 
 
 @transaction.atomic
-def edit_workout(wl, *, started_at, finished_at, sets, actor):
+def edit_workout(wl, *, started_at, finished_at, sets, actor, skipped=None):
     """Save "Edit workout": new start / end and every set. The workout before the change is kept as a version
     (`WorkoutEdit`), time, sets, volume and bests are worked out again, and the coach is told (H51-H53, H56)."""
     from .serializers import SetLogSerializer, WorkoutLogSerializer
@@ -703,7 +719,9 @@ def edit_workout(wl, *, started_at, finished_at, sets, actor):
     for row in sets:  # the edit page lists only what was done
         row["done"] = True
         row.setdefault("done_at", None)
-    save_state(wl, {"sets": sets})
+    old_skips = [(x["exercise"], x["reason"], x["replaced_by"]) for x in (wl.skipped or [])]
+    save_state(wl, {"sets": sets, **({"skipped": skipped} if skipped is not None else {})})
+    skips_changed = old_skips != [(x["exercise"], x["reason"], x["replaced_by"]) for x in (wl.skipped or [])]
     # sets added on the edit page count as done at the end of the workout, not now
     wl.sets.filter(done=True, done_at__gt=finished_at).update(done_at=finished_at)
     times_changed = (abs((started_at - old_start).total_seconds()) >= 60
@@ -723,6 +741,8 @@ def edit_workout(wl, *, started_at, finished_at, sets, actor):
     wl.save()
     after = [_json(SetLogSerializer(s).data) for s in wl.sets.select_related("exercise")]
     changes = _changes(before.get("sets") or [], after, times_changed)
+    if skips_changed:
+        changes.append("Skipped exercises changed")
     if not changes:
         return wl  # saved with nothing changed: no new version, nothing to tell the coach
     n = (wl.edits.aggregate(m=Max("number"))["m"] or 0) + 1
@@ -762,7 +782,7 @@ def remove_workout(wl, *, actor):
 
 
 @transaction.atomic
-def log_past_workout(user, *, day, program_day, name, started_at, finished_at, sets):
+def log_past_workout(user, *, day, program_day, name, started_at, finished_at, sets, skipped=None):
     """A workout missed yesterday, logged afterwards (Probid 17 Nov, tracker H51a): the client fills the sets
     and the start / end time, and it is saved finished, as if done then."""
     _check_times(started_at, finished_at, day=day)
@@ -778,7 +798,7 @@ def log_past_workout(user, *, day, program_day, name, started_at, finished_at, s
     for row in sets:
         row["done"] = True
         row["done_at"] = finished_at
-    save_state(wl, {"sets": sets})
+    save_state(wl, {"sets": sets, **({"skipped": skipped} if skipped else {})})
     total = int((finished_at - started_at).total_seconds())
     wl.segments = [{"seconds": total, "finished_at": finished_at.isoformat()}]
     wl.duration_seconds = total
@@ -876,8 +896,35 @@ def exercise_details(client, exercise):
                 cur = best_by_reps.get(s.reps)
                 if cur is None or float(s.weight_kg) > cur["weight_kg"]:
                     best_by_reps[s.reps] = {"reps": s.reps, "weight_kg": float(s.weight_kg), "date": day}
+    # Bodyweight (+ added weight) and timed exercises (Strong: their own records, lifetime stats and charts)
+    added = {"volume": None, "reps": None, "weight": None, "duration": None}
+    total_added, total_seconds = 0.0, 0
+    for i, (day, sets) in enumerate(sessions):
+        work = [s for s in sets if not s.is_warmup]
+        add_vol = sum(float(s.weight_kg or 0) * (s.reps or 0) for s in work if s.is_bodyweight)
+        secs = sum(s.seconds or 0 for s in work)
+        reps = sum(s.reps or 0 for s in work)
+        series[i].update({"added_volume": round(add_vol, 1), "total_reps": reps, "duration": secs,
+                          "max_duration": max((s.seconds or 0 for s in work), default=0)})
+        total_added += add_vol
+        total_seconds += secs
+        if add_vol and (added["volume"] is None or add_vol > added["volume"]["value"]):
+            added["volume"] = {"value": round(add_vol, 1), "date": day}
+        for s in work:
+            if s.reps and (added["reps"] is None or s.reps > added["reps"]["value"]):
+                added["reps"] = {"value": s.reps, "date": day}
+            w = float(s.weight_kg or 0) if s.is_bodyweight else 0
+            if w and (added["weight"] is None or w > added["weight"]["value"]):
+                added["weight"] = {"value": w, "date": day}
+            if s.seconds and (added["duration"] is None or s.seconds > added["duration"]["value"]):
+                added["duration"] = {"value": s.seconds, "date": day}
+    log_type = exercise.log_type
     last = sessions[-1] if sessions else None
     return {
+        # weight / bodyweight / duration: which records and charts the page shows
+        "kind": {"bodyweight_reps": "bodyweight", "time": "duration", "distance": "duration"}.get(log_type, "weight"),
+        "total_added": round(total_added, 1),
+        "total_seconds": total_seconds,
         "series": series,
         "times": len(sessions),
         "first_date": sessions[0][0] if sessions else None,
@@ -890,6 +937,10 @@ def exercise_details(client, exercise):
             "best_e1rm": rec["best_e1rm"] and {**rec["best_e1rm"], "e1rm": round(rec["best_e1rm"]["e1rm"], 1)},
             "best_reps": sorted(best_reps.values(), key=lambda r: -r["weight_kg"]),
             "by_reps": [best_by_reps[r] for r in sorted(best_by_reps)],
+            "max_added_volume": added["volume"],
+            "max_reps": added["reps"],
+            "max_added": added["weight"],
+            "max_duration": added["duration"],
         },
     }
 

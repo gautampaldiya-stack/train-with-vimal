@@ -49,6 +49,7 @@ from .serializers import (
     ProgramDetailSerializer,
     ProgramExerciseSerializer,
     SetLogSerializer,
+    SkipSerializer,
     StateSerializer,
     StructureSerializer,
     WorkoutLogSerializer,
@@ -994,6 +995,18 @@ class MyWorkoutViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewset
         page = self.paginate_queryset(services.exercise_sessions(request.user, ex))
         return self.get_paginated_response(services.exercise_session_rows(request.user, ex, page))
 
+    @action(detail=False, url_path="exercises")
+    def exercises(self, request):
+        """Logger → Add exercise (Probid 30 Nov): the exercise library to pick from. ?search= ?muscle_group=."""
+        qs = Exercise.objects.select_related("video").order_by("name")
+        q = (request.query_params.get("search") or "").strip()
+        if q:
+            qs = qs.filter(Q(name__icontains=q) | Q(primary_muscle__icontains=q))
+        if request.query_params.get("muscle_group"):
+            qs = qs.filter(muscle_group=request.query_params["muscle_group"])
+        page = self.paginate_queryset(qs)
+        return self.get_paginated_response(ExerciseSerializer(page, many=True, context={"request": request}).data)
+
     @action(detail=False, url_path="exercise-details")
     def exercise_details(self, request):
         """Exercise details (tracker I59): the exercise (Overview) and its records, for the client."""
@@ -1208,6 +1221,10 @@ class MyWorkoutViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewset
                     sl.done_at = sync_time(row.get("done_at"))
                     sl.save(update_fields=["done_at"])
                     services.mark_set(sl, done=True)
+            skips = SkipSerializer(data=d.get("skipped") or [], many=True)
+            skips.is_valid(raise_exception=True)
+            if skips.validated_data:
+                services.set_skipped(wl, skips.validated_data[:30])
             services.finish_workout(wl, **fin.validated_data)
             if d.get("finished_at"):
                 wl.finished_at = sync_time(d["finished_at"])

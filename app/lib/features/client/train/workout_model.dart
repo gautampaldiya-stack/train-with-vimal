@@ -527,7 +527,64 @@ class WorkoutController extends SafeNotifier {
     }
   }
 
-  WSet _fresh(TrainEx x, int n) => WSet(key: const Uuid().v4(), exId: x.exId, peId: x.peId, number: n, bw: x.bodyweight);
+  WSet _fresh(TrainEx x, int n) => WSet(key: const Uuid().v4(), exId: x.exId, peId: x.isAdded ? null : x.peId, number: n, bw: x.bodyweight);
+
+  // ─────────────────────────────── Added and skipped exercises (Probid 30 Nov)
+
+  /// Skipped exercises by exercise id: {exercise, program_exercise, reason, replaced_by}. Sent with the workout.
+  final skipped = <String, Map<String, dynamic>>{};
+  bool isSkipped(int i) => skipped.containsKey(ex[i].exId);
+
+  void _addEx(Map<String, dynamic> full) {
+    if (ex.any((x) => x.exId == '${full['id']}')) return;
+    focus.length; // make sure the per-exercise lists exist before the list grows
+    rests.length;
+    final x = TrainEx.added(full, ex.length);
+    ex.add(x);
+    focus.add(FocusMetric.of(x.focusMetric));
+    rests.add(planRest(x));
+    if (sets.length < ex.length) sets.add(<WSet>[]);
+  }
+
+  /// "Add exercises" under the last exercise: each comes with one empty set, ready to log.
+  void addExercises(List<Map<String, dynamic>> fulls) {
+    for (final f in fulls) {
+      final had = ex.length;
+      _addEx(f);
+      if (ex.length > had) sets.last.add(_fresh(ex.last, 1));
+    }
+    changed();
+  }
+
+  /// Skip exercise [i] with a reason; its sets not done yet go. [replace] adds the exercise done instead.
+  void skip(int i, String reason, Map<String, dynamic>? replace) {
+    final x = ex[i];
+    skipped[x.exId] = {
+      'exercise': x.exId,
+      'program_exercise': x.isAdded ? null : x.peId,
+      'reason': reason,
+      'replaced_by': replace?['id'],
+    };
+    sets[i].removeWhere((s) => !s.done);
+    if (replace != null) addExercises([replace]);
+    changed();
+  }
+
+  /// Undo a skip: the planned sets come back empty.
+  void unskip(int i) {
+    skipped.remove(ex[i].exId);
+    for (var n = sets[i].length + 1; n <= math.max(1, ex[i].sets); n++) {
+      sets[i].add(_fresh(ex[i], n));
+    }
+    changed();
+  }
+
+  void _readSkips(Object? raw) {
+    skipped.clear();
+    for (final r in (raw as List? ?? const [])) {
+      if (r is Map) skipped['${r['exercise']}'] = {for (final k in ['exercise', 'program_exercise', 'reason', 'replaced_by']) k: r[k]};
+    }
+  }
 
   void _fromServer(Map<String, dynamic> j) {
     id = '${j['id']}';
@@ -543,6 +600,10 @@ class WorkoutController extends SafeNotifier {
       if (v is Map) filmed.add('${v['exercise']}:${v['set_number']}');
     }
     final all = [for (final s in (j['sets'] as List? ?? const [])) WSet.from((s as Map).cast<String, dynamic>(), startedAt)];
+    for (final f in (j['extra_exercises'] as List? ?? const [])) {
+      _addEx((f as Map).cast<String, dynamic>());
+    }
+    _readSkips(j['skipped']);
     sets = [for (final _ in ex) <WSet>[]];
     for (final s in all) {
       var i = ex.indexWhere((x) => x.peId == s.peId);
@@ -552,7 +613,7 @@ class WorkoutController extends SafeNotifier {
     for (final (i, xs) in sets.indexed) {
       xs.sort((a, b) => a.number.compareTo(b.number));
       // planned sets that were skipped (dropped at finish) come back empty, ready to log
-      for (var n = xs.length + 1; n <= ex[i].sets; n++) {
+      for (var n = xs.length + 1; n <= ex[i].sets && !isSkipped(i); n++) {
         xs.add(_fresh(ex[i], n));
       }
     }
@@ -566,6 +627,10 @@ class WorkoutController extends SafeNotifier {
     startedAt = DateTime.tryParse('${j['started_at']}')?.toLocal() ?? DateTime.now();
     pausedAt = j['paused_at'] == null ? null : DateTime.tryParse('${j['paused_at']}')?.toLocal();
     final raw = (j['sets'] as List? ?? const []);
+    for (final f in (j['extras'] as List? ?? const [])) {
+      _addEx((f as Map).cast<String, dynamic>());
+    }
+    _readSkips(j['skipped']);
     sets = [
       for (var i = 0; i < ex.length; i++) [for (final s in (i < raw.length ? raw[i] as List : const [])) WSet.from((s as Map).cast<String, dynamic>(), startedAt)],
     ];
@@ -608,6 +673,8 @@ class WorkoutController extends SafeNotifier {
         'reopened': reopened,
         'earlier': earlierSeconds,
         'sets': [for (final xs in sets) [for (final s in xs) s.toLocal()]],
+        'extras': [for (final x in ex) if (x.isAdded) x.full],
+        'skipped': skipped.values.toList(),
         // a rest running now comes back after an app restart (G48)
         'rest': rest > 0
             ? {'ends': _restEnds?.toUtc().toIso8601String(), 'left': rest, 'max': restMax, 'paused': restPaused, 'i': restAt.$1, 'k': restAt.$2, 'from': _restFrom}
@@ -642,6 +709,7 @@ class WorkoutController extends SafeNotifier {
         'started_at': startedAt.toUtc().toIso8601String(),
         'paused_at': pausedAt?.toUtc().toIso8601String(),
         'sets': [for (final xs in sets) for (final s in xs) s.toApi()],
+        'skipped': skipped.values.toList(),
       };
 
   Future<void> _push() async {
@@ -1651,6 +1719,7 @@ class WorkoutController extends SafeNotifier {
           'time_breakdown': breakdown,
           'effort': ?(effort == 0 ? null : effort),
           'note': note.trim(),
+          'skipped': skipped.values.toList(),
           'sets': [
             for (final xs in sets)
               for (final s in xs)

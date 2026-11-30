@@ -243,6 +243,8 @@ Widget _workout(CpController c, Map r, Map d, _Nav nav) {
   final note = '${d['note'] ?? ''}'.trim();
   final total = (d['sets_planned'] as num?)?.toInt() ?? 0;
   final videos = [for (final v in (d['form_videos'] as List? ?? const [])) v as Map];
+  final added = {for (final x in (d['extra_exercises'] as List? ?? const [])) '${(x as Map)['id']}'};
+  final skipped = [for (final x in (d['skipped'] as List? ?? const [])) x as Map];
   bool filmed(Map s) => videos.any((v) => '${v['exercise']}' == '${s['exercise']}' && v['set_number'] == s['set_number']);
   return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
     CpKpis([
@@ -264,12 +266,25 @@ Widget _workout(CpController c, Map r, Map d, _Nav nav) {
           Wrap(spacing: 6, runSpacing: 6, children: [
             for (final s in e.value) _chip(_setText(s, body: (d['body_kg'] as num?)?.toDouble()), s['done'] == true),
             if (e.value.any(filmed)) const AppBadge('Form video', tone: Tone.info),
+            if (added.contains(e.key)) const AppBadge('Added by client', tone: Tone.info),
           ]),
           '$done / $n sets',
           last: i == order.length - 1,
         );
       }(),
-    if (order.isEmpty) const EmptyState('No sets logged'),
+    if (order.isEmpty && skipped.isEmpty) const EmptyState('No sets logged'),
+    // Probid 30 Nov: what the client skipped, why, and what they did instead
+    for (final (i, x) in skipped.indexed)
+      _exRow(
+        order.length + i + 1,
+        '${x['name']}',
+        exerciseId: '${x['exercise'] ?? ''}',
+        clientId: c.id,
+        Tone.bad,
+        Text(['Skipped', if ('${x['reason'] ?? ''}'.isNotEmpty) '${x['reason']}', if ('${x['replaced_name'] ?? ''}'.isNotEmpty) 'did ${x['replaced_name']} instead'].join(' · '), style: AppText.cap),
+        '',
+        last: i == skipped.length - 1,
+      ),
     if (note.isNotEmpty) cpQuote('${c.first}’s note', note),
     // H56: every time the client edited this workout after finishing it, and what changed
     for (final e in [for (final x in (d['edits'] as List? ?? const [])) x as Map]) _editRow(c, e),

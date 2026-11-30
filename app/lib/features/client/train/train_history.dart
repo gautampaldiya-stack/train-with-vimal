@@ -466,7 +466,18 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
           const Padding(padding: EdgeInsets.only(bottom: 12), child: HistSkeleton(cards: 2, lines: 4, header: false))
         else
           for (final g in d.groups) Padding(padding: const EdgeInsets.only(bottom: 12), child: _exercise(g, body: d.bodyKg)),
-        if (d.groups.isEmpty) Text('No sets were ticked in this workout.', style: AppText.s(14, W.w4, color: AppColors.muted)),
+        if (d.groups.isEmpty && d.skipped.isEmpty) Text('No sets were ticked in this workout.', style: AppText.s(14, W.w4, color: AppColors.muted)),
+        for (final x in d.skipped)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text.rich(TextSpan(children: [
+              TextSpan(text: '${x['name']}', style: AppText.s(14.5, W.w6, color: AppColors.muted).copyWith(decoration: TextDecoration.lineThrough)),
+              TextSpan(
+                text: '  ${['Skipped', if ('${x['reason'] ?? ''}'.isNotEmpty) '${x['reason']}', if ('${x['replaced_name'] ?? ''}'.isNotEmpty) 'did ${x['replaced_name']} instead'].join(' · ')}',
+                style: AppText.s(13, W.w5, color: AppColors.muted),
+              ),
+            ])),
+          ),
         if (r.note.isNotEmpty)
           Container(
             margin: const EdgeInsets.only(top: 2),

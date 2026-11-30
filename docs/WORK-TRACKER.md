@@ -483,6 +483,17 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
     * Records: sabse bhaari weight, best session volume, kisi weight par sabse zyada reps, har ek ki date ke saath.
     * Admin aur trainer client profile me yahi History aur Records dekhein.
 
+59a. ✅ Exercise details Strong jaisa, round 2 *(Probid 30 Nov, screenshots + video)*
+    * About me guide ka sab: media (play dabate hi chhota clip wahin loop me chale, duration badge), Instructions + MORE, Body part, Also works, Category (lift = equipment, cardio = Duration), Equipment, Level, Rest timer, Form cues, Your numbers. Cardio par sirf relevant rows.
+    * Naya guide page: start-workout sheet me "?" = bina tabs ka page, title sirf exercise ka naam. Media, Instructions, Body part, Category, Rest timer.
+    * Records type ke hisaab se: weight (1RM, max weight, max volume, 1–12 table, Lifetime total reps / volume), bodyweight (max volume added, max reps, max weight added, Lifetime total reps / weight added), duration (max duration, Lifetime total duration).
+    * Charts type ke hisaab se: weight (est. 1RM, max weight, total volume, best reps), bodyweight (total volume added, best reps, total reps), duration (total duration, best set duration).
+    * Media kahan se: licensed exercise animation library ya Vimal ke apne chhote clips; admin har exercise par video / GIF cover upload kare. Strong ki images copy nahi.
+59b. ✅ Add exercises + Skip exercise *(Probid 30 Nov; pehle ka "client add exercise nahi" rule Probid ne badla)*
+    * Logger, Edit today, Edit yesterday, Log yesterday: last exercise ke neeche "Add exercises" (search, muscle filter, A–Z, multi-select, ✓ Add). Added exercise par "Added by you"; coach ko "Added by client".
+    * Skip: logger ⋯ "Skip exercise" / edit pages par ✕. Reason poochta hai (Pain, equipment busy, time, tired, Other + text), phir "Replace with another exercise" ya "Skip". Skipped row kata hua naam + reason + UNDO. Workout history aur coach ke workout detail me Skipped · reason · kya kiya instead.
+59c. ✅ Admin exercise form: "Client logs" me naya "Bodyweight" type (records / charts bodyweight wale). Baaki fields (instructions, cues, muscles, also works, level, video, cover) pehle se the.
+
 ### J. Habits aur Logging Modals
 
 60. ⬜ Step/tick habits (jaise Sleep steps): tap = manual entry field wali sheet. Aise sab habits ke liye same pattern.
