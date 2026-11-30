@@ -578,13 +578,35 @@ class CkQ {
 
   /// Date: past (default), future or any; the age limits. Phone: the country code.
   String get when => '${settings['when'] ?? 'past'}';
+  bool get dob => settings['dob'] == true || settings['min_age'] != null || settings['max_age'] != null;
+
+  /// "12 Mar 2026" from an ISO date.
+  static String dateText(Object? iso) {
+    final d = DateTime.tryParse('${iso ?? ''}');
+    if (d == null) return '${iso ?? ''}';
+    const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return '${d.day} ${m[d.month - 1]} ${d.year}';
+  }
+
   int? get minAge => (settings['min_age'] as num?)?.toInt();
   int? get maxAge => (settings['max_age'] as num?)?.toInt();
   String get cc => '${settings['cc'] ?? '+91'}';
   List<String> get options => type == 'yes_no' ? const ['Yes', 'No'] : [for (final o in (j['options'] as List? ?? [])) '$o'];
+  /// Date range (Probid 30 Nov): the answer is {from, to}. [dob]: a date of birth, with the age limits.
+  bool get isRange => settings['mode'] == 'range';
+
+  /// Scale (Probid 30 Nov: own scales): from 1 (or 0) to 5, 7 or 10, a word at each end.
+  int get scaleFrom => (settings['from'] as num?)?.toInt() ?? 1;
+  int get scaleTo => (settings['to'] as num?)?.toInt() ?? 5;
+  int get scalePoints => scaleTo - scaleFrom + 1;
+  String get scaleLow => '${settings['low'] ?? ''}';
+  String get scaleHigh => '${settings['high'] ?? ''}';
+
+  /// One word per point: the coach's labels (1–5), else the end words on the first and last point.
   List<String> get labels {
     final l = [for (final o in (j['scale_labels'] as List? ?? [])) '$o'];
-    return l.length == 5 ? l : const ['', '', '', '', ''];
+    if (l.length == scalePoints) return l;
+    return [for (var i = 0; i < scalePoints; i++) i == 0 ? scaleLow : (i == scalePoints - 1 ? scaleHigh : '')];
   }
 
   /// The "Body measurements" step of photo weeks (`type == 'measures'`): one row per measurement the coach tracks,
@@ -595,7 +617,7 @@ class CkQ {
   List<String> get slots => options.isEmpty ? const ['Front', 'Side', 'Back'] : options;
 
   /// A scale answer (1 to 5), or null when the stored value is not one.
-  int? scaleOf(Object? v) => v is num && v >= 1 && v <= 5 && v == v.roundToDouble() ? v.toInt() : null;
+  int? scaleOf(Object? v) => v is num && v >= scaleFrom && v <= scaleTo && v == v.roundToDouble() ? v.toInt() : null;
 
   bool get isChoice => type == 'single' || type == 'dropdown' || type == 'yes_no';
 
@@ -603,21 +625,26 @@ class CkQ {
   String? show(Object? v, {bool short = false}) {
     if (v == null || v == '' || (v is List && v.isEmpty)) return null;
     if (type == 'scale' && scaleOf(v) != null) {
-      final l = labels[scaleOf(v)! - 1];
-      return short && l.isNotEmpty ? l : '${scaleOf(v)} / 5${l.isEmpty ? '' : ' · $l'}';
+      final l = labels[scaleOf(v)! - scaleFrom];
+      return short && l.isNotEmpty ? l : '${scaleOf(v)} / $scaleTo${l.isEmpty ? '' : ' · $l'}';
     }
     if (metric == 'weight' && v is num) return kg(v.toDouble());
     if (type == 'measures' && v is Map) {
       if (v.isEmpty) return null;
       final names = {for (final m in measures) m['key']: m};
+      final picked = v['_unit'] as String?; // the client switched the card to cm / in
       String one(MapEntry e) {
         final m = names[e.key];
         final n = (e.value as num).toDouble();
-        return '${m?['label'] ?? e.key} ${n == n.roundToDouble() ? n.toInt() : n}${m?['unit'] == '%' ? '%' : ' ${m?['unit'] ?? ''}'}'.trim();
+        final unit = picked ?? m?['unit'] ?? '';
+        return '${m?['label'] ?? e.key} ${n == n.roundToDouble() ? n.toInt() : n}${unit == '%' ? '%' : ' $unit'}'.trim();
       }
-      final all = v.entries.toList();
+      final all = v.entries.where((e) => e.key != '_unit').toList();
+      if (all.isEmpty) return null;
       return short && all.length > 2 ? '${all.length} measured' : all.map(one).join(', ');
     }
+    if (type == 'date' && v is Map) return '${CkQ.dateText(v['from'])} – ${CkQ.dateText(v['to'])}';
+    if (type == 'date') return CkQ.dateText(v);
     if (type == 'yes_no' && v is bool) return v ? 'Yes' : 'No';
     if (v is List) return v.join(', ');
     return '$v';

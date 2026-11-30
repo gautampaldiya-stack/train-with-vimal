@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../theme/theme.dart';
+import 'hover.dart';
 
 enum TipSide { above, below, left, right }
 
@@ -68,7 +69,8 @@ class _AppTooltipState extends State<AppTooltip> {
         builder: (_) => GestureDetector(
           behavior: HitTestBehavior.translucent,
           // a cut text (when != null) sits inside buttons and rows: a tap there stays theirs, a long press shows it
-          onTap: widget.when == null ? _showTimed : null,
+          // inside a tappable Hover (a button's own tooltip) the tap stays the button's; a long press shows the tip
+          onTap: widget.when == null && !HoverTapScope.of(context) ? _showTimed : null,
           onLongPress: _showTimed,
           child: OverlayPortal(
             controller: _tip,

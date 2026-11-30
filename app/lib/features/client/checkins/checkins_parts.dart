@@ -56,46 +56,53 @@ class CkQCard extends StatelessWidget {
 
 /// `ck-scale`: five buttons, number over a word.
 class CkScale extends StatelessWidget {
-  const CkScale({super.key, required this.labels, required this.value, required this.onPick, this.lg = false});
-  final List<String> labels;
-  final int? value; // 1–5
+  const CkScale({super.key, required this.labels, required this.value, required this.onPick, this.lg = false, this.from = 1});
+  final List<String> labels; // one per point
+  final int? value;
   final ValueChanged<int> onPick;
   final bool lg;
+
+  /// The first point: 1, or 0 on a 0–10 scale (Probid 30 Nov: own scales). The points are [labels].length.
+  final int from;
   @override
   Widget build(BuildContext context) {
     final web = CaWeb.of(context);
-    return Row(
-      spacing: 5,
+    final n = labels.length;
+    final wide = n > 5; // 1–10 / 0–10: smaller boxes, the end words under the row
+    final ends = wide && (labels.first.isNotEmpty || labels.last.isNotEmpty);
+    final row = Row(
+      spacing: wide ? 3 : 5,
       children: [
-        for (var i = 0; i < 5; i++)
+        for (var i = 0; i < n; i++)
           Expanded(
             child: Semantics(
               button: true,
-              selected: value == i + 1,
-              label: '${i + 1} ${labels[i]}',
+              selected: value == from + i,
+              label: '${from + i} ${labels[i]}',
               child: Hover(
-                onTap: () => onPick(i + 1),
+                onTap: () => onPick(from + i),
                 builder: (_, h, _) {
-                  final on = value == i + 1;
+                  final on = value == from + i;
                   return Container(
-                    padding: lg
-                        ? const EdgeInsets.fromLTRB(2, 12, 2, 10)
-                        : (web ? const EdgeInsets.fromLTRB(4, 10, 4, 9) : const EdgeInsets.fromLTRB(2, 7, 2, 6)),
+                    padding: wide
+                        ? const EdgeInsets.symmetric(vertical: 10)
+                        : (lg ? const EdgeInsets.fromLTRB(2, 12, 2, 10) : (web ? const EdgeInsets.fromLTRB(4, 10, 4, 9) : const EdgeInsets.fromLTRB(2, 7, 2, 6))),
                     decoration: BoxDecoration(
                       color: on ? AppColors.accent : AppColors.white,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(wide ? 8 : 10),
                       border: Border.all(color: on ? AppColors.accent : (h ? AppColors.lineHover : AppColors.line)),
                     ),
                     child: Column(
                       spacing: lg ? 3 : 1,
                       children: [
-                        Text('${i + 1}', style: AppText.s(lg ? 20 : 15, W.w8, color: on ? AppColors.white : AppColors.text, h: 1.2)),
-                        CutText(
-                          labels[i],
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppText.s(lg ? 10.5 : (web ? 11 : 10), W.w6, color: on ? AppColors.white.withValues(alpha: .85) : AppColors.muted),
-                        ),
+                        Text('${from + i}', style: AppText.s(wide ? 14 : (lg ? 20 : 15), W.w8, color: on ? AppColors.white : AppColors.text, h: 1.2)),
+                        if (!wide)
+                          CutText(
+                            labels[i],
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.s(lg ? 10.5 : (web ? 11 : 10), W.w6, color: on ? AppColors.white.withValues(alpha: .85) : AppColors.muted),
+                          ),
                       ],
                     ),
                   );
@@ -105,6 +112,14 @@ class CkScale extends StatelessWidget {
           ),
       ],
     );
+    if (!ends) return row;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
+      row,
+      Row(children: [
+        Expanded(child: Text(labels.first, style: AppText.s(11.5, W.w6, color: AppColors.muted))),
+        Expanded(child: Text(labels.last, textAlign: TextAlign.right, style: AppText.s(11.5, W.w6, color: AppColors.muted))),
+      ]),
+    ]);
   }
 }
 
@@ -826,53 +841,106 @@ Future<bool?> ckAskLeave(BuildContext context) => showAppModal<bool>(
 class CkDate extends StatelessWidget {
   const CkDate({super.key, required this.q, required this.value, required this.onPick});
   final CkQ q;
+
+  /// An ISO date, or {from, to} on a range question (Probid 30 Nov).
   final Object? value;
-  final ValueChanged<String?> onPick;
+  final ValueChanged<Object?> onPick;
 
   static String iso(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-  static const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   @override
   Widget build(BuildContext context) {
-    final d = DateTime.tryParse('${value ?? ''}');
     final now = DateUtils.dateOnly(DateTime.now());
     DateTime yearsAgo(int n) => DateTime(now.year - n, now.month, now.day);
-    final last = q.when == 'past' ? (q.minAge != null ? yearsAgo(q.minAge!) : now) : DateTime(now.year + 5, 12, 31);
-    final first = q.when == 'future' ? now : (q.maxAge != null ? yearsAgo(q.maxAge! + 1) : DateTime(now.year - 100));
-    return Semantics(
-      button: true,
-      child: Hover(
-        onTap: () async {
-          final init = d ?? (q.minAge != null ? yearsAgo(q.minAge! + 10) : now);
-          final got = await showDatePicker(
-            context: context,
-            initialDate: init.isBefore(first) ? first : (init.isAfter(last) ? last : init),
-            firstDate: first,
-            lastDate: last,
-            initialEntryMode: q.minAge != null ? DatePickerEntryMode.input : DatePickerEntryMode.calendar,
-          );
-          if (got != null) onPick(iso(got));
-        },
-        builder: (_, h, _) => Container(
-          height: 44,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(
-            color: AppColors.white,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: h ? AppColors.lineHover : AppColors.line),
+    final dob = q.dob && q.when == 'past';
+    final last = q.when == 'past' ? (dob && q.minAge != null ? yearsAgo(q.minAge!) : now) : DateTime(now.year + 5, 12, 31);
+    final first = q.when == 'future' ? now : (dob && q.maxAge != null ? yearsAgo(q.maxAge! + 1) : DateTime(now.year - 100));
+    DateTime clamp(DateTime d) => d.isBefore(first) ? first : (d.isAfter(last) ? last : d);
+    if (q.isRange) {
+      final m = value is Map ? value as Map : const {};
+      final a = DateTime.tryParse('${m['from'] ?? ''}'), b = DateTime.tryParse('${m['to'] ?? ''}');
+      return Row(spacing: 8, children: [
+        Expanded(
+          child: _DateBox(
+            label: 'From',
+            date: a,
+            onTap: () async {
+              final got = await showDatePicker(context: context, initialDate: clamp(a ?? now), firstDate: first, lastDate: last);
+              if (got == null) return;
+              onPick({'from': iso(got), if (b != null && !b.isBefore(got)) 'to': iso(b)});
+            },
           ),
-          child: Row(spacing: 10, children: [
-            const AppIcon(AppIcons.calendar, size: 16, color: AppColors.muted),
-            Expanded(
-              child: Text(d == null ? 'Pick a date' : '${d.day} ${_months[d.month - 1]} ${d.year}',
-                  style: AppText.s(14, d == null ? W.w5 : W.w7, color: d == null ? AppColors.muted : AppColors.text)),
-            ),
-            const AppIcon(AppIcons.chevronDown, size: 16, color: AppColors.muted),
-          ]),
         ),
-      ),
+        Expanded(
+          child: _DateBox(
+            label: 'To',
+            date: b,
+            onTap: () async {
+              final lo = a ?? first;
+              final got = await showDatePicker(context: context, initialDate: clamp(b ?? a ?? now).isBefore(lo) ? lo : clamp(b ?? a ?? now), firstDate: lo, lastDate: last);
+              if (got == null) return;
+              onPick({if (a != null) 'from': iso(a), 'to': iso(got)});
+            },
+          ),
+        ),
+      ]);
+    }
+    final d = DateTime.tryParse('${value ?? ''}');
+    return _DateBox(
+      date: d,
+      onTap: () async {
+        final init = d ?? (dob && q.minAge != null ? yearsAgo(q.minAge! + 10) : now);
+        final got = await showDatePicker(
+          context: context,
+          initialDate: clamp(init),
+          firstDate: first,
+          lastDate: last,
+          initialEntryMode: dob ? DatePickerEntryMode.input : DatePickerEntryMode.calendar,
+        );
+        if (got != null) onPick(iso(got));
+      },
     );
   }
+}
+
+/// One date box: calendar icon, "From" / "To" over the date (or "Pick a date"), a chevron.
+class _DateBox extends StatelessWidget {
+  const _DateBox({required this.date, required this.onTap, this.label});
+  final DateTime? date;
+  final VoidCallback onTap;
+  final String? label;
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: label,
+        child: Hover(
+          onTap: onTap,
+          builder: (_, h, _) => Container(
+            height: 48,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: AppColors.white,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: h ? AppColors.lineHover : AppColors.line),
+            ),
+            child: Row(spacing: 10, children: [
+              const AppIcon(AppIcons.calendar, size: 16, color: AppColors.muted),
+              Expanded(
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  if (label != null) Text(label!, style: AppText.s(10.5, W.w6, color: AppColors.muted)),
+                  Text(date == null ? 'Pick a date' : CkQ.dateText(iso(date!)),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.s(14, date == null ? W.w5 : W.w7, color: date == null ? AppColors.muted : AppColors.text)),
+                ]),
+              ),
+              const AppIcon(AppIcons.chevronDown, size: 16, color: AppColors.muted),
+            ]),
+          ),
+        ),
+      );
+
+  static String iso(DateTime d) => CkDate.iso(d);
 }
 
 /// A phone answer (M76): the coach's country code, then the number. Sent as "+91 9876543210".

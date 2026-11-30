@@ -114,7 +114,7 @@ def _daily_view(sub):
 
         def show(v):
             if q.type == "scale" and isinstance(v, (int, float)):
-                return f"{one(float(v))} / 5"
+                return f"{one(float(v))} / {(q.settings or {}).get('to', 5)}"
             return str(v)
 
         lv = last.get(key)

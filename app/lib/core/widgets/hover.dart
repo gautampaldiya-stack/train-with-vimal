@@ -52,15 +52,30 @@ class _HoverState extends State<Hover> {
         onTapUp: active ? (_) => setState(() => _p = false) : null,
         onTapCancel: active ? () => setState(() => _p = false) : null,
         onTap: active ? widget.onTap : null,
-        child: active && widget.pressScale != 1
-            ? AnimatedScale(
-                scale: _p ? _scale : 1,
-                duration: Motion.of(context, Motion.press),
-                curve: Motion.curve,
-                child: widget.builder(context, _h && widget.enabled, _p),
-              )
-            : widget.builder(context, _h && widget.enabled, _p),
+        child: HoverTapScope(
+          active: active,
+          child: active && widget.pressScale != 1
+              ? AnimatedScale(
+                  scale: _p ? _scale : 1,
+                  duration: Motion.of(context, Motion.press),
+                  curve: Motion.curve,
+                  child: Builder(builder: (context) => widget.builder(context, _h && widget.enabled, _p)),
+                )
+              : Builder(builder: (context) => widget.builder(context, _h && widget.enabled, _p)),
+        ),
       ),
     );
   }
+}
+
+/// Tells widgets inside a tappable [Hover] that the tap is already taken, so an [AppTooltip] inside a button
+/// (AppButton's tooltip) does not take it to show itself: that made Preview / Publish do nothing (Probid 30 Nov).
+class HoverTapScope extends InheritedWidget {
+  const HoverTapScope({super.key, required this.active, required super.child});
+  final bool active;
+
+  static bool of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<HoverTapScope>()?.active ?? false;
+
+  @override
+  bool updateShouldNotify(HoverTapScope old) => old.active != active;
 }

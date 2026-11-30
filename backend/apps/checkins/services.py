@@ -114,7 +114,10 @@ def _clean_value(q, v):
             raise ValidationError({str(q.id): ["Send the measurements as {name: number}."]})
         st = q.settings or {}
         # inches the coach chose for a row are stored in cm, like every other measurement
-        inch = st.get("units") or {}
+        inch = dict(st.get("units") or {})
+        if v.get("_unit") in ("in", "cm"):  # the client picked cm / in on the card (Probid 30 Nov): every row in it
+            inch = {k: "in" for k in v} if v["_unit"] == "in" else {}
+        v = {k: n for k, n in v.items() if k != "_unit"}
         v = {k: (round(float(n) * 2.54, 1) if inch.get(k) == "in" and n not in (None, "") else n) for k, n in v.items()}
         got = _measures(str(q.id), v, q.options)
         miss = [k for k in st.get("required") or [] if k not in got]
@@ -122,12 +125,14 @@ def _clean_value(q, v):
             raise ValidationError({str(q.id): [f"Add {', '.join(miss)}."]})
         return got or None
     if t == QuestionType.SCALE:
+        st = q.settings or {}
+        lo, hi = st.get("from", 1), st.get("to", 5)
         try:
             n = int(v)
         except (TypeError, ValueError):
-            raise ValidationError({str(q.id): ["Pick 1 to 5."]})
-        if not 1 <= n <= 5:
-            raise ValidationError({str(q.id): ["Pick 1 to 5."]})
+            raise ValidationError({str(q.id): [f"Pick {lo} to {hi}."]})
+        if not lo <= n <= hi:
+            raise ValidationError({str(q.id): [f"Pick {lo} to {hi}."]})
         return n
     if t == QuestionType.YES_NO:
         if isinstance(v, bool):
@@ -166,7 +171,20 @@ def _clean_value(q, v):
 
 
 def _clean_date(q, v):
-    """A date question (M76): ISO date, past or future as the coach set, and the age limits when it asks them."""
+    """A date question (M76): ISO date, past or future as the coach set, and the age limits when it asks them.
+    A range question (Probid 30 Nov) takes {"from", "to"} and keeps both, from not after to."""
+    st = q.settings or {}
+    if st.get("mode") == "range":
+        if not isinstance(v, dict) or not v.get("from") or not v.get("to"):
+            raise ValidationError({str(q.id): ["Pick both dates."]})
+        a, b = _one_date(q, v["from"]), _one_date(q, v["to"])
+        if a > b:
+            raise ValidationError({str(q.id): ["The end date comes before the start."]})
+        return {"from": a, "to": b}
+    return _one_date(q, v)
+
+
+def _one_date(q, v):
     from datetime import date as _date
 
     try:

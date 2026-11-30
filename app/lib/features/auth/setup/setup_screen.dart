@@ -19,6 +19,8 @@ import '../../../core/widgets/overlays.dart';
 import '../../../core/widgets/responsive.dart';
 import '../auth_frame.dart';
 import 'setup_state.dart';
+import '../../client/checkins/checkins_model.dart' show CkQ;
+import '../../client/checkins/checkins_parts.dart' show CkDate, CkScale;
 import '../../../core/widgets/tooltip.dart';
 
 /// Brand side panel (desktop) for every setup page.
@@ -670,16 +672,14 @@ class _SetupScreenState extends State<SetupScreen> {
       case 'yes_no':
         return [_Options(items: const [('Yes', null), ('No', null)], isOn: (i) => a == (i == 0), onTap: (i) => put(i == 0))];
       case 'scale':
-        return [
-          _Options(
-            columns: 5,
-            items: [for (var n = 1; n <= 5; n++) ('$n', q.scale.length == 5 && q.scale[n - 1].isNotEmpty ? q.scale[n - 1] : null)],
-            isOn: (i) => '$a' == '${i + 1}',
-            onTap: (i) => put(i + 1),
-          ),
-        ];
       case 'date':
-        return [_DateInput(label: '', req: q.required, value: a as String?, error: st.errors['q${q.id}'], onPick: put)];
+        // the same widgets as the check-ins (Probid 30 Nov: no mismatch): own scales 1–10 / 0–10, date ranges
+        final ck = CkQ({'id': 0, 'type': q.type, 'scale_labels': q.scale, 'settings': q.settings});
+        return [
+          if (q.type == 'scale') CkScale(labels: ck.labels, from: ck.scaleFrom, value: ck.scaleOf(a), onPick: put, lg: true),
+          if (q.type == 'date' && ck.isRange) CkDate(q: ck, value: a, onPick: put),
+          if (q.type == 'date' && !ck.isRange) _DateInput(label: '', req: q.required, value: a as String?, error: st.errors['q${q.id}'], onPick: put),
+        ];
       case 'phone':
         return [
           _Input(

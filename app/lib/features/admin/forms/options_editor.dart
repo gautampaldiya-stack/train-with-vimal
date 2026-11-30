@@ -27,6 +27,9 @@ class OptDraft {
   bool none;
   bool confirming = false;
 
+  /// Subtitle / hint / None shown (Probid 30 Nov: compact rows; details open with More).
+  bool open = false;
+
   Map<String, dynamic> meta({required bool multi, required bool dropdown}) => {
         if (sub.text.trim().isNotEmpty) 'sub': sub.text.trim(),
         if (!dropdown && icon != null) 'icon': icon,
@@ -86,7 +89,7 @@ class _OptionsEditorState extends State<OptionsEditor> {
         Text(
             widget.fixed
                 ? 'These options fill the client profile, so they stay. Change their order, subtitle, icon and hint.'
-                : 'Each option is a card: a title, and if you like a subtitle${dropdown ? '' : ', an icon and a hint the client sees once they pick it'}.',
+                : 'One line per option. ${dropdown ? 'The pencil adds a subtitle.' : 'Tap + for an icon, the pencil for a subtitle and a hint the client sees once they pick it.'}',
             style: AppText.descSm),
         for (final (i, r) in rows.indexed) _row(i, r),
         if (!widget.fixed)
@@ -100,9 +103,14 @@ class _OptionsEditorState extends State<OptionsEditor> {
   Widget _row(int i, OptDraft r) {
     final used = r.orig.isEmpty ? 0 : (widget.uses[r.orig] ?? 0);
     final renamed = used > 0 && r.title.text.trim() != r.orig;
+    final extra = [
+      if (r.sub.text.trim().isNotEmpty) r.sub.text.trim(),
+      if (!dropdown && r.hint.text.trim().isNotEmpty) 'Hint: ${r.hint.text.trim()}',
+      if (multi && r.none) 'None option',
+    ].join(' · ');
     return Container(
-      padding: const EdgeInsets.fromLTRB(8, 8, 10, 10),
-      decoration: BoxDecoration(color: AppColors.white, borderRadius: AppRadius.all(10), border: Border.all(color: AppColors.line)),
+      padding: const EdgeInsets.fromLTRB(4, 6, 6, 6),
+      decoration: BoxDecoration(color: AppColors.white, borderRadius: AppRadius.all(10), border: Border.all(color: r.open ? AppColors.line2 : AppColors.line)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
         Row(spacing: 6, children: [
           Column(mainAxisSize: MainAxisSize.min, children: [
@@ -115,15 +123,15 @@ class _OptionsEditorState extends State<OptionsEditor> {
               child: Hover(
                 onTap: () => _pickIcon(r),
                 builder: (_, h, _) => Container(
-                  width: 40,
-                  height: 40,
+                  width: 36,
+                  height: 36,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: r.icon == null ? null : AppColors.accentSoft,
-                    borderRadius: AppRadius.all(9),
+                    borderRadius: AppRadius.all(8),
                     border: Border.all(color: h ? AppColors.hbIcoHover : AppColors.line2),
                   ),
-                  child: AppIcon(optionIcon(r.icon) ?? AppIcons.plus, size: 17, color: r.icon == null ? AppColors.muted : AppColors.accentText),
+                  child: AppIcon(optionIcon(r.icon) ?? AppIcons.plus, size: 16, color: r.icon == null ? AppColors.muted : AppColors.accentText),
                 ),
               ),
             ),
@@ -135,43 +143,50 @@ class _OptionsEditorState extends State<OptionsEditor> {
               onChanged: (_) => setState(() {}),
             ),
           ),
+          _Tiny(r.open ? AppIcons.chevronUp : AppIcons.edit, tip: r.open ? 'Hide details' : 'Subtitle, hint${multi ? ', None' : ''}', onTap: () => setState(() => r.open = !r.open)),
           if (!widget.fixed) _Tiny(AppIcons.trash, tip: 'Remove', onTap: () => setState(() => used > 0 && !r.confirming ? r.confirming = true : rows.remove(r))),
         ]),
-        Padding(
-          padding: const EdgeInsets.only(left: 30),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
-            AppTextField(controller: r.sub, placeholder: 'Subtitle (optional)'),
-            if (!dropdown) AppTextField(controller: r.hint, placeholder: 'Hint once picked (optional), e.g. Bring your gym shoes'),
-            if (multi)
-              Hover(
-                onTap: () => setState(() {
-                  final on = !r.none;
-                  for (final x in rows) {
-                    x.none = false;
-                  }
-                  r.none = on;
-                }),
-                builder: (_, _, _) => Row(spacing: 8, children: [
-                  Container(
-                    width: 18,
-                    height: 18,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: r.none ? AppColors.accent : AppColors.white,
-                      borderRadius: AppRadius.all(5),
-                      border: Border.all(color: r.none ? AppColors.accent : AppColors.line2, width: 1.5),
+        if (!r.open && extra.isNotEmpty)
+          Padding(
+            padding: EdgeInsets.only(left: dropdown ? 30 : 72),
+            child: Text(extra, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(11.5, W.w5, color: AppColors.muted)),
+          ),
+        if (r.open)
+          Padding(
+            padding: EdgeInsets.only(left: dropdown ? 30 : 72, right: 4, bottom: 4),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
+              AppTextField(controller: r.sub, placeholder: 'Subtitle (optional)', onChanged: (_) => setState(() {})),
+              if (!dropdown) AppTextField(controller: r.hint, placeholder: 'Hint once picked (optional), e.g. Bring your gym shoes', onChanged: (_) => setState(() {})),
+              if (multi)
+                Hover(
+                  onTap: () => setState(() {
+                    final on = !r.none;
+                    for (final x in rows) {
+                      x.none = false;
+                    }
+                    r.none = on;
+                  }),
+                  builder: (_, _, _) => Row(spacing: 8, children: [
+                    Container(
+                      width: 18,
+                      height: 18,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: r.none ? AppColors.accent : AppColors.white,
+                        borderRadius: AppRadius.all(5),
+                        border: Border.all(color: r.none ? AppColors.accent : AppColors.line2, width: 1.5),
+                      ),
+                      child: r.none ? const AppIcon(AppIcons.check, size: 12, color: AppColors.white) : null,
                     ),
-                    child: r.none ? const AppIcon(AppIcons.check, size: 12, color: AppColors.white) : null,
-                  ),
-                  Expanded(child: Text('"None" option: picking it clears the others', style: AppText.s(12.5, W.w6, color: AppColors.text2))),
-                ]),
-              ),
-            if (r.confirming)
-              _Warn('$used ${used == 1 ? 'answer' : 'answers'} picked "${r.orig}". Old answers keep their text.', action: 'Remove anyway', onAction: () => setState(() => rows.remove(r)))
-            else if (renamed)
-              _Warn('$used ${used == 1 ? 'answer' : 'answers'} picked "${r.orig}". They keep that text; new answers use the new title.'),
-          ]),
-        ),
+                    Expanded(child: Text('"None" option: picking it clears the others', style: AppText.s(12.5, W.w6, color: AppColors.text2))),
+                  ]),
+                ),
+            ]),
+          ),
+        if (r.confirming)
+          _Warn('$used ${used == 1 ? 'answer' : 'answers'} picked "${r.orig}". Old answers keep their text.', action: 'Remove anyway', onAction: () => setState(() => rows.remove(r)))
+        else if (renamed)
+          _Warn('$used ${used == 1 ? 'answer' : 'answers'} picked "${r.orig}". They keep that text; new answers use the new title.'),
       ]),
     );
   }

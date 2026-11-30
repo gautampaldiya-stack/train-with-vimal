@@ -316,7 +316,7 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
 
   List<Widget> _answer(CkQ q) {
     final v = _v['${q.id}'];
-    if (q.type == 'scale') return [CkScale(labels: q.labels, value: q.scaleOf(v), onPick: (n) => _set(q, n), lg: true)];
+    if (q.type == 'scale') return [CkScale(labels: q.labels, from: q.scaleFrom, value: q.scaleOf(v), onPick: (n) => _set(q, n), lg: true)];
     // one option design for every choice type, multiple included (M76)
     if (q.isChoice || q.type == 'multiple') return [CkChoice(q: q, value: v, onChanged: (x) => _set(q, x))];
     if (q.type == 'date') return [CkDate(q: q, value: v, onPick: (d) => _set(q, d))];

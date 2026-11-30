@@ -142,10 +142,30 @@ def _settings_type(t, s, opts, metric):
                 out[k] = int(n)
         if out.get("min_age") is not None and out.get("max_age") is not None and out["min_age"] > out["max_age"]:
             raise serializers.ValidationError({"settings": ["Youngest age must be less than Oldest age."]})
+        if s.get("mode") == "range":  # the client picks a from and a to date (Probid 30 Nov)
+            out["mode"] = "range"
+        # age limits belong to a date of birth (one past date); older forms set them without the switch
+        single_past = s.get("mode") != "range" and s.get("when") in (None, "past") and s.get("past") is not False
+        if single_past and (s.get("dob") or (s.get("dob") is None and out)):
+            out["dob"] = True
+        else:
+            out.pop("min_age", None)
+            out.pop("max_age", None)
         if s.get("past") is False or s.get("when") == "future":
             out["when"] = "future"
         elif s.get("when") == "any":
             out["when"] = "any"
+        return out
+    if t == QuestionType.SCALE:  # own scales (Probid 30 Nov): 1–5, 1–10 or 0–10, with a word at each end
+        lo = 0 if s.get("from") in (0, "0") else 1
+        hi = int(s.get("to")) if str(s.get("to")) in ("5", "7", "10") else 5
+        if metric:  # a progress tag reads 1–5
+            lo, hi = 1, 5
+        out = {"from": lo, "to": hi}
+        for k in ("low", "high"):
+            v = " ".join(str(s.get(k) or "").split())[:30]
+            if v:
+                out[k] = v
         return out
     if t == QuestionType.PHONE:
         cc = str(s.get("cc") or "+91").strip()
@@ -219,8 +239,14 @@ class QuestionSerializer(serializers.ModelSerializer):
             attrs["required"] = True  # a measurement that must be filled makes the card required
         if t == QuestionType.SCALE:
             labels = attrs.get("scale_labels") or []
-            if labels and len(labels) != 5:
-                raise serializers.ValidationError({"scale_labels": ["A scale has 5 labels."]})
+            st = attrs["settings"]
+            points = st["to"] - st["from"] + 1
+            if labels and len(labels) != points:
+                if points != 5:  # a word per point only on 1–5; longer scales use the two end words
+                    labels = []
+                else:
+                    raise serializers.ValidationError({"scale_labels": ["A scale has 5 labels."]})
+            attrs["scale_labels"] = labels
         else:
             attrs["scale_labels"] = []
         if attrs.get("metric", "") not in METRICS:

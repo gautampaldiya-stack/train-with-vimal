@@ -163,7 +163,10 @@ def build(e):
     elif e.kind == "body" and e.client_id:
         out["tab"] = "progress"
     if not stats:
-        stats = [{"label": "When", "value": when.strftime("%a, %d %b · %I:%M %p").replace(" 0", " ")},
+        stats = []
+        if e.target_label and (not e.client_id or e.target_label != e.client.full_name):
+            stats.append({"label": "What", "value": e.target_label})
+        stats += [{"label": "When", "value": when.strftime("%a, %d %b · %I:%M %p").replace(" 0", " ")},
                  {"label": "By", "value": out["who"]}]
         if e.source:
             stats.append({"label": "From", "value": e.source})

@@ -12,6 +12,7 @@ import '../../../core/widgets/client.dart';
 import '../../../core/widgets/hover.dart';
 import '../../../core/widgets/overlays.dart';
 import '../../../core/widgets/responsive.dart';
+import '../../../core/widgets/tabs.dart';
 import '../home/home_model.dart' show clock, dayShort;
 import '../progress/progress_model.dart' show pxAmt, pxDm;
 import '../progress/progress_parts.dart' show MeasureField;
@@ -368,7 +369,7 @@ class _WeeklyCheckinState extends State<WeeklyCheckin> {
       ];
     }
     if (q.type == 'scale') {
-      return [CkScale(labels: q.labels, value: q.scaleOf(v), onPick: (n) => _set(q, n), lg: true)];
+      return [CkScale(labels: q.labels, from: q.scaleFrom, value: q.scaleOf(v), onPick: (n) => _set(q, n), lg: true)];
     }
     if (q.isChoice || q.type == 'multiple') {
       return [CkChoice(q: q, value: v, onChanged: (x) => _set(q, x))];
@@ -405,25 +406,44 @@ class _WeeklyCheckinState extends State<WeeklyCheckin> {
 
   /// Every row starts at the last value; only the ones changed are sent, and they also land on Progress.
   List<Widget> _measuresQ(CkQ q) {
-    final got = ((_v['${q.id}'] as Map?) ?? const {}).cast<String, dynamic>();
+    final all = ((_v['${q.id}'] as Map?) ?? const {}).cast<String, dynamic>();
+    // cm / in: the client picks (Probid 30 Nov); it starts on the coach's unit, sent along as `_unit`
+    final lengths = [for (final m in q.measures) if ('${m['unit']}' == 'cm' || '${m['unit']}' == 'in') m];
+    final unit = '${all['_unit'] ?? (lengths.isNotEmpty && lengths.every((m) => m['unit'] == 'in') ? 'in' : 'cm')}';
+    final got = {for (final e in all.entries) if (e.key != '_unit') e.key: e.value};
     void put(String k, double? n) {
       final next = {...got};
       n == null ? next.remove(k) : next[k] = n;
-      _set(q, next.isEmpty ? null : next);
+      _set(q, next.isEmpty ? null : {...next, if (all['_unit'] != null) '_unit': all['_unit']});
+    }
+
+    void switchTo(String u) {
+      if (u == unit) return;
+      final f = u == 'in' ? 1 / 2.54 : 2.54;
+      final next = <String, dynamic>{
+        for (final e in got.entries)
+          e.key: lengths.any((m) => m['key'] == e.key) ? (((e.value as num) * f) * 10).round() / 10 : e.value,
+      };
+      _set(q, {...next, '_unit': u});
     }
 
     return [
+      if (lengths.isNotEmpty)
+        Row(children: [
+          Expanded(child: Text('Measure in', style: AppText.s(12.5, W.w6, color: AppColors.muted))),
+          SegmentedTabs<String>(items: const [TabItem('cm', 'cm'), TabItem('in', 'inch')], value: unit, onChanged: switchTo),
+        ]),
       // two tiles a row: name, the number, and the last one or the change (Probid 30 Nov: "ache se ho")
       LayoutBuilder(builder: (_, b) {
         const gap = 10.0;
         final cols = b.maxWidth >= 520 ? 3 : 2;
         final w = (b.maxWidth - gap * (cols - 1)) / cols;
         return Wrap(spacing: gap, runSpacing: gap, children: [
-          for (final m in q.measures) SizedBox(width: w, child: _measureTile(m, got, put)),
+          for (final m in q.measures) SizedBox(width: w, child: _measureTile(_inUnit(m, unit), got, put)),
         ]);
       }),
       // the estimate updates while she types (worked out from waist / neck / hips and height, never entered)
-      if (q.j['body_comp'] is Map) BodyCompCard(_estimate(q, got)),
+      if (q.j['body_comp'] is Map) BodyCompCard(_estimate(q, got, unit)),
       Text(
         got.isEmpty ? 'Skip this step if you did not measure this week.' : '${got.length} of ${q.measures.length} measured · they also go on your Progress page',
         style: AppText.s(12, W.w6, color: got.isEmpty ? AppColors.muted : AppColors.okText),
@@ -431,12 +451,22 @@ class _WeeklyCheckinState extends State<WeeklyCheckin> {
     ];
   }
 
-  Map _estimate(CkQ q, Map<String, dynamic> got) {
+  /// A measurement row shown in the client's unit: its last value converted too.
+  Map<String, dynamic> _inUnit(Map<String, dynamic> m, String unit) {
+    final from = '${m['unit']}';
+    if ((from != 'cm' && from != 'in') || from == unit) return m;
+    final last = (m['last'] as num?)?.toDouble();
+    return {...m, 'unit': unit, if (last != null) 'last': ((unit == 'in' ? last / 2.54 : last * 2.54) * 10).round() / 10};
+  }
+
+  Map _estimate(CkQ q, Map<String, dynamic> got, String unit) {
     double? cm(String k) {
       final m = q.measures.where((x) => '${x['key']}' == k).firstOrNull;
-      final v = (got[k] as num?)?.toDouble() ?? (m?['last'] as num?)?.toDouble();
+      if (m == null) return null;
+      final r = _inUnit(m, unit);
+      final v = (got[k] as num?)?.toDouble() ?? (r['last'] as num?)?.toDouble();
       if (v == null) return null;
-      return '${m?['unit']}' == 'in' ? v * 2.54 : v;
+      return '${r['unit']}' == 'in' ? v * 2.54 : v;
     }
 
     // this week's weight when the form asks it, else the last weigh-in

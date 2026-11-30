@@ -72,7 +72,7 @@ class _FormBuilderScreenState extends State<FormBuilderScreen> {
       if (!mounted) return;
       setState(() {
         f = d;
-        qs = [for (final q in (d['questions'] as List? ?? const [])) FmQ(q as Map)];
+        qs = groupFollowUps([for (final q in (d['questions'] as List? ?? const [])) FmQ(q as Map)]);
         name.text = '${d['name']}';
         desc.text = '${d['description'] ?? ''}';
         error = null;
@@ -129,7 +129,10 @@ class _FormBuilderScreenState extends State<FormBuilderScreen> {
 
   /// Changes the list, saves it, shows the toast.
   void _change(VoidCallback edit, {String? toast, String? sub, VoidCallback? undo}) {
-    setState(edit);
+    setState(() {
+      edit();
+      qs = groupFollowUps(qs); // follow-ups stay right under their Yes / No question
+    });
     _save();
     if (toast != null) showToast(context, toast, sub: sub, action: undo == null ? null : 'Undo', onAction: undo);
   }
@@ -324,10 +327,9 @@ class _FormBuilderScreenState extends State<FormBuilderScreen> {
         q: FmQ.blank(type),
         isNew: true,
         used: {for (final x in qs) x.metric},
-        parents: [for (final (k, x) in qs.indexed) if (x.type == 'yes_no') (k, x)],
         numbers: [for (final (k, x) in qs.indexed) if (x.type == 'number') (k, x)]);
     if (q == null || !mounted) return;
-    _change(() => qs.add(q), toast: 'Question added', sub: 'Placed at the end of the form');
+    _change(() => qs.addAll([q, ...?q.kids]), toast: 'Question added', sub: 'Placed at the end of the form');
   }
 
   // ─────────────────────────────── Questions
@@ -374,9 +376,11 @@ class _FormBuilderScreenState extends State<FormBuilderScreen> {
     final phone = context.isPhone;
     final follow = followLine(q, qs);
     final meta = [qTypeLabel(q.type), if (follow.isNotEmpty) follow, if (q.settings['unit'] != null) 'In ${q.settings['unit']}', if (q.metric.isNotEmpty) 'Tag: ${tagLabel(q.metric)}', if (q.optionsLine.isNotEmpty) q.optionsLine, if (q.help.isNotEmpty) q.help].join(' · ');
+    final kid = _followOf(q) != null;
     return Hover(
       onTap: () => _edit(i),
       builder: (_, h, _) => Container(
+        margin: EdgeInsets.only(left: kid ? (phone ? 18 : 34) : 0),
         padding: phone ? const EdgeInsets.fromLTRB(4, 10, 6, 10) : const EdgeInsets.fromLTRB(6, 9, 8, 9),
         decoration: BoxDecoration(
           color: AppColors.card,
@@ -434,17 +438,37 @@ class _FormBuilderScreenState extends State<FormBuilderScreen> {
         index: i,
         total: qs.length,
         used: {for (final (k, x) in qs.indexed) if (k != i) x.metric},
-        parents: [for (final (k, x) in qs.indexed) if (k < i && x.type == 'yes_no') (k, x)],
         numbers: [for (final (k, x) in qs.indexed) if (k != i && x.type == 'number') (k, x)],
+        kids: qs[i].type == 'yes_no' ? kidsOf(qs, qs[i]) : const [],
+        followOf: _followOf(qs[i]),
         answered: qs[i].id == null ? null : (f['answered'] as Map?)?['${qs[i].id}'] as Map?);
     if (q == null || !mounted) return;
-    _change(() => qs[i] = q, toast: 'Question saved');
+    final old = qs[i];
+    _change(() {
+      final kids = q.kids;
+      if (kids != null) {
+        final gone = kidsOf(qs, old).toSet();
+        qs.removeWhere(gone.contains); // replaced by the editor's list
+      }
+      qs[qs.indexOf(old)] = q;
+      if (kids != null) qs.insertAll(qs.indexOf(q) + 1, kids);
+    }, toast: 'Question saved');
   }
 
+  /// "yes" / "no" when the question is a follow-up of a Yes / No question of this form.
+  String? _followOf(FmQ q) {
+    final c = q.settings['show_if'] as Map?;
+    if (c == null || !qs.any((x) => x.type == 'yes_no' && x.settings['uid'] == c['uid'])) return null;
+    return c['is'] == 'no' ? 'no' : 'yes';
+  }
+
+  /// Deleting a Yes / No question deletes its follow-ups too (Undo brings all back).
   void _remove(int i) {
     final before = [...qs];
     final q = qs[i];
-    _change(() => qs.removeAt(i), toast: 'Question deleted', sub: q.text, undo: () => _change(() => qs = before));
+    final kids = q.type == 'yes_no' ? kidsOf(qs, q).toSet() : <FmQ>{};
+    _change(() => qs.removeWhere((x) => x == q || kids.contains(x)),
+        toast: 'Question deleted', sub: kids.isEmpty ? q.text : '${q.text} and ${kids.length} follow-up${kids.length == 1 ? '' : 's'}', undo: () => _change(() => qs = before));
   }
 
   // ─────────────────────────────── Form details

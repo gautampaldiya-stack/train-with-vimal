@@ -33,7 +33,7 @@ Future<void> showActivityDetail(BuildContext context, Map row, {void Function(St
           );
         }
         if (!s.hasData) return const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(strokeWidth: 2)));
-        return ActivityDetailBody(s.data!);
+        return Padding(padding: const EdgeInsets.only(top: 18, bottom: 8), child: ActivityDetailBody(s.data!));
       },
     ),
     footer: (ctx) => [
