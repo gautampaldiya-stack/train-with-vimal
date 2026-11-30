@@ -13,10 +13,11 @@ import '../../client/progress/progress_model.dart' show PxWeight;
 import '../../client/progress/progress_parts.dart' show PxWeightChart;
 import 'cp_common.dart';
 import 'cp_model.dart';
+import 'cp_toggles.dart';
 import '../../../core/widgets/tooltip.dart';
 
 /// Overview tab: About, Weight trend, Last 7 days, Latest note (left) · Needs attention, Coaching, Current plans,
-/// Check-ins and schedule (right). Everything from `clients/<id>/overview/`.
+/// Check-ins and schedule, What X sees (right). Everything from `clients/<id>/overview/`.
 class CpOverviewTab extends StatelessWidget {
   const CpOverviewTab(this.c, {super.key});
   final CpController c;
@@ -28,7 +29,7 @@ class CpOverviewTab extends StatelessWidget {
         leftFlex: 7,
         rightFlex: 5,
         left: [_about(), _weight(), _week(context), _note()],
-        right: [_attention(), _coaching(), _plans(), _schedule()],
+        right: [_attention(), _coaching(), _plans(), _schedule(), CpToggles(c)],
       );
 
   // ─────────────────────────────── About

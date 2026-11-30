@@ -18,6 +18,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+## 2026-11-30 (12) · Client toggles: Daily check-in, Weekly check-in, Water (M72, K68); Edit plan from the header
+- **Pehle:** Har client ko daily aur weekly check-in card dikhte, plan ho ya na ho (naya client bina plan bhi). Coach kisi client ke liye check-in band nahi kar sakta tha (sirf weekly form "Stop", jo Home nahi maanta tha). Water card sirf water habit se, par profile se on / off nahi. Header ke Assign plan drawer se "Duplicate current" ya "Edit copy after assign" dabane par kuch nahi hota agar Plans tab khula nahi tha.
+- **Ab:** Client profile Overview par "What X sees" card: Daily check-in, Weekly check-in, Water switches. Check-ins apne aap plan ke saath (active workout ya meal plan = on, nahi to off); coach on / off kare to wahi chale, "Follow plan" se wapas auto. Off = Home, Check-ins page aur weekly reminder me nahi, daily adherence me nahi gina jata. Water on = gym ki water habit (purani ho to wahi wapas), off = khatam. Edit plan: event Plans tab ke khulne tak rukta hai aur drawer Plans tab khol deta hai.
+- **Kyun:** WORK-TRACKER M72 + K68 (Probid 30 Nov plan).
+- **Updated:** backend/apps/clients/{models,toggles,serializers,views,overview,metrics}.py + migration clients 0011, apps/checkins/client_page.py, apps/activity/dashboard.py, apps/notifications/reminders.py, tests/test_client_toggles_m72.py, app trainer/client_profile/{cp_toggles,cp_overview,cp_plans,cp_plans_parts,cp_plans_assign}.dart, docs/architecture/api-endpoints.md, docs/WORK-TRACKER.md
+
 ## 2026-11-30 (11) · Onboarding on the same question types; builders keep the header and side fixed
 - **Pehle:** Onboarding ke profile sawalon ke options code ke order / words me aate the, admin unka look nahi badal sakta tha. Admin ke extra sawal chips me (profile sawalon se alag design), sirf basic check. Form builder aur meal builder me poora page scroll hota tha.
 - **Ab:** Builder me onboarding ke profile sawal ke options ka order, subtitle, icon aur hint badal sakte (option set wahi, profile values hain). Setup steps wahi order / look dikhate (goal cards bhi). Extra sawal same option cards me (None, Other, pick limit, Yes / No, 1–5, date, phone, number) aur server unhe form sawal jaisa check karta (`_clean_value`, compare, follow-up No par bhi). Badi screen par form builder: upar aur dono side fixed, sirf sawal scroll; meal builder: meals scroll, right cards fixed.

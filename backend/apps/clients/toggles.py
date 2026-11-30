@@ -1,0 +1,68 @@
+"""Client profile toggles (tracker M72, Probid 30 Nov): Daily check-in, Weekly check-in and Water.
+
+The coach turns them on or off per client in the client profile. Left alone (None) they follow the plan: on once the
+client has a workout or meal plan, off before that, so a new client with no plan sees no water card and no check-in
+cards (K68). Water is the water habit: on assigns the gym's water habit, off ends it.
+"""
+from django.utils import timezone
+
+
+def has_plan(client):
+    from apps.nutrition.models import MealPlanAssignment
+    from apps.training.models import AssignmentStatus, ProgramAssignment
+
+    return (ProgramAssignment.objects.filter(client=client, status=AssignmentStatus.ACTIVE).exists()
+            or MealPlanAssignment.objects.filter(client=client, status="active").exists())
+
+
+def _on(client, field):
+    cp = getattr(client, "client_profile", None)
+    v = getattr(cp, field, None) if cp else None
+    return has_plan(client) if v is None else bool(v)
+
+
+def daily_on(client):
+    return _on(client, "daily_checkin")
+
+
+def weekly_on(client):
+    return _on(client, "weekly_checkin")
+
+
+def water_on(client):
+    from apps.nutrition.services import water_habit
+
+    return water_habit(client, timezone.localdate()) is not None
+
+
+def state(client):
+    """For the client profile: each toggle's value and whether the coach set it or it follows the plan."""
+    cp = client.client_profile
+    return {
+        "daily_checkin": daily_on(client), "daily_checkin_auto": cp.daily_checkin is None,
+        "weekly_checkin": weekly_on(client), "weekly_checkin_auto": cp.weekly_checkin is None,
+        "water": water_on(client), "has_plan": has_plan(client),
+    }
+
+
+def set_water(client, on, by=None):
+    """On: give the client the gym's water habit (the library's water habit, else a new "Drink water" one).
+    Off: end every active water habit of the client."""
+    from apps.habits.models import Habit, HabitAssignment
+
+    today = timezone.localdate()
+    live = HabitAssignment.objects.filter(client=client, active=True, habit__icon="water")
+    if not on:
+        live.update(active=False)
+        return
+    if live.filter(start_date__lte=today).exists():
+        return
+    old = HabitAssignment.objects.filter(client=client, habit__icon="water").select_related("habit").order_by("-updated_at").first()
+    if old is not None:  # her own water habit (and her own target) comes back
+        old.active = True
+        old.start_date = min(old.start_date, today)
+        old.save(update_fields=["active", "start_date", "updated_at"])
+        return
+    habit = (Habit.objects.filter(icon="water").order_by("created_at").first()
+             or Habit.objects.create(name="Drink water", kind=Habit.Kind.COUNTER, target=12, unit="glasses", icon="water"))
+    HabitAssignment.objects.create(habit=habit, client=client, start_date=today, active=True, assigned_by=by)

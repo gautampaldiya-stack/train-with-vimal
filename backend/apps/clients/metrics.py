@@ -136,8 +136,11 @@ def plan_adherence(client, start, end, now=None):
             done += min(got, due)
     parts.append(("meals", "Meals", done, planned))
 
-    # Daily check-in: one a day while a daily form is published; today's once it is sent.
-    if Form.objects.filter(type="daily", status="published").exists():
+    # Daily check-in: one a day while a daily form is published and the client's Daily check-in toggle is on
+    # (M72); today's once it is sent.
+    from .toggles import daily_on
+
+    if Form.objects.filter(type="daily", status="published").exists() and daily_on(client):
         first = max(start, client.date_joined.date())
         sent = set(Submission.objects.filter(client=client, form_type="daily", date__range=(first, end))
                    .values_list("date", flat=True))

@@ -305,11 +305,22 @@ def page(rows, before=None, size=PAGE):
 def client_weekly_form(client):
     """Her own copy of the weekly check-in when the coach edited it for her (None after "Stop sending"),
     else the library's weekly check-in."""
+    from apps.clients.toggles import weekly_on
+
+    if not weekly_on(client):  # the client profile toggle (M72), or no plan yet (K68)
+        return None
     own = (Form.objects.filter(type="weekly", status=Form.Status.CLIENT, client=client)
            .prefetch_related("questions").order_by("-created_at").first())
     if own is not None:
         return own if own.sending else None
     return _live_form("weekly")
+
+
+def client_daily_form(client):
+    """The daily check-in this client fills: the library's live one while the Daily check-in toggle is on (M72)."""
+    from apps.clients.toggles import daily_on
+
+    return _live_form("daily") if daily_on(client) else None
 
 
 def checkins_page(client, tab="weekly", before=None, request=None, day=None):
@@ -325,7 +336,7 @@ def checkins_page(client, tab="weekly", before=None, request=None, day=None):
     coach = cp.trainer
     coach_first = coach.first_name if coach else ""
     weekly = client_weekly_form(client)
-    daily = _live_form("daily")
+    daily = client_daily_form(client)
 
     w_rows = weekly_rows(client)
     sent_w = [r for r in w_rows if r["kind"] == "sent"]

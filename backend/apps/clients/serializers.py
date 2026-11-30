@@ -125,9 +125,16 @@ class ClientDetailSerializer(ClientRowSerializer):
     profile = ClientProfileSerializer(source="client_profile")
     age = serializers.SerializerMethodField()
     options = serializers.SerializerMethodField()
+    toggles = serializers.SerializerMethodField()
 
     class Meta(ClientRowSerializer.Meta):
-        fields = ClientRowSerializer.Meta.fields + ["date_of_birth", "age", "city", "profile", "options"]
+        fields = ClientRowSerializer.Meta.fields + ["date_of_birth", "age", "city", "profile", "options", "toggles"]
+
+    def get_toggles(self, obj):
+        """Daily check-in / Weekly check-in / Water of the client profile (M72)."""
+        from .toggles import state
+
+        return state(obj)
 
     def get_age(self, obj):
         from .onboarding import age
@@ -210,6 +217,10 @@ class ClientUpdateSerializer(serializers.Serializer):
     package_ends_on = serializers.DateField(required=False, allow_null=True)
     # Admin only (board ClientProfile → Edit profile → Sign-in): a new password; empty keeps the old one.
     password = serializers.CharField(required=False, allow_blank=True, trim_whitespace=False, write_only=True)
+    # Client profile toggles (M72): true / false = the coach's choice, null = follow the plan again.
+    daily_checkin = serializers.BooleanField(required=False, allow_null=True)
+    weekly_checkin = serializers.BooleanField(required=False, allow_null=True)
+    water = serializers.BooleanField(required=False, write_only=True)
 
     def get_fields(self):
         """Plus every onboarding answer the coach can change in Edit profile (apps.clients.onboarding)."""
@@ -244,6 +255,11 @@ class ClientUpdateSerializer(serializers.Serializer):
         pw = data.pop("_password", None)
         if pw:
             instance.set_password(pw)
+        water = data.pop("water", None)
+        if water is not None:
+            from .toggles import set_water
+
+            set_water(instance, water, by=self.context.get("by"))
         for k, v in data.items():
             if k in self.USER_FIELDS:
                 setattr(instance, k, v or None if k in ("email", "phone") else v)

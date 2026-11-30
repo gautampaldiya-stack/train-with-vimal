@@ -108,6 +108,10 @@ class ClientProfile(TimeStampedModel):
     measure_keys = models.JSONField(default=list, blank=True)
     # Progress photos come with the weekly check-in every N weeks (the coach picks; trainer screens later).
     photo_every_weeks = models.PositiveSmallIntegerField(default=2)
+    # Client profile toggles (tracker M72, Probid): None = automatic (on once the client has a workout or meal plan,
+    # so a new client without a plan sees no check-in cards, K68), True / False = the coach's choice.
+    daily_checkin = models.BooleanField(null=True, blank=True)
+    weekly_checkin = models.BooleanField(null=True, blank=True)
 
     signup_source = models.CharField(max_length=10, choices=SignupSource.choices, default=SignupSource.ADDED)
     invite_link = models.ForeignKey("InviteLink", null=True, blank=True, on_delete=models.SET_NULL,

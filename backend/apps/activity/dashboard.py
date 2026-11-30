@@ -337,7 +337,9 @@ def checkin_today(client, today):
 
     ob = status(client)
     onboarding = None if ob["complete"] and not ob.get("editable") else ob  # sent today: still editable
-    wform = _live_form("weekly")
+    from apps.checkins.client_page import client_daily_form, client_weekly_form
+
+    wform = client_weekly_form(client)  # off by the client profile toggle, or before any plan (M72, K68)
     weekly = None
     if wform is not None:
         cur = schedule.current(client, today)
@@ -346,7 +348,7 @@ def checkin_today(client, today):
                                          ).order_by("-created_at").first()
         weekly = {"due": cur["due"], "due_at": cur["due_at"], "open": cur["open"], "late": cur["late"], "started": cur["started"],
                   "closes": cur["closes"], "sent": wsub is not None, "sent_at": wsub.created_at if wsub else None}
-    form = _live_form("daily")
+    form = client_daily_form(client)
     if not form:
         if onboarding is None and weekly is None:
             return None
@@ -467,7 +469,9 @@ class ClientHomeView(APIView):
         session = (Session.objects.filter(client=u, start__gte=now - timedelta(hours=1), status="booked")
                    .select_related("trainer").order_by("start").first())
 
-        weekly = _live_form("weekly")
+        from apps.checkins.client_page import client_weekly_form
+
+        weekly = client_weekly_form(u)
         last_weekly = Submission.objects.filter(client=u, form_type="weekly").order_by("-date").first()
         coming = []
         if session:

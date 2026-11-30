@@ -85,10 +85,15 @@ def client_overview(user, request):
     note = ClientNote.objects.filter(client=user).select_related("author").first()
     nxt = (Session.objects.filter(client=user, start__gte=timezone.now(), status="booked")
            .select_related("trainer").order_by("start").first())
-    weekly_form = _live_form("weekly")
+    from apps.checkins.client_page import client_weekly_form
+
+    from .toggles import state as toggle_state
+
+    weekly_form = client_weekly_form(user)
     last_request = FormRequest.objects.filter(client=user).order_by("-created_at").first()
     t = cp.trainer
     return {
+        "toggles": toggle_state(user),  # Daily check-in / Weekly check-in / Water (M72)
         "about": {
             "goal": cp.get_goal_display() if cp.goal else "",
             "target_weight": _f(cp.target_weight_kg),

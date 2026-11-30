@@ -104,7 +104,7 @@ class ClientViewSet(viewsets.ModelViewSet):
             return Response({"error": {"code": "forbidden", "message": "Only Vimal can set a client's password.",
                                        "fields": {"password": ["Only Vimal can set a client's password."]}}},
                             status=403)
-        s = ClientUpdateSerializer(user, data=request.data, partial=True)
+        s = ClientUpdateSerializer(user, data=request.data, partial=True, context={"by": request.user})
         s.is_valid(raise_exception=True)
         from .history import goal_snapshot, log_goal_changes
 

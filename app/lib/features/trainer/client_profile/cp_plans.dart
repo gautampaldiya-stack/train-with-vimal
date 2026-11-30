@@ -59,6 +59,7 @@ class _CpPlansTabState extends State<CpPlansTab> {
     d.load();
     c.addListener(_onC);
     PlanEvents.instance.addListener(_onEvent);
+    _take(PlanEvents.instance.take(c.id)); // sent from the header before this tab was open
   }
 
   void _onC() {
@@ -71,12 +72,11 @@ class _CpPlansTabState extends State<CpPlansTab> {
 
   /// The assign drawer (opened from the header too) asks the tab to reload or to open the editor.
   void _onEvent() {
-    final e = PlanEvents.instance.last;
-    if (e == null || e.client != c.id || !mounted) return;
-    if (e.kind == 'edit' || e.kind == 'dup') {
-      setState(() => _edit = e.kind == 'dup');
-      if (c.tab != 'plans' || c.planSlot != 'workout') c.setTab('plans', plan: 'workout');
-    }
+    if (mounted) setState(() => _take(PlanEvents.instance.take(c.id)));
+  }
+
+  void _take(PlanEvent? e) {
+    if (e != null && (e.kind == 'edit' || e.kind == 'dup')) _edit = e.kind == 'dup';
   }
 
   @override

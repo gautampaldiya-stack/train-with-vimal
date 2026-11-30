@@ -509,7 +509,7 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
 65. ✅ Required sawal unanswered ho aur Continue dabao to pehle unanswered sawal par scroll aur focus. *(text box ho to cursor usme)*
 66. ✅ Submit "I agree" tick hone tak disabled, tick karte hi turant enable.
 67. ◐ Yahan select ki images fixed pipeline use karein aur step preview me dikhein. *(Completed 1 wala `.env` fix, `08dc22a`; step preview me dobara check karna)*
-68. ⬜ *(72 ke client profile toggles ke saath banega; water card pehle se sirf water habit par)* Naye user ko jiska plan nahi, abhi water card aur daily/weekly check-ins dikhte hain. Ye sirf tab dikhein jab enabled ho (client profile toggles aur plan editing).
+68. ✅ *(30 Nov, 72 ke toggles se: plan nahi = check-in cards nahi; water card sirf water habit par)* Naye user ko jiska plan nahi, abhi water card aur daily/weekly check-ins dikhte hain. Ye sirf tab dikhein jab enabled ho (client profile toggles aur plan editing).
 
 ### L. Progress aur Comparison
 
@@ -569,14 +569,15 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
     * ✅ Water push 2 baar: 8 pm habit reminder me water bhi tha + purana FCM token rehta tha. Dono fix + tests. (Backend: deploy ke baad.)
     * ✅ Push + email: email HTML design + button, push rang / icon / same reminder replace, reminder texts. (Backend: deploy ke baad.)
     * ✅ Press depth: button halka, stat bahut kam, row mamuli, card bilkul nahi (poori app, Hover size se).
-    * ✅ Tracker K: 63–66 done; 67 preview check + 68 (toggles, item 72 ke saath) baaki.
+    * ✅ Tracker K: 63–66, 68 done; 67 preview check baaki.
+    * ✅ M76 question types (builder + client + onboarding) aur M72 client toggles + Edit plan fix.
     * ◐ Tracker P (circuit): plan bheja, Probid ke OK ka intezaar.
 
 ### M. Admin Panel
 
 71a. ⬜ Exercise form (admin round, Probid 30 Nov "yaad rakhna"): About / Quick guide me jo bhi dikhta hai sab admin exercise form se bhar sake: image / GIF / video / YouTube, body part, category, equipment, level, rest timer, steps, main + also works muscles, form cues, credit.
 
-72. ⬜ Client profile toggles aur plan editing
+72. ✅ Client profile toggles aur plan editing *(30 Nov: Overview par "What X sees" card; plan se auto, coach on / off, "Follow plan" wapas auto; Weekly off = reminder bhi nahi; Water = gym water habit dena / band karna. Edit plan: header ke Assign plan drawer se "Duplicate current" / "Edit copy" ka event Plans tab khula na hone par kho jata tha; ab event rukta hai aur Plans tab khulta hai)*
     * Toggles: Daily check-in, Weekly check-in, Water habit.
     * Plan assign karne par plan se defaults. Admin client ke hisaab se override kar sake.
     * Client ko card ya habit tabhi dikhe jab uska toggle on ho.

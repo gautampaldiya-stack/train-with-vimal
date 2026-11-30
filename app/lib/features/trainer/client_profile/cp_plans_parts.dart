@@ -27,6 +27,8 @@ import '../../../core/widgets/tooltip.dart';
 // and the habits drawer (with the per-client habit edit).
 
 /// Lets the assign drawer (opened from the header too) ask the Plans tab to open the editor after assigning.
+/// The event waits until the Plans tab takes it: from the header the tab is not open yet when it is sent, so a plain
+/// notification was lost and "Edit plan" / "Duplicate current" did nothing (M72 report).
 class PlanEvent {
   const PlanEvent(this.client, this.kind);
   final String client, kind; // kind: edit · dup
@@ -39,6 +41,14 @@ class PlanEvents extends SafeNotifier {
   void send(PlanEvent e) {
     last = e;
     notifyListeners();
+  }
+
+  /// The waiting event for [client], once: the Plans tab calls it when it opens and on every notification.
+  PlanEvent? take(String client) {
+    final e = last;
+    if (e == null || e.client != client) return null;
+    last = null;
+    return e;
   }
 }
 

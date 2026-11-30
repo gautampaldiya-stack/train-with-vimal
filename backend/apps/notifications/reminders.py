@@ -134,6 +134,10 @@ def checkin_reminders():
     for c in _active_clients():
         if not _prefs(c).checkin:
             continue
+        from apps.clients.toggles import weekly_on
+
+        if not weekly_on(c):  # Weekly check-in off for this client (M72)
+            continue
         cur = schedule.current(c, today)
         if not cur["started"]:  # it can be filled early, but reminders start on its day
             continue

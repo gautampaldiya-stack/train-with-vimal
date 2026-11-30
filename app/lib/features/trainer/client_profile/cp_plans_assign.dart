@@ -50,6 +50,7 @@ Future<void> showAssignPlan(BuildContext context, CpController c, String slot, {
                 AppButton('Duplicate current', icon: AppIcons.copy, size: BtnSize.sm, onPressed: () {
                   Navigator.of(ctx).pop();
                   PlanEvents.instance.send(PlanEvent(c.id, 'dup'));
+                  c.setTab('plans', plan: 'workout');
                 }),
             ]),
             children: [
@@ -705,7 +706,10 @@ class _Assign extends SafeNotifier {
       Navigator.of(ctx).pop();
       showToast(ctx, slot == 'habits' ? 'Habits assigned' : 'Plan assigned', sub: '$summary · ${c.first}', kind: ToastKind.ok);
       await c.refresh();
-      if (editAfter) PlanEvents.instance.send(PlanEvent(c.id, 'edit'));
+      if (editAfter) {
+        PlanEvents.instance.send(PlanEvent(c.id, 'edit'));
+        c.setTab('plans', plan: 'workout');
+      }
     } on ApiError catch (e) {
       set(() => busy = false);
       if (ctx.mounted) showToast(ctx, 'Could not assign the plan', sub: e.message, kind: ToastKind.info);
