@@ -18,9 +18,10 @@ import 'train_parts.dart' show BodyMap;
 /// A tab row under the bar; the pages slide with the finger (a TabBarView), each keeps its scroll, nothing pops.
 /// The client opens it from the logger / Train / workout history; staff open the same page from a client's profile
 /// with [clientId] (the numbers come from the same backend code, so they always match).
-Future<void> showExerciseDetails(BuildContext context, {required String exerciseId, required String name, String? clientId}) =>
+/// [tab]: the page it opens on (0 About, 1 History, 2 Charts, 3 Records).
+Future<void> showExerciseDetails(BuildContext context, {required String exerciseId, required String name, String? clientId, int tab = 0}) =>
     Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(
-      builder: (_) => ExerciseDetailsPage(exerciseId: exerciseId, name: name, clientId: clientId),
+      builder: (_) => ExerciseDetailsPage(exerciseId: exerciseId, name: name, clientId: clientId, tab: tab),
     ));
 
 /// The guide (Strong's single About page, Probid 30 Nov): opened from the "?" in the start-workout sheet.
@@ -31,9 +32,10 @@ Future<void> showExerciseGuide(BuildContext context, {required String exerciseId
     ));
 
 class ExerciseDetailsPage extends StatefulWidget {
-  const ExerciseDetailsPage({super.key, required this.exerciseId, required this.name, this.clientId, this.guide = false});
+  const ExerciseDetailsPage({super.key, required this.exerciseId, required this.name, this.clientId, this.guide = false, this.tab = 0});
   final String exerciseId, name;
   final String? clientId;
+  final int tab;
 
   /// The guide: About only, no tabs, no history load.
   final bool guide;
@@ -42,7 +44,7 @@ class ExerciseDetailsPage extends StatefulWidget {
 }
 
 class _ExerciseDetailsPageState extends State<ExerciseDetailsPage> with SingleTickerProviderStateMixin {
-  late final _tabs = TabController(length: 4, vsync: this);
+  late final _tabs = TabController(length: 4, vsync: this, initialIndex: widget.tab.clamp(0, 3));
   Map<String, dynamic>? _d;
   final _rows = <Map<String, dynamic>>[];
   String? _error, _next;

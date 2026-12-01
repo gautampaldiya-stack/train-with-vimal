@@ -18,6 +18,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+## 2026-12-01 (17) · Client profile → Logs → Exercises: every exercise with its History and Records (M74)
+- **Pehle:** Coach kisi exercise ki History / Records sirf workout kholkar exercise ke naam par tap karke dekh sakta tha. Client ne kaunse exercises kiye aur unke records kya hain, ek jagah nahi tha.
+- **Ab:** Client profile → Logs me naya "Exercises" tab: range me kiya har exercise, kitni baar (range + all time), last kab, heaviest set, best 1RM, best volume, PRs. Records all time aur `calc.records` se, wahi code jo client app ka Records tab use karta hai, isliye dono me same numbers. Row tap = client app wala exercise page (About · History · Charts · Records), seedha Records par khulta hai.
+- **Kyun:** WORK-TRACKER M74 (Probid 1 Dec "Ok").
+- **Updated:** backend apps/training/{services,views}.py (`exercise_list`, `clients/<id>/workouts/exercises/`), tests/test_logs_audit_m73.py; app trainer/client_profile/cp_logs.dart, client/train/exercise_details.dart (`tab`); docs/architecture/api-endpoints.md, docs/WORK-TRACKER.md
+
 ## 2026-12-01 (16) · Client profile workouts and meals: Edited badge, every change old → new (M73)
 - **Pehle:** Workout edit history me sirf "Bench Press: sets changed" ya "Start and end time", kya tha kya hua nahi. Logs → Workouts table me workout badla gaya ho to pata nahi chalta tha. Client ke meal edits (portion badalna, food hatana, Undo, option badalna) ka koi record nahi tha (sirf swap ki activity row).
 - **Ab:** Workout edit: har set purani → nayi ("Bench Press set 2: 60 kg × 8 → 62.5 kg × 8"), time "7:00 am – 7:45 am → 7:10 am – 7:50 am", sets badhe / ghate to kaunse, exercise hata / joda to uske sets; kisne aur kab. Detail drawer me purani value kati hui, nayi bold. Activity drawer me "What changed" section. Meals: portion change (har food grams old → new), off-plan amount, food hatana (amount + kcal → Removed), Undo (Logged → Not logged), swap, option switch: har ek ki audit row (kisne, kya, purani, nayi, kab), Activity feed me bhi. Logs → Meals day drawer me "Changes after logging". Workouts aur Meals table me "Edited" badge. Cardio target vs mila BPM set par pehle se dikhta hai.
