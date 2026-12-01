@@ -26,7 +26,75 @@ User = get_user_model()
 
 EXERCISE_FIELDS = ["exercise_id", "order", "superset_group", "sets", "reps", "rpe", "rest_seconds", "tempo",
                    "target_weight_kg", "bpm_min", "bpm_max", "rest_warmup_seconds", "rest_drop_seconds", "rest_locked",
-                   "set_rests", "alternatives", "note", "override"]
+                   "set_rests", "alternatives", "note", "override", "circuit"]
+
+
+def normalize_circuits(rows):
+    """Tracker P: every exercise of one circuit (same key) takes the first one's name / rounds / rests, its sets =
+    the rounds, and it leaves any superset. Rows are the day's exercises as sent (dicts), changed in place."""
+    first = {}
+    for ed in rows:
+        c = ed.get("circuit") or {}
+        if c.get("key"):
+            first.setdefault(c["key"], c)
+    for ed in rows:
+        c = ed.get("circuit") or {}
+        if c.get("key"):
+            ed["circuit"] = dict(first[c["key"]])
+            ed["sets"] = ed["circuit"]["rounds"]
+            ed["superset_group"] = ""
+
+
+def circuit_rounds(wl):
+    """A finished or running workout's circuits, round by round (tracker P5/P6): for each circuit of its day, the
+    exercises, and per round whether every exercise is ticked and how long it took. A round's time runs from the last
+    tick before it (the previous round, else the last tick before the circuit, else the workout start) to its last
+    tick, so the rest between rounds is part of it."""
+    if not wl.program_day_id:
+        return []
+    pes = [e for e in ProgramExercise.objects.filter(day_id=wl.program_day_id).order_by("order")
+           if (e.circuit or {}).get("key")]
+    if not pes:
+        return []
+    sets = list(wl.sets.filter(done=True).exclude(done_at=None).order_by("done_at"))
+    logged = list(wl.sets.select_related("exercise").filter(program_exercise__in=[e.id for e in pes], is_warmup=False)
+                  .order_by("set_number"))
+    order = {e.id: e.order for e in pes}
+    out = []
+    for key in dict.fromkeys(e.circuit["key"] for e in pes):
+        members = [e for e in pes if e.circuit["key"] == key]
+        c = members[0].circuit
+        ids = {e.id for e in members}
+        mine = [s for s in sets if s.program_exercise_id in ids]
+        n = max([c.get("rounds", 1)] + [s.set_number for s in mine])
+        first_tick = mine[0].done_at if mine else None
+        before = [s.done_at for s in sets if s.program_exercise_id not in ids and first_tick and s.done_at < first_tick]
+        start = before[-1] if before else wl.started_at
+        rounds = []
+        for r in range(1, n + 1):
+            in_r = [s for s in mine if s.set_number == r]
+            done = len({s.program_exercise_id for s in in_r}) >= len(members)
+            end = max((s.done_at for s in in_r), default=None)
+            secs = int((end - start).total_seconds()) if end and start and end >= start else None
+            # the rest after the round = the rest of its last tick (planned by the coach, what the client really did)
+            last = max(in_r, key=lambda s: s.done_at) if in_r and done else None
+            rows = sorted([s for s in logged if s.program_exercise_id in ids and s.set_number == r],
+                          key=lambda s: order.get(s.program_exercise_id, 0))
+            rounds.append({
+                "round": r, "done": done, "seconds": secs if done else None,
+                "rest_planned": last.rest_planned if last else None, "rest_actual": last.rest_actual if last else None,
+                "sets": [{"program_exercise": s.program_exercise_id, "exercise": str(s.exercise_id),
+                          "exercise_name": s.exercise.name, "log_type": s.exercise.log_type,
+                          "reps": s.reps, "seconds": s.seconds, "bpm": s.bpm,
+                          "weight_kg": str(s.weight_kg) if s.weight_kg is not None else None,
+                          "is_bodyweight": s.is_bodyweight, "done": s.done} for s in rows],
+            })
+            if end:
+                start = end
+        out.append({"key": key, "name": c.get("name", ""), "rounds_planned": c.get("rounds", 1),
+                    "rest_exercises": c.get("rest_exercises", 0), "rest_rounds": c.get("rest_rounds", 0),
+                    "program_exercises": [e.id for e in members], "rounds": rounds})
+    return out
 
 
 # ---------------------------------------------------------------- program tree
@@ -104,6 +172,7 @@ def sync_structure(program, weeks_data):
             keep_days.add(d.id)
             existing_ex = {e.id: e for e in d.exercises.all()}
             keep_ex = set()
+            normalize_circuits(dd.get("exercises", []))
             for i, ed in enumerate(dd.get("exercises", [])):
                 e = existing_ex.get(ed.get("id")) if ed.get("id") else None
                 if e is None:
@@ -112,7 +181,7 @@ def sync_structure(program, weeks_data):
                 e.order = i
                 for f in ("superset_group", "sets", "reps", "rpe", "rest_seconds", "tempo", "target_weight_kg",
                           "bpm_min", "bpm_max", "rest_warmup_seconds", "rest_drop_seconds", "rest_locked",
-                          "set_rests", "alternatives", "note", "override"):
+                          "set_rests", "alternatives", "note", "override", "circuit"):
                     if f in ed:
                         setattr(e, f, ed[f])
                 e.save()

@@ -177,7 +177,31 @@ class ProgramExerciseSerializer(serializers.ModelSerializer):
         fields = ["id", "exercise", "exercise_detail", "order", "superset_group", "sets", "reps", "rpe",
                   "rest_seconds", "rest_warmup_seconds", "rest_drop_seconds", "rest_locked", "set_rests",
                   "alternatives", "alternatives_detail", "tempo", "target_weight_kg", "bpm_min", "bpm_max", "note",
-                  "override", "edited"]
+                  "override", "edited", "circuit"]
+
+    def validate_circuit(self, v):
+        """Tracker P: {} or {key, name, rounds 1-12, rest_exercises 0-300 s, rest_rounds 0-600 s}."""
+        if not v:
+            return {}
+        if not isinstance(v, dict):
+            raise serializers.ValidationError("Send the circuit as an object.")
+        key = str(v.get("key") or "").strip()[:4]
+        if not key:
+            raise serializers.ValidationError("A circuit needs a key.")
+
+        def num(k, lo, hi, default):
+            x = v.get(k, default)
+            try:
+                x = int(x)
+            except (TypeError, ValueError):
+                raise serializers.ValidationError({k: ["Enter a whole number."]})
+            if not lo <= x <= hi:
+                raise serializers.ValidationError({k: [f"Must be {lo} to {hi}."]})
+            return x
+
+        return {"key": key, "name": str(v.get("name") or "").strip()[:40] or "Circuit",
+                "rounds": num("rounds", 1, 12, 3), "rest_exercises": num("rest_exercises", 0, 300, 0),
+                "rest_rounds": num("rest_rounds", 0, 600, 60)}
 
     def get_alternatives_detail(self, obj):
         ids = [str(x) for x in (obj.alternatives or [])]
@@ -196,6 +220,10 @@ class ProgramExerciseSerializer(serializers.ModelSerializer):
         lo, hi = attrs.get("bpm_min"), attrs.get("bpm_max")
         if lo is not None and hi is not None and lo > hi:
             raise serializers.ValidationError({"bpm_max": ["The top of the BPM range must not be below the bottom."]})
+        circuit = attrs.get("circuit")
+        if circuit:  # one set a round, never in a superset too
+            attrs["sets"] = circuit["rounds"]
+            attrs["superset_group"] = ""
         sets = attrs.get("sets", self.instance.sets if self.instance else 3)
         alts = attrs.get("alternatives")
         if alts and attrs.get("exercise") is not None and str(getattr(attrs["exercise"], "id", attrs["exercise"])) in alts:
@@ -474,15 +502,21 @@ class WorkoutLogSerializer(serializers.ModelSerializer):
     edits = serializers.SerializerMethodField()
     body_kg = serializers.SerializerMethodField()
     extra_exercises = serializers.SerializerMethodField()
+    circuits = serializers.SerializerMethodField()
 
     class Meta:
         model = WorkoutLog
         fields = ["id", "assignment", "program_day", "name", "date", "status", "started_at", "finished_at",
                   "duration_seconds", "time_breakdown", "effort", "note", "sets_done", "sets_planned", "auto_saved",
                   "paused_at", "reopened_at", "segments", "sets", "form_videos", "edits", "body_kg", "skipped",
-                  "extra_exercises"]
+                  "extra_exercises", "circuits"]
         read_only_fields = ["status", "finished_at", "sets_done", "sets_planned", "auto_saved", "assignment",
                             "started_at", "paused_at", "reopened_at", "segments", "skipped"]
+
+    def get_circuits(self, obj):
+        """Tracker P: the day's circuits round by round (done, time), for history and the coach."""
+        from . import services
+        return services.circuit_rounds(obj)
 
     def get_extra_exercises(self, obj):
         """Exercises the client added on top of the plan (Probid 30 Nov): their sets have no program exercise."""

@@ -24,7 +24,7 @@ Numbering Probid ki list jaisi hi hai (A–M ke item 1–80 ek chain me; N–S k
 | Remaining A–M (1–80) | 80 | 0 | 2 | 7 | 71 |
 | N Package (1–9) | 9 | 0 | 0 | 0 | 9 |
 | O Custom notification (1–4) | 4 | 4 | 0 | 0 | 0 |
-| P Circuit (1–7) | 7 | 0 | 0 | 0 | 7 |
+| P Circuit (1–7) | 7 | 7 | 0 | 0 | 0 |
 | Q Workout plan weeks/swap/copy (1–5) | 5 | 5 | 0 | 0 | 0 |
 | R Check-in builder (1–9) | 9 | 7 | 0 | 1 | 1 |
 | S Nutrition additions (1–3) | 3 | 3 | 0 | 0 | 0 |
@@ -573,7 +573,7 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
     * ✅ M76 question types (builder + client + onboarding) aur M72 client toggles + Edit plan fix.
     * ✅ Question editor redesign (Probid 30 Nov raat): number / options compact, apna scale 1–10 / 0–10, Yes/No ke andar follow-ups, photo count + naam, measurements bina body fat + client cm/inch, date range / date of birth, phone code picker, Preview fix (tooltip tap bug poori app me), activity drawer spacing.
     * ✅ Probid 1 Dec: scale me alag "Other" (client apna jawab likhe); phone me saari countries ka searchable code (client bhi badal sake); preview aur client forms ek hi widgets se (number stepper/field, suggestion chips, measurements tiles, photo slots, client jaisa card).
-    * ◐ Tracker P (circuit): plan bheja, Probid ke OK ka intezaar.
+    * ✅ Tracker P (circuit) D-100: builder + client plan editor me Add / Edit circuit, logger round by round, history / coach log by round.
 
 ### M. Admin Panel
 
@@ -642,22 +642,22 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
 
 ### P. Circuit Exercise Type
 
-1. ⬜ Exercise type options me Cardio ke saath "Circuit".
-2. ⬜ Admin plan builder me circuit banaye:
+1. ✅ Exercise type options me Cardio ke saath "Circuit". *(Add exercise ke saath "Add circuit" button + day ⋯; D-100)*
+2. ✅ Admin plan builder me circuit banaye: *(Add / Edit circuit drawer; client profile plan editor me bhi)*
    * Circuit name aur exercises ki ordered list.
    * Har exercise: target reps (ya duration) aur optional target weight.
    * Rounds ki ginti.
    * Exercises ke beech rest (default 0) aur rounds ke beech rest.
-3. ⬜ Client logger:
+3. ✅ Client logger: *(ROUND 1, 2 … card, auto round done + toast, rest sheet, + ADD ROUND)*
    * Circuit ek grouped card me, andar exercises ki list.
    * Client har exercise, har round ke reps/weight (ya duration) log kare.
    * Round ke saare exercises tick hone par round apne aap complete.
    * "+ Add round" extra round jodta hai.
    * Har round ke baad (aur set ho to exercises ke beech) rest timer apne aap, existing rest sheet se.
-4. ⬜ Volume: circuit ke weight wale exercises ka weight x reps volume me. Bodyweight aur duration-only nahi.
-5. ⬜ Time: circuit time workout timer ke neeche, per round track.
-6. ⬜ History aur admin: rounds, har round me har exercise ke reps/weight, planned vs actual rest.
-7. ⬜ Is file ke Strong-style rules ke saath chale (Previous column, rest timers, finished workout edit).
+4. ✅ Volume: circuit ke weight wale exercises ka weight x reps volume me. Bodyweight aur duration-only nahi.
+5. ✅ Time: circuit time workout timer ke neeche, per round track. *("Round 2 · 0:45" clock ke neeche, round line par time)*
+6. ✅ History aur admin: rounds, har round me har exercise ke reps/weight, planned vs actual rest.
+7. ✅ Is file ke Strong-style rules ke saath chale (Previous column, rest timers, finished workout edit). *(finished workout edit me circuit ke exercises normal exercise ki tarah, set by set)*
 
 ### Q. Workout Plan: Weeks, Swap, Copy (Admin)
 

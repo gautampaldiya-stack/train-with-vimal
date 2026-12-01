@@ -22,6 +22,7 @@ import 'cp_plans_model.dart';
 import 'cp_plans_parts.dart';
 import '../../library/exercises/ex_common.dart' show ExCover, exEquipLabel;
 import '../../library/programs/builder_sheets.dart' show setAlternatives, showAlternativesModal, showImportExercisesModal;
+import '../../library/programs/circuit_drawer.dart';
 import '../../library/programs/exercise_form.dart';
 import '../../library/programs/set_rests.dart';
 
@@ -146,6 +147,7 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
                         ...clean({'id': e['id']}),
                         'exercise': e['exercise'],
                         'superset_group': '${e['superset_group'] ?? ''}',
+                        'circuit': e['circuit'] ?? <String, dynamic>{},
                         'sets': e['sets'],
                         'reps': '${e['reps']}',
                         'rpe': e['rpe'],
@@ -268,6 +270,7 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
             'target_weight_kg': like?['target_weight_kg'],
             'note': '',
             'override': {},
+            'circuit': like?['circuit'] ?? <String, dynamic>{},
           };
       if (swap != null) {
         final old = _ex[swap] as Map;
@@ -299,17 +302,65 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
 
   void _remove(int i) {
     final e = _ex[i] as Map;
+    final prev = jsonEncode(_ex);
     _change(() {
       _ex.removeAt(i);
+      tidyCircuits(_ex);
       _gen++;
     });
     showToast(context, 'Removed for $first', sub: exName(e), kind: ToastKind.ok, action: 'Undo', onAction: () {
       if (!mounted) return;
       setState(() {
-        _ex.insert(i.clamp(0, _ex.length), e);
+        _day(sel)['exercises'] = jsonDecode(prev);
         _gen++;
       });
     });
+  }
+
+  // ─────────────────────────────── circuits (tracker P)
+
+  /// Add / Edit circuit for this client: the circuit drawer; Edit puts the new rows in the old block's place.
+  Future<void> _circuit({String? key, bool keepRest = false}) async {
+    final day = _day(sel);
+    final members = [for (final e in _ex) if (key != null && circuitKey(e as Map) == key) e];
+    final rows = await showCircuitDrawer(context,
+        sub: '${weekdayFull[sel]} · ${'${day['name'] ?? ''}'.isEmpty ? 'Workout' : day['name']} · only for $first',
+        circuitKey: key ?? newCircuitKey(_ex),
+        circuit: members.isEmpty ? null : circuitOf(members.first),
+        members: members,
+        have: {for (final e in _ex) if (key == null || circuitKey(e as Map) != key) '${(e as Map)['exercise']}'},
+        who: first);
+    if (rows == null || rows.isEmpty || !mounted) return;
+    final at = members.isEmpty ? _ex.length : _ex.indexOf(members.first);
+    _change(() {
+      if (key != null) _ex.removeWhere((e) => circuitKey(e as Map) == key);
+      _ex.insertAll(at.clamp(0, _ex.length), rows);
+      if (!keepRest) _day(sel)['is_rest'] = false;
+      _gen++;
+    });
+    showToast(context, '${circuitOf(rows.first)['name']} ${key == null ? 'added' : 'updated'}', sub: '${weekdayFull[sel]} · only for $first', kind: ToastKind.ok);
+  }
+
+  void _circuitMenu(BuildContext anchor, String key) {
+    final members = [for (final e in _ex) if (circuitKey(e as Map) == key) e];
+    if (members.isEmpty) return;
+    final c = circuitOf(members.first);
+    showAppMenu(anchor, width: 250, [
+      MenuEntry.header('${c['name'] ?? 'Circuit'}'),
+      MenuEntry('Edit circuit', icon: AppIcons.edit, sub: 'Name, rounds, rest and exercises', onTap: () => _circuit(key: key, keepRest: true)),
+      MenuEntry('Ungroup', icon: AppIcons.link, sub: 'Keep the exercises as normal rows', onTap: () => _change(() {
+            for (final e in members) {
+              e['circuit'] = <String, dynamic>{};
+              e['rest_seconds'] = (c['rest_rounds'] as num?)?.toInt() ?? 90;
+            }
+            _gen++;
+          })),
+      const MenuEntry.separator(),
+      MenuEntry('Delete circuit', icon: AppIcons.trash, danger: true, onTap: () => _change(() {
+            _ex.removeWhere((e) => circuitKey(e as Map) == key);
+            _gen++;
+          })),
+    ]);
   }
 
   /// Import from a plan (Probid 1 Dec, tracker Q2): exercises from this client's plans or the library.
@@ -578,6 +629,7 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
               onReorderItem: (o, n) => _change(() {
                 final x = _ex.removeAt(o);
                 _ex.insert(n, x);
+                tidyCircuits(_ex); // a circuit's exercises stay together
                 _gen++;
               }),
               itemBuilder: (ctx, i) => _exRow(i, ex[i], tags[i], diff.exercise(week, sel, i, ex[i]), key: ValueKey('r$i$_gen')),
@@ -589,6 +641,7 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
             child: Wrap(spacing: 8, runSpacing: 8, children: [
               _AddBtn('Add exercise', () => _pick(keepRest: rest)),
               _AddBtn('Add superset', () => _pick(superset: true, keepRest: rest)),
+              _AddBtn('Add circuit', () => _circuit(keepRest: rest)),
               _AddBtn('Import from a plan', _import),
             ]),
           ),
@@ -629,11 +682,12 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
             CutText(v.isEmpty ? '–' : v, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13, W.w7, color: v.isEmpty ? AppColors.muted : AppColors.text, tabular: true)),
           ]),
         );
+    final ci = inCircuit(e);
     final stats = [
-      stat('Sets × reps', '${e['sets'] ?? '–'} × ${'${e['reps'] ?? ''}'.ifEmpty('–')}', 112),
+      stat(ci ? 'Rounds × reps' : 'Sets × reps', '${e['sets'] ?? '–'} × ${'${e['reps'] ?? ''}'.ifEmpty('–')}', 112),
       stat('RPE', '${e['rpe'] ?? ''}', 44),
       stat('Tempo', '${e['tempo'] ?? ''}', 64),
-      stat('Rest', SetRest.summary(e['set_rests'], (e['sets'] as num?)?.toInt() ?? 0).isEmpty ? restText(e['rest_seconds']) : 'Per set', 76),
+      stat('Rest', ci ? '' : (SetRest.summary(e['set_rests'], (e['sets'] as num?)?.toInt() ?? 0).isEmpty ? restText(e['rest_seconds']) : 'Per set'), 76),
       stat('Load', loadText(e), 64),
     ];
     final acts = Row(mainAxisSize: MainAxisSize.min, spacing: 2, children: [
@@ -657,13 +711,25 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
       if (e['edited'] == true && was == null) Text('Edited in the program', style: AppText.cap),
       if (alts.isNotEmpty) CutText('Or: ${alts.join(', ')}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.cap),
     ]);
-    return Material(
-      color: AppColors.card,
+    // the first exercise of a circuit carries the circuit's band (⋯ Edit circuit, Ungroup, Delete) above it
+    final ck = circuitKey(e);
+    final head = ck.isNotEmpty && (i == 0 || circuitKey(_ex[i - 1] as Map) != ck)
+        ? Container(
+            decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+            child: CircuitHead(circuitOf(e),
+                count: _ex.where((o) => circuitKey(o as Map) == ck).length,
+                trailing: Builder(
+                    builder: (b) => AppIconButton(AppIcons.dots, tooltip: 'Circuit options', small: true, ghost: true, onPressed: () => _circuitMenu(b, ck)))),
+          )
+        : null;
+    final row = Material(
+      color: ci ? AppColors.ciRow : AppColors.card,
       child: Hover(
         onTap: () => _editExercise(i),
         builder: (_, h, _) => Container(
           padding: const EdgeInsets.fromLTRB(10, 7, 8, 7),
           decoration: BoxDecoration(color: h ? AppColors.outlineHover : null, border: const Border(bottom: BorderSide(color: AppColors.line))),
+          foregroundDecoration: ci ? const BoxDecoration(border: Border(left: BorderSide(color: AppColors.ciBar, width: 3))) : null,
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
             Padding(
               padding: const EdgeInsets.only(top: 3),
@@ -672,7 +738,7 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
                 child: const MouseRegion(cursor: SystemMouseCursors.grab, child: AppIcon(AppIcons.drag, size: 16, color: AppColors.chevron)),
               ),
             ),
-            numTag(tag),
+            numTag(tag, ci: inCircuit(e)),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 2, children: [
                 if (phone) Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: name), acts]) else name,
@@ -686,6 +752,7 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
         ),
       ),
     );
+    return head == null ? row : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [head, row]);
   }
 
   /// Edit drawer for one exercise of the day: sets, reps, RPE, tempo, rest, load, note. Previous / Next walk the
@@ -751,7 +818,7 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
                       Row(spacing: 8, children: [
-                        numTag(tag),
+                        numTag(tag, ci: inCircuit(e)),
                         Flexible(child: CutText(exName(e), maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.s(15, W.w8))),
                       ]),
                       Text(

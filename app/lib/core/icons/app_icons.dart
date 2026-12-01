@@ -111,6 +111,8 @@ abstract final class AppIcons {
   static const pin = Ic.i292230;
   static const pause = Ic.i07c5c5;
   static const restart = Ic.id3785d;
+  /// Circuit (tracker P): two arrows going round, the exercises done in rounds.
+  static const repeat = AppIconData('0 0 24 24', '<path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/>');
   static const video = Ic.i379873;
   // Client More (board ClientMore)
   static const gear = Ic.i21fee3;

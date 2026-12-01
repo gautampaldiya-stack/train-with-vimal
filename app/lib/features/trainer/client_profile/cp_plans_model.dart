@@ -152,13 +152,116 @@ String loadText(Map e) {
   return cpKg(kg);
 }
 
+// ─────────────────────────────── Circuits (tracker P, Probid 1 Dec)
+
+/// The circuit an exercise is in: {key, name, rounds, rest_exercises, rest_rounds}; empty when it is not in one.
+Map circuitOf(Map e) => (e['circuit'] as Map?) ?? const {};
+String circuitKey(Map e) => '${circuitOf(e)['key'] ?? ''}';
+bool inCircuit(Map e) => circuitKey(e).isNotEmpty;
+
+/// "3 rounds · 15 s between exercises · 1 min between rounds".
+String circuitLine(Map c) {
+  final r = (c['rounds'] as num?)?.toInt() ?? 1;
+  final ex = restText(c['rest_exercises']), rd = restText(c['rest_rounds']);
+  return [
+    '$r ${r == 1 ? 'round' : 'rounds'}',
+    ex.isEmpty ? 'no rest between exercises' : '$ex between exercises',
+    if (rd.isNotEmpty) '$rd between rounds',
+  ].join(' · ');
+}
+
+/// A key no circuit of the day uses yet: C1, C2, …
+String newCircuitKey(List ex) {
+  final used = {for (final e in ex) circuitKey(e as Map)};
+  var n = 1;
+  while (used.contains('C$n')) {
+    n++;
+  }
+  return 'C$n';
+}
+
+/// The day's circuits as (first index, last index, settings), in order. Members always sit together.
+List<(int, int, Map)> circuitBlocks(List ex) {
+  final out = <(int, int, Map)>[];
+  for (var i = 0; i < ex.length; i++) {
+    final k = circuitKey(ex[i] as Map);
+    if (k.isEmpty) continue;
+    var j = i;
+    while (j + 1 < ex.length && circuitKey(ex[j + 1] as Map) == k) {
+      j++;
+    }
+    out.add((i, j, circuitOf(ex[i] as Map)));
+    i = j;
+  }
+  return out;
+}
+
+/// After a move or a delete: every circuit's exercises sit together again (at the first one's place), take the
+/// first one's settings, sets = rounds, and leave supersets.
+void tidyCircuits(List ex) {
+  final firstAt = <String, int>{};
+  for (var i = 0; i < ex.length; i++) {
+    final k = circuitKey(ex[i] as Map);
+    if (k.isNotEmpty) firstAt.putIfAbsent(k, () => i);
+  }
+  if (firstAt.isEmpty) return;
+  // a circuit left with one exercise is not a circuit any more: that exercise goes back to a normal row
+  for (final k in firstAt.keys) {
+    final members = [for (final o in ex) if (circuitKey(o as Map) == k) o];
+    if (members.length < 2) {
+      for (final m in members) {
+        m['circuit'] = <String, dynamic>{};
+      }
+    }
+  }
+  final out = <dynamic>[];
+  final placed = <String>{};
+  for (final e in ex) {
+    final k = circuitKey(e as Map);
+    if (k.isEmpty) {
+      out.add(e);
+    } else if (placed.add(k)) {
+      final members = [for (final o in ex) if (circuitKey(o as Map) == k) o];
+      final c = Map.of(circuitOf(members.first));
+      for (final m in members) {
+        m['circuit'] = c;
+        m['sets'] = (c['rounds'] as num?)?.toInt() ?? 1;
+        m['superset_group'] = '';
+      }
+      out.addAll(members);
+    }
+  }
+  ex
+    ..clear()
+    ..addAll(out);
+}
+
+/// One new plan row for exercise [x] (a library exercise), with its defaults.
+Map<String, dynamic> planRowOf(Map x, {Map? circuit}) => {
+      'exercise': x['id'],
+      'exercise_detail': x,
+      'superset_group': '',
+      'sets': circuit != null ? circuit['rounds'] : (x['default_sets'] ?? 3),
+      'reps': '${x['default_reps'] ?? '10'}',
+      'rpe': x['default_rpe'],
+      'rest_seconds': x['default_rest_seconds'] ?? 90,
+      'tempo': '${x['default_tempo'] ?? ''}',
+      'target_weight_kg': null,
+      'note': '',
+      'override': <String, dynamic>{},
+      'circuit': circuit ?? <String, dynamic>{},
+    };
+
 /// "A1", "A2" for supersets, "1", "2" for single exercises (`.dr-num` / `.dr-num.ss`).
 List<(String, bool)> tagsOf(List<Map> ex) {
   var k = 0;
   final seen = <String, int>{};
   return [
     for (final e in ex)
-      if ('${e['superset_group'] ?? ''}'.isEmpty)
+      if (inCircuit(e))
+        // circuits: C1·1, C1·2 … shown as "1", "2" inside the circuit card
+        ('${seen.update('circuit:${circuitKey(e)}', (v) => v + 1, ifAbsent: () => 1)}', true)
+      else if ('${e['superset_group'] ?? ''}'.isEmpty)
         ('${++k}', false)
       else
         ('${e['superset_group']}${seen.update('${e['superset_group']}', (v) => v + 1, ifAbsent: () => 1)}', true),
@@ -169,8 +272,8 @@ List<(String, bool)> tagsOf(List<Map> ex) {
 String exMeta(Map e) => [
       if (e['rpe'] != null) 'RPE ${e['rpe']}',
       if ('${e['tempo'] ?? ''}'.isNotEmpty) 'tempo ${e['tempo']}',
-      if (restText(e['rest_seconds']).isNotEmpty) 'rest ${restText(e['rest_seconds'])}',
-      if (SetRest.summary(e['set_rests'], (e['sets'] as num?)?.toInt() ?? 0).isNotEmpty) SetRest.summary(e['set_rests'], (e['sets'] as num?)?.toInt() ?? 0),
+      if (!inCircuit(e) && restText(e['rest_seconds']).isNotEmpty) 'rest ${restText(e['rest_seconds'])}',
+      if (!inCircuit(e) && SetRest.summary(e['set_rests'], (e['sets'] as num?)?.toInt() ?? 0).isNotEmpty) SetRest.summary(e['set_rests'], (e['sets'] as num?)?.toInt() ?? 0),
       if (loadText(e).isNotEmpty) loadText(e),
       if (e['bpm_min'] != null || e['bpm_max'] != null) '${e['bpm_min'] ?? '…'}–${e['bpm_max'] ?? '…'} bpm',
     ].join(' · ');

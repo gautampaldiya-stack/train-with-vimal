@@ -1383,6 +1383,7 @@ Constraints: uniq_week_weekday
 | `exercise` | ForeignKey | → Exercise; indexed |
 | `order` | PositiveSmallIntegerField |  |
 | `superset_group` | CharField |  |
+| `circuit` | JSONField | `{key, name, rounds, rest_exercises, rest_rounds}` or `{}`: the circuit this exercise is in (D-100); same object on every exercise of it, `sets` = rounds, no superset |
 | `sets` | PositiveSmallIntegerField |  |
 | `reps` | CharField |  |
 | `rpe` | PositiveSmallIntegerField | optional |

@@ -363,7 +363,16 @@ class _CpPlansTabState extends State<CpPlansTab> {
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 2, 8, 10),
             child: Column(children: [
-              for (final (i, e) in ex.indexed)
+              for (final (i, e) in ex.indexed) ...[
+                // a circuit's exercises sit under its green band (tracker P)
+                if (inCircuit(e) && (i == 0 || circuitKey(ex[i - 1]) != circuitKey(e)))
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4, bottom: 2),
+                    child: ClipRRect(
+                      borderRadius: AppRadius.all(AppRadius.item),
+                      child: CircuitHead(circuitOf(e), count: ex.where((o) => circuitKey(o) == circuitKey(e)).length),
+                    ),
+                  ),
                 ExerciseRow(
                   e: e,
                   tag: tags[i],
@@ -382,6 +391,7 @@ class _CpPlansTabState extends State<CpPlansTab> {
                             _edit = false;
                           })),
                 ),
+              ],
             ]),
           ),
       ]),

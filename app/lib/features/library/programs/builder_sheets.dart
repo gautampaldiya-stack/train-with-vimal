@@ -17,7 +17,7 @@ import '../../../core/widgets/overlays.dart';
 import '../../../core/widgets/responsive.dart';
 import '../../../core/widgets/select.dart';
 import '../../trainer/client_profile/cp_content_drawers.dart' show drEveryone, DrOpt, DrOpts, DrScrollList;
-import '../../trainer/client_profile/cp_plans_model.dart' show exercisesOf, exName, ExerciseDrafts, tagsOf;
+import '../../trainer/client_profile/cp_plans_model.dart' show exercisesOf, exName, ExerciseDrafts, inCircuit, tagsOf;
 import '../../trainer/client_profile/cp_plans_parts.dart' show numTag;
 import '../exercises/ex_common.dart' show ExCover, exEquipLabel;
 import '../../trainer/client_profile/cp_plans_edit.dart' show showExercisePicker;
@@ -114,7 +114,7 @@ Future<ExerciseDrafts?> showEditExerciseDrawer(BuildContext context, {required L
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
                     Row(spacing: 8, children: [
-                      numTag(tags[n]),
+                      numTag(tags[n], ci: inCircuit(e)),
                       Flexible(child: CutText(exNameOf(e), maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.s(15, W.w8))),
                     ]),
                     Text(

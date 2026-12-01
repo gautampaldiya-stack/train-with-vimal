@@ -11,6 +11,7 @@ import '../../../core/widgets/responsive.dart';
 import '../../../core/widgets/skeleton.dart';
 import 'exercise_details.dart' show ExerciseNameLink;
 import 'logger_menus.dart';
+import 'circuit_log.dart';
 import 'train_model.dart';
 import 'workout_edit.dart' show showEditWorkout;
 import 'workout_model.dart' show SetKind;
@@ -464,8 +465,14 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
         ),
         if (_pulling)
           const Padding(padding: EdgeInsets.only(bottom: 12), child: HistSkeleton(cards: 2, lines: 4, header: false))
-        else
-          for (final g in d.groups) Padding(padding: const EdgeInsets.only(bottom: 12), child: _exercise(g, body: d.bodyKg)),
+        else ...[
+          // circuits round by round (tracker P6); their exercises are not listed again below
+          for (final ci in (d.j['circuits'] as List? ?? const []))
+            if (((ci as Map)['rounds'] as List? ?? const []).isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 12), child: CircuitLog(ci, body: d.bodyKg)),
+          for (final g in d.groups)
+            if (!g.sets.every((s) => circuitExerciseIds(d.j).contains((s['program_exercise'] as num?)?.toInt())))
+              Padding(padding: const EdgeInsets.only(bottom: 12), child: _exercise(g, body: d.bodyKg)),
+        ],
         if (d.groups.isEmpty && d.skipped.isEmpty) Text('No sets were ticked in this workout.', style: AppText.s(14, W.w4, color: AppColors.muted)),
         for (final x in d.skipped)
           Padding(

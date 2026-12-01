@@ -223,6 +223,8 @@ abstract final class AppColors {
   // Program builder (`.pb-*`): selected day, rest day, pill / day hover, superset tag, row and bar.
   static const pbOnBg = Color(0xFFF5F8FF), pbRestBg = Color(0xFFFAFAF8), pbPillHover = Color(0xFFE6E6E1), pbDayHover = Color(0xFFBDBDB6);
   static const pbSsTagBg = Color(0xFFF1EAFE), pbSsTagText = Color(0xFF5B21B6), pbSsRow = Color(0xFFFBF9FF), pbSsBar = Color(0xFFA78BFA);
+  // a circuit (tracker P): green band, the same shape as a superset's purple one
+  static const ciTagBg = Color(0xFFDDF5E8), ciText = Color(0xFF0F6E46), ciRow = Color(0xFFF4FBF7), ciBar = Color(0xFF3DB37E), ciHead = Color(0xFFE9F7EF);
   static const pbSlotHover = Color(0xFFF7FAFF);
   // Nutrition & foods (`.nu-*`): macro bar protein / carbs / fat, group chip count on dark, file tile.
   static const nuProtein = Color(0xFF2563EB), nuCarbs = Color(0xFFF59E0B), nuFat = Color(0xFF10B981), nuGroupOnN = Color(0xFFC9C9C4);

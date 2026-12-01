@@ -6,7 +6,7 @@ import '../../../core/theme/theme.dart';
 import '../../../core/widgets/input.dart';
 import '../../../core/widgets/responsive.dart';
 import '../../../core/widgets/rest_picker.dart';
-import '../../trainer/client_profile/cp_plans_model.dart' show loadText;
+import '../../trainer/client_profile/cp_plans_model.dart' show circuitLine, circuitOf, inCircuit, loadText;
 import 'builder_model.dart' show isCardio, restShort;
 import '../../trainer/client_profile/cp_plans_edit.dart' show parseKg;
 import '../../trainer/me/me_common.dart' show meField;
@@ -73,8 +73,10 @@ class _ExerciseSetsFormState extends State<ExerciseSetsForm> {
     widget.onChanged?.call();
   }
 
-  String get _line => '$sets × ${reps.text.trim().isEmpty ? '–' : reps.text.trim()}${rpe > 0 ? ' · RPE $rpe' : ''}'
-      '${tempo.text.trim().isEmpty ? '' : ' · Tempo ${tempo.text.trim()}'} · ${rest == 0 ? 'No rest' : 'Rest ${restShort(rest)}'}';
+  String get _line =>
+      '$sets × ${reps.text.trim().isEmpty ? '–' : reps.text.trim()}${rpe > 0 ? ' · RPE $rpe' : ''}'
+      '${tempo.text.trim().isEmpty ? '' : ' · Tempo ${tempo.text.trim()}'}'
+      '${inCircuit(e) ? '' : ' · ${rest == 0 ? 'No rest' : 'Rest ${restShort(rest)}'}'}';
 
   @override
   Widget build(BuildContext context) {
@@ -82,74 +84,169 @@ class _ExerciseSetsFormState extends State<ExerciseSetsForm> {
     final cardio = isCardio(e);
     Widget pair(Widget a, Widget b) => phone
         ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [a, b])
-        : Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [Expanded(child: a), Expanded(child: b)]);
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 12,
+            children: [
+              Expanded(child: a),
+              Expanded(child: b),
+            ],
+          );
     final restWu = (e['rest_warmup_seconds'] as num?)?.toInt(), restDrop = (e['rest_drop_seconds'] as num?)?.toInt();
     final locked = e['rest_locked'] == true;
+    // a circuit's exercise: its rounds and rests come from the circuit (Edit circuit), only reps, load, tempo,
+    // RPE and the note are its own (tracker P)
+    final ci = inCircuit(e);
+    final c = circuitOf(e);
     return ListenableBuilder(
       listenable: widget.errors,
-      builder: (context, _) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [
-        Text(_line, style: AppText.s(13, W.w6, color: AppColors.muted)),
-        pair(
-          meField('Sets', LibStepper(value: sets, unit: '', min: 1, max: 12, onChanged: (v) => _put(() => e['sets'] = v))),
-          meField(
-            'Reps',
-            AppTextField(controller: reps, placeholder: '8–10', onChanged: (v) {
-              widget.errors.set(bpm: widget.errors.bpm);
-              _put(() => e['reps'] = v.trim());
-            }),
-            hint: 'e.g. 8–10, AMRAP, 45 s',
-            error: widget.errors.reps,
-          ),
-        ),
-        pair(
-          // rest on minute / second wheels (Probid 17 Nov)
-          meField('Rest after each set', RestField(value: rest, maxMinutes: 5, onChanged: (v) => _put(() => e['rest_seconds'] = (v ?? rest).clamp(0, 300)))),
-          meField('RPE (0 = not set)', LibStepper(value: rpe, unit: '', min: 0, max: 10, onChanged: (v) => _put(() => e['rpe'] = v == 0 ? null : v))),
-        ),
-        pair(
-          meField('Rest after a warm-up set',
-              RestField(title: 'Rest after a warm-up set', value: restWu, sameAs: rest, onChanged: (v) => _put(() => e['rest_warmup_seconds'] = v?.clamp(0, 300)))),
-          meField('Rest after a drop set',
-              RestField(title: 'Rest after a drop set', value: restDrop, sameAs: rest, onChanged: (v) => _put(() => e['rest_drop_seconds'] = v?.clamp(0, 300)))),
-        ),
-        // one set's own rest and an extra timer after it (M75)
-        SetRestsEditor(sets: sets, value: e['set_rests'], workRest: rest, onChanged: (v) => _put(() => e['set_rests'] = v)),
-        Row(spacing: 10, children: [
-          AppToggle(value: locked, onChanged: (v) => _put(() => e['rest_locked'] = v)),
-          Expanded(
-            child: Text(locked ? 'Rest is locked: ${widget.who} cannot change it' : '${_cap(widget.who)} can change the rest in the workout',
-                style: AppText.s(13, W.w6, color: AppColors.text2)),
-          ),
-        ]),
-        pair(
-          meField('Tempo (optional)', AppTextField(controller: tempo, placeholder: '3-1-1', onChanged: (v) => _put(() => e['tempo'] = v.trim())), hint: 'e.g. 3-1-1'),
-          meField('Load (optional)', AppTextField(controller: load, placeholder: 'e.g. 40 kg', onChanged: (v) => _put(() => e['target_weight_kg'] = parseKg(v))),
-              hint: 'Empty = body weight, or ${widget.who} picks'),
-        ),
-        if (cardio)
-          meField(
-            'Target heart rate (BPM)',
-            Row(spacing: 10, children: [
-              Expanded(
-                child: AppTextField(controller: bpmLo, placeholder: 'Min, e.g. 120', keyboard: TextInputType.number, onChanged: (v) {
-                  widget.errors.set(reps: widget.errors.reps);
-                  _put(() => e['bpm_min'] = int.tryParse(v.trim()));
-                }),
+      builder: (context, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 14,
+        children: [
+          Text(_line, style: AppText.s(13, W.w6, color: AppColors.muted)),
+          if (ci)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: AppColors.ciRow,
+                borderRadius: AppRadius.all(AppRadius.item),
+                border: Border.all(color: AppColors.ciTagBg),
               ),
-              Text('to', style: AppText.s(13, W.w6, color: AppColors.muted)),
-              Expanded(
-                child: AppTextField(controller: bpmHi, placeholder: 'Max, e.g. 140', keyboard: TextInputType.number, onChanged: (v) {
-                  widget.errors.set(reps: widget.errors.reps);
-                  _put(() => e['bpm_max'] = int.tryParse(v.trim()));
-                }),
+              child: Text(
+                'In the circuit ${c['name'] ?? 'Circuit'}: ${circuitLine(c)}. Change rounds and rest with Edit circuit.',
+                style: AppText.s(12.5, W.w6, color: AppColors.ciText),
               ),
-            ]),
-            hint: '${_cap(widget.who)} sees this range and logs the BPM reached.',
-            error: widget.errors.bpm,
+            ),
+          if (ci)
+            pair(
+              meField(
+                'Reps',
+                AppTextField(
+                  controller: reps,
+                  placeholder: '12 or 45 s',
+                  onChanged: (v) {
+                    widget.errors.set(bpm: widget.errors.bpm);
+                    _put(() => e['reps'] = v.trim());
+                  },
+                ),
+                hint: 'e.g. 12, 45 s',
+                error: widget.errors.reps,
+              ),
+              meField('RPE (0 = not set)', LibStepper(value: rpe, unit: '', min: 0, max: 10, onChanged: (v) => _put(() => e['rpe'] = v == 0 ? null : v))),
+            ),
+          if (!ci) ...[
+            pair(
+              meField('Sets', LibStepper(value: sets, unit: '', min: 1, max: 12, onChanged: (v) => _put(() => e['sets'] = v))),
+              meField(
+                'Reps',
+                AppTextField(
+                  controller: reps,
+                  placeholder: '8–10',
+                  onChanged: (v) {
+                    widget.errors.set(bpm: widget.errors.bpm);
+                    _put(() => e['reps'] = v.trim());
+                  },
+                ),
+                hint: 'e.g. 8–10, AMRAP, 45 s',
+                error: widget.errors.reps,
+              ),
+            ),
+            pair(
+              // rest on minute / second wheels (Probid 17 Nov)
+              meField(
+                'Rest after each set',
+                RestField(value: rest, maxMinutes: 5, onChanged: (v) => _put(() => e['rest_seconds'] = (v ?? rest).clamp(0, 300))),
+              ),
+              meField('RPE (0 = not set)', LibStepper(value: rpe, unit: '', min: 0, max: 10, onChanged: (v) => _put(() => e['rpe'] = v == 0 ? null : v))),
+            ),
+            pair(
+              meField(
+                'Rest after a warm-up set',
+                RestField(
+                  title: 'Rest after a warm-up set',
+                  value: restWu,
+                  sameAs: rest,
+                  onChanged: (v) => _put(() => e['rest_warmup_seconds'] = v?.clamp(0, 300)),
+                ),
+              ),
+              meField(
+                'Rest after a drop set',
+                RestField(
+                  title: 'Rest after a drop set',
+                  value: restDrop,
+                  sameAs: rest,
+                  onChanged: (v) => _put(() => e['rest_drop_seconds'] = v?.clamp(0, 300)),
+                ),
+              ),
+            ),
+            // one set's own rest and an extra timer after it (M75)
+            SetRestsEditor(sets: sets, value: e['set_rests'], workRest: rest, onChanged: (v) => _put(() => e['set_rests'] = v)),
+            Row(
+              spacing: 10,
+              children: [
+                AppToggle(value: locked, onChanged: (v) => _put(() => e['rest_locked'] = v)),
+                Expanded(
+                  child: Text(
+                    locked ? 'Rest is locked: ${widget.who} cannot change it' : '${_cap(widget.who)} can change the rest in the workout',
+                    style: AppText.s(13, W.w6, color: AppColors.text2),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          pair(
+            meField(
+              'Tempo (optional)',
+              AppTextField(controller: tempo, placeholder: '3-1-1', onChanged: (v) => _put(() => e['tempo'] = v.trim())),
+              hint: 'e.g. 3-1-1',
+            ),
+            meField(
+              'Load (optional)',
+              AppTextField(controller: load, placeholder: 'e.g. 40 kg', onChanged: (v) => _put(() => e['target_weight_kg'] = parseKg(v))),
+              hint: 'Empty = body weight, or ${widget.who} picks',
+            ),
           ),
-        meField('Note for ${widget.who} (optional)',
-            AppTextField(controller: note, placeholder: 'e.g. 30° incline only', maxLines: 3, minLines: 2, onChanged: (v) => _put(() => e['note'] = v))),
-      ]),
+          if (cardio)
+            meField(
+              'Target heart rate (BPM)',
+              Row(
+                spacing: 10,
+                children: [
+                  Expanded(
+                    child: AppTextField(
+                      controller: bpmLo,
+                      placeholder: 'Min, e.g. 120',
+                      keyboard: TextInputType.number,
+                      onChanged: (v) {
+                        widget.errors.set(reps: widget.errors.reps);
+                        _put(() => e['bpm_min'] = int.tryParse(v.trim()));
+                      },
+                    ),
+                  ),
+                  Text('to', style: AppText.s(13, W.w6, color: AppColors.muted)),
+                  Expanded(
+                    child: AppTextField(
+                      controller: bpmHi,
+                      placeholder: 'Max, e.g. 140',
+                      keyboard: TextInputType.number,
+                      onChanged: (v) {
+                        widget.errors.set(reps: widget.errors.reps);
+                        _put(() => e['bpm_max'] = int.tryParse(v.trim()));
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              hint: '${_cap(widget.who)} sees this range and logs the BPM reached.',
+              error: widget.errors.bpm,
+            ),
+          meField(
+            'Note for ${widget.who} (optional)',
+            AppTextField(controller: note, placeholder: 'e.g. 30° incline only', maxLines: 3, minLines: 2, onChanged: (v) => _put(() => e['note'] = v)),
+          ),
+        ],
+      ),
     );
   }
 }

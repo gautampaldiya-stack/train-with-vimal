@@ -224,6 +224,10 @@ class TrainBlock {
   String get sub {
     final n = items.length;
     final head = '$n ${n == 1 ? 'exercise' : 'exercises'}';
+    if (items.isNotEmpty && items.first.inCircuit) {
+      final r = items.first.sets;
+      return '$head · $r ${r == 1 ? 'round' : 'rounds'}';
+    }
     if (items.every((e) => e.kind == ExKind.cardio)) {
       final mins = items.map((e) => e.reps).where((r) => r.isNotEmpty).join(', ');
       return mins.isEmpty ? head : '$head · $mins';
@@ -249,6 +253,7 @@ class TrainEx {
         targetKg = _nn(json['target_weight_kg'])?.toDouble(),
         note = '${json['note'] ?? ''}',
         superset = '${json['superset_group'] ?? ''}',
+        circuit = (json['circuit'] as Map?)?.cast<String, dynamic>() ?? const {},
         lastTime = [for (final s in (json['last_time'] as List? ?? const [])) (s as Map).cast<String, dynamic>()],
         pr = (json['pr'] as Map?)?.cast<String, dynamic>(),
         setsDone = _n(json['sets_done']).toInt(),
@@ -271,6 +276,15 @@ class TrainEx {
   final int? rpe, bpmMin, bpmMax;
   final double? targetKg;
   final String focusMetric;
+
+  /// The circuit this exercise is in (tracker P): {key, name, rounds, rest_exercises, rest_rounds}; empty when none.
+  /// Its sets are the rounds; the rest comes from the circuit, not from the exercise.
+  final Map<String, dynamic> circuit;
+  String get circuitKey => '${circuit['key'] ?? ''}';
+  bool get inCircuit => circuitKey.isNotEmpty;
+  String get circuitName => '${circuit['name'] ?? 'Circuit'}';
+  int get restExercises => _n(circuit['rest_exercises']).toInt();
+  int get restRounds => _n(circuit['rest_rounds']).toInt();
 
   /// Rest (tracker G44/G47): the coach's rest after a warm-up / drop set (null = [rest]), whether the coach locked it,
   /// and the client's own timers for this exercise ({work, warmup, drop}, each null = the coach's).
@@ -328,7 +342,9 @@ class TrainEx {
   bool get bodyweight => logType == 'bodyweight_reps';
   bool get done => sets > 0 && setsDone >= sets;
 
-  String get blockName => superset.isNotEmpty
+  String get blockName => inCircuit
+      ? 'Circuit · $circuitName'
+      : superset.isNotEmpty
       ? 'Superset $superset'
       : kind == ExKind.cardio
           ? 'Cardio'
@@ -357,6 +373,7 @@ class TrainEx {
   String get target {
     if (isAdded) return 'Added by you';
     if (kind == ExKind.cardio) return [reps, if (bpmText.isNotEmpty) bpmText, if (rpe != null) 'RPE $rpe'].where((s) => s.isNotEmpty).join(' · ');
+    if (inCircuit) return [reps, if (targetKg != null) '${kg(targetKg!)} kg', if (rpe != null) 'RPE $rpe'].where((s) => s.isNotEmpty).join(' · ');
     return ['$sets × $reps', if (targetKg != null) '${kg(targetKg!)} kg', if (rpe != null) 'RPE $rpe', if (rest > 0) 'rest ${restText(rest)}'].join(' · ');
   }
 

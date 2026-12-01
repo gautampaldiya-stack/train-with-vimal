@@ -425,10 +425,13 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       padding: EdgeInsets.fromLTRB(0, 10, 0, keypad ? 300 : 24),
       children: [
         Padding(padding: EdgeInsets.symmetric(horizontal: phone ? 14 : 28), child: _title(c)),
-        // a line between exercises (Probid 30 Nov)
-        for (var i = 0; i < c.ex.length; i++) ...[
-          if (i > 0) const Padding(padding: EdgeInsets.only(top: 18), child: Divider(height: 1, thickness: 1, color: AppColors.line)),
-          _exercise(c, i, web: !phone),
+        // a line between exercises (Probid 30 Nov); a circuit's exercises are one card, round by round (tracker P)
+        for (final (n, i) in [
+          for (var i = 0; i < c.ex.length; i++)
+            if (!c.ex[i].inCircuit || c.isSkipped(i) || c.members(i).first == i) i,
+        ].indexed) ...[
+          if (n > 0) const Padding(padding: EdgeInsets.only(top: 18), child: Divider(height: 1, thickness: 1, color: AppColors.line)),
+          if (c.ex[i].inCircuit && !c.isSkipped(i)) _circuit(c, i, web: !phone) else _exercise(c, i, web: !phone),
         ],
         // the last exercise has its line too, then ADD EXERCISES at the very end (Probid 30 Nov)
         if (c.ex.isNotEmpty) const Padding(padding: EdgeInsets.only(top: 18), child: Divider(height: 1, thickness: 1, color: AppColors.line)),
@@ -534,7 +537,13 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             ),
           ),
           Expanded(
-            child: Text(clockText(c.elapsed), textAlign: TextAlign.center, style: AppText.s(15, W.w5, color: c.paused ? AppColors.amberText : AppColors.text2, tabular: true)),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(clockText(c.elapsed), textAlign: TextAlign.center, style: AppText.s(15, W.w5, color: c.paused ? AppColors.amberText : AppColors.text2, tabular: true)),
+              // the circuit round going on, with its time (tracker P5)
+              if (c.roundNow case final r?)
+                CutText('Round ${r.round} · ${clockText(r.secs)}',
+                    maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: AppText.s(11.5, W.w7, color: AppColors.ciText, tabular: true)),
+            ]),
           ),
           Semantics(
             button: true,
@@ -757,6 +766,155 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(color: h ? AppColors.accentSoft : null, borderRadius: BorderRadius.circular(10)),
                 child: Text('ADD SET', style: AppText.s(14, W.w6, color: AppColors.accentText, ls: 1)),
+              ),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  /// A circuit (tracker P, Probid 1 Dec): one card with its name and rests, then round by round each exercise's set
+  /// row (the same row as any set: Previous, boxes, ✓). A round is done on its own when its last exercise is ticked;
+  /// the rest timer starts between exercises (if the coach set one) and between rounds. "+ ADD ROUND" adds a set to
+  /// every exercise.
+  Widget _circuit(WorkoutController c, int i, {required bool web}) {
+    final ms = c.members(i);
+    final x0 = c.ex[i];
+    final pad = EdgeInsets.symmetric(horizontal: web ? 28 : 14);
+    final n = c.rounds(i);
+    // one header for the circuit when its exercises log the same boxes (KG and +KG count as the same)
+    final xh = c.ex[ms.firstWhere((m) => !c.ex[m].bodyweight, orElse: () => i)];
+    final same = ms.every((m) => c.ex[m].kind == xh.kind && c.cols(c.ex[m]).length == c.cols(xh).length);
+    final line = [
+      '${x0.circuit['rounds'] ?? n} ${(x0.circuit['rounds'] ?? n) == 1 ? 'round' : 'rounds'}',
+      x0.restExercises > 0 ? '${restText(x0.restExercises)} between exercises' : 'no rest between exercises',
+      if (x0.restRounds > 0) '${restText(x0.restRounds)} between rounds',
+    ].join(' · ');
+    Widget member(int m, int k) {
+      final x = c.ex[m];
+      final s = c.sets[m][k];
+      return KeyedSubtree(
+        key: ValueKey(s.key),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: pad.copyWith(top: 8),
+            child: Row(spacing: 8, children: [
+              Container(
+                width: 22,
+                height: 22,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: AppColors.ciTagBg, borderRadius: BorderRadius.circular(6)),
+                child: Text('${ms.indexOf(m) + 1}', style: AppText.s(11.5, W.w8, color: AppColors.ciText)),
+              ),
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  label: '${x.name}: history and records',
+                  child: Hover(
+                    onTap: () => showExerciseDetails(context, exerciseId: x.exId, name: x.name),
+                    builder: (_, h, _) => Text.rich(
+                      TextSpan(children: [
+                        TextSpan(text: x.name, style: AppText.s(15, W.w7, color: AppColors.accentText).copyWith(decoration: h ? TextDecoration.underline : null)),
+                        if (x.target.isNotEmpty) TextSpan(text: '  ${x.target}', style: AppText.s(12.5, W.w5, color: AppColors.muted)),
+                      ]),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              ),
+              if (k == 0) Builder(builder: (bc) => _dotsBtn(() => _exMenu(bc, c, m), '${x.name} options')),
+            ]),
+          ),
+          if (!same) ...[
+            const SizedBox(height: 4),
+            Padding(padding: pad, child: _gridRow(c, x, cells: [
+              _th('SET'),
+              _th('PREVIOUS'),
+              for (final h in c.cols(x)) _th(h),
+              if (x.kind == ExKind.time) const SizedBox(),
+              const SizedBox(),
+            ])),
+          ],
+          const SizedBox(height: 4),
+          _row(c, m, k, web: web),
+          if (_restRow(c, m, k) case final r?)
+            Container(
+              color: s.done && !(c.rest > 0 && c.restAt == (m, k)) ? AppColors.logDoneRow : AppColors.white,
+              padding: pad,
+              child: r,
+            ),
+        ]),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 22),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(
+          padding: pad,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+            decoration: BoxDecoration(color: AppColors.ciHead, borderRadius: BorderRadius.circular(12)),
+            child: Row(spacing: 10, children: [
+              const AppIcon(AppIcons.repeat, size: 18, color: AppColors.ciText),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
+                  Text.rich(TextSpan(children: [
+                    TextSpan(text: 'CIRCUIT  ', style: AppText.s(10.5, W.w8, color: AppColors.ciText, ls: .8)),
+                    TextSpan(text: x0.circuitName, style: AppText.s(16, W.w8, color: AppColors.text)),
+                  ])),
+                  Text(line, style: AppText.s(12.5, W.w5, color: AppColors.text2)),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+        if (same) ...[
+          const SizedBox(height: 10),
+          Padding(padding: pad, child: _gridRow(c, xh, cells: [
+            _th('SET'),
+            _th('PREVIOUS'),
+            for (final h in c.cols(xh)) _th(h),
+            if (xh.kind == ExKind.time) const SizedBox(),
+            const Center(child: AppIcon(AppIcons.check, size: 16, color: AppColors.text2, stroke: 2.4)),
+          ])),
+        ],
+        for (var k = 0; k < n; k++) ...[
+          Padding(
+            padding: pad.copyWith(top: 14, bottom: 2),
+            child: Row(spacing: 8, children: [
+              Text('ROUND ${k + 1}', style: AppText.s(12, W.w8, color: AppColors.text, ls: 1)),
+              const Expanded(child: Divider(height: 1, thickness: 1, color: AppColors.line)),
+              if (c.roundDone(i, k))
+                Row(mainAxisSize: MainAxisSize.min, spacing: 4, children: [
+                  const AppIcon(AppIcons.check, size: 14, color: AppColors.ciText, stroke: 2.6),
+                  Text('Done${c.roundSeconds(i, k) == null ? '' : ' · ${clockText(c.roundSeconds(i, k)!)}'}', style: AppText.s(12, W.w7, color: AppColors.ciText, tabular: true)),
+                ])
+              else
+                Text('${ms.where((m) => k < c.sets[m].length && c.sets[m][k].done).length} of ${ms.length} done', style: AppText.s(12, W.w6, color: AppColors.muted)),
+            ]),
+          ),
+          for (final m in ms)
+            if (k < c.sets[m].length) member(m, k),
+        ],
+        const SizedBox(height: 8),
+        Center(
+          child: Semantics(
+            button: true,
+            label: 'Add a round to ${x0.circuitName}',
+            child: Hover(
+              onTap: () {
+                setState(() => act = null);
+                c.addRound(i);
+              },
+              builder: (_, h, _) => Container(
+                height: 40,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: h ? AppColors.accentSoft : null, borderRadius: BorderRadius.circular(10)),
+                child: Text('+ ADD ROUND', style: AppText.s(14, W.w6, color: AppColors.accentText, ls: 1)),
               ),
             ),
           ),
@@ -1507,11 +1665,13 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             close();
             showExerciseDetails(context, exerciseId: x.exId, name: x.name);
           }),
-          _mi('Rest timers', icon: AppIcons.clockAlt, sub: x.restLocked ? 'Set by ${c.plan.coachFirst}' : _restsLine(c.rests[i]), onTap: () {
-            close();
-            _restTimers(c, i);
-          }),
-          if (c.rests[i].work > 0)
+          // a circuit's rest comes from the circuit (between exercises / rounds), not from the exercise (tracker P)
+          if (!x.inCircuit)
+            _mi('Rest timers', icon: AppIcons.clockAlt, sub: x.restLocked ? 'Set by ${c.plan.coachFirst}' : _restsLine(c.rests[i]), onTap: () {
+              close();
+              _restTimers(c, i);
+            }),
+          if (!x.inCircuit && c.rests[i].work > 0)
             _mi('Start rest timer now', icon: AppIcons.play, sub: clockText(c.rests[i].work), onTap: () {
               close();
               c.restNow(i);
@@ -1975,7 +2135,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
 
   Widget _restDialog(BuildContext ctx, WorkoutController c, {required bool web}) {
     final at = c.restAt;
-    final sub = '${c.ex[at.$1].name}${at.$2 >= 0 && at.$2 < c.sets[at.$1].length ? ' · after set ${c.label(at.$1, at.$2)}' : ''}';
+    final ci = c.ex[at.$1].inCircuit;
+    final sub = at.$2 >= 0 && at.$2 < c.sets[at.$1].length && ci && c.roundDone(at.$1, at.$2)
+        ? '${c.ex[at.$1].circuitName} · after round ${at.$2 + 1}' // the rest between rounds (tracker P)
+        : '${c.ex[at.$1].name}${at.$2 >= 0 && at.$2 < c.sets[at.$1].length ? ' · after ${ci ? 'round' : 'set'} ${c.label(at.$1, at.$2)}' : ''}';
     final p = c.restMax == 0 ? 0.0 : (c.rest / c.restMax).clamp(0.0, 1.0);
     Widget round(String label, String tip, VoidCallback onTap, {AppIconData? icon, bool dark = false, double size = 56}) => AppTooltip(
           message: tip,
@@ -2070,7 +2233,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             Text('NEXT UP', style: AppText.s(10.5, W.w8, color: AppColors.muted, ls: .6)),
             CutText(n?.name ?? 'Finish the workout', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(15, W.w8)),
             if (n != null)
-              CutText('Set ${n.setNo} of ${n.setsN} · ${n.line}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12.5, W.w6, color: AppColors.text2)),
+              CutText('${n.unit} ${n.setNo} of ${n.setsN} · ${n.line}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12.5, W.w6, color: AppColors.text2)),
           ]),
         ),
       ]),

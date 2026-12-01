@@ -221,6 +221,12 @@ class WorkoutController extends SafeNotifier {
   int restFor(int i, int k, {bool own = true}) {
     final s = sets[i][k];
     if (own && s.rest != null) return s.rest!;
+    // a circuit (tracker P): the rest between exercises, or between rounds once the round is all ticked
+    // (before anything is ticked the circuit's last exercise shows the rest between rounds)
+    if (ex[i].inCircuit) {
+      if (own && s.done && s.restPlanned != null) return s.restPlanned!; // a ticked set keeps the rest it had
+      return roundDone(i, k) || (!s.done && members(i).last == i) ? ex[i].restRounds : ex[i].restExercises;
+    }
     final p = planSet(i, k)?.rest;
     if (p != null) return p; // the coach gave this set its own rest (M75)
     final r = rests[i];
@@ -237,7 +243,7 @@ class WorkoutController extends SafeNotifier {
   /// set's rest Off.
   ({int secs, String label}) extraFor(int i, int k) {
     final p = planSet(i, k);
-    if (p == null || (p.extra ?? 0) <= 0 || sets[i][k].rest == 0) return (secs: 0, label: '');
+    if (ex[i].inCircuit || p == null || (p.extra ?? 0) <= 0 || sets[i][k].rest == 0) return (secs: 0, label: '');
     return (secs: p.extra!, label: p.label.isEmpty ? 'Extra timer' : p.label);
   }
 
@@ -331,6 +337,104 @@ class WorkoutController extends SafeNotifier {
   }
 
   TrainEx get e => ex[cur];
+
+  // ─────────────────────────────── Circuits (tracker P)
+
+  /// The exercises of [i]'s circuit in order (skipped ones left out); just [i] when it is not in a circuit.
+  List<int> members(int i) {
+    final key = ex[i].circuitKey;
+    if (key.isEmpty) return [i];
+    return [for (var j = 0; j < ex.length; j++) if (ex[j].circuitKey == key && !isSkipped(j)) j];
+  }
+
+  /// The circuit's rounds so far: the most sets any of its exercises has.
+  int rounds(int i) => members(i).fold(0, (a, m) => math.max(a, sets[m].length));
+
+  /// Round [k] (0-based) is done when every exercise of the circuit has its set [k] ticked.
+  bool roundDone(int i, int k) {
+    final ms = members(i);
+    return ms.isNotEmpty && ms.every((m) => k < sets[m].length && sets[m][k].done);
+  }
+
+  /// The time of round [k] (seconds, from the end of the round before, or the last tick before the circuit, to its
+  /// last tick); null until the round is done. Shown under the round header in the logger.
+  int? roundSeconds(int i, int k) {
+    if (!roundDone(i, k)) return null;
+    final ms = members(i);
+    int endOf(int r) => ms.fold(0, (a, m) => math.max(a, sets[m][r].at ?? 0));
+    final end = endOf(k);
+    if (k > 0 && roundDone(i, k - 1)) return math.max(0, end - endOf(k - 1));
+    final firstAt = ms.fold<int>(end, (a, m) => math.min(a, sets[m][k].at ?? end));
+    var start = 0;
+    for (var j = 0; j < ex.length; j++) {
+      if (ms.contains(j)) continue;
+      for (final s in sets[j]) {
+        if (s.done && s.at != null && s.at! <= firstAt && s.at! > start) start = s.at!;
+      }
+    }
+    return math.max(0, end - start);
+  }
+
+  /// The circuit round going on now, for the line under the workout clock: its circuit's name, the round (1-based)
+  /// and its time so far. Null when the next set is not in a circuit or the circuit has no tick yet.
+  ({String name, int round, int secs})? get roundNow {
+    final at = _nextAt;
+    if (at == null || !ex[at.$1].inCircuit) return null;
+    final (i, k) = at;
+    final ms = members(i);
+    if (!ms.any((m) => sets[m].any((s) => s.done))) return null;
+    int endOf(int r) => ms.fold(0, (a, m) => r < sets[m].length ? math.max(a, sets[m][r].at ?? 0) : a);
+    final int start;
+    if (k > 0) {
+      start = endOf(k - 1);
+    } else {
+      final firstAt = ms.fold<int>(elapsed, (a, m) => sets[m].isNotEmpty && sets[m][0].at != null ? math.min(a, sets[m][0].at!) : a);
+      var st = 0;
+      for (var j = 0; j < ex.length; j++) {
+        if (ms.contains(j)) continue;
+        for (final s in sets[j]) {
+          if (s.done && s.at != null && s.at! <= firstAt && s.at! > st) st = s.at!;
+        }
+      }
+      start = st;
+    }
+    return (name: ex[i].circuitName, round: k + 1, secs: math.max(0, elapsed - start));
+  }
+
+  /// "+ Add round": one more set for every exercise of the circuit.
+  void addRound(int i) {
+    for (final m in members(i)) {
+      final x = ex[m], xs = sets[m];
+      final last = xs.isEmpty ? null : xs.last;
+      xs.add(WSet(key: const Uuid().v4(), exId: x.exId, peId: x.peId, number: (last?.number ?? 0) + 1, bw: last?.bw ?? x.bodyweight));
+      _renumber(m);
+    }
+    changed();
+  }
+
+  /// The set to do next: the first exercise with a set left; in a circuit, round by round in the circuit's order.
+  (int, int)? get _nextAt {
+    var i = sets.indexWhere((xs) => xs.any((s) => !s.done));
+    if (i < 0) return null;
+    // the circuit going on (the last tick is in it and it has sets left) comes first, even when an exercise
+    // before it is still open
+    var lastI = -1, lastAt = -1;
+    for (var j = 0; j < ex.length; j++) {
+      for (final s in sets[j]) {
+        if (s.done && (s.at ?? -1) >= lastAt) (lastI, lastAt) = (j, s.at ?? -1);
+      }
+    }
+    if (lastI >= 0 && ex[lastI].inCircuit && members(lastI).any((m) => sets[m].any((s) => !s.done))) i = members(lastI).first;
+    if (ex[i].inCircuit) {
+      final ms = members(i);
+      for (var k = 0; k < rounds(i); k++) {
+        for (final m in ms) {
+          if (k < sets[m].length && !sets[m][k].done) return (m, k);
+        }
+      }
+    }
+    return (i, sets[i].indexWhere((s) => !s.done));
+  }
 
   /// The logger screen closed: the workout keeps running; only a finished or discarded one is let go.
   void detach() {
@@ -1240,7 +1344,9 @@ class WorkoutController extends SafeNotifier {
     hold = null;
     final all = exDone(i);
     final last = setsDone == setsAll && sets.every((xs) => xs.every((y) => y.done));
+    if (on && x.inCircuit) s.restPlanned = null; // worked out again below for this tick
     final r = restFor(i, k), extra = extraFor(i, k);
+    final round = on && x.inCircuit && roundDone(i, k);
     if (on) WorkoutFeel.setDone();
     if (on) s.restPlanned = r + extra.secs; // the timers this set had (0 = off): the coach sees them next to their plan
     if (on && r + extra.secs > 0 && !last) {
@@ -1259,6 +1365,15 @@ class WorkoutController extends SafeNotifier {
     }
     if (on && s.pr) {
       toast?.call('New best!', sub: '${x.name} · ${kg(s.weight!)} kg × ${s.reps}', kind: ToastKind.star);
+    } else if (round && !quiet) {
+      // a circuit's round is done on its own when its last exercise is ticked (tracker P)
+      final n = rounds(i), allRounds = [for (var q = 0; q < n; q++) roundDone(i, q)].every((v) => v);
+      final t = roundSeconds(i, k);
+      toast?.call(allRounds ? '${x.circuitName} done' : 'Round ${k + 1} done',
+          sub: [if (t != null) 'Round time ${clockText(t)}', if (!allRounds && r > 0) 'Rest ${restText(r)}, then round ${k + 2}'].join(' · '),
+          kind: ToastKind.ok);
+    } else if (on && x.inCircuit) {
+      // in a circuit the next exercise follows; no "done" toast per exercise
     } else if (on && all && !quiet) {
       final next = sets.indexWhere((xs) => xs.any((y) => !y.done));
       toast?.call('${x.name} done', sub: next >= 0 ? 'Next: ${ex[next].name}' : 'Last one. Finish when you are ready', kind: ToastKind.ok);
@@ -1361,7 +1476,7 @@ class WorkoutController extends SafeNotifier {
   // ─────────────────────────────── Focus metric (F40)
 
   /// Volume of the done working sets of exercise [i] (warm-ups never count, cardio never counts).
-  double exVolume(int i) => ex[i].kind != ExKind.weight ? 0 : sets[i].fold(0.0, (a, s) => a + setVolume(s));
+  double exVolume(int i) => ex[i].kind != ExKind.weight ? 0 : sets[i].fold(0.0, (a, s) => a + setVolume(s, circuit: ex[i].inCircuit));
 
   double _lastVolume(int i) {
     final x = ex[i];
@@ -1590,18 +1705,19 @@ class WorkoutController extends SafeNotifier {
 
   /// "Squat (Barbell)" when its sets are left, "Finish the workout" when all are done.
   String get nextUp {
-    final i = sets.indexWhere((xs) => xs.any((s) => !s.done));
-    if (i < 0) return 'Finish the workout';
-    final k = sets[i].indexWhere((s) => !s.done);
-    return '${ex[i].name} · ${setLine(i, k)}';
+    final at = _nextAt;
+    if (at == null) return 'Finish the workout';
+    final (i, k) = at;
+    return '${ex[i].name} · ${ex[i].inCircuit ? 'Round ${k + 1} · ' : ''}${setLine(i, k)}';
   }
 
   /// The rest sheet's Next up card: which exercise (its number in the list), and the set waiting there.
-  ({int index, String name, String line, int setNo, int setsN})? get nextCard {
-    final i = sets.indexWhere((xs) => xs.any((s) => !s.done));
-    if (i < 0) return null;
-    final k = sets[i].indexWhere((s) => !s.done);
-    return (index: i, name: ex[i].name, line: setLine(i, k), setNo: k + 1, setsN: sets[i].length);
+  ({int index, String name, String line, int setNo, int setsN, String unit})? get nextCard {
+    final at = _nextAt;
+    if (at == null) return null;
+    final (i, k) = at;
+    final ci = ex[i].inCircuit;
+    return (index: i, name: ex[i].name, line: setLine(i, k), setNo: k + 1, setsN: ci ? rounds(i) : sets[i].length, unit: ci ? 'Round' : 'Set');
   }
 
   // ─────────────────────────────── Timer
@@ -1779,9 +1895,10 @@ class WorkoutController extends SafeNotifier {
 
   /// kg × reps of one set, the same rule as the server (backend apps/common/calc.py `set_volume`, D-82):
   /// 0 for a warm-up, a set not done or no reps; a bodyweight set counts body weight + added load.
-  double setVolume(WSet s) {
+  /// kg × reps (calc.set_volume): a bodyweight set counts the body weight, except in a circuit (tracker P4).
+  double setVolume(WSet s, {bool circuit = false}) {
     if (!s.done || s.wu || (s.reps ?? 0) == 0) return 0;
-    final w = s.bw ? (plan.bodyweight ?? 0) + (s.weight ?? 0) : (s.weight ?? 0);
+    final w = s.bw && !circuit ? (plan.bodyweight ?? 0) + (s.weight ?? 0) : (s.weight ?? 0);
     return w * s.reps!;
   }
 

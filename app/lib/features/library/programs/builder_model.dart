@@ -344,10 +344,16 @@ String restShort(Object? s) {
 /// Minutes for a day, the boards' estimate: each set ≈ 40 s of work (or the minutes in "30 min") + its rest.
 int dayMinutes(List<Map> ex) {
   var s = 0;
+  final circuits = <String>{};
   for (final e in ex) {
     final sets = (e['sets'] as num?)?.toInt() ?? 1;
     final m = RegExp(r'(\d+)\s*min').firstMatch('${e['reps']}');
-    s += sets * ((m != null ? int.parse(m.group(1)!) * 60 : 40) + ((e['rest_seconds'] as num?)?.toInt() ?? 0));
+    // a circuit's exercise rests "between exercises"; the rest between rounds counts once per circuit (tracker P)
+    final c = (e['circuit'] as Map?) ?? const {};
+    final key = '${c['key'] ?? ''}';
+    final rest = key.isEmpty ? (e['rest_seconds'] as num?)?.toInt() ?? 0 : (c['rest_exercises'] as num?)?.toInt() ?? 0;
+    s += sets * ((m != null ? int.parse(m.group(1)!) * 60 : 40) + rest);
+    if (key.isNotEmpty && circuits.add(key)) s += sets * ((c['rest_rounds'] as num?)?.toInt() ?? 0);
   }
   final r = ((s / 300).round() * 5);
   return r < 5 ? 5 : r;

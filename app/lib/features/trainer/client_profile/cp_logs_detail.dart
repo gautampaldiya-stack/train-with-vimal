@@ -19,6 +19,7 @@ import 'cp_logs.dart' show cpWeeklyLine;
 import 'cp_logs_parts.dart';
 import 'cp_model.dart';
 import 'cp_plans_parts.dart' show showClientExerciseDrawer;
+import '../../client/train/circuit_log.dart' show CircuitLog, circuitExerciseIds;
 import '../../../core/widgets/tooltip.dart';
 
 // The log drawer each Logs row opens (board `logd`): a workout with every set, a day's meals with macros, a daily
@@ -232,7 +233,11 @@ Widget _missedWorkout(Map r) {
 Widget _workout(CpController c, Map r, Map d, _Nav nav) {
   final sets = [for (final s in (d['sets'] as List? ?? const [])) s as Map]..retainWhere((s) => s['is_warmup'] != true);
   final groups = <String, List<Map>>{};
+  // a circuit's sets are shown round by round in its own card (tracker P6), not as exercises
+  final inCircuits = circuitExerciseIds(d);
+  final circuits = [for (final ci in (d['circuits'] as List? ?? const [])) if (((ci as Map)['rounds'] as List? ?? const []).isNotEmpty) ci];
   for (final s in sets) {
+    if (inCircuits.contains((s['program_exercise'] as num?)?.toInt())) continue;
     groups.putIfAbsent('${s['exercise']}', () => []).add(s);
   }
   // Exercises in the order they were done.
@@ -256,6 +261,7 @@ Widget _workout(CpController c, Map r, Map d, _Nav nav) {
       ('Time', secs > 0 ? '${(secs / 60).round()} min' : '—'),
       ('Effort', d['effort'] == null ? '—' : '${d['effort']} / 10'),
     ]),
+    for (final ci in circuits) Padding(padding: const EdgeInsets.only(top: 12), child: CircuitLog(ci, body: (d['body_kg'] as num?)?.toDouble())),
     for (final (i, e) in order.indexed)
       () {
         final done = e.value.where((s) => s['done'] == true).length;
@@ -275,7 +281,7 @@ Widget _workout(CpController c, Map r, Map d, _Nav nav) {
           last: i == order.length - 1,
         );
       }(),
-    if (order.isEmpty && skipped.isEmpty) const EmptyState('No sets logged'),
+    if (order.isEmpty && skipped.isEmpty && circuits.isEmpty) const EmptyState('No sets logged'),
     // Probid 30 Nov: what the client skipped, why, and what they did instead
     for (final (i, x) in skipped.indexed)
       _exRow(

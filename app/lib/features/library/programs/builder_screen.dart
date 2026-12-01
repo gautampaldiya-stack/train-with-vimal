@@ -18,10 +18,12 @@ import '../../../core/widgets/overlays.dart';
 import '../../../core/widgets/responsive.dart';
 import '../../../core/widgets/tooltip.dart';
 import '../../trainer/client_profile/cp_plans_edit.dart' show showExercisePicker;
-import '../../trainer/client_profile/cp_plans_parts.dart' show showExerciseDrawer;
+import '../../trainer/client_profile/cp_plans_model.dart' show circuitKey, circuitOf, inCircuit, newCircuitKey, tidyCircuits;
+import '../../trainer/client_profile/cp_plans_parts.dart' show CircuitHead, showExerciseDrawer;
 import '../lib_common.dart';
 import 'builder_model.dart';
 import 'builder_sheets.dart';
+import 'circuit_drawer.dart';
 import 'set_rests.dart';
 
 /// Program builder (boards `ProgramBuilder` / `ProgramBuilderMobile`): weeks as pills, the week's days as a
@@ -423,6 +425,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
     showAppMenu(anchor, width: 240, [
       MenuEntry.header(m.dayHead),
       MenuEntry('Rename', icon: AppIcons.edit, onTap: _renameDay),
+      MenuEntry('Add circuit', icon: AppIcons.repeat, sub: 'Exercises done in rounds', onTap: _addCircuit),
       MenuEntry('Import from a plan', icon: AppIcons.download, sub: 'Exercises from another plan', onTap: _importExercises),
       MenuEntry('Move earlier', icon: AppIcons.chevronUp, sub: i > 0 ? 'Swap with ${weekdayNames[i - 1]}' : 'Already the first day', onTap: i > 0 ? () => _moveDay(-1) : null),
       MenuEntry('Move later',
@@ -474,6 +477,75 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
         toast: '${plural(rows.length, 'exercise')} imported', sub: 'With their sets, reps and notes · ${_phone ? 'tap' : 'click'} a row to change them');
   }
 
+  // ─────────────────────────────── circuits (tracker P, Probid 1 Dec: "jaise cardio aata hai, waise")
+
+  /// Add circuit: a name, rounds, rests and its exercises in order, added at the end of the day.
+  Future<void> _addCircuit() async {
+    final d = m.day;
+    if (d == null) return;
+    final xs = _exList(d);
+    final rows = await showCircuitDrawer(context,
+        sub: '${m.dayHead} · ${dayTitle(d)}', circuitKey: newCircuitKey(xs), have: {for (final e in xs) '${(e as Map)['exercise']}'});
+    if (rows == null || rows.isEmpty || !mounted) return;
+    final c = circuitOf(rows.first);
+    _change(() => xs.addAll(rows), toast: '${c['name']} added', sub: '${plural(rows.length, 'exercise')} · ${c['rounds']} rounds');
+  }
+
+  /// Edit circuit: the same drawer with its exercises; the new rows take the old block's place.
+  Future<void> _editCircuit(List xs, String key) async {
+    final d = m.day;
+    if (d == null) return;
+    final members = [for (final e in xs) if (circuitKey(e as Map) == key) e];
+    if (members.isEmpty) return;
+    final rows = await showCircuitDrawer(context,
+        sub: '${m.dayHead} · ${dayTitle(d)}',
+        circuitKey: key,
+        circuit: circuitOf(members.first),
+        members: members,
+        have: {for (final e in xs) if (circuitKey(e as Map) != key) '${e['exercise']}'});
+    if (rows == null || rows.isEmpty || !mounted) return;
+    final at = xs.indexOf(members.first);
+    _change(() {
+      xs.removeWhere((e) => circuitKey(e as Map) == key);
+      xs.insertAll(at.clamp(0, xs.length), rows);
+    }, toast: '${circuitOf(rows.first)['name']} updated', sub: '${plural(rows.length, 'exercise')} · ${circuitOf(rows.first)['rounds']} rounds', undo: false);
+  }
+
+  /// Ungroup: the exercises stay as normal rows (sets = the rounds, rest between rounds as their rest).
+  void _ungroupCircuit(List xs, String key) {
+    final members = [for (final e in xs) if (circuitKey(e as Map) == key) e];
+    if (members.isEmpty) return;
+    final c = circuitOf(members.first);
+    _change(() {
+      for (final e in members) {
+        e['circuit'] = <String, dynamic>{};
+        e['rest_seconds'] = (c['rest_rounds'] as num?)?.toInt() ?? e['rest_seconds'] ?? 90;
+      }
+    }, toast: '${c['name']} ungrouped', sub: 'Its ${plural(members.length, 'exercise')} stay as normal exercises');
+  }
+
+  void _deleteCircuit(List xs, String key) {
+    final members = [for (final e in xs) if (circuitKey(e as Map) == key) e];
+    if (members.isEmpty) return;
+    final c = circuitOf(members.first);
+    _change(() => xs.removeWhere((e) => circuitKey(e as Map) == key), toast: '${c['name']} removed', sub: plural(members.length, 'exercise'));
+  }
+
+  void _circuitMenu(BuildContext anchor, List xs, String key) {
+    final members = [for (final e in xs) if (circuitKey(e as Map) == key) e];
+    if (members.isEmpty) return;
+    final first = xs.indexOf(members.first), last = xs.indexOf(members.last);
+    showAppMenu(anchor, width: 250, [
+      MenuEntry.header('${circuitOf(members.first)['name'] ?? 'Circuit'}'),
+      MenuEntry('Edit circuit', icon: AppIcons.edit, sub: 'Name, rounds, rest and exercises', onTap: () => _editCircuit(xs, key)),
+      MenuEntry('Move up', icon: AppIcons.chevronUp, onTap: first > 0 ? () => _moveEx(xs, first, -1) : null),
+      MenuEntry('Move down', icon: AppIcons.chevronDown, onTap: last < xs.length - 1 ? () => _moveEx(xs, last, 1) : null),
+      MenuEntry('Ungroup', icon: AppIcons.link, sub: 'Keep the exercises as normal rows', onTap: () => _ungroupCircuit(xs, key)),
+      const MenuEntry.separator(),
+      MenuEntry('Delete circuit', icon: AppIcons.trash, danger: true, onTap: () => _deleteCircuit(xs, key)),
+    ]);
+  }
+
   Future<void> _editSets(Map e) async {
     if (!_edit || m.day == null) return;
     final xs = _exList(m.day!);
@@ -510,13 +582,40 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
     _change(() => e['override'] = <String, dynamic>{}, toast: '$name reset to the library version', sub: 'Library changes reach it again');
   }
 
+  /// ↑ / ↓. Inside a circuit an exercise moves within it; a circuit (moved from its first or last row) and a
+  /// normal exercise jump over a whole circuit next to them.
   void _moveEx(List xs, int i, int by) {
     final j = i + by;
     if (j < 0 || j >= xs.length) return;
+    final k = circuitKey(xs[i] as Map), kj = circuitKey(xs[j] as Map);
+    if (k.isNotEmpty && k == kj) {
+      _change(() {
+        final t = xs[i];
+        xs[i] = xs[j];
+        xs[j] = t;
+      });
+      return;
+    }
+    // the block that moves (one row, or a whole circuit) and the block it jumps over
+    (int, int) block(int at) {
+      final key = circuitKey(xs[at] as Map);
+      if (key.isEmpty) return (at, at);
+      var a = at, b = at;
+      while (a > 0 && circuitKey(xs[a - 1] as Map) == key) {
+        a--;
+      }
+      while (b < xs.length - 1 && circuitKey(xs[b + 1] as Map) == key) {
+        b++;
+      }
+      return (a, b);
+    }
+
+    final (a, b) = block(i);
+    final (c, d) = block(j);
     _change(() {
-      final t = xs[i];
-      xs[i] = xs[j];
-      xs[j] = t;
+      final mine = xs.sublist(a, b + 1), other = xs.sublist(c, d + 1);
+      final lo = by < 0 ? c : a;
+      xs.replaceRange(lo, (by < 0 ? b : d) + 1, by < 0 ? [...mine, ...other] : [...other, ...mine]);
     });
   }
 
@@ -544,6 +643,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
     _change(() {
       xs.removeAt(i);
       cleanSupersets(xs);
+      tidyCircuits(xs);
     }, toast: '$name removed', sub: dayTitle(m.day!));
   }
 
@@ -577,17 +677,23 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
     final g = '${e['superset_group'] ?? ''}';
     final edited = (e['override'] as Map?)?.isNotEmpty == true;
     final alts = (e['alternatives'] as List?)?.length ?? 0;
+    final ck = circuitKey(e);
+    // inside a circuit: ↑ ↓ stay in the circuit, no superset; the next row in a circuit cannot join a superset
+    final up = ck.isEmpty || (i > 0 && circuitKey(xs[i - 1] as Map) == ck);
+    final down = ck.isEmpty || (i < xs.length - 1 && circuitKey(xs[i + 1] as Map) == ck);
+    final nextFree = i < xs.length - 1 && !inCircuit(xs[i + 1] as Map);
     showAppMenu(anchor, width: 240, [
       MenuEntry('Edit exercise', icon: AppIcons.edit, onTap: () => _editSets(e)),
       MenuEntry('Edit for this program', icon: AppIcons.docLines, onTap: () => _editForProgram(e)),
       if (edited) MenuEntry('Reset to library version', icon: AppIcons.undo, onTap: () => _reset(e)),
       MenuEntry('Exercise details', icon: AppIcons.eye, onTap: () => _details(xs, i)),
       MenuEntry('Alternatives${alts > 0 ? ' ($alts)' : ''}', icon: AppIcons.swap, onTap: () => _alternatives(e)),
-      MenuEntry('Move up', icon: AppIcons.chevronUp, onTap: i > 0 ? () => _moveEx(xs, i, -1) : null),
-      MenuEntry('Move down', icon: AppIcons.chevronDown, onTap: i < xs.length - 1 ? () => _moveEx(xs, i, 1) : null),
-      if (g.isNotEmpty)
+      if (ck.isNotEmpty) MenuEntry('Edit circuit', icon: AppIcons.repeat, onTap: () => _editCircuit(xs, ck)),
+      MenuEntry('Move up', icon: AppIcons.chevronUp, onTap: i > 0 && up ? () => _moveEx(xs, i, -1) : null),
+      MenuEntry('Move down', icon: AppIcons.chevronDown, onTap: i < xs.length - 1 && down ? () => _moveEx(xs, i, 1) : null),
+      if (ck.isEmpty && g.isNotEmpty)
         MenuEntry('Remove from superset', icon: AppIcons.link, onTap: () => _superset(xs, i))
-      else if (i < xs.length - 1)
+      else if (ck.isEmpty && nextFree)
         MenuEntry('Make superset with next', icon: AppIcons.link, onTap: () => _superset(xs, i)),
       const MenuEntry.separator(),
       MenuEntry('Remove', icon: AppIcons.trash, danger: true, onTap: () => _removeEx(xs, i)),
@@ -860,6 +966,8 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
     final add = AppButton('Add exercise', icon: AppIcons.plus, expand: phone,
         tooltip: rest ? 'Light work for this rest day, e.g. cardio or mobility' : 'Pick exercises from the library for ${weekdayNames[m.sel]}',
         onPressed: () => _addExercises());
+    final addC = AppButton('Add circuit', icon: AppIcons.repeat, expand: phone,
+        tooltip: 'A few exercises done one after another, in rounds', onPressed: _addCircuit);
     final titles = Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 3, children: [
       Text(m.dayHead.toUpperCase(), style: AppText.over),
       Text(dayTitle(d), style: AppText.h2.copyWith(fontSize: phone ? 18 : 20)),
@@ -873,9 +981,9 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
               ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
                   // ⋯ sits next to the day name; Add exercise takes the full width under it
                   Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [Expanded(child: titles), if (_edit) menu]),
-                  if (_edit) add,
+                  if (_edit) Row(spacing: 8, children: [Expanded(child: add), Expanded(child: addC)]),
                 ])
-              : Row(crossAxisAlignment: CrossAxisAlignment.end, spacing: 10, children: [Expanded(child: titles), if (_edit) menu, if (_edit) add]),
+              : Row(crossAxisAlignment: CrossAxisAlignment.end, spacing: 10, children: [Expanded(child: titles), if (_edit) menu, if (_edit) addC, if (_edit) add]),
         ),
         if (rest) _restBlock(phone, ex.isNotEmpty),
         if (!rest || ex.isNotEmpty)
@@ -894,12 +1002,14 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
     );
   }
 
-  /// "1", "2", superset rows "A1", "A2".
+  /// "1", "2", superset rows "A1", "A2"; a circuit's exercises 1, 2 … inside its card.
   List<String> _tags(List xs) {
     var n = 0;
     return [
       for (var i = 0; i < xs.length; i++)
         () {
+          final ck = circuitKey(xs[i] as Map);
+          if (ck.isNotEmpty) return '${xs.take(i).where((o) => circuitKey(o as Map) == ck).length + 1}';
           final g = '${(xs[i] as Map)['superset_group'] ?? ''}';
           if (g.isEmpty) return '${++n}';
           final k = xs.take(i).where((o) => '${(o as Map)['superset_group'] ?? ''}' == g).length;
@@ -908,14 +1018,34 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
     ];
   }
 
-  Widget _tag(String t, bool ss) => Container(
+  Widget _tag(String t, bool ss, {bool ci = false}) => Container(
         constraints: const BoxConstraints(minWidth: 26),
         height: 22,
         padding: const EdgeInsets.symmetric(horizontal: 6),
         alignment: Alignment.center,
-        decoration: BoxDecoration(color: ss ? AppColors.pbSsTagBg : AppColors.sub, borderRadius: AppRadius.all(6)),
-        child: Text(t, style: AppText.s(11.5, W.w8, color: ss ? AppColors.pbSsTagText : AppColors.text2)),
+        decoration: BoxDecoration(color: ci ? AppColors.ciTagBg : (ss ? AppColors.pbSsTagBg : AppColors.sub), borderRadius: AppRadius.all(6)),
+        child: Text(t, style: AppText.s(11.5, W.w8, color: ci ? AppColors.ciText : (ss ? AppColors.pbSsTagText : AppColors.text2))),
       );
+
+  /// The green band over a circuit's exercises, with its ⋯ (Edit circuit, Ungroup, Delete circuit).
+  Widget _circuitHead(List xs, int i, {required bool phone}) {
+    final ck = circuitKey(xs[i] as Map);
+    final n = xs.where((o) => circuitKey(o as Map) == ck).length;
+    return Container(
+      decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+      child: CircuitHead(circuitOf(xs[i] as Map),
+          count: n,
+          pad: phone ? const EdgeInsets.fromLTRB(14, 9, 14, 9) : const EdgeInsets.fromLTRB(14, 9, 10, 9),
+          trailing: _edit
+              ? Builder(builder: (b) => AppIconButton(AppIcons.dots, tooltip: 'Circuit options', small: true, ghost: true, onPressed: () => _circuitMenu(b, xs, ck)))
+              : null),
+    );
+  }
+
+  bool _circuitStart(List xs, int i) {
+    final ck = circuitKey(xs[i] as Map);
+    return ck.isNotEmpty && (i == 0 || circuitKey(xs[i - 1] as Map) != ck);
+  }
 
   Widget _exName(Map e) {
     final edited = (e['override'] as Map?)?.isNotEmpty == true;
@@ -972,32 +1102,35 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
     );
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       head,
-      for (var i = 0; i < xs.length; i++)
+      for (var i = 0; i < xs.length; i++) ...[
+        if (_circuitStart(xs, i)) _circuitHead(xs, i, phone: false),
         () {
-          final e = xs[i] as Map, ss = g(i).isNotEmpty, endOfSs = ss && g(i + 1) != g(i);
+          final e = xs[i] as Map, ci = inCircuit(e), ss = !ci && g(i).isNotEmpty, endOfSs = ss && g(i + 1) != g(i);
+          final endOfCi = ci && (i == xs.length - 1 || circuitKey(xs[i + 1] as Map) != circuitKey(e));
           final v = AppText.s(13.5, W.w5, tabular: true), b = AppText.s(13.5, W.w7, tabular: true);
           return Hover(
             onTap: _edit ? () => _editSets(e) : null,
             builder: (_, h, _) => Container(
               padding: const EdgeInsets.symmetric(vertical: 9),
               decoration: BoxDecoration(
-                color: ss ? AppColors.pbSsRow : (h && _edit ? AppColors.tableHead : null),
-                border: Border(bottom: BorderSide(color: ss && !endOfSs ? Colors.transparent : AppColors.line)),
+                color: ci ? AppColors.ciRow : (ss ? AppColors.pbSsRow : (h && _edit ? AppColors.tableHead : null)),
+                border: Border(bottom: BorderSide(color: (ss && !endOfSs) || (ci && !endOfCi) ? Colors.transparent : AppColors.line)),
               ),
-              foregroundDecoration: ss ? const BoxDecoration(border: Border(left: BorderSide(color: AppColors.pbSsBar, width: 3))) : null,
+              foregroundDecoration: ci || ss ? BoxDecoration(border: Border(left: BorderSide(color: ci ? AppColors.ciBar : AppColors.pbSsBar, width: 3))) : null,
               child: Row(children: [
-                _cell(0, _tag(tags[i], ss)),
+                _cell(0, _tag(tags[i], ss, ci: ci)),
                 _cell(1, _exName(e)),
                 _cell(2, Text('${e['sets']}', style: b), num: true),
                 _cell(3, Text('${e['reps']}', style: b)),
                 _cell(4, Text(e['rpe'] == null || e['rpe'] == 0 ? '–' : '${e['rpe']}', style: v), num: true),
                 _cell(5, Text('${e['tempo'] ?? ''}'.isEmpty ? '–' : '${e['tempo']}', style: v)),
-                _cell(6, Text(restCell(e), style: v), num: true),
+                _cell(6, Text(ci ? '–' : restCell(e), style: v), num: true),
                 _cell(7, _rowMenu(xs, i)),
               ]),
             ),
           );
         }(),
+      ],
     ]);
   }
 
@@ -1014,36 +1147,40 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
           ]),
         );
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      for (var i = 0; i < xs.length; i++)
+      for (var i = 0; i < xs.length; i++) ...[
+        if (_circuitStart(xs, i)) _circuitHead(xs, i, phone: true),
         () {
-          final e = xs[i] as Map, ss = '${e['superset_group'] ?? ''}'.isNotEmpty;
+          final e = xs[i] as Map, ci = inCircuit(e), ss = ci || '${e['superset_group'] ?? ''}'.isNotEmpty;
           return GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: _edit ? () => _editSets(e) : null,
             child: Container(
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-              decoration: BoxDecoration(color: ss ? AppColors.pbSsRow : null, border: const Border(top: BorderSide(color: AppColors.line))),
-              foregroundDecoration: ss ? const BoxDecoration(border: Border(left: BorderSide(color: AppColors.pbSsBar, width: 3))) : null,
+              decoration: BoxDecoration(
+                  color: ci ? AppColors.ciRow : (ss ? AppColors.pbSsRow : null),
+                  border: Border(top: BorderSide(color: ci && !_circuitStart(xs, i) ? AppColors.ciTagBg : AppColors.line))),
+              foregroundDecoration: ss ? BoxDecoration(border: Border(left: BorderSide(color: ci ? AppColors.ciBar : AppColors.pbSsBar, width: 3))) : null,
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
                 Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 6, children: [
-                  SizedBox(width: 34, child: Align(alignment: Alignment.topLeft, child: _tag(tags[i], ss))),
+                  SizedBox(width: 34, child: Align(alignment: Alignment.topLeft, child: _tag(tags[i], ss && !ci, ci: ci))),
                   Expanded(child: _exName(e)),
                   _rowMenu(xs, i),
                 ]),
                 Padding(
                   padding: const EdgeInsets.only(left: 40),
                   child: Row(spacing: 6, children: [
-                    Expanded(flex: 8, child: chip('Sets', '${e['sets']}', ss)),
+                    Expanded(flex: ci ? 11 : 8, child: chip(ci ? 'Rounds' : 'Sets', '${e['sets']}', ss)),
                     Expanded(flex: 13, child: chip('Reps', '${e['reps']}', ss)),
                     Expanded(flex: 8, child: chip('RPE', e['rpe'] == null || e['rpe'] == 0 ? '–' : '${e['rpe']}', ss)),
                     Expanded(flex: 10, child: chip('Tempo', '${e['tempo'] ?? ''}'.isEmpty ? '–' : '${e['tempo']}', ss)),
-                    Expanded(flex: 12, child: chip('Rest', restCell(e), ss)),
+                    Expanded(flex: ci ? 9 : 12, child: chip('Rest', ci ? '–' : restCell(e), ss)),
                   ]),
                 ),
               ]),
             ),
           );
         }(),
+      ],
     ]);
   }
 

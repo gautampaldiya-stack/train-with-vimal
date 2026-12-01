@@ -18,6 +18,24 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+## 2026-12-01 (29) · Circuit (tracker P)
+- **Pehle:** Plan me sirf normal exercise aur superset the. Circuit (kuch exercises ek ke baad ek, rounds me) nahi ban sakta tha.
+- **Ab:**
+  - Program builder aur client profile ke plan editor me "Add circuit" (Add exercise ke saath, day ⋯ me bhi).
+  - Add / Edit circuit drawer: naam, rounds, exercises ke beech rest (default Off), rounds ke beech rest, exercises
+    order me (reps ya time, optional weight).
+  - Plan me circuit hara band hai (⋯ Edit circuit / Move / Ungroup / Delete), andar exercises 1, 2, 3.
+  - Client logger: ek card, ROUND 1, 2, 3 … har round me har exercise ki row. Round ka last exercise tick hote hi round
+    apne aap done (time ke saath), rest timer apne aap (exercises ke beech agar set ho, rounds ke beech). "+ ADD ROUND".
+    Workout clock ke neeche "Round 2 · 0:45".
+  - Client history aur coach Logs: circuit round by round (time, har exercise ke reps / weight, rest planned vs rested).
+  - Volume: circuit me sirf weight × reps; bodyweight exercise ka body weight nahi gina jata (P4).
+- **Kyun:** Probid: "jaise cardio aata hai, waise"; tracker P1–P7.
+- **Updated:** backend training (model `circuit`, migration 0016, serializers, services `normalize_circuits` /
+  `circuit_rounds`), common/calc.py, tests/test_circuit_p.py; app builder_screen, builder_model, circuit_drawer (new),
+  exercise_form, cp_plans*, client/train workout_model / workout_screen / train_model / train_history /
+  circuit_log (new), cp_logs_detail, app_icons (`repeat`), colors (`ci*`) · Decision D-100
+
 ## 2026-12-01 (28) · Exercise drawer for the coach; no Logs → Exercises tab; new Edit exercise
 - **Pehle:**
   - Logs me "Exercises" tab tha. Exercise par tap karne se client wala full page khulta tha.

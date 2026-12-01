@@ -7,9 +7,13 @@ Updated with every push, so anyone (another Claude session, local Claude Code, a
 **Full list of done / remaining work: [../WORK-TRACKER.md](../WORK-TRACKER.md)** (update it with every push).
 
 ## Done
-- 2026-12-01 (latest): D-99 the coach sees an exercise in a drawer (About · History · Charts · Records, same widget
+- 2026-12-01 (latest): D-100 Circuit (tracker P1–P7): Add / Edit circuit in the program builder and the client's
+  plan editor; logger round by round (auto round done, rests between exercises / rounds, + ADD ROUND, round time
+  under the clock); history and coach log by round; circuit volume = weight × reps only. **Deploy: migrate training
+  0016.** **Next:** the simpler automation builder (explain first).
+- 2026-12-01: D-99 the coach sees an exercise in a drawer (About · History · Charts · Records, same widget
   as the client's page) from the plan, a workout log and the program builder; Logs → Exercises tab removed; Edit
-  exercise uses the builder's form. No migration. **Next:** P Circuit, then the simpler automation builder.
+  exercise uses the builder's form. No migration.
 - 2026-12-01: D-98 meal plan = one week (Mon–Sun): builder day strip, Apply to every day, Copy day /
   meal to…, client copy too; plan numbers = week average. No migration.
 - 2026-12-01: tracker N Package (D-97): package built in the client profile (Package tab, builder in

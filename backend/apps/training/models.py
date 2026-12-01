@@ -172,6 +172,10 @@ class ProgramExercise(models.Model):
     bpm_max = models.PositiveSmallIntegerField(null=True, blank=True,
                                                validators=[MinValueValidator(30), MaxValueValidator(250)])
     note = models.CharField(max_length=200, blank=True, default="")
+    # tracker P (Probid 1 Dec): a circuit, several exercises done one after another for a number of rounds. Every
+    # exercise of the circuit carries the same {"key": "C1", "name": "Finisher", "rounds": 3, "rest_exercises": 0,
+    # "rest_rounds": 60}; its sets = rounds (one set a round). {} = not in a circuit.
+    circuit = models.JSONField(default=dict, blank=True)
     # "Edit for this program": a per-program copy of name / video / steps / cues.
     override = models.JSONField(default=dict, blank=True)
 

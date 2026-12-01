@@ -269,16 +269,48 @@ class Macros extends StatelessWidget {
   }
 }
 
-/// `.dr-num` (1, 2) or `.dr-num.ss` (A1, A2, purple).
-Widget numTag((String, bool) tag) => Container(
+/// The band on top of a circuit's exercises (tracker P): ↻ CIRCUIT · name, "3 rounds · … between rounds", and an
+/// optional [trailing] (the ⋯ menu where it can be changed). Green, like the superset's purple band.
+class CircuitHead extends StatelessWidget {
+  const CircuitHead(this.c, {super.key, this.trailing, this.pad = const EdgeInsets.fromLTRB(14, 9, 10, 9), this.count});
+  final Map c;
+  final Widget? trailing;
+  final EdgeInsets pad;
+
+  /// The number of exercises, shown after the name ("4 exercises").
+  final int? count;
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: pad,
+        decoration: const BoxDecoration(color: AppColors.ciHead, border: Border(left: BorderSide(color: AppColors.ciBar, width: 3))),
+        child: Row(spacing: 10, children: [
+          const AppIcon(AppIcons.repeat, size: 16, color: AppColors.ciText),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
+              Text.rich(TextSpan(children: [
+                TextSpan(text: 'CIRCUIT  ', style: AppText.s(10.5, W.w8, color: AppColors.ciText, ls: .8)),
+                TextSpan(text: '${c['name'] ?? 'Circuit'}', style: AppText.s(13.5, W.w8, color: AppColors.text)),
+                if (count != null) TextSpan(text: ' · $count exercises', style: AppText.s(12.5, W.w5, color: AppColors.muted)),
+              ])),
+              Text(circuitLine(c), style: AppText.s(12, W.w5, color: AppColors.text2)),
+            ]),
+          ),
+          ?trailing,
+        ]),
+      );
+}
+
+/// `.dr-num` (1, 2) or `.dr-num.ss` (A1, A2, purple); [ci]: an exercise of a circuit (green, tracker P).
+Widget numTag((String, bool) tag, {bool ci = false}) => Container(
       constraints: const BoxConstraints(minWidth: 22),
       height: 22,
       padding: EdgeInsets.symmetric(horizontal: tag.$2 ? 5 : 0),
       decoration: BoxDecoration(
-        color: tag.$2 ? AppColors.purpleBg : AppColors.sub,
+        color: ci ? AppColors.ciTagBg : (tag.$2 ? AppColors.purpleBg : AppColors.sub),
         borderRadius: BorderRadius.circular(tag.$2 ? 6 : 11),
       ),
-      child: Center(widthFactor: 1, child: Text(tag.$1, style: AppText.s(11.5, W.w8, color: tag.$2 ? AppColors.purpleText : AppColors.text2))),
+      child: Center(
+          widthFactor: 1, child: Text(tag.$1, style: AppText.s(11.5, W.w8, color: ci ? AppColors.ciText : (tag.$2 ? AppColors.purpleText : AppColors.text2)))),
     );
 
 /// `.pd-row` for one exercise: tag, video tile, name + badges, "4 × 8 · RPE 7 · …", note, chevron.
@@ -300,7 +332,7 @@ class ExerciseRow extends StatelessWidget {
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(color: h ? AppColors.hover : null, borderRadius: BorderRadius.circular(AppRadius.item)),
         child: Row(spacing: 12, children: [
-          numTag(tag),
+          numTag(tag, ci: inCircuit(e)),
           MediaTile(tone: tone),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
@@ -311,7 +343,7 @@ class ExerciseRow extends StatelessWidget {
               ]),
               CutText.rich(
                 TextSpan(children: [
-                  TextSpan(text: '${e['sets']} × ${e['reps']}', style: AppText.s(12.5, W.w7, color: AppColors.text)),
+                  TextSpan(text: inCircuit(e) ? '${e['reps']} each round' : '${e['sets']} × ${e['reps']}', style: AppText.s(12.5, W.w7, color: AppColors.text)),
                   if (meta.isNotEmpty) TextSpan(text: ' · $meta'),
                 ]),
                 maxLines: 1,

@@ -17,13 +17,23 @@ def set_volume(s, body_kg=None):
     Bodyweight set: (body weight on the workout day + any added load) × reps; no body weight recorded → body counts 0,
     only the added load is counted. `body_kg` comes from `apps.training.services.body_weights` (that day's weigh-in,
     else the last one before it).
+    In a circuit (tracker P4) only the weight on the bar counts: a bodyweight exercise of a circuit adds only its
+    added load, never the body weight.
     """
     if s.is_warmup or not s.done or not s.reps:
         return 0.0
     load = float(s.weight_kg) if s.weight_kg is not None else 0.0
-    if s.is_bodyweight:
+    if s.is_bodyweight and not _in_circuit(s):
         load += body_kg or 0.0
     return load * s.reps
+
+
+def _in_circuit(s):
+    """The set belongs to a plan exercise that is in a circuit (asked only for bodyweight sets)."""
+    if not getattr(s, "program_exercise_id", None):
+        return False
+    pe = s.program_exercise  # cached on the set after the first look
+    return bool(pe and (pe.circuit or {}).get("key"))
 
 
 def workout_volume(w, body_kg=None):
