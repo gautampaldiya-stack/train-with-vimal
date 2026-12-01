@@ -18,6 +18,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+## 2026-12-01 (25) · Plan weeks, Swap day, Copy week to…, Import, exercise alternatives
+- **Pehle:** Client profile ke plan edit me weeks nahi the (sirf ek week). Copy week sirf agle week me. Purane plan se exercises laane ka tareeka nahi. Din swap nahi hote the. Exercise ka koi alternative nahi.
+- **Ab:** (1) Client plan edit me W1…W8 pills ("Now" wala week), "Carry to later weeks" toggle. (2) Builder week ⋯ → "Copy week to…" (koi bhi weeks, All later weeks, new week; overwrite se pehle confirm, Undo). (3) "Import from a plan": client ke plans ya library program → week → day → exercises tick. (4) Swap day: client Train → ⋯ → Swap day (aaj ko is hafte ke baad wale din se); admin / coach profile → Plans → Workout ⋯ → Swap days this week (koi bhi do din aaj se). Sirf is hafte; plan same; Undo; activity log; Train par "Swapped with Wed", profile par "Swapped this week only". Coach ka swap client undo nahi kar sakta. (5) Exercise alternatives (max 4): builder exercise ⋯ → Alternatives, client plan edit row button; naam ke neeche "Or: …"; logger me Skip → reason → "Do X instead".
+- **Kyun:** Probid 1 Dec (tracker Q1–Q4 + alternatives "food swap jesa, 3-4 max").
+- **Updated:** backend training models (DaySwap, alternatives; migrations training 0014, 0015), swaps.py, views.py, urls.py, serializers.py, services.py, clients/metrics.py; tests test_day_swaps_q3.py, test_exercise_alternatives_q5.py; app library/programs builder_model/screen/sheets, client_profile cp_plans/cp_plans_edit/cp_plans_model, client/train swap_sheet/train_screen/train_model/exercise_picker/workout_screen; docs api-endpoints, data-model · Decision D-96
+
 ## 2026-12-01 (24) · Send notification to a client, picked clients or all
 - **Pehle:** Client ko apna likha notification bhejne ka koi tareeka nahi tha (sirf template wale aur "Send check-in reminder").
 - **Ab:** Client profile par bell button (phone par ⋯ → Send notification) aur Clients list par "Send notification" button. Modal: Title (50), Message (500), Push / In-app; Clients list me All clients ya Pick clients (search, Everyone). Neeche "Sent before" list (date, kisko, channel, kisne; ek client par "no phone app" / "read"). Trainer sirf apne clients ko. Client profile header 600–760 width par buttons naam ke neeche (naam ko jagah).

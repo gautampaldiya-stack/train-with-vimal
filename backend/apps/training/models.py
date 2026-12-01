@@ -161,6 +161,9 @@ class ProgramExercise(models.Model):
     # rest for one set of the plan (tracker M75): [{"set": 2, "rest": 120, "extra": 60, "extra_label": "Walk"}];
     # "rest" null = the exercise's rest for that set type; "extra" = a second timer that starts when the rest ends.
     set_rests = models.JSONField(default=list, blank=True)
+    # tracker Q5 (Probid 1 Dec): up to 4 exercises the client may do instead (machine busy, no equipment today);
+    # exercise ids, picked in the logger like a food swap ("Skip" with the alternative as the replacement)
+    alternatives = models.JSONField(default=list, blank=True)
     tempo = models.CharField(max_length=12, blank=True, default="")
     target_weight_kg = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
     # cardio: the heart-rate range the coach wants (beats per minute); the client logs the BPM they got
@@ -349,3 +352,28 @@ class FormVideo(models.Model):
 
     class Meta:
         ordering = ["created_at"]
+
+
+class DaySwap(models.Model):
+    """Tracker Q3 (Probid 1 Dec): two days of one week (Monday to Sunday) trade their planned workouts, for that
+    week only; the plan stays the same. Vimal, the coach and the client can swap ("Saturday workout and Sunday rest"
+    becomes "Saturday rest and Sunday workout"). `first` < `second`; a day is in at most one swap."""
+
+    client = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="day_swaps")
+    first = models.DateField()
+    second = models.DateField()
+    first_name = models.CharField(max_length=80, blank=True, default="")  # what was planned, for the log line
+    second_name = models.CharField(max_length=80, blank=True, default="")
+    by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-first"]
+        constraints = [
+            models.UniqueConstraint(fields=["client", "first"], name="one_swap_per_first_day"),
+            models.UniqueConstraint(fields=["client", "second"], name="one_swap_per_second_day"),
+        ]
+        indexes = [models.Index(fields=["client", "first"]), models.Index(fields=["client", "second"])]
+
+    def other(self, day):
+        return self.second if day == self.first else self.first

@@ -624,7 +624,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
 
   Future<void> _skip(WorkoutController c, int i) async {
     final x = c.ex[i];
-    final r = await askSkip(context, x.name, exclude: {for (final e in c.ex) e.exId});
+    final r = await askSkip(context, x.name, exclude: {for (final e in c.ex) e.exId}, alternatives: x.alternatives);
     if (r != null) c.skip(i, r.reason, r.replace);
   }
 

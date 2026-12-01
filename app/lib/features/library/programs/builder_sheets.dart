@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -17,6 +19,8 @@ import '../../../core/widgets/overlays.dart';
 import '../../../core/widgets/responsive.dart';
 import '../../../core/widgets/select.dart';
 import '../../trainer/client_profile/cp_content_drawers.dart' show drEveryone, DrOpt, DrOpts, DrScrollList;
+import '../../trainer/client_profile/cp_plans_model.dart' show exercisesOf, exName;
+import '../../trainer/client_profile/cp_plans_edit.dart' show showExercisePicker;
 import '../../trainer/client_profile/cp_plans_parts.dart' show MediaTile;
 import '../../trainer/me/me_common.dart' show meField;
 import '../lib_common.dart';
@@ -474,4 +478,284 @@ Future<bool?> showClientsDrawer(BuildContext context, BuilderModel m) {
         AppButton.primary(m.clientCount > 0 ? 'Change clients' : 'Assign clients', icon: AppIcons.assign, expand: ctx.isPhone, onPressed: () => Navigator.of(ctx).pop(true)),
     ],
   );
+}
+
+/// "Copy week to…" (Probid 1 Dec): every other week with a tick (and how many days it has now) plus "A new week".
+/// [weeks]: (number, workout days, all days). Returns the picked week numbers; a new week is `weeks.length + 1`.
+Future<Set<int>?> showCopyWeekModal(BuildContext context, {required int from, required List<(int, int, int)> weeks}) {
+  final picked = ValueNotifier<Set<int>>({});
+  final newWeek = weeks.length + 1;
+  final others = [for (final w in weeks) if (w.$1 != from) w];
+  return showAppModal<Set<int>>(
+    context,
+    title: 'Copy week $from to…',
+    body: 'Its days, exercises, sets and notes go into every week you tick.',
+    icon: AppIcons.copy,
+    width: 460,
+    content: (ctx) => ListenableBuilder(
+      listenable: picked,
+      builder: (ctx, _) {
+        final later = [for (final w in others) if (w.$1 > from) w.$1];
+        final allLater = later.isNotEmpty && picked.value.containsAll(later);
+        void flip(int n) => picked.value = picked.value.contains(n) ? ({...picked.value}..remove(n)) : {...picked.value, n};
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
+          DrScrollList(rows: 7, [
+            if (later.length > 1)
+              DrOpt(
+                title: 'All later weeks',
+                sub: 'Weeks ${later.first}–${later.last}',
+                multi: true,
+                on: allLater,
+                thumb: const IconTile(AppIcons.calendar, size: 28),
+                onTap: () => picked.value = allLater ? ({...picked.value}..removeAll(later)) : {...picked.value, ...later},
+              ),
+            for (final (n, work, all) in others)
+              DrOpt(
+                title: 'Week $n',
+                sub: all == 0 ? 'Empty' : '${plural(work, 'workout day')}${all > work ? ' · ${plural(all - work, 'rest day')}' : ''} · will be replaced',
+                multi: true,
+                on: picked.value.contains(n),
+                onTap: () => flip(n),
+              ),
+            DrOpt(title: 'A new week', sub: 'Adds week $newWeek', multi: true, on: picked.value.contains(newWeek), onTap: () => flip(newWeek)),
+          ]),
+          if (others.isEmpty) Text('This plan has one week. Tick "A new week" to make week 2.', style: AppText.s(12.5, W.w5, color: AppColors.muted)),
+        ]);
+      },
+    ),
+    actions: (ctx) => [
+      AppButton('Cancel', expand: ctx.isPhone, onPressed: () => Navigator.of(ctx).pop()),
+      ListenableBuilder(
+        listenable: picked,
+        builder: (_, _) => AppButton.primary(picked.value.isEmpty ? 'Copy' : 'Copy to ${plural(picked.value.length, 'week')}',
+            icon: AppIcons.copy, expand: ctx.isPhone, onPressed: picked.value.isEmpty ? null : () => Navigator.of(ctx).pop(picked.value)),
+      ),
+    ],
+  ).whenComplete(picked.dispose);
+}
+
+/// "Import from a plan" (Probid 1 Dec, tracker Q2): pick a past plan (this client's plans first when [clientId]
+/// is given, then the library), a week and a day, tick exercises. Returns copies of the picked rows (sets, reps,
+/// rest, notes) with no ids, ready to add to the day being edited.
+Future<List<Map>?> showImportExercisesModal(BuildContext context, {String? clientId, String sub = ''}) {
+  final st = _ImportState(clientId)..loadPlans();
+  return showAppModal<List<Map>>(
+    context,
+    title: 'Import from a plan',
+    body: sub.isEmpty ? 'Pick a plan, a week and a day, then tick the exercises to add.' : sub,
+    icon: AppIcons.download,
+    width: 520,
+    content: (ctx) => ListenableBuilder(listenable: st, builder: (ctx, _) => st.build(ctx)),
+    actions: (ctx) => [
+      AppButton('Cancel', expand: ctx.isPhone, onPressed: () => Navigator.of(ctx).pop()),
+      ListenableBuilder(
+        listenable: st,
+        builder: (_, _) => AppButton.primary(st.picked.isEmpty ? 'Import' : 'Import ${plural(st.picked.length, 'exercise')}',
+            icon: AppIcons.plus, expand: ctx.isPhone, onPressed: st.picked.isEmpty ? null : () => Navigator.of(ctx).pop(st.result())),
+      ),
+    ],
+  ).whenComplete(st.dispose);
+}
+
+class _ImportState extends ChangeNotifier {
+  _ImportState(this.clientId);
+  final String? clientId;
+  bool loading = true, loadingTree = false, gone = false;
+  String? error;
+  List<(String, String, String)> plans = const []; // (key, name, sub); key "c:<assignment>" or "p:<program>"
+  String? plan;
+  Map? tree;
+  int week = 1, day = -1;
+  final picked = <int>{};
+
+  void _tell() {
+    if (!gone) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    gone = true;
+    super.dispose();
+  }
+
+  Future<void> loadPlans() async {
+    try {
+      final out = <(String, String, String)>[];
+      if (clientId != null) {
+        final r = await Services.api.get<Map>('clients/$clientId/programs/');
+        for (final (k, l) in const [('current', 'Current plan'), ('up_next', 'Up next'), ('history', 'Past plan')]) {
+          for (final a in (r[k] as List? ?? const [])) {
+            out.add(('c:${a['id']}', '${a['program_name']}', '$l · ${a['weeks']} weeks'));
+          }
+        }
+      }
+      final p = await Services.api.get<Map>('programs/', query: {'tab': 'active', 'page_size': 100});
+      for (final x in (p['results'] as List? ?? const [])) {
+        out.add(('p:${x['id']}', '${x['name']}', 'Library · ${x['weeks']} weeks'));
+      }
+      plans = out;
+    } on ApiError catch (e) {
+      error = e.message;
+    }
+    loading = false;
+    _tell();
+  }
+
+  Future<void> pickPlan(String key) async {
+    plan = key;
+    tree = null;
+    picked.clear();
+    loadingTree = true;
+    _tell();
+    try {
+      tree = key.startsWith('c:')
+          ? await Services.api.get<Map>('clients/$clientId/programs/${key.substring(2)}/custom-structure/')
+          : await Services.api.get<Map>('programs/${key.substring(2)}/');
+      week = 1;
+      day = _days.indexWhere((d) => exercisesOf(d).isNotEmpty);
+    } on ApiError catch (e) {
+      error = e.message;
+    }
+    loadingTree = false;
+    _tell();
+  }
+
+  List<Map> get _weeks => [for (final w in (tree?['program_weeks'] as List? ?? const [])) w as Map]..sort((a, b) => (a['number'] as num).compareTo(b['number'] as num));
+  List<Map> get _days {
+    final w = _weeks.where((x) => x['number'] == week).firstOrNull;
+    return [for (final d in (w?['days'] as List? ?? const [])) d as Map]..sort((a, b) => (a['weekday'] as num).compareTo(b['weekday'] as num));
+  }
+
+  List<Map> get _rows => day < 0 || day >= _days.length ? const [] : exercisesOf(_days[day]);
+
+  List<Map> result() => [
+        for (final (i, e) in _rows.indexed)
+          if (picked.contains(i)) (jsonDecode(jsonEncode(e)) as Map)..remove('id')..['superset_group'] = '',
+      ];
+
+  Widget build(BuildContext ctx) {
+    if (loading) return const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)));
+    if (error != null) return EmptyState('Could not load the plans', sub: error);
+    if (plans.isEmpty) return Text('No plans yet.', style: AppText.s(13, W.w5, color: AppColors.muted));
+    final p = plans.where((x) => x.$1 == plan).firstOrNull;
+    const names = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    final days = _days;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
+      meField('Plan', AppSelect(p == null ? 'Pick a plan' : p.$2, entries: [
+        for (final (k, n, s) in plans) MenuEntry(n, sub: s, selected: k == plan, onTap: () => pickPlan(k)),
+      ])),
+      if (loadingTree) const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5))),
+      if (tree != null && !loadingTree) ...[
+        Row(spacing: 10, children: [
+          Expanded(
+            child: meField('Week', AppSelect('Week $week', entries: [
+              for (final w in _weeks)
+                MenuEntry('Week ${w['number']}', selected: w['number'] == week, onTap: () {
+                  week = (w['number'] as num).toInt();
+                  day = _days.indexWhere((d) => exercisesOf(d).isNotEmpty);
+                  picked.clear();
+                  _tell();
+                }),
+            ])),
+          ),
+          Expanded(
+            child: meField('Day', AppSelect(day < 0 || day >= days.length ? 'Pick a day' : '${names[(days[day]['weekday'] as num).toInt()]} · ${'${days[day]['name'] ?? ''}'.isEmpty ? 'Workout' : days[day]['name']}', entries: [
+              for (final (i, d) in days.indexed)
+                if (exercisesOf(d).isNotEmpty)
+                  MenuEntry('${names[(d['weekday'] as num).toInt()]} · ${'${d['name'] ?? ''}'.isEmpty ? 'Workout' : d['name']}', sub: plural(exercisesOf(d).length, 'exercise'), selected: i == day, onTap: () {
+                    day = i;
+                    picked.clear();
+                    _tell();
+                  }),
+            ])),
+          ),
+        ]),
+        if (_rows.isEmpty)
+          Text('No exercises on this day.', style: AppText.s(13, W.w5, color: AppColors.muted))
+        else
+          DrScrollList(rows: 6, [
+            if (_rows.length > 1)
+              DrOpt(
+                title: 'All exercises',
+                sub: plural(_rows.length, 'exercise'),
+                multi: true,
+                on: picked.length == _rows.length,
+                onTap: () {
+                  picked.length == _rows.length ? picked.clear() : picked.addAll([for (var i = 0; i < _rows.length; i++) i]);
+                  _tell();
+                },
+              ),
+            for (final (i, e) in _rows.indexed)
+              DrOpt(
+                title: exName(e),
+                sub: '${e['sets']} × ${e['reps']}${(e['note'] ?? '').toString().isEmpty ? '' : ' · ${e['note']}'}',
+                multi: true,
+                on: picked.contains(i),
+                onTap: () {
+                  picked.contains(i) ? picked.remove(i) : picked.add(i);
+                  _tell();
+                },
+              ),
+          ]),
+      ],
+    ]);
+  }
+}
+
+
+/// Exercise alternatives (Q5, Probid 1 Dec): up to 4 other exercises the client may do instead, like the food
+/// swap in meals. Shown in the logger's Skip sheet as one-tap choices. Returns the new list, or null when unchanged.
+Future<List<Map>?> showAlternativesModal(BuildContext context, Map e) async {
+  final list = <Map>[for (final a in (e['alternatives_detail'] as List? ?? const [])) a as Map];
+  final before = [for (final a in list) '${a['id']}'].join(',');
+  final ok = await showAppModal<bool>(
+    context,
+    title: 'Alternatives for ${exName(e)}',
+    body: 'Up to 4. The client can do one of these instead from Skip in the workout.',
+    icon: AppIcons.swap,
+    width: 480,
+    content: (ctx) => StatefulBuilder(
+      builder: (ctx, set) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
+        if (list.isEmpty) Text('No alternatives yet.', style: AppText.s(13, W.w5, color: AppColors.muted)),
+        for (final a in list)
+          Container(
+            padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
+            decoration: BoxDecoration(color: AppColors.sub, borderRadius: AppRadius.all(10)),
+            child: Row(spacing: 8, children: [
+              const AppIcon(AppIcons.swap, size: 15, color: AppColors.muted),
+              Expanded(child: Text('${a['name'] ?? ''}', style: AppText.s(14, W.w6))),
+              AppIconButton(AppIcons.close, tooltip: 'Remove', small: true, ghost: true, onPressed: () => set(() => list.remove(a))),
+            ]),
+          ),
+        if (list.length < 4)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: AppButton('Add alternative', icon: AppIcons.plus, size: BtnSize.sm, onPressed: () async {
+              final picked = await showExercisePicker(ctx,
+                  title: 'Add alternative',
+                  sub: 'Instead of ${exName(e)}',
+                  single: true,
+                  need: 1,
+                  have: {'${e['exercise']}', for (final a in list) '${a['id']}'},
+                  alt: true);
+              final p = picked?.firstOrNull;
+              if (p == null || '${p['id']}' == '${e['exercise']}' || list.any((a) => '${a['id']}' == '${p['id']}')) return;
+              set(() => list.add(p));
+            }),
+          ),
+      ]),
+    ),
+    actions: (ctx) => [
+      AppButton('Cancel', onPressed: () => Navigator.of(ctx).pop()),
+      AppButton.primary('Save', icon: AppIcons.check, onPressed: () => Navigator.of(ctx).pop(true)),
+    ],
+  );
+  if (ok != true || [for (final a in list) '${a['id']}'].join(',') == before) return null;
+  return list;
+}
+
+/// Puts [list] (from [showAlternativesModal]) on exercise row [e].
+void setAlternatives(Map e, List<Map> list) {
+  e['alternatives'] = [for (final a in list) '${a['id']}'];
+  e['alternatives_detail'] = list;
 }

@@ -364,7 +364,7 @@ class ClientViewSet(viewsets.ModelViewSet):
         s = custom_notify.SendSerializer(data=request.data)
         s.is_valid(raise_exception=True)
         if client.status != AccountStatus.ACTIVE:
-            raise ValidationError({"detail": ["This client is not active, so nothing can be sent."]})
+            raise ValidationError(["This client is not active, so nothing can be sent."])
         custom_notify.send([client], request.user, s.validated_data)
         return Response({"sent": 1}, status=status.HTTP_201_CREATED)
 
@@ -485,7 +485,7 @@ class InviteLinkViewSet(SoftDeleteViewMixin, viewsets.ModelViewSet):
         if instance.is_main and not self.request.user.is_admin:
             from rest_framework.exceptions import ValidationError
 
-            raise ValidationError({"detail": ["Only Vimal can delete a main link. Switch it off instead."]})
+            raise ValidationError(["Only Vimal can delete a main link. Switch it off instead."])
         super().perform_destroy(instance)
 
     def initial(self, request, *args, **kwargs):

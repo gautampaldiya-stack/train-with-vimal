@@ -253,52 +253,132 @@ typedef SkipChoice = ({String reason, Map<String, dynamic>? replace});
 
 const _reasons = ['Pain or injury', 'Machine / equipment busy', 'Not enough time', 'Too tired today', 'Other'];
 
-/// Skip an exercise (Probid 30 Nov): pick why, then Replace with another exercise or just Skip.
-Future<SkipChoice?> askSkip(BuildContext context, String name, {Set<String> exclude = const {}}) async {
+/// Skip an exercise (Probid 30 Nov): pick why, then do one of the coach's alternatives, another exercise, or just
+/// skip. [alternatives] = the coach's alternatives for it (Q5, full exercise JSON), shown as rows to pick.
+Future<SkipChoice?> askSkip(BuildContext context, String name,
+    {Set<String> exclude = const {}, List<Map<String, dynamic>> alternatives = const []}) async {
+  final alts = [for (final a in alternatives) if (!exclude.contains('${a['id']}')) a];
+  Map<String, dynamic>? alt;
   var reason = '';
   final other = TextEditingController();
+  Widget label(String t) => Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: Text(t.toUpperCase(), style: AppText.s(11.5, W.w8, color: AppColors.muted, ls: .6)),
+      );
   final go = await showAppSheet<String>(
     context,
     title: 'Skip $name?',
     sub: 'Tell your coach why. You can do another exercise instead.',
     owns: [other],
     builder: (ctx) => StatefulBuilder(
-      builder: (ctx, set) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final r in _reasons)
-              Hover(
-                onTap: () => set(() => reason = r),
-                builder: (_, h, _) => Container(
-                  height: 36,
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: reason == r ? AppColors.accent : (h ? AppColors.accentSoft : AppColors.sub),
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                  child: Text(r, style: AppText.s(13.5, W.w6, color: reason == r ? AppColors.white : AppColors.text)),
+      builder: (ctx, set) {
+        final ready = reason.isNotEmpty;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
+            label('Why'),
+            // small chips at their own width, a tick on the picked one
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final r in _reasons)
+                Hover(
+                  onTap: () => set(() => reason = r),
+                  builder: (_, h, _) {
+                    final on = reason == r;
+                    return Container(
+                      height: 36,
+                      padding: EdgeInsets.only(left: on ? 10 : 14, right: 14),
+                      decoration: BoxDecoration(
+                        color: on ? AppColors.accentSoft : (h ? AppColors.sub : AppColors.card),
+                        border: Border.all(color: on ? AppColors.accent : AppColors.line, width: on ? 1.5 : 1),
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
+                        if (on) const AppIcon(AppIcons.check, size: 14, color: AppColors.accentText, stroke: 2.8),
+                        Text(r, style: AppText.s(13.5, W.w6, color: on ? AppColors.accentText : AppColors.text)),
+                      ]),
+                    );
+                  },
+                ),
+            ]),
+            if (reason == 'Other')
+              TextField(
+                controller: other,
+                maxLength: 150,
+                autofocus: true,
+                decoration: const InputDecoration(hintText: 'Write the reason', counterText: ''),
+              ),
+            if (alts.isNotEmpty) ...[
+              label('Do instead · from your coach'),
+              Container(
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(12)), // no outline (Probid 1 Dec)
+                child: Column(children: [
+                  for (final (i, a) in alts.indexed) ...[
+                    if (i > 0) const Divider(height: 1, color: AppColors.line),
+                    Hover(
+                      onTap: () => set(() => alt = identical(alt, a) ? null : a),
+                      builder: (_, h, _) {
+                        final on = identical(alt, a);
+                        final sub = [_cap('${a['muscle_group'] ?? ''}'), _cap('${a['equipment'] ?? ''}')].where((x) => x.isNotEmpty).join(' · ');
+                        return Container(
+                          color: on ? AppColors.accentSoft : (h ? AppColors.sub : AppColors.card),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          child: Row(spacing: 12, children: [
+                            Container(
+                              width: 36,
+                              height: 36,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(color: on ? AppColors.card : AppColors.sub, borderRadius: BorderRadius.circular(9)),
+                              child: AppIcon(AppIcons.swap, size: 16, color: on ? AppColors.accentText : AppColors.text2),
+                            ),
+                            Expanded(
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
+                                Text('${a['name'] ?? ''}', style: AppText.s(14.5, W.w7)),
+                                if (sub.isNotEmpty) Text(sub, style: AppText.s(12.5, W.w5, color: AppColors.muted)),
+                              ]),
+                            ),
+                            Container(
+                              width: 20,
+                              height: 20,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: on ? AppColors.accent : null,
+                                border: Border.all(color: on ? AppColors.accent : AppColors.line, width: 1.5),
+                              ),
+                              child: on ? const AppIcon(AppIcons.check, size: 12, color: AppColors.white, stroke: 3) : null,
+                            ),
+                          ]),
+                        );
+                      },
+                    ),
+                  ],
+                ]),
+              ),
+            ],
+            const SizedBox(height: 4),
+            if (!ready) Text('Pick a reason first.', textAlign: TextAlign.center, style: AppText.s(12.5, W.w5, color: AppColors.muted)),
+            if (alt != null)
+              CaButton('Do ${alt!['name']} instead', icon: AppIcons.swap, onPressed: ready ? () => Navigator.of(ctx).pop('alt') : null)
+            else
+              CaButton('Choose another exercise', icon: AppIcons.restart, onPressed: ready ? () => Navigator.of(ctx).pop('replace') : null),
+            CaButton(alt != null ? 'Choose another exercise' : 'Just skip it', kind: CaBtnKind.out,
+                onPressed: ready ? () => Navigator.of(ctx).pop(alt != null ? 'replace' : 'skip') : null),
+            if (alt != null)
+              Center(
+                child: TextButton(
+                  onPressed: ready ? () => Navigator.of(ctx).pop('skip') : null,
+                  child: Text('Just skip it', style: AppText.s(13.5, W.w6, color: ready ? AppColors.text2 : AppColors.muted)),
                 ),
               ),
           ]),
-          if (reason == 'Other')
-            TextField(
-              controller: other,
-              maxLength: 150,
-              autofocus: true,
-              decoration: const InputDecoration(hintText: 'Write the reason', counterText: ''),
-            ),
-          const SizedBox(height: 6),
-          CaButton('Replace with another exercise', icon: AppIcons.restart, onPressed: reason.isEmpty ? null : () => Navigator.of(ctx).pop('replace')),
-          CaButton('Skip', kind: CaBtnKind.out, onPressed: reason.isEmpty ? null : () => Navigator.of(ctx).pop('skip')),
-        ]),
-      ),
+        );
+      },
     ),
   );
   final text = reason == 'Other' && other.text.trim().isNotEmpty ? other.text.trim() : reason;
   if (go == null || !context.mounted) return null;
   if (go == 'skip') return (reason: text, replace: null);
+  if (go == 'alt' && alt != null) return (reason: text, replace: alt);
   final picked = await pickExercises(context, single: true, exclude: exclude);
   if (picked == null || picked.isEmpty) return null;
   return (reason: text, replace: picked.first);

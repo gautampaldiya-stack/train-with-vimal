@@ -190,10 +190,14 @@ class TrainDay {
         name = '${j['name'] ?? ''}',
         rest = j['is_rest'] == true,
         done = j['done'] == true,
-        today = j['today'] == true;
+        today = j['today'] == true,
+        swappedWith = j['swapped_with'] == null ? null : DateTime.tryParse('${j['swapped_with']}');
   final DateTime date;
   final String name;
   final bool rest, done, today;
+
+  /// This week only, the plan of this day and [swappedWith] traded places (Swap day, Q3).
+  final DateTime? swappedWith;
 }
 
 class LiveWorkout {
@@ -346,6 +350,9 @@ class TrainEx {
         'rest_seconds': full['default_rest_seconds'] ?? 90,
         'extra': true,
       }, index);
+
+  /// The coach's alternatives for this exercise (Q5): full exercise JSON, picked from Skip in the logger.
+  List<Map<String, dynamic>> get alternatives => [for (final a in (json['alternatives_full'] as List? ?? const [])) (a as Map).cast<String, dynamic>()];
 
   String get target {
     if (isAdded) return 'Added by you';

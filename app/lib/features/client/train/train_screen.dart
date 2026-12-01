@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/icons/app_icons.dart';
@@ -13,6 +14,7 @@ import '../../../core/widgets/responsive.dart';
 import '../home/home_model.dart' show clock;
 import '../home/home_parts.dart';
 import 'exercise_details.dart' show showExerciseDetails;
+import 'swap_sheet.dart';
 import 'train_model.dart';
 import 'train_parts.dart';
 import 'workout_edit.dart';
@@ -132,6 +134,7 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
         head: CaTopBar(title: 'Train', actions: [
           // a named button like Log food / Log weight, not an icon alone (Probid 19 Nov)
           CaBarText('History', icon: AppIcons.clock, onTap: () => context.go('/train/history')),
+          Builder(builder: (b) => CaIconBtn(AppIcons.dots, plain: true, tooltip: 'More', onTap: () => _pageMenu(b))),
         ]),
         body: RefreshIndicator(
         onRefresh: c.load,
@@ -212,8 +215,17 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
             ]),
           ),
           chSm('History', () => context.go('/train/history'), icon: AppIcons.clock),
+          Builder(builder: (b) => CaIconBtn(AppIcons.dots, tooltip: 'More', onTap: () => _pageMenu(b))),
         ]),
       );
+
+  /// ⋯ next to History (Probid 1 Dec, tracker Q3): Swap day = today's workout with a later day of this week.
+  void _pageMenu(BuildContext anchor) => showAppMenu(anchor, width: 230, [
+        MenuEntry('Swap day', icon: AppIcons.swap, sub: 'Trade today with a later day', onTap: () async {
+          final ch = await showSwapDaysSheet(context);
+          if (ch == true && mounted) c.load();
+        }),
+      ]);
 
   // ─────────────────────────────── Week (`tn-week`)
 
@@ -331,6 +343,7 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
     final rest = d.rest && n == 0, light = d.rest && n > 0;
     final doneN = d.exercisesDone;
     final s = d.session;
+    final swapped = d.strip.where((x) => x.today).firstOrNull?.swappedWith;
     final hero = Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -342,7 +355,10 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
           AppIcon(d.rest ? AppIcons.moon : (d.exercises.any((e) => e.kind == ExKind.cardio) ? AppIcons.run : AppIcons.dumbbell), size: 15, color: AppColors.text2),
           const SizedBox(width: 6),
           Expanded(child: Text('${d.isToday ? 'Today · ' : ''}${dayUpper(d.date)}'.toUpperCase(), style: AppText.s(11.5, W.w8, color: AppColors.text2, ls: .575))),
-          if (d.finished) CaPill(d.isToday ? 'Completed today' : 'Done', tone: CaTone.green),
+          if (d.finished)
+            CaPill(d.isToday ? 'Completed today' : 'Done', tone: CaTone.green)
+          else if (swapped != null)
+            CaPill('Swapped with ${DateFormat('EEE').format(swapped)}', tone: CaTone.blue),
         ]),
         Text(rest ? 'Rest day' : (light ? 'Rest day · ${d.dayName}' : d.dayName), style: AppText.s(22, W.w8, ls: -0.22)),
         if (!rest)

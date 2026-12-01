@@ -23,9 +23,9 @@ Numbering Probid ki list jaisi hi hai (A–M ke item 1–80 ek chain me; N–S k
 | Completed (1–11) | 11 | 11 | 0 | 0 | 0 |
 | Remaining A–M (1–80) | 80 | 0 | 2 | 7 | 71 |
 | N Package (1–9) | 9 | 0 | 0 | 0 | 9 |
-| O Custom notification (1–3) | 3 | 0 | 0 | 0 | 3 |
+| O Custom notification (1–4) | 4 | 4 | 0 | 0 | 0 |
 | P Circuit (1–7) | 7 | 0 | 0 | 0 | 7 |
-| Q Workout plan weeks/swap/copy (1–4) | 4 | 0 | 0 | 0 | 4 |
+| Q Workout plan weeks/swap/copy (1–5) | 5 | 5 | 0 | 0 | 0 |
 | R Check-in builder (1–9) | 9 | 7 | 0 | 1 | 1 |
 | S Nutrition additions (1–3) | 3 | 3 | 0 | 0 | 0 |
 
@@ -668,10 +668,11 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
 
 ### Q. Workout Plan: Weeks, Swap, Copy (Admin)
 
-1. ⬜ Week-wise view aur edit: workout plan dekhte ya edit karte waqt admin har week alag dekhe aur koi bhi week edit kare. Global template aur client ke apne plan (client profile se) dono me.
-2. ⬜ Past plans se import: admin past workout plans se exercises chun ke current plan ya week me jod sake.
-3. ⬜ Swap days: admin do din ke exercises swap kare (jaise Saturday workout aur Sunday rest = Saturday rest aur Sunday workout). Hafte ke koi bhi do din, rest days samet. Sirf current week ke liye one-time change, baaki plan same. Abhi sirf admin.
-4. ⬜ Copy week: abhi week sirf agle week me copy hota hai *(code me bhi sirf N → N+1: `builder_model.dart`)*. "Copy week to..." jodo taaki admin koi bhi specific week (ya kai weeks) destination chune. Destination me data ho to overwrite se pehle confirmation.
+1. ✅ Week-wise view aur edit: workout plan dekhte ya edit karte waqt admin har week alag dekhe aur koi bhi week edit kare. Global template aur client ke apne plan (client profile se) dono me. *(client plan edit me W pills + "Carry to later weeks" — D-96)*
+2. ✅ Past plans se import: admin past workout plans se exercises chun ke current plan ya week me jod sake. *(day ⋯ / "Import from a plan")*
+3. ✅ Swap days *(Probid 1 Dec: admin, coach aur client sab; client Train → ⋯ → Swap day, aaj ko baad wale din se)*. Sirf current week, plan same, Undo, activity log + profile me dikhe.
+4. ✅ Copy week: "Copy week to..." koi bhi weeks / All later weeks / new week, overwrite se pehle confirmation, Undo.
+5. ✅ Exercise alternatives (Probid 1 Dec, max 4): builder + client plan edit me add; logger me Skip → "Do X instead" (food swap jaisa).
 
 ### R. Check-in Builder: Admin/Trainer jo client dekhta hai wo banate hain
 
@@ -728,7 +729,7 @@ Remaining me ye pehle se (aadha) code me mila:
 Remaining me ye **abhi code me nahi** hai (`bpm`, `Circuit`, `Swap days`, `Send notification`, `Ending soon`, `Preview this meal`, `quick_pick` ke liye grep khali):
 - Cardio abhi bhi `distance_km` rakhta hai (item 42).
 - Rest timer sirf exercise ka `default_rest_seconds` / set ka `rest_seconds`; per-type, per-set, actual rest nahi (G).
-- Copy week sirf N → N+1 (Q4).
+- ~~Copy week sirf N → N+1 (Q4).~~ Done 1 Dec (D-96).
 - Invite link per trainer (`is_main`) nahi (item 78).
 - Packages D-55 se hidden hain, naya Package spec bana nahi (N).
 

@@ -802,6 +802,10 @@ class MyTrainView(APIView):
                         own = ContentItem.objects.filter(id=e.override["video"]).first() if e.override["video"] else None
                         d["exercise_full"]["media"] = media_of(own, request)
                         d["exercise_full"]["video_title"] = own.title if own else None
+                if e.alternatives:  # coach's alternatives (Q5): the full JSON, so one tap logs it like a picked one
+                    alts = {str(x.id): x for x in Exercise.objects.filter(id__in=e.alternatives).select_related("video")}
+                    d["alternatives_full"] = [ExerciseSerializer(alts[str(i)], context={"request": request}).data
+                                              for i in e.alternatives if str(i) in alts]
                 d["last_time"] = last.get(e.exercise_id)
                 pref = prefs.get(e.exercise_id)
                 d["focus_metric"] = pref.focus_metric if pref else "volume"
@@ -1260,3 +1264,82 @@ def _is_uuid(v):
     except ValueError:
         return False
     return True
+
+
+# ---------------------------------------------------------------- day swaps (tracker Q3)
+class _SwapBody(serializers.Serializer):
+    date = serializers.DateField()
+    to = serializers.DateField()
+
+
+def _swap_page(client):
+    from . import swaps
+
+    return {"days": swaps.week_days(client)}
+
+
+class MySwapsView(APIView):
+    """Train → ⋯ → Swap day: this week's days, swap today with a later day, undo."""
+
+    permission_classes = [IsClient]
+
+    def get(self, request):
+        return Response(_swap_page(request.user))
+
+    def post(self, request):
+        from . import swaps
+
+        s = _SwapBody(data=request.data)
+        s.is_valid(raise_exception=True)
+        swaps.swap(request.user, s.validated_data["date"], s.validated_data["to"], actor=request.user)
+        return Response(_swap_page(request.user), status=status.HTTP_201_CREATED)
+
+
+class MySwapView(APIView):
+    permission_classes = [IsClient]
+
+    def delete(self, request, pk):
+        from . import swaps
+        from .models import DaySwap
+
+        s = get_object_or_404(DaySwap, pk=pk, client=request.user)
+        if s.by_id != request.user.id:  # the coach's swap stays until the coach undoes it
+            raise PermissionDenied("Your coach made this swap. Ask them to undo it.")
+        swaps.undo(s, actor=request.user)
+        return Response(_swap_page(request.user))
+
+
+class ClientSwapsView(APIView):
+    """Client profile → Plans → Workout → Swap days (Vimal and the coach): any two days of this week from today."""
+
+    permission_classes = [IsStaff]
+
+    def _client(self, client_pk):
+        try:
+            return get_visible_client(self.request.user, client_pk)
+        except Exception:
+            from django.http import Http404
+
+            raise Http404
+
+    def get(self, request, client_pk):
+        return Response(_swap_page(self._client(client_pk)))
+
+    def post(self, request, client_pk):
+        from . import swaps
+
+        c = self._client(client_pk)
+        s = _SwapBody(data=request.data)
+        s.is_valid(raise_exception=True)
+        swaps.swap(c, s.validated_data["date"], s.validated_data["to"], actor=request.user)
+        return Response(_swap_page(c), status=status.HTTP_201_CREATED)
+
+
+class ClientSwapView(ClientSwapsView):
+    def delete(self, request, client_pk, pk):
+        from . import swaps
+        from .models import DaySwap
+
+        c = self._client(client_pk)
+        swaps.undo(get_object_or_404(DaySwap, pk=pk, client=c), actor=request.user)
+        return Response(_swap_page(c))

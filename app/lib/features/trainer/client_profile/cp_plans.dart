@@ -16,6 +16,7 @@ import '../../../core/widgets/tabs.dart';
 import '../../../core/widgets/tooltip.dart';
 import 'cp_common.dart';
 import 'cp_model.dart';
+import '../../client/train/swap_sheet.dart';
 import 'cp_plans_assign.dart';
 import 'cp_plans_edit.dart';
 import 'cp_plans_meal_edit.dart';
@@ -176,7 +177,7 @@ class _CpPlansTabState extends State<CpPlansTab> {
       if (edited) AppBadge('Edited for ${c.first}', tone: Tone.info, plain: true),
       CpInfo(tip),
     ]);
-    final more = Builder(builder: (b) => AppIconButton(AppIcons.dots, tooltip: 'More actions', onPressed: () => showAppMenu(b, menu, width: 230)));
+    final more = Builder(builder: (b) => AppIconButton(AppIcons.dots, tooltip: 'More actions', onPressed: () => showAppMenu(b, menu, width: 260)));
     final edit = onEdit == null ? null : AppButton('Edit for ${c.first}', icon: AppIcons.edit, expand: phone, onPressed: onEdit);
     final texts = Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 3, children: [titleRow, Text(info, style: AppText.cap)]);
     if (phone) {
@@ -194,8 +195,9 @@ class _CpPlansTabState extends State<CpPlansTab> {
     );
   }
 
-  List<MenuEntry> _menu({VoidCallback? dup, VoidCallback? reset, required VoidCallback openMaster, required VoidCallback end}) => [
+  List<MenuEntry> _menu({VoidCallback? dup, VoidCallback? reset, VoidCallback? swap, required VoidCallback openMaster, required VoidCallback end}) => [
         if (dup != null) MenuEntry('Duplicate and edit', icon: AppIcons.copy, onTap: dup),
+        if (swap != null) MenuEntry('Swap days this week', icon: AppIcons.swap, onTap: swap),
         MenuEntry('Replace with another plan', icon: AppIcons.swap, onTap: () => showAssignPlan(context, c, slot, replace: true)),
         if (reset != null) MenuEntry('Reset to master', icon: AppIcons.reset, onTap: reset),
         MenuEntry('Open master plan', icon: AppIcons.external, onTap: openMaster),
@@ -299,6 +301,11 @@ class _CpPlansTabState extends State<CpPlansTab> {
           onEdit: () => setState(() => _edit = false),
           menu: _menu(
             dup: () => setState(() => _edit = true),
+            // tracker Q3 (Probid 1 Dec): two days of this week trade places, this week only
+            swap: () async {
+              final ch = await showSwapDaysSheet(context, clientId: c.id, clientName: c.first);
+              if (ch == true && mounted) d.reload();
+            },
             reset: w['custom'] == true ? () => _resetWorkout(w) : null,
             openMaster: () => _openMaster('/programs/${w['program']}'),
             end: () => _confirmEnd('${w['program_name']}', 'clients/${c.id}/programs/${w['id']}/end/'),
@@ -312,6 +319,17 @@ class _CpPlansTabState extends State<CpPlansTab> {
           selected: sel,
           onPick: (i) => setState(() => _wday = i),
         ),
+        if (d.swaps.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+            child: Row(spacing: 6, children: [
+              const AppIcon(AppIcons.swap, size: 14, color: AppColors.accentText),
+              Expanded(
+                child: Text('Swapped this week only: ${d.swaps.join(', ')}. The days above show the plan.',
+                    style: AppText.s(12.5, W.w6, color: AppColors.accentText)),
+              ),
+            ]),
+          ),
         PdHead(
           title: '${weekdayFull[sel]} · ${rest ? 'Rest' : '${day?['name'] ?? ''}'.ifEmpty('Workout')}',
           sub: rest ? (ex.isEmpty ? 'Rest day' : 'Rest day · ${ex.length} ${ex.length == 1 ? 'exercise' : 'exercises'} · tap one to see it') : '${ex.length} exercises · $sets sets · ~${dayMinutes(day)} min · tap an exercise to see it',

@@ -22,6 +22,7 @@ import 'cp_common.dart';
 import 'cp_plans_model.dart';
 import 'cp_plans_parts.dart';
 import '../../library/exercises/ex_common.dart' show ExCover, exEquipLabel;
+import '../../library/programs/builder_sheets.dart' show setAlternatives, showAlternativesModal, showImportExercisesModal;
 import '../../library/programs/set_rests.dart';
 
 /// Workout plan editor for one client (`pe.workout`): `Edit X for Y` (saves Y's own copy through
@@ -29,7 +30,9 @@ import '../../library/programs/set_rests.dart';
 /// Left: the 7 days of the current week (blue dot = changed). Right: day name, Workout / Rest, the day's exercises
 /// with their numbers and note (drag to reorder; Swap · Edit (a drawer, Previous / Next) · Remove),
 /// `Add exercise` · `Add superset`, the coach note for the day.
-/// A changed day is copied to the same weekday of every later week of the plan.
+/// Week pills (W1…, "Now" on the client's current week, Probid 1 Dec tracker Q1): any week can be shown and changed.
+/// A changed day is copied to the same weekday of every later week of the plan when "Carry to later weeks" is on,
+/// up to the next week where that day was changed too.
 class WorkoutEditor extends StatefulWidget {
   const WorkoutEditor({super.key, required this.d, required this.dup, required this.onClose, this.startDay});
   final PlansData d;
@@ -44,9 +47,14 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
   PlansData get d => widget.d;
   Map get a => d.workout!;
   late final Map tree = jsonDecode(jsonEncode(d.wTree ?? const {})) as Map;
-  late final int week = planWeek(a);
+  late final int nowWeek = planWeek(a);
+  late int week = nowWeek;
+  bool carry = true;
   late int sel = widget.startDay ?? DateTime.now().weekday - 1;
+  /// Changed days as `week * 10 + weekday`.
   final touched = <int>{};
+  int _key(int wd) => week * 10 + wd;
+  int get _weeks => [((a['weeks'] as num?) ?? 0).toInt(), for (final w in weeksOf(tree)) (w['number'] as num).toInt()].reduce((x, y) => x > y ? x : y);
   late final name = TextEditingController(text: '${a['program_name']} · ${d.c.first} v2');
   late String when = d.workoutNext == null ? 'after_current' : 'now';
   bool lib = false, busy = false;
@@ -86,7 +94,7 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
   void _change(VoidCallback f) {
     setState(() {
       f();
-      touched.add(sel);
+      touched.add(_key(sel));
     });
     _rev.value++;
   }
@@ -94,24 +102,28 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
   // ─────────────────────────────── save
 
   Map<String, dynamic> _payload({required bool keepIds}) {
-    final weeks = [for (final w in weeksOf(tree)) jsonDecode(jsonEncode(w)) as Map];
-    final src = weekOf(tree, week);
-    for (final w in weeks) {
-      if ((w['number'] as num) <= week) continue;
-      for (final wd in touched) {
-        final from = dayOf(src, wd);
+    final weeks = [for (final w in weeksOf(tree)) jsonDecode(jsonEncode(w)) as Map]..sort((x, y) => (x['number'] as num).compareTo(y['number'] as num));
+    if (carry) {
+      for (final k in touched.toList()..sort()) {
+        final wk = k ~/ 10, wd = k % 10;
+        final from = dayOf(weekOf(tree, wk), wd);
         if (from == null) continue;
-        final days = (w['days'] as List);
-        final old = days.cast<Map>().where((x) => x['weekday'] == wd).firstOrNull;
-        final copy = jsonDecode(jsonEncode(from)) as Map;
-        copy['id'] = old?['id'];
-        final oldEx = exercisesOf(old);
-        final ex = (copy['exercises'] as List? ?? []).cast<Map>();
-        for (var i = 0; i < ex.length; i++) {
-          ex[i]['id'] = i < oldEx.length ? oldEx[i]['id'] : null;
+        for (final w in weeks) {
+          final n = (w['number'] as num).toInt();
+          if (n <= wk) continue;
+          if (touched.contains(n * 10 + wd)) break; // changed there too: that one wins from here on
+          final days = (w['days'] as List);
+          final old = days.cast<Map>().where((x) => x['weekday'] == wd).firstOrNull;
+          final copy = jsonDecode(jsonEncode(from)) as Map;
+          copy['id'] = old?['id'];
+          final oldEx = exercisesOf(old);
+          final ex = (copy['exercises'] as List? ?? []).cast<Map>();
+          for (var i = 0; i < ex.length; i++) {
+            ex[i]['id'] = i < oldEx.length ? oldEx[i]['id'] : null;
+          }
+          if (old != null) days.remove(old);
+          days.add(copy);
         }
-        if (old != null) days.remove(old);
-        days.add(copy);
       }
     }
     Map clean(Map m) => {for (final e in m.entries) if (keepIds || e.key != 'id') e.key: e.value};
@@ -142,6 +154,7 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
                         'rest_drop_seconds': e['rest_drop_seconds'],
                         'rest_locked': e['rest_locked'] == true,
                         'set_rests': SetRest.toApi(e['set_rests'], (e['sets'] as num?)?.toInt() ?? 0),
+                        'alternatives': [for (final a in (e['alternatives'] as List? ?? const [])) '$a'],
                         'tempo': '${e['tempo'] ?? ''}',
                         'target_weight_kg': e['target_weight_kg'],
                         'bpm_min': e['bpm_min'],
@@ -158,7 +171,7 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
   }
 
   String? _check() {
-    for (final e in [for (final dd in (_week['days'] as List? ?? const [])) ...exercisesOf(dd as Map)]) {
+    for (final e in [for (final w in weeksOf(tree)) for (final dd in (w['days'] as List? ?? const [])) ...exercisesOf(dd as Map)]) {
       if ('${e['reps']}'.trim().isEmpty) return 'Enter reps for ${exName(e)}, e.g. 8–10.';
       final s = (e['sets'] as num?) ?? 0;
       if (s < 1 || s > 12) return 'Sets for ${exName(e)} must be 1 to 12.';
@@ -299,6 +312,17 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
     });
   }
 
+  /// Import from a plan (Probid 1 Dec, tracker Q2): exercises from this client's plans or the library.
+  Future<void> _import() async {
+    final rows = await showImportExercisesModal(context, clientId: d.c.id, sub: 'Into ${weekdayFull[sel]} of week $week · only for $first');
+    if (rows == null || rows.isEmpty || !mounted) return;
+    _change(() {
+      _ex.addAll(rows);
+      _gen++;
+    });
+    showToast(context, '${rows.length == 1 ? exName(rows.first) : '${rows.length} exercises'} imported', sub: '${weekdayFull[sel]} · only for $first', kind: ToastKind.ok);
+  }
+
   // ─────────────────────────────── build
 
   @override
@@ -315,7 +339,7 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
       Text(
         widget.dup
             ? 'Change what you need below, then pick when it starts.'
-            : 'Week $week of ${a['weeks']} · changes start straight away and carry to the later weeks · ${diffN + touched.length == 0 ? 'same as the master' : '${touched.isEmpty ? diffN : touched.length} day${(touched.isEmpty ? diffN : touched.length) == 1 ? '' : 's'} changed${touched.isEmpty ? ' from the master' : ''}'}',
+            : 'Week $week of $_weeks${week == nowWeek ? ' (this week)' : ''} · ${carry ? 'changes carry to the later weeks' : 'changes stay in the week you change'} · ${diffN + touched.length == 0 ? 'same as the master' : '${touched.isEmpty ? diffN : touched.length} day${(touched.isEmpty ? diffN : touched.length) == 1 ? '' : 's'} changed${touched.isEmpty ? ' from the master' : ''}'}',
         style: AppText.cap,
       ),
     ]);
@@ -330,6 +354,7 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
       ),
       head,
       if (widget.dup) _dupBar(context),
+      _weekBar(phone),
       phone
           ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [_days(true), _dayCard(context)])
           : Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 16, children: [SizedBox(width: 230, child: _days(false)), Expanded(child: _dayCard(context))]),
@@ -376,6 +401,51 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
     );
   }
 
+  /// Week pills W1…Wn ("Now" = the client's week today) and the "Carry to later weeks" switch (Probid 1 Dec).
+  Widget _weekBar(bool phone) {
+    final n = _weeks;
+    final pills = SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(spacing: 6, children: [
+        for (var w = 1; w <= n; w++)
+          () {
+            final on = w == week, now = w == nowWeek;
+            final changed = touched.any((k) => k ~/ 10 == w);
+            return AppTooltip(
+              message: now ? 'Week $w · this week' : 'Show week $w',
+              child: Hover(
+                onTap: () => setState(() => week = w),
+                builder: (_, h, _) => Container(
+                  height: 30,
+                  constraints: const BoxConstraints(minWidth: 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: on ? AppColors.text : (h ? AppColors.pbPillHover : AppColors.sub), borderRadius: AppRadius.all(8)),
+                  child: Row(mainAxisSize: MainAxisSize.min, spacing: 5, children: [
+                    Text(now ? 'W$w · Now' : 'W$w', style: AppText.s(12.5, W.w7, color: on ? Colors.white : AppColors.text2)),
+                    if (changed) Container(width: 6, height: 6, decoration: BoxDecoration(color: on ? Colors.white : AppColors.accent, shape: BoxShape.circle)),
+                  ]),
+                ),
+              ),
+            );
+          }(),
+      ]),
+    );
+    final sw = Hover(
+      onTap: () => setState(() => carry = !carry),
+      builder: (_, _, _) => Row(mainAxisSize: MainAxisSize.min, spacing: 8, children: [
+        AppToggle(value: carry, onChanged: (v) => setState(() => carry = v)),
+        Text('Carry to later weeks', style: AppText.s(13, W.w6)),
+      ]),
+    );
+    return AppCard(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      child: phone
+          ? Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [pills, sw])
+          : Row(spacing: 16, children: [Expanded(child: pills), sw]),
+    );
+  }
+
   /// `.cp-days`: one row per weekday (day chip, name, "6 exercises" / "Rest day", blue dot when changed).
   Widget _days(bool phone) {
     final diff = WorkoutDiff(tree, d.wMaster);
@@ -383,7 +453,7 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
       final dd = dayOf(weekOf(tree, week), i);
       final rest = isRest(dd);
       final on = i == sel;
-      final changed = touched.contains(i) || diff.day(week, i);
+      final changed = touched.contains(_key(i)) || diff.day(week, i);
       return Hover(
         onTap: () => setState(() => sel = i),
         builder: (_, h, _) => Container(
@@ -418,7 +488,7 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
             for (var i = 0; i < 7; i++)
               () {
                 final dd = dayOf(weekOf(tree, week), i);
-                return (weekdayShort[i], isRest(dd) ? 'Rest' : '${dd?['name'] ?? ''}'.ifEmpty('Workout'), touched.contains(i) || diff.day(week, i), isRest(dd));
+                return (weekdayShort[i], isRest(dd) ? 'Rest' : '${dd?['name'] ?? ''}'.ifEmpty('Workout'), touched.contains(_key(i)) || diff.day(week, i), isRest(dd));
               }(),
           ],
           short: [
@@ -519,6 +589,7 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
             child: Wrap(spacing: 8, runSpacing: 8, children: [
               _AddBtn('Add exercise', () => _pick(keepRest: rest)),
               _AddBtn('Add superset', () => _pick(superset: true, keepRest: rest)),
+              _AddBtn('Import from a plan', _import),
             ]),
           ),
         ],
@@ -550,6 +621,7 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
 
   Widget _exRowIn(int i, Map e, (String, bool) tag, String? was, {required bool phone}) {
     final note = '${e['note'] ?? ''}'.trim();
+    final alts = [for (final a in (e['alternatives_detail'] as List? ?? const [])) '${(a as Map)['name'] ?? ''}'];
     Widget stat(String l, String v, double w) => SizedBox(
           width: phone ? null : w,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
@@ -566,6 +638,7 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
     ];
     final acts = Row(mainAxisSize: MainAxisSize.min, spacing: 2, children: [
       AppIconButton(AppIcons.swap, tooltip: 'Swap exercise', ghost: true, small: true, onPressed: () => _pick(swap: i)),
+      AppIconButton(AppIcons.replace, tooltip: alts.isEmpty ? 'Alternatives' : 'Alternatives (${alts.length})', ghost: true, small: true, onPressed: () => _alternatives(e)),
       AppIconButton(AppIcons.edit, tooltip: 'Edit', ghost: true, small: true, onPressed: () => _editExercise(i)),
       AppIconButton(AppIcons.trash, tooltip: 'Remove', ghost: true, small: true, onPressed: () => _remove(i)),
     ]);
@@ -582,6 +655,7 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
       ]),
       if (was != null) CutText(was, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.cap),
       if (e['edited'] == true && was == null) Text('Edited in the program', style: AppText.cap),
+      if (alts.isNotEmpty) CutText('Or: ${alts.join(', ')}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.cap),
     ]);
     return Material(
       color: AppColors.card,
@@ -616,6 +690,13 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
 
   /// Edit drawer for one exercise of the day: sets, reps, RPE, tempo, rest, load, note. Previous / Next walk the
   /// day's exercises. Changes stay in a draft until Done (tracker F43); back, swipe down or a tap outside drops them.
+  /// Alternatives for one exercise (Q5): up to 4 the client can do instead, from Skip in the workout.
+  Future<void> _alternatives(Map e) async {
+    final r = await showAlternativesModal(context, e);
+    if (r == null || !mounted) return;
+    _change(() => setAlternatives(e, r));
+  }
+
   Future<void> _editExercise(int start) {
     final i = ValueNotifier(start);
     final setsTyped = ValueNotifier(0); // the Sets box changed: the "Rest for each set" rows follow it
@@ -795,7 +876,7 @@ class _Info extends StatelessWidget {
 /// Exercise picker drawer (`cwk.pk`): search, muscle tabs, tick rows (or pick one to swap), `Add exercise(s)` /
 /// `Add superset` / `Swap`. Exercises already on the day are greyed with `On this day`.
 Future<List<Map>?> showExercisePicker(BuildContext context,
-    {required String title, required String sub, required bool single, required int need, required Set<String> have}) {
+    {required String title, required String sub, required bool single, required int need, required Set<String> have, bool alt = false}) {
   final picked = ValueNotifier<List<Map>>([]);
   return showAppDrawer<List<Map>>(
     context,
@@ -803,7 +884,7 @@ Future<List<Map>?> showExercisePicker(BuildContext context,
     sub: sub,
     icon: AppIcons.dumbbell,
     fixedBody: true,
-    builder: (ctx) => _ExercisePicker(picked: picked, single: single, need: need, have: have),
+    builder: (ctx) => _ExercisePicker(picked: picked, single: single, need: need, have: have, alt: alt),
     footer: (ctx) => [
       ValueListenableBuilder(
         valueListenable: picked,
@@ -816,7 +897,7 @@ Future<List<Map>?> showExercisePicker(BuildContext context,
       ValueListenableBuilder(
         valueListenable: picked,
         builder: (_, p, _) => AppButton.primary(
-          single ? 'Swap' : (need == 2 ? 'Add superset' : (p.length > 1 ? 'Add ${p.length} exercises' : 'Add exercise')),
+          alt ? 'Add' : single ? 'Swap' : (need == 2 ? 'Add superset' : (p.length > 1 ? 'Add ${p.length} exercises' : 'Add exercise')),
           icon: AppIcons.check,
           expand: ctx.isPhone,
           onPressed: p.length >= need ? () => Navigator.of(ctx).pop(p) : null,
@@ -830,7 +911,8 @@ Future<List<Map>?> showExercisePicker(BuildContext context,
 /// The picker list: 50 exercises a page from the server, more while scrolling. Search asks the server once typing
 /// stops (400 ms), not on every letter; the muscle tabs filter on the server too, with counts for the search (D-81).
 class _ExercisePicker extends StatefulWidget {
-  const _ExercisePicker({required this.picked, required this.single, required this.need, required this.have});
+  const _ExercisePicker({required this.picked, required this.single, required this.need, required this.have, this.alt = false});
+  final bool alt; // picking an alternative (Q5): other words, no "Swap"
   final ValueNotifier<List<Map>> picked;
   final bool single;
   final int need;
@@ -964,7 +1046,7 @@ class _ExercisePickerState extends State<_ExercisePicker> {
             ]),
               ),
               Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, spacing: 3, children: [
-            if (on2) const AppBadge('On this day', tone: Tone.info, plain: true),
+            if (on2) AppBadge(widget.alt ? 'Already in' : 'On this day', tone: Tone.info, plain: true),
             Text('${exEquipLabel(x)} · ${x['default_sets'] ?? 3} × ${x['default_reps'] ?? '10'}', style: AppText.cap),
               ]),
             ]),
@@ -986,7 +1068,7 @@ class _ExercisePickerState extends State<_ExercisePicker> {
           ),
           if (single || need == 2) ...[
             const SizedBox(height: 6),
-            Text(single ? 'Pick one exercise. Sets, reps and rest stay the same.' : 'Pick 2 exercises. They are done back to back.', style: AppText.cap),
+            Text(widget.alt ? 'Pick one. The client does it with the same sets, reps and rest.' : single ? 'Pick one exercise. Sets, reps and rest stay the same.' : 'Pick 2 exercises. They are done back to back.', style: AppText.cap),
           ],
           const SizedBox(height: 4),
           Expanded(

@@ -57,7 +57,10 @@ def program_day_for(assignment, day):
     """The ProgramDay planned on `day` for this assignment, or None (rest / outside the plan)."""
     from apps.training.models import ProgramDay
 
-    if assignment is None or day < assignment.start_date:
+    if assignment is None:
+        return None
+    day = swapped_day(assignment.client_id, day)  # tracker Q3: a swapped day shows the other day's plan
+    if day < assignment.start_date:
         return None
     program = assignment.effective_program
     week_no = (day - assignment.start_date).days // 7 + 1
@@ -79,14 +82,33 @@ def planned_workout_days(assignment, start, end):
     # a rest day with exercises is a planned workout too (Probid 1 Dec)
     days = {(d.week.number, d.weekday): d for d in ProgramDay.objects.filter(week__program=program)
             .filter(Q(is_rest=False) | Q(exercises__isnull=False)).distinct().select_related("week")}
+    swaps = swap_map(assignment.client_id, start, end)
     out = []
-    d = max(start, assignment.start_date)
+    d = start
     while d <= end:
-        week_no = (d - assignment.start_date).days // 7 + 1
-        if week_no <= program.weeks and (week_no, d.weekday()) in days:
+        src = swaps.get(d, d)  # tracker Q3: the plan of the day it was swapped with
+        week_no = (src - assignment.start_date).days // 7 + 1
+        if src >= assignment.start_date and week_no <= program.weeks and (week_no, src.weekday()) in days:
             out.append(d)
         d += timedelta(days=1)
     return out
+
+
+def swap_map(client_id, start, end):
+    """{day: the day whose plan it shows} for the client's day swaps touching [start, end] (tracker Q3)."""
+    from django.db.models import Q
+
+    from apps.training.models import DaySwap
+
+    out = {}
+    for s in DaySwap.objects.filter(client_id=client_id).filter(Q(first__range=(start, end)) | Q(second__range=(start, end))):
+        out[s.first], out[s.second] = s.second, s.first
+    return out
+
+
+def swapped_day(client_id, day):
+    """The day whose plan [day] shows: the other day of its swap, or itself."""
+    return swap_map(client_id, day, day).get(day, day)
 
 
 def plan_adherence(client, start, end, now=None):

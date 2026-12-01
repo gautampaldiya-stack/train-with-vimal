@@ -1370,6 +1370,20 @@ Constraints: uniq_week_weekday
 | `bpm_min` / `bpm_max` | PositiveSmallIntegerField | optional, 30–250; cardio target heart rate (F42) |
 | `note` | CharField |  |
 | `override` | JSONField |  |
+| `alternatives` | JSONField | up to 4 Exercise ids the client may do instead (Skip → "Do X instead"); not itself, no repeats (D-96) |
+
+### DaySwap
+
+One-time swap of two days of one Mon–Sun week for one client (D-96). The plan stays the same.
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | BigAutoField |  |
+| `client` | ForeignKey | → User; indexed |
+| `first` / `second` | DateField | first < second, same week; unique per client each |
+| `first_name` / `second_name` | CharField | what each day was before the swap (for the log) |
+| `by` | ForeignKey | → User; who swapped (a client can't undo a coach's swap) |
+| `created_at` | DateTimeField |  |
 
 ### ProgramAssignment
 

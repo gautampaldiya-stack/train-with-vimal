@@ -137,6 +137,8 @@ Generated from the Django URL config. Base: `/api/v1/`. Full request/response sh
 | `clients/remind-at-risk/` | POST | ClientViewSet | Clients (admin) and My clients (trainer). Trainers only ever see their own clients. |
 | `clients/<id>/notifications/` | GET, POST | ClientViewSet | Tracker O (D-95): GET = custom notifications sent to this client; POST {title 2–50, body 2–500, channels push/in_app} sends one (active clients only). |
 | `clients/send-notification/` | GET, POST | ClientViewSet | GET = {clients that can be picked, history by batch}; POST {title, body, channels, all \| clients[]} sends to all or picked visible active clients. |
+| `clients/<id>/swaps/` | GET, POST | ClientSwapsView | Staff (visible clients): this week's days; POST {date, to} swaps any two days from today (D-96). |
+| `clients/<id>/swaps/<id>/` | DELETE | ClientSwapView | Staff undo of any swap of that client. |
 | `invite-links/` | GET, POST | InviteLinkViewSet | A trainer needs `clients.invite` (else 403 for every invite-links call); POST also needs `clients.invite_new` and always makes the link for himself. Rows carry `access_off` (the trainer's invite access is off, so the link is `off`). |
 | `invite-links/<pk>/` | GET, PUT, PATCH, DELETE | InviteLinkViewSet | A trainer cannot move a link to another trainer (403). DELETE of a main link: admin only (trainer gets 400). |
 | `invite-links/mine/` | GET | InviteLinkViewSet | The viewer's main link; 204 when there is none (never made on a read). |
@@ -363,7 +365,9 @@ Generated from the Django URL config. Base: `/api/v1/`. Full request/response sh
 | `exercises/facets/` | GET | ExerciseViewSet | Filter counts (muscle, equipment, level, source), built-in / custom totals, `can: {create}`. |
 | `exercises/youtube-info/` | GET | ExerciseViewSet | `?url=` → `{id, thumb, title, author}` (oEmbed, cached 24 h); not YouTube → 400. |
 | `exercises/frames/` | GET | ExerciseViewSet | `?video=<content id>` → four stills grabbed with ffmpeg (saved once), or `?url=<YouTube>` → YouTube's four stills: `{frames: [{key, at, label, url}]}`. Unknown video 404, not YouTube 400. Save the pick as `cover_frame` (D-42). |
-| `me/train/` | GET | MyTrainView | Train tab: week strip (14 days: last week + this week, Mon–Sun), today's workout with targets, last time and PRs, the running workout. |
+| `me/train/` | GET | MyTrainView | Train tab: week strip (14 days: last week + this week, Mon–Sun), today's workout with targets, last time and PRs, the running workout. Each exercise has `alternatives_detail` and `alternatives_full` (the coach's alternatives, D-96); each strip day has `swapped_with`. |
+| `me/train/swaps/` | GET, POST | MySwapsView | GET = this week's days {date, weekday, name, workout, past, logged, swap {id, with, with_weekday, by_coach}}; POST {date: today, to} swaps today with a later day this week (D-96). |
+| `me/train/swaps/<id>/` | DELETE | MySwapView | Undo the client's own swap (403 for the coach's swap). |
 | `me/workouts/` | GET, POST | MyWorkoutViewSet | The logger. Start → tick sets → finish (or discard / restart / clear). |
 | `me/workouts/<pk>/` | GET | MyWorkoutViewSet | The logger. Start → tick sets → finish (or discard / restart / clear). |
 | `me/workouts/<pk>/clear-sets/` | POST | MyWorkoutViewSet | The logger. Start → tick sets → finish (or discard / restart / clear). |

@@ -168,18 +168,38 @@ class ProgramExerciseSerializer(serializers.ModelSerializer):
     id = serializers.IntegerField(required=False, allow_null=True)
     exercise_detail = ExerciseMiniSerializer(source="exercise", read_only=True)
     edited = serializers.SerializerMethodField()
+    # tracker Q5: up to 4 alternative exercises (ids in, ids + mini details out)
+    alternatives = serializers.ListField(child=serializers.UUIDField(), required=False, max_length=4)
+    alternatives_detail = serializers.SerializerMethodField()
 
     class Meta:
         model = ProgramExercise
         fields = ["id", "exercise", "exercise_detail", "order", "superset_group", "sets", "reps", "rpe",
-                  "rest_seconds", "rest_warmup_seconds", "rest_drop_seconds", "rest_locked", "set_rests", "tempo",
-                  "target_weight_kg", "bpm_min", "bpm_max", "note", "override", "edited"]
+                  "rest_seconds", "rest_warmup_seconds", "rest_drop_seconds", "rest_locked", "set_rests",
+                  "alternatives", "alternatives_detail", "tempo", "target_weight_kg", "bpm_min", "bpm_max", "note",
+                  "override", "edited"]
+
+    def get_alternatives_detail(self, obj):
+        ids = [str(x) for x in (obj.alternatives or [])]
+        if not ids:
+            return []
+        by = {str(e.id): e for e in Exercise.objects.filter(id__in=ids).select_related("video")}
+        return [ExerciseMiniSerializer(by[i], context=self.context).data for i in ids if i in by]
+
+    def validate_alternatives(self, v):
+        ids = list(dict.fromkeys(str(x) for x in v))  # no repeats, order kept
+        if len(ids) != Exercise.objects.filter(id__in=ids).count():
+            raise serializers.ValidationError("Pick alternatives from the exercise library.")
+        return ids
 
     def validate(self, attrs):
         lo, hi = attrs.get("bpm_min"), attrs.get("bpm_max")
         if lo is not None and hi is not None and lo > hi:
             raise serializers.ValidationError({"bpm_max": ["The top of the BPM range must not be below the bottom."]})
         sets = attrs.get("sets", self.instance.sets if self.instance else 3)
+        alts = attrs.get("alternatives")
+        if alts and attrs.get("exercise") is not None and str(getattr(attrs["exercise"], "id", attrs["exercise"])) in alts:
+            raise serializers.ValidationError({"alternatives": ["An exercise can't be its own alternative."]})
         rows = attrs.get("set_rests")
         if rows:  # a set that the plan no longer has keeps no rest of its own
             attrs["set_rests"] = [r for r in rows if r["set"] <= sets]

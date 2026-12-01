@@ -26,7 +26,7 @@ User = get_user_model()
 
 EXERCISE_FIELDS = ["exercise_id", "order", "superset_group", "sets", "reps", "rpe", "rest_seconds", "tempo",
                    "target_weight_kg", "bpm_min", "bpm_max", "rest_warmup_seconds", "rest_drop_seconds", "rest_locked",
-                   "set_rests", "note", "override"]
+                   "set_rests", "alternatives", "note", "override"]
 
 
 # ---------------------------------------------------------------- program tree
@@ -112,7 +112,7 @@ def sync_structure(program, weeks_data):
                 e.order = i
                 for f in ("superset_group", "sets", "reps", "rpe", "rest_seconds", "tempo", "target_weight_kg",
                           "bpm_min", "bpm_max", "rest_warmup_seconds", "rest_drop_seconds", "rest_locked",
-                          "set_rests", "note", "override"):
+                          "set_rests", "alternatives", "note", "override"):
                     if f in ed:
                         setattr(e, f, ed[f])
                 e.save()
@@ -373,12 +373,15 @@ def today_plan(client, day=None):
     done = set(WorkoutLog.objects.filter(client=client, status=WorkoutLog.Status.COMPLETED,
                                          date__range=(monday, monday + timedelta(days=13)))
                .values_list("date", flat=True))
+    from apps.clients.metrics import swap_map
+
+    swapped = swap_map(client.id, monday, monday + timedelta(days=13))  # tracker Q3
     strip = []
     for i in range(14):
         d = monday + timedelta(days=i)
         pd = program_day_for(pa, d)
         strip.append({"date": d, "name": pd.name if pd else "", "is_rest": (pd is None) or pd.is_rest,
-                      "done": d in done, "today": d == day})
+                      "done": d in done, "today": d == day, "swapped_with": swapped.get(d)})
     pd = program_day_for(pa, day)
     week = (day - pa.start_date).days // 7 + 1 if pa else None
     return pa, pd, strip, week

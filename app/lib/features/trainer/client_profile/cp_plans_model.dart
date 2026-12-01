@@ -22,6 +22,9 @@ class PlansData extends SafeNotifier {
   /// Workout: the tree the client follows (their copy or the master) and the master to compare with.
   Map? wTree, wMaster;
 
+  /// Day swaps of this week (Q3): "Thu ↔ Fri" lines, shown under the day strip.
+  List<String> swaps = const [];
+
   /// Meal plan: what the client follows (their copy, else the master): meals (each with `weekday`, null = every
   /// day), options, foods; `custom`, `own_days`.
   Map? mealPlan;
@@ -65,6 +68,16 @@ class PlansData extends SafeNotifier {
     wTree = wMaster = null;
     if (w == null) return;
     wTree = await Services.api.get<Map>('clients/$id/programs/${w['id']}/custom-structure/');
+    try {
+      final r = await Services.api.get<Map>('clients/$id/swaps/');
+      final days = [for (final x in (r['days'] as List? ?? const [])) x as Map];
+      swaps = [
+        for (final x in days)
+          if (x['swap'] != null && '${x['date']}'.compareTo('${(x['swap'] as Map)['with']}') < 0) '${x['weekday']} ↔ ${(x['swap'] as Map)['with_weekday']}',
+      ];
+    } on ApiError {
+      swaps = const [];
+    }
     if (w['custom'] == true) {
       try {
         wMaster = await Services.api.get<Map>('programs/${w['program']}/');

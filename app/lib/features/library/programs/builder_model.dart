@@ -206,6 +206,7 @@ class BuilderModel extends SafeNotifier {
                         'rest_drop_seconds': e['rest_drop_seconds'],
                         'rest_locked': e['rest_locked'] == true,
                         'set_rests': e['set_rests'] ?? const [],
+                        'alternatives': [for (final a in (e['alternatives'] as List? ?? const [])) '$a'],
                         'tempo': '${e['tempo'] ?? ''}',
                         'target_weight_kg': e['target_weight_kg'],
                         'bpm_min': e['bpm_min'],
@@ -271,24 +272,31 @@ class BuilderModel extends SafeNotifier {
     _changed();
   }
 
-  /// Copy week N → N+1 (replacing its days), or on the last week a new week. Done on the local tree, so it is
-  /// saved with Save changes like any other edit; the copied days and rows get new ids when saved.
-  void copyWeek() {
-    final src = jsonDecode(jsonEncode(weekMap['days'] ?? const [])) as List;
-    for (final d in src) {
-      (d as Map).remove('id');
-      for (final e in (d['exercises'] as List? ?? const [])) {
-        (e as Map).remove('id');
+  /// Copy the current week into each week of [to] (replacing their days); a number past the last week adds that
+  /// week (Probid 1 Dec, "Copy week to…": any week or several). Done on the local tree, so it is saved with Save
+  /// changes like any other edit; the copied days and rows get new ids when saved.
+  void copyWeekTo(Iterable<int> to) {
+    for (final n in to.toSet().toList()..sort()) {
+      if (n == week) continue;
+      final src = jsonDecode(jsonEncode(weekMap['days'] ?? const [])) as List;
+      for (final d in src) {
+        (d as Map).remove('id');
+        for (final e in (d['exercises'] as List? ?? const [])) {
+          (e as Map).remove('id');
+        }
       }
-    }
-    final next = weeks.where((w) => w['number'] == week + 1).firstOrNull;
-    if (next == null) {
-      weeks.add({'number': week + 1, 'days': src});
-    } else {
-      next['days'] = src;
+      final dest = weeks.where((w) => w['number'] == n).firstOrNull;
+      if (dest == null) {
+        weeks.add({'number': weeks.length + 1, 'days': src});
+      } else {
+        dest['days'] = src;
+      }
     }
     _changed();
   }
+
+  /// Copy week N → N+1 (or a new week after the last one).
+  void copyWeek() => copyWeekTo([week + 1]);
 }
 
 // ─────────────────────────────── helpers for one exercise row

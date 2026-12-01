@@ -7,6 +7,11 @@ Updated with every push, so anyone (another Claude session, local Claude Code, a
 **Full list of done / remaining work: [../WORK-TRACKER.md](../WORK-TRACKER.md)** (update it with every push).
 
 ## Done
+- 2026-12-01 (latest): tracker Q (D-96): client plan edit weeks + Carry, Copy week to…, Import from a plan, Swap
+  days (client + coach, this week only, activity log), exercise alternatives (max 4, logger Skip → Do X instead).
+  Migrations training 0014, 0015 (`migrate` on deploy; also clients 0012, 0013 from O/78). Not deployed.
+  **Next:** N Package, then P Circuit; after that the simpler automation builder + templates (Probid).
+- 2026-12-01: tracker O (D-95) Send notification; 78b invite links (D-94).
 - 2026-12-01 (latest): rest day can carry exercises (D-92): library + client plan editors, client Train /
   Home; they count like a normal workout (Probid card answer). No migration. **Next:** 79 once Probid OKs its plan.
 - 2026-12-01: tracker M75: plan gives one set its own rest and an extra timer after it (library plan and

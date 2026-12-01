@@ -285,6 +285,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
       MenuEntry.header('Week $w'),
       MenuEntry(last ? 'Copy to a new week' : 'Copy to week ${w + 1}',
           icon: AppIcons.copy, sub: last ? 'Adds week ${w + 1} with the same days' : 'Replaces the days of week ${w + 1}', onTap: _copyWeek),
+      MenuEntry('Copy week to…', icon: AppIcons.copy, sub: 'Pick one or more weeks', onTap: _copyWeekTo),
       MenuEntry('Add empty week', icon: AppIcons.plus, sub: 'Week ${m.weeks.length + 1}, no days yet', onTap: _addWeek),
       if (m.weeks.length > 1) ...[
         const MenuEntry.separator(),
@@ -327,6 +328,35 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
     m.copyWeek();
     showToast(context, last ? 'Week ${w + 1} added' : 'Week $w copied to week ${w + 1}',
         sub: '${plural(n, 'day')} · all exercises and notes', action: 'Undo', onAction: () => m.restore(snap));
+  }
+
+  /// "Copy week to…" (Probid 1 Dec): tick any weeks (and / or a new week); weeks that already have days are
+  /// replaced only after a confirm.
+  Future<void> _copyWeekTo() async {
+    final w = m.week;
+    final r = await showCopyWeekModal(context, from: w, weeks: [
+      for (final x in m.weeks) ((x['number'] as num).toInt(), (x['days'] as List? ?? const []).where((d) => (d as Map)['is_rest'] != true).length, (x['days'] as List? ?? const []).length),
+    ]);
+    if (r == null || r.isEmpty || !mounted) return;
+    final full = [for (final x in m.weeks) if (r.contains((x['number'] as num).toInt()) && (x['days'] as List? ?? const []).isNotEmpty) (x['number'] as num).toInt()];
+    if (full.isNotEmpty) {
+      final ok = await confirmAction(context,
+          title: 'Replace ${full.length == 1 ? 'week ${full.first}' : '${full.length} weeks'}?',
+          body: 'Week${full.length == 1 ? '' : 's'} ${full.join(', ')} already ${full.length == 1 ? 'has' : 'have'} days. They are replaced by the days of week $w. Workouts clients already logged stay safe.',
+          confirm: 'Replace',
+          danger: true,
+          icon: AppIcons.copy);
+      if (!ok || !mounted) return;
+    }
+    final snap = m.snapshot(), n = m.days.length;
+    final before = m.weeks.length;
+    m.copyWeekTo(r);
+    final added = m.weeks.length - before;
+    final names = [for (final x in r.toList()..sort()) if (x <= before) 'week $x', if (added > 0) 'a new week ${m.weeks.length}'];
+    showToast(context, 'Week $w copied to ${names.join(', ')}', sub: '${plural(n, 'day')} · all exercises and notes', action: 'Undo', onAction: () {
+      m.week = w;
+      m.restore(snap);
+    });
   }
 
   // ─────────────────────────────── day actions
@@ -393,6 +423,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
     showAppMenu(anchor, width: 240, [
       MenuEntry.header(m.dayHead),
       MenuEntry('Rename', icon: AppIcons.edit, onTap: _renameDay),
+      MenuEntry('Import from a plan', icon: AppIcons.download, sub: 'Exercises from another plan', onTap: _importExercises),
       MenuEntry('Move earlier', icon: AppIcons.chevronUp, sub: i > 0 ? 'Swap with ${weekdayNames[i - 1]}' : 'Already the first day', onTap: i > 0 ? () => _moveDay(-1) : null),
       MenuEntry('Move later',
           icon: AppIcons.chevronDown, sub: i < ds.length - 1 ? 'Swap with ${weekdayNames[i + 1]}' : 'Already the last day', onTap: i < ds.length - 1 ? () => _moveDay(1) : null),
@@ -433,6 +464,16 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
         sub: 'Default sets and reps from the exercise · ${_phone ? 'tap' : 'click'} a row to change them');
   }
 
+  /// Day ⋯ → Import from a plan (Probid 1 Dec, tracker Q2): exercises from any library plan, with their sets.
+  Future<void> _importExercises() async {
+    final d = m.day;
+    if (d == null) return;
+    final rows = await showImportExercisesModal(context, sub: 'Into ${m.dayHead} · ${dayTitle(d)}');
+    if (rows == null || rows.isEmpty || !mounted) return;
+    _change(() => _exList(d).addAll(rows),
+        toast: '${plural(rows.length, 'exercise')} imported', sub: 'With their sets, reps and notes · ${_phone ? 'tap' : 'click'} a row to change them');
+  }
+
   Future<void> _editSets(Map e) async {
     if (!_edit) return;
     final r = await showSetsModal(context, e);
@@ -446,6 +487,14 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
     if (r == null || !mounted) return;
     if (r.isEmpty) return _reset(e);
     _change(() => e['override'] = r, toast: '${exNameOf(e)} edited for this program', sub: 'The library and other programs stay the same');
+  }
+
+  Future<void> _alternatives(Map e) async {
+    final r = await showAlternativesModal(context, e);
+    if (r == null || !mounted) return;
+    _change(() => setAlternatives(e, r),
+        toast: r.isEmpty ? 'Alternatives removed' : '${r.length} ${r.length == 1 ? 'alternative' : 'alternatives'} for ${exNameOf(e)}',
+        sub: 'The client sees them under Skip in the workout');
   }
 
   void _reset(Map e) {
@@ -519,11 +568,13 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
     final e = xs[i] as Map;
     final g = '${e['superset_group'] ?? ''}';
     final edited = (e['override'] as Map?)?.isNotEmpty == true;
+    final alts = (e['alternatives'] as List?)?.length ?? 0;
     showAppMenu(anchor, width: 240, [
       MenuEntry('Edit sets and rest', icon: AppIcons.edit, onTap: () => _editSets(e)),
       MenuEntry('Edit for this program', icon: AppIcons.docLines, onTap: () => _editForProgram(e)),
       if (edited) MenuEntry('Reset to library version', icon: AppIcons.undo, onTap: () => _reset(e)),
       MenuEntry('Exercise details', icon: AppIcons.eye, onTap: () => _details(xs, i)),
+      MenuEntry('Alternatives${alts > 0 ? ' ($alts)' : ''}', icon: AppIcons.swap, onTap: () => _alternatives(e)),
       MenuEntry('Move up', icon: AppIcons.chevronUp, onTap: i > 0 ? () => _moveEx(xs, i, -1) : null),
       MenuEntry('Move down', icon: AppIcons.chevronDown, onTap: i < xs.length - 1 ? () => _moveEx(xs, i, 1) : null),
       if (g.isNotEmpty)
@@ -861,6 +912,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
   Widget _exName(Map e) {
     final edited = (e['override'] as Map?)?.isNotEmpty == true;
     final note = '${e['note'] ?? ''}'.trim();
+    final alts = [for (final a in (e['alternatives_detail'] as List? ?? const [])) '${(a as Map)['name'] ?? ''}'];
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
         Text(exNameOf(e), style: AppText.s(13.5, W.w7)),
@@ -873,6 +925,14 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
           child: Row(spacing: 5, children: [
             const AppIcon(AppIcons.docLines, size: 13, color: AppColors.muted),
             Flexible(child: Text(note, style: AppText.s(12, W.w5, color: AppColors.text2))),
+          ]),
+        ),
+      if (alts.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Row(spacing: 5, children: [
+            const AppIcon(AppIcons.swap, size: 13, color: AppColors.muted),
+            Flexible(child: Text('Or: ${alts.join(', ')}', style: AppText.s(12, W.w5, color: AppColors.text2))),
           ]),
         ),
     ]);
