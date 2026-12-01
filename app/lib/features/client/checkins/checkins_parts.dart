@@ -764,7 +764,7 @@ class _CkChoiceState extends State<CkChoice> {
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
         ?limit,
         Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final o in q.options) CkPickChip(o, on: sel.contains(o), onTap: () => _tap(o)),
+          for (final o in q.options) CkPickChip(q.labelOf(o), on: sel.contains(o), onTap: () => _tap(o)),
           if (other) CkPickChip('Other', on: otherOn, onTap: () => _tapOther(otherOn)),
         ]),
         ?box,
@@ -773,7 +773,7 @@ class _CkChoiceState extends State<CkChoice> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
       ?limit,
       for (final o in q.options)
-        CkOpt(o, sub: q.subOf(o), icon: optionIcon(q.iconOf(o)), hint: q.hintOf(o), check: _multi, on: sel.contains(o), onTap: () => _tap(o)),
+        CkOpt(q.labelOf(o), sub: q.subOf(o), icon: optionIcon(q.iconOf(o)), hint: q.hintOf(o), check: _multi, on: sel.contains(o), onTap: () => _tap(o)),
       if (other) CkOpt('Other', check: _multi, on: otherOn, onTap: () => _tapOther(otherOn)),
       ?box,
     ]);

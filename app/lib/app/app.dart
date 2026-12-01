@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/theme.dart';
 import 'services.dart';
+import '../core/widgets/app_scroll_behavior.dart';
 import '../core/widgets/overlays.dart';
 import 'page_title.dart';
 import 'router.dart';
@@ -16,6 +17,8 @@ class TwvApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
         routerConfig: appRouter,
+        // a mouse wheel over a chips / tabs row scrolls it sideways (Probid 1 Dec)
+        scrollBehavior: const AppScrollBehavior(),
         // The tab title follows the page ("My clients · Train With Vimal"); this Title sits under the app's own, so it wins.
         builder: (context, child) => _PageTitle(child: ToastHost(child: NotificationToasts(child: child ?? const SizedBox()))),
       );

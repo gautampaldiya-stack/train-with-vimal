@@ -715,13 +715,20 @@ def _opts(f, looks=None):
     meta = dict(looks)
     for o in out:
         m = meta.get(o["label"]) or {}
+        key = o["label"]
+        if m.get("label"):  # the admin renamed it (Probid 1 Dec): new words, same value
+            o["label"] = m["label"]
+        o["_key"] = key
         if m.get("sub"):
             o["line"] = m["sub"]
         if m.get("icon"):
             o["icon"] = m["icon"]
         if m.get("hint"):
             o["hint"] = m["hint"]
-    return sorted(out, key=lambda o: order.get(o["label"], len(order)))
+    out = sorted(out, key=lambda o: order.get(o["_key"], len(order)))
+    for o in out:
+        o.pop("_key", None)
+    return out
 
 
 def edit_options():

@@ -73,7 +73,11 @@ def _option_meta(t, s, opts):
         if icon and not ICON_RE.match(icon):
             raise serializers.ValidationError({"settings": [f"{o}: unknown icon."]})
         hint = " ".join(str(d.get("hint") or "").split())[:200]
+        # the words shown for an option whose value stays (a profile option renamed, Probid 1 Dec)
+        label = " ".join(str(d.get("label") or "").split())[:80]
         m = {}
+        if label and label != o:
+            m["label"] = label
         if sub:
             m["sub"] = sub
         if icon and t != QuestionType.DROPDOWN:

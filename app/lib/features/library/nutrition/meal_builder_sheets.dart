@@ -69,8 +69,8 @@ Widget nuCheck(String text, bool ok) => Container(
       ]),
     );
 
-/// Edit targets: calories, protein, carbs, fat, fibre and water; "Macros add up to N kcal". Gives back the new
-/// targets (water in ml).
+/// Edit targets: fibre and water (tracker 79: calories, protein, carbs and fat add up from the foods, so they are
+/// not typed). Gives back the targets with the new fibre and water (water in ml).
 Future<Map<String, num>?> showTargetsModal(BuildContext context, Map<String, num> now) {
   final v = ValueNotifier<Map<String, num>>({...now});
   void set(String k, num x) => v.value = {...v.value, k: x};
@@ -94,21 +94,13 @@ Future<Map<String, num>?> showTargetsModal(BuildContext context, Map<String, num
   return showAppModal<Map<String, num>>(
     context,
     title: 'Edit targets',
-    body: 'Daily targets for every client on this plan',
+    body: 'Fibre and water for every client on this plan',
     icon: AppIcons.target,
     width: 500,
     content: (ctx) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [
-      _pair(ctx, meField('Calories', step('kcal_target', 'kcal', 50, 1200, 4000)), meField('Protein', step('protein_g', 'g', 5, 30, 400))),
-      _pair(ctx, meField('Carbs', step('carbs_g', 'g', 5, 20, 600)), meField('Fat', step('fat_g', 'g', 5, 20, 200))),
       _pair(ctx, meField('Fibre', step('fibre_g', 'g', 1, 10, 80)), meField('Water', step('water_ml', 'L', 500, 1000, 6000, scale: 1000))),
-      ValueListenableBuilder(
-        valueListenable: v,
-        builder: (_, t, _) {
-          final from = (t['protein_g'] ?? 0) * 4 + (t['carbs_g'] ?? 0) * 4 + (t['fat_g'] ?? 0) * 9;
-          final k = (t['kcal_target'] ?? 1).toDouble();
-          return nuCheck('Macros add up to ${kfmt(from)} kcal', (from - k).abs() / k <= .05);
-        },
-      ),
+      Text('Calories, protein, carbs and fat add up from the foods in each meal, so they change when you change the foods.',
+          style: AppText.s(12, W.w5, color: AppColors.muted)),
     ]),
     actions: (ctx) => [
       AppButton('Cancel', expand: ctx.isPhone, onPressed: () => Navigator.of(ctx).pop()),
@@ -135,12 +127,11 @@ String mealTimeLabel(Object? t) {
   return _ampm((int.tryParse(p[0]) ?? 0) * 60 + (int.tryParse(p[1]) ?? 0));
 }
 
-/// Add meal / Edit meal: name, time and calorie target. Gives back {name, time, kcal_target}.
+/// Add meal / Edit meal: name and time (its calories add up from its foods, tracker 79). Gives back {name, time}.
 Future<Map?> showMealModal(BuildContext context, {Map? meal}) {
   final name = TextEditingController(text: '${meal?['name'] ?? ''}');
   final cur = '${meal?['time'] ?? '11:00'}';
   final time = ValueNotifier(cur.length >= 5 ? cur.substring(0, 5) : '11:00');
-  final kcal = ValueNotifier(((meal?['kcal_target'] as num?) ?? 300).toInt());
   final err = ValueNotifier<String?>(null);
   void save(BuildContext ctx) {
     final v = name.text.trim().replaceAll(RegExp(r'\s+'), ' ');
@@ -148,13 +139,13 @@ Future<Map?> showMealModal(BuildContext context, {Map? meal}) {
       err.value = 'Enter the meal name, e.g. Pre-workout.';
       return;
     }
-    Navigator.of(ctx).pop({'name': v.length > 60 ? v.substring(0, 60) : v, 'time': time.value, 'kcal_target': kcal.value});
+    Navigator.of(ctx).pop({'name': v.length > 60 ? v.substring(0, 60) : v, 'time': time.value});
   }
 
   return showAppModal<Map>(
     context,
     title: meal == null ? 'Add meal' : 'Edit ${'${meal['name']}'.toLowerCase()}',
-    body: meal == null ? 'It starts with one empty option' : 'Name, time and calorie target',
+    body: meal == null ? 'It starts with one empty option' : 'Name and time. Its calories add up from its foods.',
     icon: meal == null ? AppIcons.plus : AppIcons.edit,
     width: 480,
     content: (ctx) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [
@@ -162,23 +153,13 @@ Future<Map?> showMealModal(BuildContext context, {Map? meal}) {
         valueListenable: err,
         builder: (_, e, _) => meField('Meal name', AppTextField(controller: name, autofocus: meal == null, placeholder: 'e.g. Pre-workout', onSubmitted: (_) => save(ctx)), req: true, error: e),
       ),
-      _pair(
-        ctx,
-        meField(
-          'Time',
-          ValueListenableBuilder(
-            valueListenable: time,
-            builder: (_, t, _) => AppSelect(
-              mealTimes.where((x) => x.$1 == t).firstOrNull?.$2 ?? mealTimeLabel(t),
-              entries: [for (final (k, l) in mealTimes) MenuEntry(l, selected: k == t, onTap: () => time.value = k)],
-            ),
-          ),
-        ),
-        meField(
-          'Calorie target',
-          ValueListenableBuilder(
-            valueListenable: kcal,
-            builder: (_, k, _) => LibStepper(value: k, unit: 'kcal', min: 50, max: 2000, step: 50, onChanged: (x) => kcal.value = x),
+      meField(
+        'Time',
+        ValueListenableBuilder(
+          valueListenable: time,
+          builder: (_, t, _) => AppSelect(
+            mealTimes.where((x) => x.$1 == t).firstOrNull?.$2 ?? mealTimeLabel(t),
+            entries: [for (final (k, l) in mealTimes) MenuEntry(l, selected: k == t, onTap: () => time.value = k)],
           ),
         ),
       ),
@@ -187,7 +168,7 @@ Future<Map?> showMealModal(BuildContext context, {Map? meal}) {
       AppButton('Cancel', expand: ctx.isPhone, onPressed: () => Navigator.of(ctx).pop()),
       AppButton.primary('Save meal', icon: AppIcons.check, expand: ctx.isPhone, onPressed: () => save(ctx)),
     ],
-  ).whenComplete(() => disposeLater([name, time, kcal, err]));
+  ).whenComplete(() => disposeLater([name, time, err]));
 }
 
 /// Publish master plan?: who gets it and what stays. True = publish.
@@ -235,7 +216,7 @@ Future<(int, int, List<String>)?> showMealAssignModal(BuildContext context, Meal
   final r = await showAppModal<(int, int, List<String>)>(
     context,
     title: 'Assign to clients',
-    body: '${m.name} · ${kfmt(m.targets['kcal_target'] ?? 0)} kcal / day',
+    body: '${m.name} · ${kfmt(m.planned['kcal'] ?? 0)} kcal / day',
     icon: AppIcons.assign,
     width: 500,
     content: (ctx) => FutureBuilder<List>(

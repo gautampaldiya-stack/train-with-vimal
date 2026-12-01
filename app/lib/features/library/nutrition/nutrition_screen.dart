@@ -398,8 +398,18 @@ class _NutritionScreenState extends State<NutritionScreen> {
           final cols = phone ? 1 : (b.maxWidth / 340).floor().clamp(1, 3);
           final gap = phone ? 10.0 : 16.0;
           final w = (b.maxWidth - gap * (cols - 1)) / cols;
-          return Wrap(spacing: gap, runSpacing: gap, children: [
-            for (final p in plans) SizedBox(width: w, child: _PlanCard(p, phone: phone, onMenu: (a) => _menu(a, p))),
+          // tracker 79: the cards of a row are as tall as the tallest one
+          final list = plans.toList();
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: gap, children: [
+            for (var r = 0; r < list.length; r += cols)
+              IntrinsicHeight(
+                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: gap, children: [
+                  for (var i = r; i < r + cols; i++)
+                    i < list.length
+                        ? SizedBox(width: w, child: _PlanCard(list[i], phone: phone, onMenu: (a) => _menu(a, list[i])))
+                        : SizedBox(width: w),
+                ]),
+              ),
           ]);
         }),
         if (next != null) Center(child: AppButton(more ? 'Loading…' : 'Show more', onPressed: more ? null : _more)),
@@ -595,15 +605,8 @@ class _PlanCard extends StatelessWidget {
             const SizedBox(height: 10),
             MacroLegend(p: pg, c: cg, f: fg),
             const SizedBox(height: 10),
-            Wrap(spacing: 6, runSpacing: 6, children: [
-              for (final m in (p['meal_names'] as List? ?? const []))
-                Container(
-                  height: 24,
-                  padding: const EdgeInsets.symmetric(horizontal: 9),
-                  decoration: BoxDecoration(color: AppColors.sub, borderRadius: AppRadius.all(6)),
-                  child: Center(widthFactor: 1, child: Text('$m', style: AppText.s(12, W.w6, color: AppColors.text2))),
-                ),
-            ]),
+            _MealTags([for (final m in (p['meal_names'] as List? ?? const [])) '$m']),
+            const Spacer(),
             const SizedBox(height: 12),
             const Divider1(),
             const SizedBox(height: 12),
@@ -650,6 +653,49 @@ class _PlanCard extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// The plan card's meal times on one line: as many as fit, then "+N" (tracker 79).
+class _MealTags extends StatelessWidget {
+  const _MealTags(this.names);
+  final List<String> names;
+
+  static Widget _tag(String t) => Container(
+        height: 24,
+        padding: const EdgeInsets.symmetric(horizontal: 9),
+        decoration: BoxDecoration(color: AppColors.sub, borderRadius: AppRadius.all(6)),
+        child: Center(widthFactor: 1, child: Text(t, maxLines: 1, style: AppText.s(12, W.w6, color: AppColors.text2))),
+      );
+
+  @override
+  // fixed height outside the LayoutBuilder: the card row asks the cards' heights (IntrinsicHeight), and a
+  // LayoutBuilder cannot answer that itself
+  Widget build(BuildContext context) => SizedBox(height: 24, child: LayoutBuilder(builder: (context, b) {
+        const gap = 6.0;
+        final scale = MediaQuery.textScalerOf(context);
+        double width(String t) {
+          final tp = TextPainter(text: TextSpan(text: t, style: AppText.s(12, W.w6)), textDirection: TextDirection.ltr, textScaler: scale, maxLines: 1)
+            ..layout();
+          final w = tp.width + 18;
+          tp.dispose();
+          return w;
+        }
+
+        var used = 0.0, n = 0;
+        for (final (i, t) in names.indexed) {
+          final rest = names.length - i - 1;
+          final need = width(t) + (n > 0 ? gap : 0);
+          final more = rest > 0 ? gap + width('+$rest') : 0;
+          if (used + need + more > b.maxWidth) break;
+          used += need;
+          n++;
+        }
+        final hidden = names.length - n;
+        return Row(spacing: gap, children: [
+          for (final t in names.take(n)) _tag(t),
+          if (hidden > 0) AppTooltip(message: names.skip(n).join(', '), child: _tag('+$hidden')),
+        ]);
+      }));
 }
 
 /// `.nu-g`: group chip, dark when on.
@@ -872,16 +918,17 @@ class _FoodPager extends StatelessWidget {
   }
 }
 
-/// New meal plan modal: name, diet type, calories per day (1,200–4,000, step 50). Opens the builder.
+/// New meal plan modal: name and diet type. No calorie target (tracker 79): the plan's calories and macros add up
+/// from the foods put in the builder. Opens the builder.
 Future<void> showNewMealPlan(BuildContext context) async {
   final name = TextEditingController();
-  var diet = 'veg', kcal = 2000;
+  var diet = 'veg';
   var saving = false;
   final err = ValueNotifier<String?>(null);
   final id = await showAppModal<String>(
     context,
     title: 'New meal plan',
-    body: 'Starts with four empty meals. You can change everything.',
+    body: 'Starts with four empty meals. Calories, protein, carbs and fat add up from the foods you put in.',
     icon: AppIcons.apple,
     width: 480,
     content: (ctx) => StatefulBuilder(
@@ -901,11 +948,6 @@ Future<void> showNewMealPlan(BuildContext context) async {
             onChanged: (v) => set(() => diet = v),
           ),
         ),
-        Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
-          meField('Calories per day', LibStepper(value: kcal, unit: 'kcal', min: 1200, max: 4000, step: 50, onChanged: (v) => set(() => kcal = v))),
-          Text('Breakfast, Lunch, Snack and Dinner split this target. Protein, carbs and fat can be set in the builder.',
-              style: AppText.s(12, W.w5, color: AppColors.muted)),
-        ]),
       ]),
     ),
     actions: (ctx) => [
@@ -914,12 +956,12 @@ Future<void> showNewMealPlan(BuildContext context) async {
         builder: (bctx, set) => AppButton.primary('Create plan', icon: AppIcons.check, expand: ctx.isPhone, loading: saving, onPressed: () async {
           set(() => saving = true);
           try {
-            final p = await Services.api.post<Map>('meal-plans/', {'name': name.text.trim(), 'diet': diet, 'kcal_target': kcal});
+            final p = await Services.api.post<Map>('meal-plans/', {'name': name.text.trim(), 'diet': diet});
             if (ctx.mounted) Navigator.of(ctx).pop('${p['id']}');
           } on ApiError catch (e) {
             set(() => saving = false);
             if (!ctx.mounted) return;
-            final f = e.field('name') ?? e.field('kcal_target');
+            final f = e.field('name');
             err.value = e.field('name');
             showToast(ctx, 'Could not create it', sub: f ?? e.message, kind: ToastKind.err);
           }

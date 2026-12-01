@@ -594,6 +594,7 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
     * Cardio: admin har cardio exercise ka target BPM range set kare.
     * Verify: ye sab plan banate waqt aur client ke maujooda plan ko client profile se edit karte waqt bhi set ho, sirf global template me nahi.
 75b. ✅ *(Probid 1 Dec, naya)* Rest day par coach exercise de sake (cardio, mobility), khali bhi chale. Probid ka card jawab: normal workout jaisa gina jaye (adherence, reminder, miss). *(D-92)*
+75c. ✅ *(Probid 1 Dec, naya)* Mouse wheel se chips / tabs ki row left-right scroll ho (cursor row par), poori app me. Scrollbar kabhi row ke upar nahi, bagal me. Onboarding profile option ka naam badal sake (value wahi). Body fat % Progress tag se hata; Quick pick step aur Pick at least / up to ke hints. *(D-93)*
 76. 🔧 Onboarding aur form builder *(form builder thread me kuch hissa chal raha; D-88 Progress tag ho chuka)*
     * ✅ *(30 Nov: text / options / help edit; jawab aa gaye to type lock; jawab wale option ko hatane / badalne par warning)* Publish ke baad edit: clients ke answer dene ke baad bhi admin question text, type, options edit kar sake. Purane answers stored aur linked rahein. Edit existing answers ko affect kare to warn karo.
     * ✅ *(30 Nov: har option card, upar / neeche, icon app ke set se, hint, None)* Options builder: options ek ek karke, har ek ka required title, optional subtitle/description, optional icon (choice questions).
@@ -609,7 +610,7 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
     * "View client" link relevant tab par client profile kholta hai.
     * Admin aur trainer ke changes log hon aur feed me editor ke naam ke saath dikhein.
 78. ⬜ Invite link: har trainer ka apna link (abhi sirf Aman ka dikhta hai). Client reassign hone par links follow karein. *(pichla D-70 rollback bundle me)*
-79. ⬜ Nutrition (meal plan)
+79. ✅ Nutrition (meal plan) *(1 Dec, D-93: calories / P / C / F foods se (har Save par), New plan me target nahi, Edit targets = fibre + water, cards barabar height + "+N", Clients card me har client ka din ka total, client profile → Water → Target)*
     * Create-plan modal: target field hatao. Targets added foods se calculate hon.
     * Har meal aur har din ke totals: calories, protein, carbs, fat.
     * "Client on this plan" card calculated totals dikhaye.

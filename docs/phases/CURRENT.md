@@ -134,6 +134,9 @@ Updated with every push, so anyone (another Claude session, local Claude Code, a
   program (no field yet, D-16).
 
 ## Doing now
+- 1 Dec (D-93): tracker 79 done (meal plan numbers from the foods, water target on the client profile, equal plan
+  cards), mouse wheel scrolls chip / tab rows sideways everywhere, scrollbar gets its own gutter, onboarding option
+  rename. Deploy note: `migrate` (nutrition 0012 fills old plans' numbers from their foods).
 - Train follow-ups from Gautam (D-17) pushed: guide dialog background, Past workouts header fixed while the list
   scrolls, week-strip day tap, exercise pictures, logger history for one exercise + Use last time, timer stops when
   the client leaves Train. New API: `POST me/workouts/<id>/pause/` (`at`), `resume/`, `GET me/workouts/exercise-history/?exercise=`, exercise `thumb`.

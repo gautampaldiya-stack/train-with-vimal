@@ -643,7 +643,7 @@ class _SetupScreenState extends State<SetupScreen> {
         return [
           _Options(
             multi: multi,
-            items: [for (final (i, o) in opts.indexed) (o == '\u0000other' ? 'Other' : o, o == '\u0000other' ? null : q.meta(i)['sub'] as String?)],
+            items: [for (final (i, o) in opts.indexed) (o == '\u0000other' ? 'Other' : ('${q.meta(i)['label'] ?? ''}'.trim().isEmpty ? o : '${q.meta(i)['label']}'.trim()), o == '\u0000other' ? null : q.meta(i)['sub'] as String?)],
             icons: [for (final (i, o) in opts.indexed) o == '\u0000other' || q.type == 'dropdown' ? null : q.meta(i)['icon'] as String?],
             hints: [for (final (i, o) in opts.indexed) o == '\u0000other' || q.type == 'dropdown' ? null : q.meta(i)['hint'] as String?],
             isOn: (i) => opts[i] == '\u0000other' ? otherOn : picked.contains(opts[i]),

@@ -137,3 +137,25 @@ def test_onboarding_takes_the_admin_option_order_and_looks_and_checks_extras(riy
     assert f"q{extra_id}" in errors
     clean, errors = onboarding.check_step("agree", {"terms": True, "extra": {str(extra_id): "98765 43210"}}, riya)
     assert f"q{extra_id}" not in errors and clean["extra"][str(extra_id)] == "+91 9876543210"
+
+
+def test_profile_option_can_be_renamed_and_keeps_its_value(riya):
+    """Probid 1 Dec: a profile question's options can be renamed. The value (what fills the profile) stays; the new
+    words go in settings.opts[i].label and are what the setup step shows."""
+    from apps.clients import onboarding
+
+    form = onboarding.questionnaire()
+    q = form.questions.get(profile_key="experience")
+    meta = [{"label": "Total beginner"} if o == q.options[0] else {} for o in q.options]
+    renamed = ["Total beginner", *q.options[1:]]  # the app sends the value, but a stray rename is ignored too
+    library.save_builder(form, [{**library.question_dict(x), **({"options": renamed, "settings": {"opts": meta}} if x.id == q.id else {})}
+                                for x in form.questions.filter(is_removed=False)])
+    library.save_builder(form, [{**library.question_dict(x), **({"options": list(q.options), "settings": {"opts": meta}} if x.id == q.id else {})}
+                                for x in form.questions.filter(is_removed=False)])
+    library.publish(form)
+    saved = Question.objects.get(id=q.id)
+    assert saved.options == q.options  # values never change
+    assert saved.settings["opts"][0]["label"] == "Total beginner"
+    field = next(f for f in onboarding.setup_fields(onboarding.form_questions()[0]) if f["key"] == "experience")
+    first = field["options"][0]
+    assert first["label"] == "Total beginner" and first["value"]

@@ -103,11 +103,11 @@ class MealPlan(SoftDeleteModel):
 
     name = models.CharField(max_length=120)
     diet = models.CharField(max_length=6, choices=Diet.choices, default=Diet.VEG)
-    kcal_target = models.PositiveIntegerField(default=2000, validators=[MinValueValidator(1200),
-                                                                        MaxValueValidator(4000)])
-    protein_g = models.PositiveSmallIntegerField(default=120)
-    carbs_g = models.PositiveSmallIntegerField(default=200)
-    fat_g = models.PositiveSmallIntegerField(default=60)
+    # calories and macros = what the foods add up to (tracker 79, services.sync_targets)
+    kcal_target = models.PositiveIntegerField(default=0, validators=[MaxValueValidator(20000)])
+    protein_g = models.PositiveSmallIntegerField(default=0)
+    carbs_g = models.PositiveSmallIntegerField(default=0)
+    fat_g = models.PositiveSmallIntegerField(default=0)
     fibre_g = models.PositiveSmallIntegerField(default=30)
     water_ml = models.PositiveIntegerField(default=3000)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT)

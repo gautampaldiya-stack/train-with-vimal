@@ -201,7 +201,7 @@ class Command(BaseCommand):
     def plans(self, vimal):
         from apps.accounts.models import User
         from apps.nutrition.models import Food, MealItem, MealPlan, MealPlanAssignment
-        from apps.nutrition.services import new_plan
+        from apps.nutrition.services import new_plan, sync_targets
         from apps.training.models import AssignmentStatus, Exercise, Program, ProgramAssignment, ProgramExercise
         from apps.training.services import new_program
 
@@ -239,6 +239,7 @@ class Command(BaseCommand):
                 for order, (n, qty) in enumerate(menu.get(meal.name, [])):
                     f = foods[n]
                     MealItem.objects.create(option=opt, food=f, quantity=qty, unit=f.default_unit, order=order)
+            sync_targets(plan)
             plan.status, plan.published_at = MealPlan.Status.PUBLISHED, timezone.now()
             plan.save(update_fields=["status", "published_at"])
 
@@ -333,7 +334,7 @@ class Command(BaseCommand):
 
     def more_meal_plans(self, vimal):
         from apps.nutrition.models import Food, MealItem, MealOption, MealPlan
-        from apps.nutrition.services import new_plan
+        from apps.nutrition.services import new_plan, sync_targets
 
         foods = {f.name: f for f in Food.objects.filter(owner_client__isnull=True).select_related("default_unit")}
         for name, diet, kcal, published, meals in self.MORE_MEAL_PLANS:
@@ -347,6 +348,7 @@ class Command(BaseCommand):
                     for order, (n, qty) in enumerate(i for i in items if i[0] in foods):
                         f = foods[n]
                         MealItem.objects.create(option=opt, food=f, quantity=qty, unit=f.default_unit, order=order)
+            sync_targets(p)
             if published:
                 p.status, p.published_at = MealPlan.Status.PUBLISHED, timezone.now()
                 p.save(update_fields=["status", "published_at"])

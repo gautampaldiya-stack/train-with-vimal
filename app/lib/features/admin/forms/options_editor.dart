@@ -14,7 +14,7 @@ import '../../../core/widgets/tooltip.dart';
 class OptDraft {
   OptDraft(String title, Map? meta)
       : orig = title,
-        title = TextEditingController(text: title),
+        title = TextEditingController(text: '${meta?['label'] ?? ''}'.trim().isEmpty ? title : '${meta!['label']}'.trim()),
         sub = TextEditingController(text: '${meta?['sub'] ?? ''}'),
         hint = TextEditingController(text: '${meta?['hint'] ?? ''}'),
         icon = meta?['icon'] as String?,
@@ -30,7 +30,9 @@ class OptDraft {
   /// Subtitle / hint / None shown (Probid 30 Nov: compact rows; details open with More).
   bool open = false;
 
-  Map<String, dynamic> meta({required bool multi, required bool dropdown}) => {
+  /// [fixed]: a profile option keeps its value ([orig]); a new name goes in `label`, shown to the client.
+  Map<String, dynamic> meta({required bool multi, required bool dropdown, bool fixed = false}) => {
+        if (fixed && title.text.trim().isNotEmpty && title.text.trim() != orig) 'label': title.text.trim(),
         if (sub.text.trim().isNotEmpty) 'sub': sub.text.trim(),
         if (!dropdown && icon != null) 'icon': icon,
         if (!dropdown && hint.text.trim().isNotEmpty) 'hint': hint.text.trim(),
@@ -88,7 +90,7 @@ class _OptionsEditorState extends State<OptionsEditor> {
         Text('Options', style: AppText.label),
         Text(
             widget.fixed
-                ? 'These options fill the client profile, so they stay. Change their order, subtitle, icon and hint.'
+                ? 'These options fill the client profile. You can rename them and change their order, subtitle, icon and hint; the client\'s profile keeps the same value.'
                 : 'One line per option. ${dropdown ? 'The pencil adds a subtitle.' : 'Tap + for an icon, the pencil for a subtitle and a hint the client sees once they pick it.'}',
             style: AppText.descSm),
         for (final (i, r) in rows.indexed) _row(i, r),
@@ -102,7 +104,7 @@ class _OptionsEditorState extends State<OptionsEditor> {
 
   Widget _row(int i, OptDraft r) {
     final used = r.orig.isEmpty ? 0 : (widget.uses[r.orig] ?? 0);
-    final renamed = used > 0 && r.title.text.trim() != r.orig;
+    final renamed = !widget.fixed && used > 0 && r.title.text.trim() != r.orig;
     final extra = [
       if (r.sub.text.trim().isNotEmpty) r.sub.text.trim(),
       if (!dropdown && r.hint.text.trim().isNotEmpty) 'Hint: ${r.hint.text.trim()}',
@@ -139,7 +141,7 @@ class _OptionsEditorState extends State<OptionsEditor> {
             child: AppTextField(
               controller: r.title,
               placeholder: 'Option ${i + 1}',
-              enabled: !widget.fixed,
+              enabled: true, // a profile option can be renamed: the new words show, the value stays (Probid 1 Dec)
               onChanged: (_) => setState(() {}),
             ),
           ),

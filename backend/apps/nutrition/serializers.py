@@ -251,7 +251,9 @@ class MealPlanCardSerializer(serializers.ModelSerializer):
                   "status", "published_at", "has_unpublished_changes", "allow_swaps", "allow_search_any",
                   "allow_switch_options", "allow_off_plan", "client_count", "custom_count", "meal_count",
                   "option_count", "meal_names", "clients", "can_edit", "owner", "updated_at", "created_at"]
-        read_only_fields = ["status", "published_at", "has_unpublished_changes"]
+        # calories and macros add up from the foods (tracker 79, services.sync_targets); fibre and water are set
+        read_only_fields = ["status", "published_at", "has_unpublished_changes", "kcal_target", "protein_g",
+                            "carbs_g", "fat_g"]
 
     can_edit = serializers.SerializerMethodField()
     owner = serializers.SerializerMethodField()
@@ -295,12 +297,6 @@ class MealPlanCardSerializer(serializers.ModelSerializer):
         if len(v) < 2:
             raise serializers.ValidationError("Enter a plan name.")
         return v
-
-    def validate_kcal_target(self, v):
-        if not 1200 <= v <= 4000:
-            raise serializers.ValidationError("1,200 to 4,000 kcal.")
-        return v
-
 
 class MealPlanDetailSerializer(MealPlanCardSerializer):
     meals = MealSerializer(many=True, read_only=True)

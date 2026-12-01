@@ -560,6 +560,12 @@ class CkQ {
 
   String? subOf(String o) => (metaOf(o)['sub'] as String?) ?? ((settings['subs'] as Map?) ?? const {})[o] as String?;
   String? iconOf(String o) => metaOf(o)['icon'] as String?;
+
+  /// The words shown for an option: the coach's new name for a profile option (Probid 1 Dec), else the option.
+  String labelOf(String o) {
+    final l = '${metaOf(o)['label'] ?? ''}'.trim();
+    return l.isEmpty ? o : l;
+  }
   String? hintOf(String o) {
     final h = metaOf(o)['hint'] as String?;
     return h == null || h.isEmpty ? null : h;

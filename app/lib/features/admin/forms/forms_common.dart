@@ -489,7 +489,8 @@ class _PreviewState extends State<_Preview> {
 /// profile or measurements. Number questions: body numbers; 1–5 scales: how the day felt.
 List<(String, String)> questionTags(String type) => switch (type) {
       'number' => const [
-          ('weight', 'Weight (kg)'), ('height', 'Height (cm)'), ('body_fat', 'Body fat (%)'), ('muscle_mass', 'Muscle mass (kg)'),
+          // no Body fat: the app works it out from waist, neck (and hips) and height (Probid 1 Dec)
+          ('weight', 'Weight (kg)'), ('height', 'Height (cm)'), ('muscle_mass', 'Muscle mass (kg)'),
           ('waist', 'Waist (cm)'), ('hips', 'Hips (cm)'), ('chest', 'Chest (cm)'), ('abdomen', 'Abdomen (cm)'), ('neck', 'Neck (cm)'),
           ('bicep_l', 'Left bicep (cm)'), ('bicep_r', 'Right bicep (cm)'), ('thigh_l', 'Left thigh (cm)'), ('thigh_r', 'Right thigh (cm)'),
           ('calf_l', 'Left calf (cm)'), ('calf_r', 'Right calf (cm)'), ('sleep_hours', 'Sleep (hours)'),
@@ -508,6 +509,8 @@ const defaultMeasures = {'waist', 'hips', 'chest', 'bicep_l', 'bicep_r', 'body_f
 
 String tagLabel(String metric) => metric.isEmpty
     ? 'None'
+    : metric == 'body_fat'
+    ? 'Body fat (%)' // an older question may still carry it
     : [...questionTags('number'), ...questionTags('scale')].firstWhere((x) => x.$1 == metric, orElse: () => (metric, metric)).$2;
 
 /// [used]: tags other questions of this form already carry (a tag is used once a form).
@@ -634,7 +637,8 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
         void save() {
           final t = text.text.trim();
           final kept = [for (final r in optRows) if (r.title.text.trim().isNotEmpty) r];
-          final list = [for (final r in kept) r.title.text.trim()];
+          // a profile question keeps its option values; renames travel as `label` (Probid 1 Dec)
+          final list = [for (final r in kept) w.keyed && r.orig.isNotEmpty ? r.orig : r.title.text.trim()];
           textErr = t.isEmpty ? 'Enter the question.' : null;
           optErr = w.choice && !w.keyed && list.length + (w.other ? 1 : 0) < 2
               ? 'Add at least two options.'
@@ -682,7 +686,7 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
                   if (w.settings['compare'] != null) 'compare': w.settings['compare'],
                 },
               'single' || 'multiple' || 'dropdown' => {
-                  'opts': [for (final r in kept) r.meta(multi: w.type == 'multiple', dropdown: w.type == 'dropdown')],
+                  'opts': [for (final r in kept) r.meta(multi: w.type == 'multiple', dropdown: w.type == 'dropdown', fixed: w.keyed)],
                   if (w.type == 'multiple' && whole(minPicks) != null) 'min_picks': whole(minPicks),
                   if (w.type == 'multiple' && whole(maxPicks) != null) 'max_picks': whole(maxPicks),
                 },
@@ -779,6 +783,9 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
                     Expanded(child: drField('Pick at least', AppTextField(controller: minPicks, placeholder: 'Any', keyboard: TextInputType.number))),
                     Expanded(child: drField('Pick up to', AppTextField(controller: maxPicks, placeholder: 'Any', keyboard: TextInputType.number))),
                   ]),
+                if (w.type == 'multiple')
+                  Text('Optional. Pick at least 2 = the client must tick 2 or more. Pick up to 3 = no more than 3. Empty = any number.',
+                      style: AppText.descSm),
               ]),
           ],
           // ── number
@@ -800,6 +807,8 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
               DrSwitch(title: 'Quick pick', sub: 'Chips around the client\'s last answer, e.g. 72.0 · 72.2 · 72.4', value: w.settings['quick'] == true, onChanged: (v) => set(() => w.settings['quick'] = v)),
               if (w.settings['quick'] == true)
                 drField('Quick pick step', AppTextField(controller: qStep, placeholder: 'Same as Step', keyboard: const TextInputType.numberWithOptions(decimal: true))),
+              if (w.settings['quick'] == true)
+                Text('One number, no commas. 0.5 with a last answer of 72 gives chips 71 · 71.5 · 72 · 72.5 · 73.', style: AppText.descSm),
             ]),
           if (w.type == 'number' && numbers.isNotEmpty)
             _Panel(title: 'Compare with another number', children: [

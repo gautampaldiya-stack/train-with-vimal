@@ -369,8 +369,7 @@ class MealPlanViewSet(SoftDeleteViewMixin, viewsets.ModelViewSet):
         s = MealPlanCardSerializer(data=request.data)
         s.is_valid(raise_exception=True)
         d = s.validated_data
-        p = services.new_plan(name=d["name"], diet=d.get("diet", "veg"), kcal_target=d.get("kcal_target", 2000),
-                              actor=request.user)
+        p = services.new_plan(name=d["name"], diet=d.get("diet", "veg"), actor=request.user)
         activity_log("created a meal plan", "plan", actor=request.user, target=p, target_label=p.name)
         p = self.get_queryset().get(id=p.id)
         self._counts_for([p])
@@ -456,8 +455,14 @@ class MealPlanViewSet(SoftDeleteViewMixin, viewsets.ModelViewSet):
         p = self.get_object()
         visible = set(visible_clients(request.user).values_list("id", flat=True))
         rows = MealPlanAssignment.objects.filter(plan=p, status="active").select_related(
-            "client__client_profile__trainer")
-        return Response([{"assignment": a.id, "id": str(a.client_id), "full_name": a.client.full_name,
+            "client__client_profile__trainer", "custom_plan")
+
+        def day(a):
+            """What the client's day adds up to (tracker 79): their own copy's foods, else the master's."""
+            f = a.custom_plan or p
+            return {"kcal": f.kcal_target, "protein": f.protein_g, "carbs": f.carbs_g, "fat": f.fat_g}
+
+        return Response([{"assignment": a.id, "id": str(a.client_id), "full_name": a.client.full_name, "day": day(a),
                           "initials": a.client.initials, "avatar_color": a.client.avatar_color,
                           "custom": bool(a.version_note or a.custom_plan_id), "version_note": a.version_note,
                           "trainer": a.client.client_profile.trainer.full_name

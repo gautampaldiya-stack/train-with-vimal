@@ -34,9 +34,40 @@ logger = logging.getLogger(__name__)
 def sync_meals(plan, meals_data):
     """Make the plan's meals/options/items equal `meals_data` (ids are kept so day states stay linked)."""
     _sync_set(plan, plan.meals.all(), meals_data, None)
+    sync_targets(plan)
     if plan.status == MealPlan.Status.PUBLISHED:
         plan.has_unpublished_changes = True
     plan.save(update_fields=["has_unpublished_changes", "updated_at"])
+    return plan
+
+
+def sync_targets(plan, meal_model=None):
+    """Tracker 79 (Probid 1 Dec): a plan's calories, protein, carbs and fat are what its foods add up to, never typed.
+    Each meal's target = its default option; the plan's = the every-day meals (all meals when a client copy only has
+    weekday ones). Fibre and water stay the coach's own numbers. Saves the plan's four fields."""
+    meals = list((meal_model.objects.filter(plan=plan) if meal_model else plan.meals).prefetch_related("options__items__food", "options__items__unit"))
+    day = [m for m in meals if m.weekday is None] or meals
+    tot = {"kcal": 0, "protein": 0.0, "carbs": 0.0, "fat": 0.0}
+    for meal in meals:
+        opts = list(meal.options.all())
+        opt = next((o for o in opts if o.is_default), None) or (opts[0] if opts else None)
+        mt = {"kcal": 0, "protein": 0.0, "carbs": 0.0, "fat": 0.0}
+        for it in (opt.items.all() if opt else []):
+            # = MealItem.macros(), written out so the 0012 migration can run it on its historical models
+            m = food_macros(it.food, it.quantity * (it.unit.grams if it.unit else Decimal(1)))
+            mt["kcal"] += show_kcal(m["kcal"])
+            for k in ("protein", "carbs", "fat"):
+                mt[k] += show_g(m[k])
+        kcal = round(mt["kcal"])
+        if meal.kcal_target != kcal:
+            meal.kcal_target = kcal
+            meal.save(update_fields=["kcal_target"])
+        if meal in day:
+            for k in tot:
+                tot[k] += mt[k]
+    plan.kcal_target = min(round(tot["kcal"]), 20000)
+    plan.protein_g, plan.carbs_g, plan.fat_g = (min(round(tot[k]), 2000) for k in ("protein", "carbs", "fat"))
+    plan.save(update_fields=["kcal_target", "protein_g", "carbs_g", "fat_g"])
     return plan
 
 
@@ -111,14 +142,13 @@ DEFAULT_SPLIT = [("Breakfast", "08:00", 0.25), ("Lunch", "13:30", 0.30), ("Snack
 
 
 @transaction.atomic
-def new_plan(*, name, diet, kcal_target, actor):
-    """'Breakfast, Lunch, Snack and Dinner split this target.'"""
-    p = MealPlan.objects.create(name=name, diet=diet, kcal_target=kcal_target, created_by=actor,
-                                protein_g=round(kcal_target * 0.25 / 4), carbs_g=round(kcal_target * 0.45 / 4),
-                                fat_g=round(kcal_target * 0.30 / 9))
+def new_plan(*, name, diet, actor, kcal_target=None):
+    """A new plan: Breakfast, Lunch, Snack and Dinner, empty. Calories and macros add up from the foods put in
+    (tracker 79), so `kcal_target` is ignored (old app builds still send it)."""
+    p = MealPlan.objects.create(name=name, diet=diet, kcal_target=0, protein_g=0, carbs_g=0, fat_g=0, created_by=actor)
     label = dict(MealPlan._meta.get_field("diet").choices).get(diet, "Main")
-    for i, (n, t, share) in enumerate(DEFAULT_SPLIT):
-        m = Meal.objects.create(plan=p, name=n, time=t, kcal_target=round(kcal_target * share / 10) * 10, order=i)
+    for i, (n, t, _share) in enumerate(DEFAULT_SPLIT):
+        m = Meal.objects.create(plan=p, name=n, time=t, kcal_target=0, order=i)
         MealOption.objects.create(meal=m, name=label.split()[0], is_default=True)
     return p
 
@@ -993,6 +1023,7 @@ def save_client_day(a, *, weekday, every_day, meals_data, actor):
                 _move_days(a.client, day_maps, weekday)
             meals_data = _translate(meals_data, day_maps)
         _sync_set(plan, plan.meals.filter(weekday=weekday), meals_data, weekday)
+    sync_targets(plan)
     plan.save(update_fields=["updated_at"])
     return plan
 

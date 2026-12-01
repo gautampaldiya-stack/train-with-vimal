@@ -221,6 +221,13 @@ class ClientUpdateSerializer(serializers.Serializer):
     daily_checkin = serializers.BooleanField(required=False, allow_null=True)
     weekly_checkin = serializers.BooleanField(required=False, allow_null=True)
     water = serializers.BooleanField(required=False, write_only=True)
+    # Tracker 79: the client's daily water target in ml (steps of 250), set on the client profile. Turns water on.
+    water_ml = serializers.IntegerField(required=False, write_only=True, min_value=500, max_value=8000)
+
+    def validate_water_ml(self, v):
+        if v % 250:
+            raise serializers.ValidationError("Use steps of 250 ml.")
+        return v
 
     def get_fields(self):
         """Plus every onboarding answer the coach can change in Edit profile (apps.clients.onboarding)."""
@@ -260,6 +267,11 @@ class ClientUpdateSerializer(serializers.Serializer):
             from .toggles import set_water
 
             set_water(instance, water, by=self.context.get("by"))
+        water_ml = data.pop("water_ml", None)
+        if water_ml is not None:
+            from .toggles import set_water_ml
+
+            set_water_ml(instance, water_ml, by=self.context.get("by"))
         for k, v in data.items():
             if k in self.USER_FIELDS:
                 setattr(instance, k, v or None if k in ("email", "phone") else v)

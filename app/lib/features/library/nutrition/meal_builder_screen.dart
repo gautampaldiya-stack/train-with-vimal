@@ -220,7 +220,7 @@ class _MealPlanBuilderScreenState extends State<MealPlanBuilderScreen> {
   void _planMenu(BuildContext anchor) => showAppMenu(anchor, width: 240, [
         MenuEntry.header(m.name),
         if (_edit) MenuEntry('Rename plan', icon: AppIcons.edit, onTap: _rename),
-        if (_edit) MenuEntry('Edit targets', icon: AppIcons.target, sub: 'Calories, protein, carbs, fat, fibre, water', onTap: _editTargets),
+        if (_edit) MenuEntry('Edit targets', icon: AppIcons.target, sub: 'Fibre and water', onTap: _editTargets),
         if (_edit) MenuEntry('Add meal', icon: AppIcons.plus, onTap: _addMeal),
         if (m.canAssign) MenuEntry('Assign to clients', icon: AppIcons.assign, onTap: _assign),
         MenuEntry('Clients on this plan', icon: AppIcons.clientsAlt, sub: m.clientCount == 0 ? 'Not assigned yet' : plural(m.clientCount, 'client'), onTap: _manage),
@@ -257,13 +257,11 @@ class _MealPlanBuilderScreenState extends State<MealPlanBuilderScreen> {
 
   // ─────────────────────────────── meals
 
-  String _kcalL(num v) => kfmt(v);
-
   Future<void> _addMeal() async {
     final r = await showMealModal(context);
     if (r == null || !mounted) return;
     _change(() {
-      final meal = {'name': r['name'], 'time': '${r['time']}:00', 'kcal_target': r['kcal_target'], 'options': [{'name': 'Option A', 'is_default': true, 'items': []}]};
+      final meal = {'name': r['name'], 'time': '${r['time']}:00', 'kcal_target': 0, 'options': [{'name': 'Option A', 'is_default': true, 'items': []}]};
       final i = m.meals.indexWhere((x) => '${x['time']}'.compareTo('${meal['time']}') > 0);
       m.meals.insert(i < 0 ? m.meals.length : i, meal);
       m.sel = null;
@@ -276,11 +274,10 @@ class _MealPlanBuilderScreenState extends State<MealPlanBuilderScreen> {
     _change(() {
       meal['name'] = r['name'];
       meal['time'] = '${r['time']}:00';
-      meal['kcal_target'] = r['kcal_target'];
       final keep = m.sel == null ? null : m.meals[m.sel!.$1];
       m.meals.sort((a, b) => '${a['time']}'.compareTo('${b['time']}'));
       if (keep != null) m.sel = (m.meals.indexOf(keep), m.sel!.$2, m.sel!.$3);
-    }, toast: '${r['name']} saved', sub: 'Target ${_kcalL(r['kcal_target'] as num)} kcal');
+    }, toast: '${r['name']} saved', sub: mealTimeLabel('${r['time']}'));
   }
 
   Future<void> _deleteMeal(Map meal) async {
@@ -769,23 +766,26 @@ class _MealPlanBuilderScreenState extends State<MealPlanBuilderScreen> {
 
   Widget _targets(bool phone, {bool grid = false}) {
     final t = m.targets, p = m.planned;
+    // tracker 79: calories and macros are what the foods add up to (the server saves them on Save), so the number
+    // is the planned one and the bar shows each macro's share of the calories
+    final kc = p['kcal']!;
     final cells = [
-      ('Calories', p['kcal']!, t['kcal_target'] ?? 0, 'kcal', 'Meals add up to '),
-      ('Protein', p['protein']!, t['protein_g'] ?? 0, 'g', 'Planned '),
-      ('Carbs', p['carbs']!, t['carbs_g'] ?? 0, 'g', 'Planned '),
-      ('Fat', p['fat']!, t['fat_g'] ?? 0, 'g', 'Planned '),
+      ('Calories', kc, kc, 'kcal', 'From the foods'),
+      ('Protein', p['protein']!, kc, 'g', '% of calories'),
+      ('Carbs', p['carbs']!, kc, 'g', '% of calories'),
+      ('Fat', p['fat']!, kc, 'g', '% of calories'),
     ];
     final water = (t['water_ml'] ?? 0) / 1000;
     Widget cell((String, double, num, String, String) c) {
-      final (k, have, want, u, pre) = c;
-      final ok = want == 0 ? true : (have - want).abs() / want <= .05;
-      final col = ok ? AppColors.mbBarOk : (have > want ? AppColors.mbBarOver : AppColors.mbBarUnder);
-      final frac = want == 0 ? 0.0 : (have / want).clamp(0.0, 1.0);
+      final (k, have, all, u, pre) = c;
+      final kcal = u == 'kcal' ? have : have * (k == 'Fat' ? 9 : 4);
+      final frac = all <= 0 ? 0.0 : (kcal / all).clamp(0.0, 1.0);
+      final foot = all <= 0 ? 'Add foods to the meals' : (u == 'kcal' ? pre : '${(frac * 100).round()}$pre');
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: phone ? 2 : 4, children: [
         Text(k, style: AppText.s(phone ? 10.5 : 12, W.w6, color: AppColors.muted)),
         CutText.rich(
           TextSpan(children: [
-            TextSpan(text: kfmt(want)),
+            TextSpan(text: kfmt(have)),
             TextSpan(text: ' $u', style: AppText.s(12.5, W.w6, color: AppColors.muted)),
           ]),
           maxLines: 1,
@@ -797,9 +797,9 @@ class _MealPlanBuilderScreenState extends State<MealPlanBuilderScreen> {
           margin: EdgeInsets.symmetric(vertical: phone ? 2 : 0),
           decoration: BoxDecoration(color: AppColors.sub, borderRadius: AppRadius.all(3)),
           alignment: Alignment.centerLeft,
-          child: FractionallySizedBox(widthFactor: frac, child: Container(decoration: BoxDecoration(color: col, borderRadius: AppRadius.all(3)))),
+          child: FractionallySizedBox(widthFactor: frac, child: Container(decoration: BoxDecoration(color: AppColors.mbBarOk, borderRadius: AppRadius.all(3)))),
         ),
-        CutText('$pre${kfmt(have)} $u', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(phone ? 10.5 : 11.5, W.w6, color: ok ? AppColors.okText : AppColors.warnText)),
+        CutText(foot, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(phone ? 10.5 : 11.5, W.w6, color: AppColors.muted)),
       ]);
     }
 
@@ -814,7 +814,7 @@ class _MealPlanBuilderScreenState extends State<MealPlanBuilderScreen> {
           CutText(v, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(phone ? 15 : 20, W.w8, tabular: true)),
           Text('Daily target', style: AppText.s(phone ? 10.5 : 11.5, W.w6, color: AppColors.muted)),
         ]);
-    final edit = AppButton('Edit targets', icon: AppIcons.edit, size: BtnSize.sm, expand: phone || grid, tooltip: 'Daily targets for every client on this plan', onPressed: _edit ? _editTargets : null);
+    final edit = AppButton('Edit targets', icon: AppIcons.edit, size: BtnSize.sm, expand: phone || grid, tooltip: 'Fibre and water for every client on this plan', onPressed: _edit ? _editTargets : null);
     const line = BorderSide(color: AppColors.line);
     if (phone || grid) {
       Widget box(Widget c, {bool left = false}) => Container(
@@ -873,7 +873,7 @@ class _MealPlanBuilderScreenState extends State<MealPlanBuilderScreen> {
   Future<void> _editTargets() async {
     final r = await showTargetsModal(context, m.targets);
     if (r == null || !mounted) return;
-    _change(() => m.targets = r, toast: 'Targets updated', sub: '${kfmt(r['kcal_target']!)} kcal · P ${r['protein_g']} g · C ${r['carbs_g']} g · F ${r['fat_g']} g');
+    _change(() => m.targets = r, toast: 'Targets updated', sub: 'Fibre ${kfmt(r['fibre_g'] ?? 0)} g · Water ${fq((r['water_ml'] ?? 0) / 1000)} L');
   }
 
   // ─────────────────────────────── meal card (`.mb-meal`)
@@ -1283,6 +1283,10 @@ class _MealPlanBuilderScreenState extends State<MealPlanBuilderScreen> {
                     CutText('${c['full_name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13.5, W.w7, color: h ? AppColors.accentText : AppColors.text)),
                     CutText(custom ? (note.isEmpty ? 'Has changes only for them' : note) : 'Follows the master plan',
                         maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12, W.w5, color: AppColors.muted)),
+                    // tracker 79: what their day adds up to (their own copy's foods when custom)
+                    if (c['day'] is Map)
+                      CutText(_dayLine(c['day'] as Map),
+                          maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12, W.w6, color: AppColors.text2, tabular: true)),
                   ]),
                 ),
                 AppBadge(custom ? 'Custom version' : 'Master', tone: custom ? Tone.warn : Tone.info, plain: true),
@@ -1293,6 +1297,9 @@ class _MealPlanBuilderScreenState extends State<MealPlanBuilderScreen> {
       Text('Changes to the master reach everyone. A version note keeps one client\'s changes.', style: AppText.s(12, W.w5, color: AppColors.muted, h: 1.5)),
     ]);
   }
+
+  static String _dayLine(Map d) =>
+      '${kfmt((d['kcal'] as num?) ?? 0)} kcal · P ${kfmt((d['protein'] as num?) ?? 0)} · C ${kfmt((d['carbs'] as num?) ?? 0)} · F ${kfmt((d['fat'] as num?) ?? 0)} g';
 
   static const _permL = {
     'allow_swaps': 'Client can swap within the approved list',

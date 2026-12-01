@@ -35,10 +35,20 @@ def water_on(client):
     return water_habit(client, timezone.localdate()) is not None
 
 
+def water_ml(client):
+    """The client's daily water target in ml, as their water card shows it (nutrition.services.water_goal)."""
+    from apps.nutrition.models import MealPlanAssignment
+    from apps.nutrition.services import water_goal, water_habit
+
+    mp = MealPlanAssignment.objects.filter(client=client, status="active").select_related("plan", "custom_plan").first()
+    return water_goal(water_habit(client, timezone.localdate()), (mp.custom_plan or mp.plan) if mp else None)
+
+
 def state(client):
     """For the client profile: each toggle's value and whether the coach set it or it follows the plan."""
     cp = client.client_profile
     return {
+        "water_ml": water_ml(client),
         "daily_checkin": daily_on(client), "daily_checkin_auto": cp.daily_checkin is None,
         "weekly_checkin": weekly_on(client), "weekly_checkin_auto": cp.weekly_checkin is None,
         "water": water_on(client), "has_plan": has_plan(client),
@@ -66,3 +76,18 @@ def set_water(client, on, by=None):
     habit = (Habit.objects.filter(icon="water").order_by("created_at").first()
              or Habit.objects.create(name="Drink water", kind=Habit.Kind.COUNTER, target=12, unit="glasses", icon="water"))
     HabitAssignment.objects.create(habit=habit, client=client, start_date=today, active=True, assigned_by=by)
+
+
+def set_water_ml(client, ml, by=None):
+    """Tracker 79: the coach sets the client's daily water target on the client profile. It is the client's own
+    target on their water habit (in the habit's unit: ml, or glasses of 250 ml), so the water card, the reminder and
+    Habits all show it. Turns the water card on when it was off."""
+    from apps.habits.models import HabitAssignment
+
+    set_water(client, True, by=by)
+    a = (HabitAssignment.objects.filter(client=client, active=True, habit__icon="water").select_related("habit")
+         .order_by("-updated_at").first())
+    if a is None:
+        return
+    a.target = ml if a.habit.unit.strip().lower() == "ml" else max(1, round(ml / 250))
+    a.save(update_fields=["target", "updated_at"])
