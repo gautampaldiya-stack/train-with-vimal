@@ -350,7 +350,7 @@ class _DailyCheckinState extends State<DailyCheckin> {
         sub: q.help,
         label: label,
         got: v != null,
-        children: [CkScale(labels: q.labels, from: q.scaleFrom, value: q.scaleOf(v), onPick: (n) => _set(q, n))],
+        children: [CkScaleAnswer(q: q, value: v, onChanged: (n) => _set(q, n))],
       );
     }
     final t = _texts[q.id] ??= TextEditingController(text: '${v ?? ''}');

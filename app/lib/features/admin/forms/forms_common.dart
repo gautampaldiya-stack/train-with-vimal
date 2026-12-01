@@ -17,8 +17,11 @@ import '../../../core/widgets/tabs.dart';
 import '../../../core/widgets/tooltip.dart';
 import '../../trainer/client_profile/cp_content_drawers.dart' show DrSwitch, drField;
 import '../../client/checkins/checkins_model.dart' show CkQ, shownQs, compareLine;
-import '../../client/checkins/checkins_parts.dart' show CkChoice, CkDate, CkInput, CkPhone, CkScale;
+import '../../client/checkins/checkins_answers.dart';
+import '../../client/checkins/checkins_parts.dart' show CkChoice, CkDate, CkPhone, CkScaleAnswer, DashedBox;
 import 'options_editor.dart';
+import '../../../core/data/country_codes.dart';
+import '../../../core/widgets/country_picker.dart';
 
 /// Shared bits of Forms & check-ins and the Form builder (boards `Forms` / `FormBuilder` and their Mobile boards,
 /// D-50): form kinds and answer types with their icons, the status badge, the Create form modal, the fillable
@@ -170,7 +173,9 @@ class FmQ {
       ? '${options.length} options${other ? ' + Other' : ''}'
       : type == 'measures'
           ? (options.isEmpty ? 'The client\'s tracked measurements' : '${options.length} measurements')
-          : '';
+          : type == 'scale'
+              ? '${settings['from'] ?? 1}–${settings['to'] ?? 5}${other ? ' + Other' : ''}'
+              : '';
 }
 
 /// `.hb-ic.sm` tile of a form kind.
@@ -354,14 +359,32 @@ class _PreviewState extends State<_Preview> {
 
   /// The questions as the client app reads them, so the preview uses the client's own answer widgets (M76: "admin
   /// preview client jaisa").
-  late final cks = [for (final (i, q) in widget.qs.indexed) CkQ({...q.toJson(), 'id': i})];
+  late final cks = [
+    for (final (i, q) in widget.qs.indexed)
+      CkQ({
+        ...q.toJson(),
+        'id': i,
+        // the rows the client app gets from the server for a measurements question (no last values in a preview)
+        if (q.type == 'measures') 'measures': _measureRows(q),
+      }),
+  ];
+
+  static List<Map<String, dynamic>> _measureRows(FmQ q) {
+    final units = (q.settings['units'] as Map?) ?? const {};
+    final req = (q.settings['required'] as List?) ?? const [];
+    return [
+      for (final (k, l) in measureKeys)
+        if (q.options.isEmpty ? defaultMeasures.contains(k) : q.options.contains(k))
+          {'key': k, 'label': l, 'unit': k == 'body_fat' ? '%' : (k == 'muscle_mass' ? 'kg' : (units[k] == 'in' ? 'in' : 'cm')), 'required': req.contains(k)},
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
     final shown = shownQs(cks, (q) => ans[q.id]);
     return Padding(
       padding: const EdgeInsets.only(top: 14),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 18, children: [
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
         for (final q in shown) _q(q),
         if (widget.qs.isEmpty)
           Container(
@@ -384,55 +407,77 @@ class _PreviewState extends State<_Preview> {
 
   void _set(CkQ q, Object? v) => setState(() => ans[q.id] = v);
 
+  /// The client's empty photo slots (checkins_form), up to 3 a row; nothing can be added in a preview.
+  List<Widget> _photoSlots(CkQ q) {
+    final names = q.slots;
+    final per = names.length == 1 ? 2 : (names.length == 4 ? 2 : 3);
+    Widget slot(String name) => DashedBox(
+          color: AppColors.tickRing,
+          child: Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(color: AppColors.caWebBg, borderRadius: BorderRadius.circular(12)),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, spacing: 3, children: [
+              Container(
+                width: 34,
+                height: 34,
+                margin: const EdgeInsets.only(bottom: 4),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: AppColors.white, shape: BoxShape.circle, border: Border.all(color: AppColors.line)),
+                child: const AppIcon(AppIcons.camera, size: 17, color: AppColors.text2),
+              ),
+              Text(name, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13, W.w8)),
+              Text('Tap to add', textAlign: TextAlign.center, style: AppText.s(10.5, W.w6, color: AppColors.muted)),
+            ]),
+          ),
+        );
+    return [
+      for (var r = 0; r < names.length; r += per)
+        Row(spacing: 8, children: [
+          for (var i = r; i < r + per; i++)
+            Expanded(child: i < names.length ? AspectRatio(aspectRatio: 4 / 3, child: slot(names[i])) : const SizedBox()),
+        ]),
+      Text('Only your coach sees these photos.', style: AppText.s(12.5, W.w4, color: AppColors.muted, h: 1.45)),
+    ];
+  }
+
   Widget _q(CkQ q) {
     final v = ans[q.id];
     final answer = <Widget>[
-      if (q.type == 'scale') CkScale(labels: q.labels, from: q.scaleFrom, value: q.scaleOf(v), onPick: (n) => _set(q, n), lg: true),
+      if (q.type == 'scale') CkScaleAnswer(q: q, value: v, onChanged: (n) => _set(q, n), lg: true),
       if (q.isChoice || q.type == 'multiple') CkChoice(q: q, value: v, onChanged: (x) => _set(q, x)),
       if (q.type == 'date') CkDate(q: q, value: v, onPick: (d) => _set(q, d)),
       if (q.type == 'phone') CkPhone(q: q, value: v, onChanged: (x) => _set(q, x)),
-      if (q.type == 'short' || q.type == 'long' || q.type == 'number') ...[
-        CkInput(
+      if (q.type == 'number') CkNumberAnswer(q: q, value: v, onChanged: (n) => _set(q, n), compare: compareLine(q, cks, (x) => ans[x.id])),
+      if (q.type == 'short' || q.type == 'long')
+        CkTextAnswer(
+          q: q,
           controller: _texts[q.id] ??= TextEditingController(),
-          hint: q.type == 'number' ? 'Type a number${q.unitLabel == null ? '' : ' in ${q.unitLabel}'}' : 'Type your answer',
-          area: q.type == 'long',
-          keyboard: q.type == 'number' ? TextInputType.numberWithOptions(decimal: q.decimals) : null,
           onChanged: () => _set(q, _texts[q.id]!.text.trim().isEmpty ? null : _texts[q.id]!.text.trim()),
         ),
-        if (q.type == 'number' && compareLine(q, cks, (x) => ans[x.id]) != null)
-          Text(compareLine(q, cks, (x) => ans[x.id])!, style: AppText.s(12.5, W.w7, color: AppColors.accentText)),
-        if (q.suggestions.isNotEmpty) Wrap(spacing: 6, runSpacing: 6, children: [for (final t in q.suggestions) CaChip(t)]),
-      ],
-      if (q.type == 'measures')
-        Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
-          for (final (k, l) in measureKeys)
-            if (q.options.isEmpty ? defaultMeasures.contains(k) : q.options.contains(k))
-              Row(children: [Expanded(child: Text(l, style: AppText.s(13.5, W.w5))), Text('—', style: AppText.s(13, W.w7, color: AppColors.muted))]),
-        ]),
-      if (q.type == 'photo')
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(borderRadius: AppRadius.all(10), border: Border.all(color: AppColors.line2, width: 1.5)),
-          child: Column(spacing: 3, children: [
-            const AppIcon(AppIcons.camera, size: 20, color: AppColors.muted),
-            Text('Add photos', style: AppText.s(13, W.w7, color: AppColors.text2)),
-            Text(q.slots.join(' · '), style: AppText.s(12, W.w6, color: AppColors.muted)),
-          ]),
-        ),
+      if (q.type == 'measures') CkMeasuresAnswer(q: q, value: v, onChanged: (m) => _set(q, m)),
+      if (q.type == 'photo') ..._photoSlots(q),
     ];
     final n = cks.indexOf(q) + 1;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
-      Text.rich(
-        TextSpan(children: [
-          TextSpan(text: '$n. ', style: AppText.s(15, W.w8, color: AppColors.accentText)),
-          TextSpan(text: q.text),
-          if (q.required) TextSpan(text: ' *', style: AppText.s(15, W.w8, color: AppColors.badText)),
+    // the client's question card (checkins_form): number and text, Optional tag, help line, then the answer
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+      decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.line)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
+        Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 6, children: [
+          Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            Text('$n. ${q.text}', style: AppText.s(17, W.w8, h: 1.3)),
+            if (!q.required)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(color: AppColors.sub, borderRadius: BorderRadius.circular(5)),
+                child: Text('Optional', style: AppText.s(10.5, W.w7, color: AppColors.text2)),
+              ),
+          ]),
+          if (q.help.isNotEmpty) Text(q.help, style: AppText.s(12.5, W.w4, color: AppColors.muted)),
         ]),
-        style: AppText.s(15, W.w8, h: 1.35),
-      ),
-      if (q.help.isNotEmpty) Text(q.help, style: AppText.descSm),
-      ...answer,
-    ]);
+        ...answer,
+      ]),
+    );
   }
 }
 
@@ -490,13 +535,6 @@ String followLine(FmQ q, List<FmQ> all) {
   final no = (q.settings['show_if'] as Map?)?['is'] == 'no';
   return i < 0 ? '' : 'If ${i + 1} is ${no ? 'No' : 'Yes'}';
 }
-
-/// Phone country codes the coach can pick (Probid 30 Nov: a picker, not a typed code).
-const phoneCodes = [
-  ('+91', 'India'), ('+1', 'USA / Canada'), ('+44', 'UK'), ('+971', 'UAE'), ('+61', 'Australia'), ('+65', 'Singapore'),
-  ('+966', 'Saudi Arabia'), ('+974', 'Qatar'), ('+968', 'Oman'), ('+965', 'Kuwait'), ('+973', 'Bahrain'), ('+977', 'Nepal'),
-  ('+94', 'Sri Lanka'), ('+880', 'Bangladesh'), ('+49', 'Germany'), ('+33', 'France'), ('+64', 'New Zealand'), ('+27', 'South Africa'),
-];
 
 /// Measurements a "Body measurements" question can ask: body sizes only. Body fat is worked out, never asked
 /// (Probid 30 Nov), and muscle mass comes from a scale reading.
@@ -668,7 +706,7 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
             if ((w.type == 'yes_no' || w.type == 'number') && w.settings['uid'] != null) 'uid': w.settings['uid'],
             if (w.settings['show_if'] != null) 'show_if': w.settings['show_if'],
           };
-          if (!w.choice) w.other = false;
+          if (!w.choice && w.type != 'scale') w.other = false;
           w.suggestions = w.type == 'short' || w.type == 'long'
               ? [for (final l in tips.text.split('\n')) if (l.trim().isNotEmpty) l.trim()].take(8).toList()
               : [];
@@ -808,6 +846,7 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
                   Expanded(child: drField('Word at ${w.settings['from'] ?? 1}', AppTextField(controller: sLow, placeholder: 'e.g. Not at all'))),
                   Expanded(child: drField('Word at ${w.settings['to']}', AppTextField(controller: sHigh, placeholder: 'e.g. Very much'))),
                 ]),
+              DrSwitch(title: 'Add an "Other" option', sub: 'None of the numbers fits: the client writes their own answer', value: w.other, onChanged: (v) => set(() => w.other = v)),
             ]),
           ],
           if (questionTags(w.type).isNotEmpty && !(w.type == 'scale' && (w.settings['to'] ?? 5) != 5))
@@ -908,15 +947,27 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
           if (w.type == 'phone')
             _Panel(children: [
               drField(
-                'Country code',
-                AppSelect(
-                  () {
-                    final c = phoneCodes.where((x) => x.$1 == w.settings['cc']);
-                    return c.isEmpty ? '${w.settings['cc']}' : '${c.first.$1}  ${c.first.$2}';
-                  }(),
-                  entries: [for (final (c, l) in phoneCodes) MenuEntry('$c  $l', selected: w.settings['cc'] == c, onTap: () => set(() => w.settings['cc'] = c))],
+                'Country code it starts on',
+                Builder(
+                  builder: (b) => Hover(
+                    onTap: () async {
+                      final got = await showCountryPicker(b, current: '${w.settings['cc']}');
+                      if (got != null) set(() => w.settings['cc'] = got);
+                    },
+                    builder: (_, h, _) => Container(
+                      height: 40,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(color: AppColors.white, borderRadius: AppRadius.all(8), border: Border.all(color: h ? AppColors.lineHover : AppColors.line2)),
+                      child: Row(spacing: 8, children: [
+                        Text(countryOf('${w.settings['cc']}').$3, style: const TextStyle(fontSize: 16)),
+                        Expanded(child: Text('${w.settings['cc']}  ${countryOf('${w.settings['cc']}').$2}', style: AppText.s(14, W.w6))),
+                        const AppIcon(AppIcons.chevronDown, size: 16, color: AppColors.muted),
+                      ]),
+                    ),
+                  ),
                 ),
               ),
+              Text('The client can change it to any country while filling it.', style: AppText.descSm),
               Text(w.settings['cc'] == '+91' ? 'Takes a 10-digit mobile number, e.g. +91 98765 43210.' : 'Takes 6 to 13 digits after the code.', style: AppText.descSm),
             ]),
           if (w.type == 'short' || w.type == 'long')

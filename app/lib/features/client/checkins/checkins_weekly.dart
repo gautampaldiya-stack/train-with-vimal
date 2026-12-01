@@ -12,11 +12,9 @@ import '../../../core/widgets/client.dart';
 import '../../../core/widgets/hover.dart';
 import '../../../core/widgets/overlays.dart';
 import '../../../core/widgets/responsive.dart';
-import '../../../core/widgets/tabs.dart';
 import '../home/home_model.dart' show clock, dayShort;
-import '../progress/progress_model.dart' show pxAmt, pxDm;
-import '../progress/progress_parts.dart' show MeasureField;
 import 'checkins_model.dart';
+import 'checkins_answers.dart';
 import 'checkins_parts.dart';
 import '../../../core/widgets/tooltip.dart';
 
@@ -327,40 +325,22 @@ class _WeeklyCheckinState extends State<WeeklyCheckin> {
 
   List<Widget> _answer(CkQ q) {
     final v = _v['${q.id}'];
-    if (q.type == 'number' && q.asField) {
-      // a plain number box (the coach chose Field)
-      final t = _texts[q.id] ??= TextEditingController(text: v == null ? '' : '$v');
-      return [
-        CkInput(
-          controller: t,
-          hint: 'Type a number',
-          keyboard: const TextInputType.numberWithOptions(decimal: true),
-          onChanged: () => _set(q, double.tryParse(t.text.trim().replaceAll(',', '.'))),
-        ),
-        ?_quickPick(q, (v as num?)?.toDouble()),
-      ];
-    }
     if (q.type == 'number') {
-      final x = (v as num?)?.toDouble() ?? q.last ?? q.min ?? 0;
-      double fit(double n) => n.clamp(q.min ?? -1e9, q.max ?? 1e9).toDouble();
-      final st = q.step;
       final last = w.lastWeight;
       final isW = q.metric == 'weight';
-      final d = last == null ? null : ((x * q.factor - last) * 10).round() / 10;
-      final diff = d == null || !isW ? null : (d == 0 ? 'Same as last week' : '${kgChange(d)} since last week');
+      final x = (v as num?)?.toDouble() ?? q.last ?? q.min ?? 0;
+      final d = last == null || !isW ? null : ((x * q.factor - last) * 10).round() / 10;
+      final diff = d == null ? null : (d == 0 ? 'Same as last week' : '${kgChange(d)} since last week');
       return [
-        CkStepper(
-          value: x.toStringAsFixed(1),
-          suffix: q.unitLabel,
-          onMinus: () => _set(q, fit(((x - st) * 100).round() / 100)),
-          onPlus: () => _set(q, fit(((x + st) * 100).round() / 100)),
-          onType: (n) => _set(q, n),
-          under: diff == null
+        CkNumberAnswer(
+          q: q,
+          value: v,
+          onChanged: (n) => _set(q, n),
+          under: diff == null || q.asField
               ? null
               : Text(diff, style: AppText.s(12.5, W.w7, color: d! < 0 ? AppColors.okText : (d > 0 ? AppColors.amberText : AppColors.muted))),
         ),
-        ?_quickPick(q, x),
-        if (isW && !q.quick && (_todayWeight != null || last != null))
+        if (isW && !q.quick && !q.asField && (_todayWeight != null || last != null))
           CkTry(
             lead: 'Quick',
             items: [if (_todayWeight != null) 'This morning, ${_todayWeight!.toStringAsFixed(1)}', if (last != null) 'Last week, ${last.toStringAsFixed(1)}'],
@@ -369,7 +349,7 @@ class _WeeklyCheckinState extends State<WeeklyCheckin> {
       ];
     }
     if (q.type == 'scale') {
-      return [CkScale(labels: q.labels, from: q.scaleFrom, value: q.scaleOf(v), onPick: (n) => _set(q, n), lg: true)];
+      return [CkScaleAnswer(q: q, value: v, onChanged: (n) => _set(q, n), lg: true)];
     }
     if (q.isChoice || q.type == 'multiple') {
       return [CkChoice(q: q, value: v, onChanged: (x) => _set(q, x))];
@@ -385,85 +365,28 @@ class _WeeklyCheckinState extends State<WeeklyCheckin> {
       _save();
     }
 
-    return [
-      CkInput(controller: t, hint: q.suggestions.isEmpty ? 'Type your answer' : 'Type your answer, or tap a suggestion below', area: q.type == 'long', onChanged: changed),
-      // The coach's own chips; none = no chips (Probid 2026-10-31).
-      if (q.suggestions.isNotEmpty)
-        CkTry(
-          lead: 'Tap to add',
-          items: q.suggestions,
-          onPick: (s) {
-            final n = t.text.trim();
-            t.text = n.isNotEmpty && !n.contains(s) ? '$n. $s' : (n.contains(s) ? n : s);
-            changed();
-          },
-        ),
-    ];
+    return [CkTextAnswer(q: q, controller: t, onChanged: changed)];
   }
 
   // ─────────────────────────────── Body measurements (photo weeks, D-24)
 
 
   /// Every row starts at the last value; only the ones changed are sent, and they also land on Progress.
-  List<Widget> _measuresQ(CkQ q) {
-    final all = ((_v['${q.id}'] as Map?) ?? const {}).cast<String, dynamic>();
-    // cm / in: the client picks (Probid 30 Nov); it starts on the coach's unit, sent along as `_unit`
-    final lengths = [for (final m in q.measures) if ('${m['unit']}' == 'cm' || '${m['unit']}' == 'in') m];
-    final unit = '${all['_unit'] ?? (lengths.isNotEmpty && lengths.every((m) => m['unit'] == 'in') ? 'in' : 'cm')}';
-    final got = {for (final e in all.entries) if (e.key != '_unit') e.key: e.value};
-    void put(String k, double? n) {
-      final next = {...got};
-      n == null ? next.remove(k) : next[k] = n;
-      _set(q, next.isEmpty ? null : {...next, if (all['_unit'] != null) '_unit': all['_unit']});
-    }
-
-    void switchTo(String u) {
-      if (u == unit) return;
-      final f = u == 'in' ? 1 / 2.54 : 2.54;
-      final next = <String, dynamic>{
-        for (final e in got.entries)
-          e.key: lengths.any((m) => m['key'] == e.key) ? (((e.value as num) * f) * 10).round() / 10 : e.value,
-      };
-      _set(q, {...next, '_unit': u});
-    }
-
-    return [
-      if (lengths.isNotEmpty)
-        Row(children: [
-          Expanded(child: Text('Measure in', style: AppText.s(12.5, W.w6, color: AppColors.muted))),
-          SegmentedTabs<String>(items: const [TabItem('cm', 'cm'), TabItem('in', 'inch')], value: unit, onChanged: switchTo),
-        ]),
-      // two tiles a row: name, the number, and the last one or the change (Probid 30 Nov: "ache se ho")
-      LayoutBuilder(builder: (_, b) {
-        const gap = 10.0;
-        final cols = b.maxWidth >= 520 ? 3 : 2;
-        final w = (b.maxWidth - gap * (cols - 1)) / cols;
-        return Wrap(spacing: gap, runSpacing: gap, children: [
-          for (final m in q.measures) SizedBox(width: w, child: _measureTile(_inUnit(m, unit), got, put)),
-        ]);
-      }),
+  List<Widget> _measuresQ(CkQ q) => [
+    CkMeasuresAnswer(
+      q: q,
+      value: _v['${q.id}'],
+      onChanged: (m) => _set(q, m),
       // the estimate updates while she types (worked out from waist / neck / hips and height, never entered)
-      if (q.j['body_comp'] is Map) BodyCompCard(_estimate(q, got, unit)),
-      Text(
-        got.isEmpty ? 'Skip this step if you did not measure this week.' : '${got.length} of ${q.measures.length} measured · they also go on your Progress page',
-        style: AppText.s(12, W.w6, color: got.isEmpty ? AppColors.muted : AppColors.okText),
-      ),
-    ];
-  }
-
-  /// A measurement row shown in the client's unit: its last value converted too.
-  Map<String, dynamic> _inUnit(Map<String, dynamic> m, String unit) {
-    final from = '${m['unit']}';
-    if ((from != 'cm' && from != 'in') || from == unit) return m;
-    final last = (m['last'] as num?)?.toDouble();
-    return {...m, 'unit': unit, if (last != null) 'last': ((unit == 'in' ? last / 2.54 : last * 2.54) * 10).round() / 10};
-  }
+      extra: (got, unit) => q.j['body_comp'] is Map ? BodyCompCard(_estimate(q, got, unit)) : null,
+    ),
+  ];
 
   Map _estimate(CkQ q, Map<String, dynamic> got, String unit) {
     double? cm(String k) {
       final m = q.measures.where((x) => '${x['key']}' == k).firstOrNull;
       if (m == null) return null;
-      final r = _inUnit(m, unit);
+      final r = CkMeasuresAnswer.inUnit(m, unit);
       final v = (got[k] as num?)?.toDouble() ?? (r['last'] as num?)?.toDouble();
       if (v == null) return null;
       return '${r['unit']}' == 'in' ? v * 2.54 : v;
@@ -475,61 +398,6 @@ class _WeeklyCheckinState extends State<WeeklyCheckin> {
       if (x.metric == 'weight') weight = double.tryParse('${_v['${x.id}'] ?? ''}') ?? weight;
     }
     return BodyCompCard.estimate(q.j['body_comp'] as Map, waist: cm('waist'), neck: cm('neck'), hips: cm('hips'), weight: weight);
-  }
-
-  Widget _measureTile(Map<String, dynamic> m, Map<String, dynamic> got, void Function(String, double?) put) {
-    final k = '${m['key']}', unit = '${m['unit']}';
-    final last = (m['last'] as num?)?.toDouble();
-    final lastOn = m['last_date'] == null ? null : DateTime.tryParse('${m['last_date']}');
-    final now = (got[k] as num?)?.toDouble();
-    final on = now != null;
-    final diff = on && last != null ? now - last : null;
-    final String foot;
-    Color footInk = AppColors.muted;
-    if (diff != null) {
-      foot = diff.abs() < .05 ? 'Same as last time' : '${diff > 0 ? '+' : '−'}${pxAmt(diff.abs(), unit)} since ${lastOn == null ? 'last time' : pxDm(lastOn)}';
-      footInk = AppColors.text2;
-    } else if (on) {
-      foot = 'First time';
-    } else {
-      foot = last == null ? 'Not measured yet' : 'Last ${pxAmt(last, unit)}${lastOn == null ? '' : ' · ${pxDm(lastOn)}'}';
-    }
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-      decoration: BoxDecoration(
-        color: on ? AppColors.okBg : AppColors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: on ? AppColors.okText.withValues(alpha: .35) : AppColors.line),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
-        Row(spacing: 6, children: [
-          Expanded(
-            child: Text('${m['label']}${m['required'] == true ? ' *' : ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13, W.w7)),
-          ),
-          if (on) const AppIcon(AppIcons.checkCircle, size: 15, color: AppColors.okText),
-        ]),
-        // a plain number box (E29); empty = not measured this week
-        MeasureField(value: now, hint: last, unit: unit, name: '${m['label']}', width: double.infinity, onChanged: (n) => put(k, n)),
-        Text(foot, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(11.5, W.w5, color: footInk)),
-      ]),
-    );
-  }
-
-  /// Quick pick: chips around her last answer, the coach's step apart (Probid 2026-11-02).
-  Widget? _quickPick(CkQ q, double? now) {
-    final l = q.last;
-    if (!q.quick || l == null) return null;
-    final s = q.quickStep;
-    String f(double n) => n == n.roundToDouble() ? '${n.round()}' : n.toStringAsFixed(s < .1 ? 2 : 1);
-    final vals = [for (var i = -2; i <= 2; i++) ((l + i * s) * 100).round() / 100]
-        .where((n) => (q.min == null || n >= q.min!) && (q.max == null || n <= q.max!))
-        .toList();
-    return CkTry(lead: 'Last ${f(l)}', items: [for (final n in vals) f(n)], onPick: (t) {
-      final n = double.parse(t);
-      final c = _texts[q.id];
-      if (c != null) c.text = t;
-      _set(q, n);
-    });
   }
 
   /// Other on a choice question the coach allows it on: her own words, saved as "Other: …" (Probid 2026-10-31).

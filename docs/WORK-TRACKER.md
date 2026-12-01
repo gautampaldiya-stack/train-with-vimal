@@ -572,6 +572,7 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
     * ✅ Tracker K: 63–66, 68 done; 67 preview check baaki.
     * ✅ M76 question types (builder + client + onboarding) aur M72 client toggles + Edit plan fix.
     * ✅ Question editor redesign (Probid 30 Nov raat): number / options compact, apna scale 1–10 / 0–10, Yes/No ke andar follow-ups, photo count + naam, measurements bina body fat + client cm/inch, date range / date of birth, phone code picker, Preview fix (tooltip tap bug poori app me), activity drawer spacing.
+    * ✅ Probid 1 Dec: scale me alag "Other" (client apna jawab likhe); phone me saari countries ka searchable code (client bhi badal sake); preview aur client forms ek hi widgets se (number stepper/field, suggestion chips, measurements tiles, photo slots, client jaisa card).
     * ◐ Tracker P (circuit): plan bheja, Probid ke OK ka intezaar.
 
 ### M. Admin Panel

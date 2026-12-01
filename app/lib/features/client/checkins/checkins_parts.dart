@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../../core/icons/app_icons.dart';
 import '../../../core/icons/option_icons.dart';
 import '../../../core/theme/theme.dart';
+import '../../../core/widgets/country_picker.dart';
 import '../../../core/widgets/button.dart';
 import '../../../core/widgets/client.dart';
 import '../../../core/widgets/hover.dart';
@@ -119,6 +120,61 @@ class CkScale extends StatelessWidget {
         Expanded(child: Text(labels.first, style: AppText.s(11.5, W.w6, color: AppColors.muted))),
         Expanded(child: Text(labels.last, textAlign: TextAlign.right, style: AppText.s(11.5, W.w6, color: AppColors.muted))),
       ]),
+    ]);
+  }
+}
+
+/// A scale question's answer (Probid 1 Dec): the number row, and when the coach allows it an "Other" row where the
+/// client writes their own answer (sent as "Other: …"). One widget for check-ins, preview and onboarding.
+class CkScaleAnswer extends StatefulWidget {
+  const CkScaleAnswer({super.key, required this.q, required this.value, required this.onChanged, this.lg = false});
+  final CkQ q;
+  final Object? value;
+  final ValueChanged<Object?> onChanged;
+  final bool lg;
+  @override
+  State<CkScaleAnswer> createState() => _CkScaleAnswerState();
+}
+
+class _CkScaleAnswerState extends State<CkScaleAnswer> {
+  late final _t = TextEditingController(text: _isOther ? '${widget.value}'.replaceFirst(RegExp(r'^[Oo]ther:\s*'), '') : '');
+  late bool _other = _isOther;
+
+  bool get _isOther => '${widget.value ?? ''}'.toLowerCase().startsWith('other:');
+
+  @override
+  void dispose() {
+    _t.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final q = widget.q;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
+      CkScale(
+        labels: q.labels,
+        from: q.scaleFrom,
+        value: _other ? null : q.scaleOf(widget.value),
+        lg: widget.lg,
+        onPick: (n) {
+          setState(() => _other = false);
+          widget.onChanged(n);
+        },
+      ),
+      if (q.allowOther) ...[
+        CkOpt('Other', sub: 'None of these: write your own', on: _other, onTap: () {
+          setState(() => _other = !_other);
+          widget.onChanged(_other && _t.text.trim().isNotEmpty ? 'Other: ${_t.text.trim()}' : null);
+        }),
+        if (_other)
+          CkInput(
+            controller: _t,
+            hint: 'Write your answer',
+            autofocus: _t.text.isEmpty,
+            onChanged: () => widget.onChanged(_t.text.trim().isEmpty ? null : 'Other: ${_t.text.trim()}'),
+          ),
+      ],
     ]);
   }
 }
@@ -304,10 +360,13 @@ class CkTry extends StatelessWidget {
 
 /// `fl-in ck-in`: the note / answer box (taller with [area]).
 class CkInput extends StatelessWidget {
-  const CkInput({super.key, required this.controller, required this.hint, this.area = false, this.onChanged, this.keyboard});
+  const CkInput({super.key, required this.controller, required this.hint, this.area = false, this.onChanged, this.keyboard, this.autofocus = false});
   final TextEditingController controller;
   final String hint;
   final bool area;
+
+  /// Takes the cursor when it appears (the scale's "Other" box).
+  final bool autofocus;
   final VoidCallback? onChanged;
 
   /// A number answer: the number keyboard, one line.
@@ -330,6 +389,7 @@ class CkInput extends StatelessWidget {
           Expanded(
             child: TextField(
               controller: controller,
+              autofocus: autofocus,
               keyboardType: keyboard,
               minLines: area ? 3 : 1,
               maxLines: area ? 6 : (keyboard != null ? 1 : 3),
@@ -956,30 +1016,34 @@ class CkPhone extends StatefulWidget {
 class _CkPhoneState extends State<CkPhone> {
   late final _t = TextEditingController(text: '${widget.value ?? ''}'.replaceFirst(RegExp(r'^\+\d{1,4}\s*'), ''));
 
+  /// The coach's code to start; the client can pick any country (Probid 1 Dec).
+  late String _cc = RegExp(r'^\+\d{1,4}').stringMatch('${widget.value ?? ''}') ?? widget.q.cc;
+
   @override
   void dispose() {
     _t.dispose();
     super.dispose();
   }
 
+  void _send() {
+    final d = _t.text.replaceAll(RegExp(r'\D'), '');
+    widget.onChanged(d.isEmpty ? null : '$_cc $d');
+  }
+
   @override
   Widget build(BuildContext context) => Row(spacing: 8, children: [
-        Container(
-          height: 40,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(color: AppColors.sub, borderRadius: BorderRadius.circular(8), border: Border.all(color: AppColors.line)),
-          child: Text(widget.q.cc, style: AppText.s(14, W.w7)),
-        ),
+        CountryCodeBox(_cc, height: 44, onTap: () async {
+          final got = await showCountryPicker(context, current: _cc);
+          if (got == null || !mounted) return;
+          setState(() => _cc = got);
+          _send();
+        }),
         Expanded(
           child: CkInput(
             controller: _t,
-            hint: widget.q.cc == '+91' ? '10-digit mobile number' : 'Phone number',
+            hint: _cc == '+91' ? '10-digit mobile number' : 'Phone number',
             keyboard: TextInputType.phone,
-            onChanged: () {
-              final d = _t.text.replaceAll(RegExp(r'\D'), '');
-              widget.onChanged(d.isEmpty ? null : '${widget.q.cc} $d');
-            },
+            onChanged: _send,
           ),
         ),
       ]);

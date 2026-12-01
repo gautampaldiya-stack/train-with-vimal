@@ -19,8 +19,9 @@ import '../../../core/widgets/overlays.dart';
 import '../../../core/widgets/responsive.dart';
 import '../auth_frame.dart';
 import 'setup_state.dart';
+import '../../../core/widgets/country_picker.dart';
 import '../../client/checkins/checkins_model.dart' show CkQ;
-import '../../client/checkins/checkins_parts.dart' show CkDate, CkScale;
+import '../../client/checkins/checkins_parts.dart' show CkDate, CkPhone, CkScaleAnswer;
 import '../../../core/widgets/tooltip.dart';
 
 /// Brand side panel (desktop) for every setup page.
@@ -674,21 +675,15 @@ class _SetupScreenState extends State<SetupScreen> {
       case 'scale':
       case 'date':
         // the same widgets as the check-ins (Probid 30 Nov: no mismatch): own scales 1–10 / 0–10, date ranges
-        final ck = CkQ({'id': 0, 'type': q.type, 'scale_labels': q.scale, 'settings': q.settings});
+        final ck = CkQ({'id': 0, 'type': q.type, 'scale_labels': q.scale, 'settings': q.settings, 'allow_other': q.allowOther});
         return [
-          if (q.type == 'scale') CkScale(labels: ck.labels, from: ck.scaleFrom, value: ck.scaleOf(a), onPick: put, lg: true),
+          if (q.type == 'scale') CkScaleAnswer(q: ck, value: a, onChanged: put, lg: true),
           if (q.type == 'date' && ck.isRange) CkDate(q: ck, value: a, onPick: put),
           if (q.type == 'date' && !ck.isRange) _DateInput(label: '', req: q.required, value: a as String?, error: st.errors['q${q.id}'], onPick: put),
         ];
       case 'phone':
-        return [
-          _Input(
-            controller: _c('q${q.id}'),
-            keyboard: TextInputType.phone,
-            hint: '${q.settings['cc'] ?? '+91'}' == '+91' ? '98765 43210' : 'Mobile number',
-            lead: Padding(padding: const EdgeInsets.only(right: 4), child: Text('${q.settings['cc'] ?? '+91'}', style: AppText.s(14, W.w7))),
-          ),
-        ];
+        // the same phone box as the check-ins: any country, the coach's code to start (Probid 1 Dec)
+        return [CkPhone(q: CkQ({'id': 0, 'type': 'phone', 'settings': q.settings}), value: a, onChanged: put)];
       case 'number':
         return [
           _Input(
@@ -1321,9 +1316,10 @@ class _CountryCode extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Builder(
         builder: (anchor) => Hover(
-          onTap: () => showAppMenu(anchor, [
-            for (final (code, name) in SetupState.countryCodes) MenuEntry('$name  $code', selected: code == value, onTap: () => onPick(code)),
-          ], width: 240, alignRight: false),
+          onTap: () async {
+            final got = await showCountryPicker(anchor, current: value);
+            if (got != null) onPick(got);
+          },
           builder: (_, h, _) => Container(
             height: 44,
             padding: const EdgeInsets.only(right: 8),

@@ -16,6 +16,7 @@ import '../../../core/widgets/responsive.dart';
 import '../../../core/widgets/tooltip.dart';
 import '../home/home_model.dart' show clock, dayShort;
 import 'checkins_model.dart';
+import 'checkins_answers.dart';
 import 'checkins_parts.dart';
 import 'checkins_weekly.dart' show chSmall;
 
@@ -316,12 +317,18 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
 
   List<Widget> _answer(CkQ q) {
     final v = _v['${q.id}'];
-    if (q.type == 'scale') return [CkScale(labels: q.labels, from: q.scaleFrom, value: q.scaleOf(v), onPick: (n) => _set(q, n), lg: true)];
+    if (q.type == 'scale') return [CkScaleAnswer(q: q, value: v, onChanged: (n) => _set(q, n), lg: true)];
     // one option design for every choice type, multiple included (M76)
     if (q.isChoice || q.type == 'multiple') return [CkChoice(q: q, value: v, onChanged: (x) => _set(q, x))];
     if (q.type == 'date') return [CkDate(q: q, value: v, onPick: (d) => _set(q, d))];
     if (q.type == 'phone') return [CkPhone(q: q, value: v, onChanged: (x) => _set(q, x))];
     if (q.type == 'photo') return _photosQ(q);
+    if (q.type == 'measures') return [CkMeasuresAnswer(q: q, value: v, onChanged: (m) => _set(q, m))];
+    if (q.type == 'number') {
+      return [
+        CkNumberAnswer(q: q, value: v, onChanged: (n) => _set(q, n), compare: compareLine(q, _f!.questions, (x) => _v['${x.id}'])),
+      ];
+    }
     final t = _texts[q.id] ??= TextEditingController(text: '${v ?? ''}');
     void changed() {
       _v['${q.id}'] = t.text.trim().isEmpty ? null : t.text.trim();
@@ -329,17 +336,7 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
       _save();
     }
 
-    return [
-      CkInput(
-        controller: t,
-        hint: q.type == 'number' ? 'Type a number${q.unitLabel == null ? '' : ' in ${q.unitLabel}'}' : 'Type your answer',
-        area: q.type == 'long',
-        keyboard: q.type == 'number' ? TextInputType.numberWithOptions(decimal: q.decimals) : null,
-        onChanged: changed,
-      ),
-      if (q.type == 'number' && compareLine(q, _f!.questions, (x) => _v['${x.id}']) != null)
-        Text(compareLine(q, _f!.questions, (x) => _v['${x.id}'])!, style: AppText.s(12.5, W.w7, color: AppColors.accentText)),
-    ];
+    return [CkTextAnswer(q: q, controller: t, onChanged: changed)];
   }
 
   // ─────────────────────────────── Photos

@@ -1,3 +1,4 @@
+import '../../../core/data/country_codes.dart' as cc;
 import 'package:twv/core/safe_notifier.dart';
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
@@ -119,15 +120,8 @@ class SetupState extends SafeNotifier {
 
   /// The mobile number's country code (Probid 30 Nov); [v]['phone'] holds the number without it.
   String phoneCc = '+91';
-  static const countryCodes = [
-    ('+91', 'India'), ('+1', 'USA / Canada'), ('+44', 'United Kingdom'), ('+971', 'UAE'), ('+966', 'Saudi Arabia'),
-    ('+974', 'Qatar'), ('+965', 'Kuwait'), ('+968', 'Oman'), ('+973', 'Bahrain'), ('+61', 'Australia'),
-    ('+64', 'New Zealand'), ('+65', 'Singapore'), ('+60', 'Malaysia'), ('+977', 'Nepal'), ('+880', 'Bangladesh'),
-    ('+94', 'Sri Lanka'), ('+92', 'Pakistan'), ('+49', 'Germany'), ('+33', 'France'), ('+39', 'Italy'),
-    ('+34', 'Spain'), ('+31', 'Netherlands'), ('+353', 'Ireland'), ('+27', 'South Africa'), ('+254', 'Kenya'),
-    ('+234', 'Nigeria'), ('+81', 'Japan'), ('+82', 'South Korea'), ('+86', 'China'), ('+852', 'Hong Kong'),
-    ('+66', 'Thailand'), ('+62', 'Indonesia'), ('+63', 'Philippines'), ('+55', 'Brazil'), ('+52', 'Mexico'),
-  ];
+  /// Every country's code (Probid 1 Dec), from the shared list.
+  static List<(String, String)> get countryCodes => [for (final c in cc.countryCodes) (c.$1, c.$2)];
   Map<String, dynamic> extraAnswers = {};
 
   /// Start photos already saved (pose → url) and the ones picked now (pose → data URL).

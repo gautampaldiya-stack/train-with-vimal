@@ -157,8 +157,9 @@ class _AppTextFieldState extends State<AppTextField> {
 
 /// `.search`: magnifier + placeholder, min-width 260.
 class AppSearchField extends StatelessWidget {
-  const AppSearchField({super.key, this.placeholder = 'Search', this.onChanged, this.controller, this.width, this.icon});
+  const AppSearchField({super.key, this.placeholder = 'Search', this.onChanged, this.controller, this.width, this.icon, this.autofocus = false});
   final String placeholder;
+  final bool autofocus;
   final ValueChanged<String>? onChanged;
   final TextEditingController? controller;
   final double? width;
@@ -170,6 +171,7 @@ class AppSearchField extends StatelessWidget {
         child: AppTextField(
           controller: controller,
           placeholder: placeholder,
+          autofocus: autofocus,
           onChanged: onChanged,
           prefix: icon == null ? null : AppIcon(icon!, size: 16, color: AppColors.muted),
         ),

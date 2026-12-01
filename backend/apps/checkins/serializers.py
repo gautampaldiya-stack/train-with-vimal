@@ -224,7 +224,8 @@ class QuestionSerializer(serializers.ModelSerializer):
             attrs["metric"] = ""
         else:
             opts = []
-            attrs["allow_other"] = False
+            # a scale can take "Other": the client writes their own answer (Probid 1 Dec)
+            attrs["allow_other"] = bool(attrs.get("allow_other")) and t == QuestionType.SCALE
         attrs["options"] = opts
         tips = [" ".join(s.split()) for s in attrs.get("suggestions", []) if s and s.strip()]
         if t not in (QuestionType.SHORT, QuestionType.LONG):

@@ -127,6 +127,11 @@ def _clean_value(q, v):
     if t == QuestionType.SCALE:
         st = q.settings or {}
         lo, hi = st.get("from", 1), st.get("to", 5)
+        if q.allow_other and isinstance(v, str) and v.strip().lower().startswith("other:"):
+            v = v.strip()
+            if len(v) <= 6 or len(v) > 200:
+                raise ValidationError({str(q.id): ["Write your answer."]})
+            return v
         try:
             n = int(v)
         except (TypeError, ValueError):
@@ -261,8 +266,8 @@ def _measures(key, v, allowed=None):
 
 
 def _metric_value(q, v):
-    if v is None or not q.metric:
-        return None
+    if v is None or not q.metric or (q.type == QuestionType.SCALE and not isinstance(v, (int, float))):
+        return None  # a scale's "Other: …" answer has no number for Progress
     unit = (q.settings or {}).get("unit")
     if q.type == QuestionType.NUMBER and unit in UNIT_FACTOR:
         return round(float(v) * UNIT_FACTOR[unit], 1)

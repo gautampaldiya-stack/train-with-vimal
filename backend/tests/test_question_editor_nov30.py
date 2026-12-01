@@ -50,3 +50,17 @@ def test_measurements_in_the_unit_the_client_picked():
     assert _clean_value(q, {"waist": 30, "hips": 38, "_unit": "in"}) == {"waist": 76.2, "hips": 96.5}
     assert _clean_value(q, {"waist": 80, "_unit": "cm"}) == {"waist": 80.0}  # the coach's inches give way
     assert _clean_value(q, {"waist": 30}) == {"waist": 76.2}  # older apps: the coach's unit
+
+
+def test_scale_other_takes_the_clients_own_words():
+    d = _ok(type="scale", allow_other=True, settings={"to": 5})
+    assert d["allow_other"] is True
+    assert _ok(type="number", allow_other=True)["allow_other"] is False
+    form = Form.objects.create(name="T", type="survey", status="published")
+    q = Question.objects.create(form=form, text="Q", type="scale", settings={"from": 1, "to": 5}, allow_other=True)
+    assert _clean_value(q, "Other: depends on the day") == "Other: depends on the day"
+    with pytest.raises(ValidationError):
+        _clean_value(q, "Other: ")
+    q.allow_other = False
+    with pytest.raises(ValidationError):
+        _clean_value(q, "Other: x y")
