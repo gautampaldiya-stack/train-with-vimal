@@ -7,9 +7,11 @@ Updated with every push, so anyone (another Claude session, local Claude Code, a
 **Full list of done / remaining work: [../WORK-TRACKER.md](../WORK-TRACKER.md)** (update it with every push).
 
 ## Done
-- 2026-12-01 (latest): D-98 meal plan = one week (Mon–Sun): builder day strip, Apply to every day, Copy day /
-  meal to…, client copy too; plan numbers = week average. No migration. **Next:** Logs → exercise drawer + new Edit
-  exercise drawer, then P Circuit.
+- 2026-12-01 (latest): D-99 the coach sees an exercise in a drawer (About · History · Charts · Records, same widget
+  as the client's page) from the plan, a workout log and the program builder; Logs → Exercises tab removed; Edit
+  exercise uses the builder's form. No migration. **Next:** P Circuit, then the simpler automation builder.
+- 2026-12-01: D-98 meal plan = one week (Mon–Sun): builder day strip, Apply to every day, Copy day /
+  meal to…, client copy too; plan numbers = week average. No migration.
 - 2026-12-01: tracker N Package (D-97): package built in the client profile (Package tab, builder in
   place like the workout editor), the only way to give plans; Draft / Scheduled / Active / Ending soon / Completed,
   alerts 15/10/5 days, At risk from 10; client My package card + Home "Your plan starts on". Migrations packages

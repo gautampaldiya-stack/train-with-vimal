@@ -11,14 +11,15 @@ import '../../../core/widgets/badge.dart';
 import '../../../core/widgets/button.dart';
 import '../../../core/widgets/card.dart';
 import '../../../core/widgets/media.dart' show mediaClock, playVideoFull, showImageViewer;
+import '../../../core/widgets/hover.dart';
 import '../../../core/widgets/overlays.dart';
 import '../../../core/widgets/responsive.dart';
 import 'cp_common.dart';
 import 'cp_logs.dart' show cpWeeklyLine;
 import 'cp_logs_parts.dart';
 import 'cp_model.dart';
+import 'cp_plans_parts.dart' show showClientExerciseDrawer;
 import '../../../core/widgets/tooltip.dart';
-import '../../client/train/exercise_details.dart' show ExerciseNameLink;
 
 // The log drawer each Logs row opens (board `logd`): a workout with every set, a day's meals with macros, a daily
 // or weekly check-in's answers and photos (weekly ones still to review can be replied to and marked reviewed,
@@ -194,20 +195,21 @@ Widget _chip(String t, bool ok) => Container(
       child: Text(t, style: AppText.s(12, W.w6, color: ok ? AppColors.okText : AppColors.badText, tabular: true)),
     );
 
-Widget _exRow(int i, String name, Tone tone, Widget sets, String sum, {bool last = false, String? exerciseId, String? clientId}) => Container(
+Widget _exRow(int i, String name, Tone tone, Widget sets, String sum, {bool last = false, String? exerciseId, CpController? c}) => Container(
       padding: const EdgeInsets.symmetric(vertical: 11),
       decoration: BoxDecoration(border: last ? null : const Border(bottom: BorderSide(color: AppColors.line))),
       child: Row(spacing: 12, children: [
         _num(i, tone),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 5, children: [
-            // tap: this exercise's History and Records for the client, the same page the client sees (tracker I59)
-            if (exerciseId != null && exerciseId.isNotEmpty)
-              ExerciseNameLink(
-                exerciseId: exerciseId,
-                name: name,
-                clientId: clientId,
-                child: Text(name, style: AppText.s(13.5, W.w7, color: AppColors.accentText)),
+            // tap: this exercise's About · History · Charts · Records for the client in a drawer, the same numbers the
+            // client's app shows (Probid 1 Dec: no separate page for the coach)
+            if (exerciseId != null && exerciseId.isNotEmpty && c != null)
+              Builder(
+                builder: (ctx) => Hover(
+                  onTap: () => showClientExerciseDrawer(ctx, exerciseId: exerciseId, name: name, clientId: c.id, first: c.first),
+                  builder: (_, h, _) => Text(name, style: AppText.s(13.5, W.w7, color: h ? AppColors.accent : AppColors.accentText)),
+                ),
               )
             else
               Text(name, style: AppText.s(13.5, W.w7)),
@@ -262,7 +264,7 @@ Widget _workout(CpController c, Map r, Map d, _Nav nav) {
           i + 1,
           '${e.value.first['exercise_name']}',
           exerciseId: '${e.value.first['exercise'] ?? ''}',
-          clientId: c.id,
+          c: c,
           done >= n ? Tone.ok : (done == 0 ? Tone.neutral : Tone.warn),
           Wrap(spacing: 6, runSpacing: 6, children: [
             for (final s in e.value) _chip(_setText(s, body: (d['body_kg'] as num?)?.toDouble()), s['done'] == true),
@@ -280,7 +282,7 @@ Widget _workout(CpController c, Map r, Map d, _Nav nav) {
         order.length + i + 1,
         '${x['name']}',
         exerciseId: '${x['exercise'] ?? ''}',
-        clientId: c.id,
+        c: c,
         Tone.bad,
         Text(['Skipped', if ('${x['reason'] ?? ''}'.isNotEmpty) '${x['reason']}', if ('${x['replaced_name'] ?? ''}'.isNotEmpty) 'did ${x['replaced_name']} instead'].join(' · '), style: AppText.cap),
         '',

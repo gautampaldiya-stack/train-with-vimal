@@ -81,5 +81,6 @@ One file per decision. Add a new file for every new decision (next number), and 
 | [D-96](0096-weeks-swap-copy-alternatives.md) | Plan weeks in client edit, Copy week to…, Import from a plan, Swap days (client + coach), exercise alternatives | 2026-12-01 |
 | [D-94](0094-main-invite-links.md) | Every trainer and Vimal has a main invite link; links follow when a trainer leaves | 2026-12-01 |
 | [D-98](0098-meal-plan-week.md) | A meal plan is one week (Mon–Sun) that repeats: day strip, Apply to every day, Copy day / meal to… in the builder and the client copy; numbers = week average | 2026-12-01 |
+| [D-99](0099-exercise-drawer.md) | The coach sees an exercise in a drawer (About · History · Charts · Records, same widget as the client's page); no Logs → Exercises tab; Edit exercise uses the program builder's form | 2026-12-01 |
 | [D-97](0097-packages-per-client.md) | Packages built in the client profile (no library page), the only way to give plans; client sees My package | 2026-12-01 |
 | [D-31](0031-trainer-activity-and-fixes.md) | Trainer Activity card, stat cards fill the row, menus fit the screen, readable guides | 2026-10-16 |

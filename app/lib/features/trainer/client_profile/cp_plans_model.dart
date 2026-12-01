@@ -254,6 +254,15 @@ class ExerciseDrafts {
   /// The copy of exercise [n] the drawer reads and writes.
   Map of(int n) => _copies.putIfAbsent(n, () => Map.of(live[n] as Map));
 
+  /// The copies made so far (exercise index → copy), to check them before Done.
+  Iterable<MapEntry<int, Map>> get copies => _copies.entries;
+
+  /// The copies that differ from the live exercise (opening one and leaving it as is does not count).
+  List<Map> get changed => [
+        for (final MapEntry(key: n, value: d) in _copies.entries)
+          if (n < live.length && d.keys.any((k) => d[k] != (live[n] as Map)[k])) d,
+      ];
+
   /// Forget exercise [n]'s copy (after Swap replaced it).
   void drop(int n) => _copies.remove(n);
 

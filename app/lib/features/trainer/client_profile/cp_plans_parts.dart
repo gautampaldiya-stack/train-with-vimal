@@ -16,8 +16,7 @@ import '../../../core/widgets/media.dart';
 import '../../../core/widgets/overlays.dart';
 import '../../../core/widgets/responsive.dart';
 import '../../../core/widgets/tabs.dart';
-import '../../client/train/train_model.dart' show regionsOf;
-import '../../client/train/train_parts.dart' show BodyMap;
+import '../../client/train/exercise_details.dart' show ExerciseDetailsBody;
 import 'cp_common.dart';
 import 'cp_model.dart';
 import 'cp_plans_model.dart';
@@ -456,9 +455,11 @@ Widget _quote(String label, String text) => Container(
       ]),
     );
 
-/// Exercise drawer (`exd`): video, Sets / Reps / Rest / Load / RPE / Tempo, what changed, superset, notes, how to
-/// do it, form cues, muscles. Prev / next walk the day. Footer: `Swap exercise` · `Edit for X` (the editor).
-/// The Program builder opens it without a client ([c] null) and gives its own [footer] (the exercise at `n`).
+/// Exercise drawer (Probid 1 Dec: the coach sees an exercise in a drawer, the same About · History · Charts · Records
+/// the client's app shows, no separate page). About starts with what this plan asks for (Sets / Reps / Rest / Load /
+/// RPE / Tempo, what changed, superset, notes), then the exercise itself (media, facts, instructions, muscles, form
+/// cues, the client's numbers). Prev / next walk the day. Footer: `Swap exercise` · `Edit for X` (the editor).
+/// The Program builder opens it without a client ([c] null): About only, read from the library, with its own [footer].
 Future<void> showExerciseDrawer(BuildContext context,
     {CpController? c,
     required List<Map> list,
@@ -470,8 +471,6 @@ Future<void> showExerciseDrawer(BuildContext context,
     VoidCallback? onEdit,
     List<Widget> Function(BuildContext ctx, int n)? footer}) {
   final i = ValueNotifier(start);
-  final cache = <String, Future<Map>>{};
-  Future<Map> detail(Map e) => cache.putIfAbsent('${e['exercise']}', () => Services.api.get<Map>('exercises/${e['exercise']}/'));
   final tags = tagsOf(list);
   return showAppDrawer(
     context,
@@ -480,6 +479,9 @@ Future<void> showExerciseDrawer(BuildContext context,
     titleAt: (n) => exName(list[n]),
     sub: dayLabel,
     icon: AppIcons.dumbbell,
+    wide: true,
+    fixedBody: true,
+    bleed: true,
     headerAction: ValueListenableBuilder(
       valueListenable: i,
       builder: (_, n, _) => Row(mainAxisSize: MainAxisSize.min, children: [
@@ -491,66 +493,14 @@ Future<void> showExerciseDrawer(BuildContext context,
       valueListenable: i,
       builder: (ctx, n, _) {
         final e = list[n];
-        final w = was(n);
-        final mate = '${e['superset_group'] ?? ''}'.isEmpty
-            ? null
-            : list.indexed.where((x) => x.$1 != n && x.$2['superset_group'] == e['superset_group']).map((x) => exName(x.$2)).firstOrNull;
-        return FutureBuilder<Map>(
-          future: detail(e),
-          builder: (ctx, snap) {
-            final x = snap.data ?? (e['exercise_detail'] as Map?) ?? const {};
-            final ov = (e['override'] as Map?) ?? const {};
-            final how = [for (final s in (ov['how_to'] as List?) ?? (x['how_to'] as List?) ?? const []) '$s'];
-            final cues = [for (final s in (ov['form_cues'] as List?) ?? (x['form_cues'] as List?) ?? const []) '$s'];
-            final yt = '${ov['youtube_url'] ?? x['youtube_url'] ?? ''}';
-            final also = [for (final a in (x['also_works'] as List?) ?? const []) '${(a as Map)['muscle']}'];
-            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const SizedBox(height: 14),
-              Text('${exName(e)} · exercise ${n + 1} of ${list.length} · ${tags[n].$1}', style: AppText.cap),
-              const SizedBox(height: 10),
-              if (snap.connectionState != ConnectionState.done && snap.data == null)
-                const SizedBox(height: 64, child: CpLoading())
-              else
-                ExMedia(key: ValueKey('${e['exercise']}'), media: x['media'] as Map?, link: yt, name: exName(e), tone: n),
-              _kpis([
-                ('Sets', '${e['sets']}'),
-                ('Reps', '${e['reps']}'),
-                ('Rest', restText(e['rest_seconds']).ifEmpty('–')),
-                ('Load', loadText(e).ifEmpty('–')),
-                ('RPE', '${e['rpe'] ?? '–'}'),
-                ('Tempo', '${e['tempo'] ?? ''}'.ifEmpty('–')),
-              ]),
-              if (w != null || e['edited'] == true)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Wrap(spacing: 8, runSpacing: 6, children: [
-                    if (w != null) Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [AppBadge('Changed for ${c?.first}', tone: Tone.info, plain: true), Text(w, style: AppText.cap)]),
-                    if (e['edited'] == true) AppBadge('Edited in $program', tone: Tone.warn, plain: true),
-                  ]),
-                ),
-              if (mate != null) _quote('Superset ${e['superset_group']}', 'With $mate: one set of each, then rest.'),
-              if ('${e['note'] ?? ''}'.isNotEmpty) _quote(c == null ? 'Note' : 'Note for ${c.first}', '${e['note']}'),
-              if (dayNote.isNotEmpty) _quote('Coach note for this day', dayNote),
-              if (how.isNotEmpty) ...[
-                _sub('How to do it'),
-                for (final (k, s) in how.indexed) Padding(padding: const EdgeInsets.only(bottom: 4), child: Text('${k + 1}. $s', style: AppText.s(13, W.w5, color: AppColors.text2, h: 1.5))),
-              ],
-              if (cues.isNotEmpty) ...[
-                _sub('Form cues'),
-                for (final s in cues)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
-                      const Padding(padding: EdgeInsets.only(top: 2), child: AppIcon(AppIcons.check, size: 14, color: AppColors.okText)),
-                      Expanded(child: Text(s, style: AppText.s(13, W.w5, color: AppColors.text2, h: 1.5))),
-                    ]),
-                  ),
-              ],
-              _sub('Muscles'),
-              _ExMap(primary: '${x['primary_muscle'] ?? x['muscle_group'] ?? ''}'.ifEmpty('Main muscle'), also: also),
-              const SizedBox(height: 8),
-            ]);
-          },
+        return ExerciseDetailsBody(
+          key: ValueKey('ex-$n-${e['exercise']}'),
+          exerciseId: '${e['exercise']}',
+          clientId: c?.id,
+          library: c == null,
+          owner: c?.first,
+          custom: e['override'] as Map?,
+          aboutTop: _planBlock(list, n, tags[n].$1, c: c, was: was(n), dayNote: dayNote, program: program),
         );
       },
     ),
@@ -564,25 +514,73 @@ Future<void> showExerciseDrawer(BuildContext context,
               ),
             ]
         : (ctx) => [
-      _fnote(
-        ctx,
-        ValueListenableBuilder(
-          valueListenable: i,
-          builder: (_, n, _) => CutText(was(n) != null ? 'Changed for ${c?.first} · master is the same' : 'Same as the master plan',
-              maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.cap),
-        ),
-      ),
-      AppButton('Swap exercise', icon: AppIcons.swap, onPressed: () {
-        Navigator.of(ctx).pop();
-        onEdit?.call();
-      }),
-      AppButton.primary('Edit for ${c?.first}', icon: AppIcons.edit, onPressed: () {
-        Navigator.of(ctx).pop();
-        onEdit?.call();
-      }),
-    ],
+              _fnote(
+                ctx,
+                ValueListenableBuilder(
+                  valueListenable: i,
+                  builder: (_, n, _) => CutText(was(n) != null ? 'Changed for ${c?.first} · master is the same' : 'Same as the master plan',
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.cap),
+                ),
+              ),
+              AppButton('Swap exercise', icon: AppIcons.swap, onPressed: () {
+                Navigator.of(ctx).pop();
+                onEdit?.call();
+              }),
+              AppButton.primary('Edit for ${c?.first}', icon: AppIcons.edit, onPressed: () {
+                Navigator.of(ctx).pop();
+                onEdit?.call();
+              }),
+            ],
   ).whenComplete(() => disposeLater([i]));
 }
+
+/// About's first block in the exercise drawer: "In this plan" (exercise n of the day, its tag), the six numbers,
+/// what changed for the client, the superset mate and the notes.
+Widget _planBlock(List<Map> list, int n, String tag, {CpController? c, String? was, required String dayNote, required String program}) {
+  final e = list[n];
+  final mate = '${e['superset_group'] ?? ''}'.isEmpty
+      ? null
+      : list.indexed.where((x) => x.$1 != n && x.$2['superset_group'] == e['superset_group']).map((x) => exName(x.$2)).firstOrNull;
+  return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    Row(children: [
+      Expanded(child: Text('In this plan', style: AppText.s(17, W.w7))),
+      Text('Exercise ${n + 1} of ${list.length}${tag == '${n + 1}' ? '' : ' · $tag'}', style: AppText.cap),
+    ]),
+    _kpis([
+      ('Sets', '${e['sets']}'),
+      ('Reps', '${e['reps']}'),
+      ('Rest', restText(e['rest_seconds']).ifEmpty('–')),
+      ('Load', loadText(e).ifEmpty('–')),
+      ('RPE', '${e['rpe'] ?? '–'}'),
+      ('Tempo', '${e['tempo'] ?? ''}'.ifEmpty('–')),
+    ]),
+    if (was != null || e['edited'] == true)
+      Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Wrap(spacing: 8, runSpacing: 6, children: [
+          if (was != null) Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [AppBadge('Changed for ${c?.first}', tone: Tone.info, plain: true), Text(was, style: AppText.cap)]),
+          if (e['edited'] == true) AppBadge('Edited in $program', tone: Tone.warn, plain: true),
+        ]),
+      ),
+    if (mate != null) _quote('Superset ${e['superset_group']}', 'With $mate: one set of each, then rest.'),
+    if ('${e['note'] ?? ''}'.isNotEmpty) _quote(c == null ? 'Note' : 'Note for ${c.first}', '${e['note']}'),
+    if (dayNote.isNotEmpty) _quote('Coach note for this day', dayNote),
+  ]);
+}
+
+/// An exercise from a workout log (client profile → Logs → a workout): the same drawer with the client's About ·
+/// History · Charts · Records, no plan block, no footer.
+Future<void> showClientExerciseDrawer(BuildContext context, {required String exerciseId, required String name, required String clientId, required String first, int tab = 0}) =>
+    showAppDrawer(
+      context,
+      title: name,
+      sub: '$first’s exercise',
+      icon: AppIcons.dumbbell,
+      wide: true,
+      fixedBody: true,
+      bleed: true,
+      builder: (_) => ExerciseDetailsBody(exerciseId: exerciseId, clientId: clientId, owner: first, tab: tab),
+    );
 
 /// The exercise's video, YouTube link, picture or web link inside the drawer (the same players as the client
 /// guide): a video and a YouTube video play right here, a picture opens full screen, a web link opens the
@@ -964,43 +962,3 @@ extension on String {
   String ifEmpty(String other) => isEmpty ? other : this;
 }
 
-/// `cp-exmap`: the body map (84 wide figures) next to Primary and Also works chips; stacked when the drawer is narrow.
-class _ExMap extends StatelessWidget {
-  const _ExMap({required this.primary, required this.also});
-  final String primary;
-  final List<String> also;
-
-  @override
-  Widget build(BuildContext context) {
-    final map = <String, String>{};
-    for (final r in regionsOf(primary)) {
-      map[r] = 'p';
-    }
-    for (final a in also) {
-      for (final r in regionsOf(a)) {
-        map.putIfAbsent(r, () => 's');
-      }
-    }
-    Widget chip(String t, {bool pri = false}) => Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          decoration: BoxDecoration(color: pri ? AppColors.accent : AppColors.sub, borderRadius: AppRadius.all(6)),
-          child: Text(t, style: AppText.s(12.5, pri ? W.w7 : W.w6, color: pri ? AppColors.white : AppColors.text2)),
-        );
-    Widget k(String t) => Text(t, style: AppText.s(11.5, W.w7, color: AppColors.muted));
-    final text = Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 6, children: [
-      k('Primary'),
-      chip(primary, pri: true),
-      if (also.isNotEmpty) ...[
-        const SizedBox(height: 2),
-        k('Also works'),
-        Wrap(spacing: 6, runSpacing: 6, children: [for (final a in also) chip(a)]),
-      ],
-    ]);
-    final bm = BodyMap(map, figWidth: 84, twoKeys: true);
-    return LayoutBuilder(
-      builder: (_, box) => box.maxWidth >= 400
-          ? Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 14, children: [bm, Expanded(child: text)])
-          : Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [bm, text]),
-    );
-  }
-}

@@ -18,6 +18,37 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+## 2026-12-01 (28) · Exercise drawer for the coach; no Logs → Exercises tab; new Edit exercise
+- **Pehle:**
+  - Logs me "Exercises" tab tha. Exercise par tap karne se client wala full page khulta tha.
+  - Plan me exercise tap par purana drawer khulta tha (sirf video, numbers aur how-to).
+  - "Edit exercise" drawer me purane chhote boxes the (Sets / RPE typed, BPM do alag box, koi check nahi).
+- **Ab:**
+  - Logs → Exercises tab aur uski API hat gayi.
+  - Exercise par tap karne se ek drawer khulta hai: About · History · Charts · Records. Ye wahi widget hai jo client
+    app me hai, isliye numbers same hain.
+    - Plan me: About ke upar "In this plan" (Sets / Reps / Rest / Load / RPE / Tempo, notes), aur footer Swap / Edit for X.
+    - Workout log me exercise ke naam par tap: wahi drawer.
+    - Program builder me ⋯ → Exercise details: sirf About, library se.
+  - "Edit exercise" builder ke "Edit sets and rest" wala hi form hai (`ExerciseSetsForm`):
+    - Sets aur RPE stepper, Reps hint ke saath, rest wheels, warm-up / drop / per-set rest, rest lock;
+    - Tempo, Load, cardio ke liye BPM range (checks ke saath), note.
+    - Upar exercise card hai: picture, Swap, Alternatives.
+    - Phone par Previous / Next ek line me hain.
+  - Program builder me "Edit sets and rest" ka modal hata diya (Probid: "ye modal ki need kya hai"). Ab wahan bhi
+    yahi Edit exercise drawer hai (Alternatives, Previous / Next, Done); menu ka naam "Edit exercise".
+- **Kyun:** Probid 1 Dec ("logs me exercise ka tab ... jaroorat nahi ... drawer me show karna hai", "Edit exercise
+  ... ache se new banao ... jo details create me hai vo edit me ho").
+- **Updated:**
+  - backend: apps/training/{views,services}.py (`exercises` action / `exercise_list` hataye), tests/test_logs_audit_m73.py.
+  - app:
+    - client/train/exercise_details.dart (`ExerciseDetailsBody`);
+    - core/widgets/overlays.dart (`bleed`, phone title follows ‹ ›);
+    - trainer/client_profile/{cp_plans_parts,cp_logs,cp_logs_detail,cp_plans_edit,cp_plans_model}.dart;
+    - library/programs/{exercise_form (naya),builder_sheets}.dart.
+  - docs: api-endpoints, status.md, WORK-TRACKER, CURRENT.md.
+  - Decision D-99.
+
 ## 2026-12-01 (27) · Meal plan = ek hafta (Mon–Sun), din ke hisaab se meals
 - **Pehle:** Library meal builder me sirf "har din" ke meals the; kisi ek din ke alag meals sirf client ki copy me ho sakte the. Copy day / copy meal nahi tha.
 - **Ab:**

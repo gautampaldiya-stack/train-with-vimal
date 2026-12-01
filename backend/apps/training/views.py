@@ -694,17 +694,6 @@ class ClientWorkoutLogViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, 
         return Response({"exercise": ExerciseSerializer(ex, context={"request": request}).data,
                          **services.exercise_details(client, ex)})
 
-    @action(detail=False, url_path="exercises")
-    def exercises(self, request, client_pk=None):
-        """Client profile → Logs → Exercises (M74): every exercise done in `?range=`, with times, last done, PRs and
-        the all-time records; tap one for its About / History / Charts / Records (`exercise-details`)."""
-        from apps.clients.logs import page_of
-        from apps.clients.metrics import resolve_range
-
-        client = self._client()
-        start, end = resolve_range(request.query_params, client)
-        return Response(page_of(services.exercise_list(client, start, end), request.query_params))
-
     @action(detail=False, url_path="exercise-history")
     def exercise_history(self, request, client_pk=None):
         """Client profile → an exercise → History: every session of it, newest first, with sets and volume."""

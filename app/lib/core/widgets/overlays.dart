@@ -339,7 +339,9 @@ Future<T?> showAppDrawer<T>(
   bool footerLine = true,
   ValueListenable<int>? at,
   String Function(int)? titleAt,
+  bool bleed = false,
 }) {
+  // [bleed]: with [fixedBody], the body runs edge to edge (no 16 side padding): a tab row and full-width media.
   // [at] + [titleAt]: a drawer with ‹ › that moves through items keeps its title on the item shown (Probid 18 Nov:
   // the meal drawer said "Lunch" while it showed the snack).
   // [footerLine]: false drops the line above the footer (Edit exercise drawer, Probid tracker F43).
@@ -348,7 +350,7 @@ Future<T?> showAppDrawer<T>(
   if (!OpenGuard.pass()) return Future.value(null);
   if (context.isPhone) {
     OpenGuard.same();
-    return showAppSheet<T>(context, title: title, sub: sub, builder: builder, footer: footer, tall: true, fixedBody: fixedBody);
+    return showAppSheet<T>(context, title: title, sub: sub, builder: builder, footer: footer, tall: true, fixedBody: fixedBody, bleed: bleed, titleOf: at == null || titleAt == null ? null : () => titleAt(at.value), listen: at);
   }
   return showGeneralDialog<T>(
     context: context,
@@ -390,7 +392,7 @@ Future<T?> showAppDrawer<T>(
             ),
             Expanded(
               child: fixedBody
-                  ? Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: builder(ctx))
+                  ? Padding(padding: EdgeInsets.symmetric(horizontal: bleed ? 0 : 16), child: builder(ctx))
                   : SingleChildScrollView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), child: builder(ctx)),
             ),
             if (footer != null)
@@ -422,6 +424,7 @@ Future<T?> showAppSheet<T>(
   String Function()? titleOf,
   String Function()? subOf,
   bool fixedBody = false,
+  bool bleed = false,
   List<ChangeNotifier> owns = const [],
 }) {
   if (!OpenGuard.pass()) return Future.value(null);
@@ -450,7 +453,7 @@ Future<T?> showAppSheet<T>(
         header(ctx),
         Flexible(
           child: fixedBody
-              ? Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: builder(ctx))
+              ? Padding(padding: EdgeInsets.symmetric(horizontal: bleed ? 0 : 16), child: builder(ctx))
               : SingleChildScrollView(padding: const EdgeInsets.symmetric(horizontal: 16), child: builder(ctx)),
         ),
         if (footer != null)

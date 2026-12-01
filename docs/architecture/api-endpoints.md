@@ -356,7 +356,6 @@ Generated from the Django URL config. Base: `/api/v1/`. Full request/response sh
 | `clients/<client_pk>[0-9a-f-]+)/programs/<pk>/replace/` | POST | ClientProgramViewSet | Client profile → Plans → Workout slot. |
 | `clients/<client_pk>[0-9a-f-]+)/programs/<pk>/reset-to-master/` | POST | ClientProgramViewSet | Client profile → Plans → Workout slot. |
 | `clients/<client_pk>[0-9a-f-]+)/programs/compare/` | GET | ClientProgramViewSet | Client profile → Plans → Workout slot. |
-| `clients/<client_pk>/workouts/exercises/` | GET | ClientWorkoutLogViewSet.exercises | Client profile → Logs → Exercises (M74): every exercise done in `?range=` (times, times_all, last, heaviest, best_e1rm, best_volume, prs); records all time, same code as the app's Records tab. Paged. |
 | `clients/<client_pk>[0-9a-f-]+)/workouts/` | GET | ClientWorkoutLogViewSet | Client profile → Logs → Workouts (staff, read only). Rows carry `edited` (times changed after finishing); detail `edits[].changes` are old → new lines (M73). |
 | `clients/<client_pk>[0-9a-f-]+)/workouts/<pk>/` | GET | ClientWorkoutLogViewSet | Client profile → Logs → Workouts (staff, read only). |
 | `clients/<client_pk>/workouts/exercise-details/`, `.../exercise-history/` | GET | ClientWorkoutLogViewSet | Staff: the same Exercise details / History as the client (I59). Workout detail has `body_kg`. |

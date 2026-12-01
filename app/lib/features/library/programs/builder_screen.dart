@@ -475,11 +475,19 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
   }
 
   Future<void> _editSets(Map e) async {
-    if (!_edit) return;
-    final r = await showSetsModal(context, e);
-    if (r == null || !mounted) return;
-    _change(() => e.addAll(r),
-        toast: '${exNameOf(e)} updated', sub: '${r['sets']} × ${r['reps']} · Rest ${restShort(r['rest_seconds'])}', undo: false);
+    if (!_edit || m.day == null) return;
+    final xs = _exList(m.day!);
+    final at = xs.indexOf(e);
+    if (at < 0) return;
+    final d = await showEditExerciseDrawer(context, list: xs, start: at, sub: '${m.dayHead} · ${dayTitle(m.day!)}');
+    final ch = d?.changed ?? const <Map>[];
+    if (d == null || !mounted || ch.isEmpty) return;
+    final n = ch.length;
+    final one = n == 1 ? ch.first : null; // the numbers for the toast, before apply() clears the drafts
+    _change(() => d.apply(),
+        toast: one != null ? '${exNameOf(one)} updated' : '$n exercises updated',
+        sub: one != null ? '${one['sets']} × ${one['reps']} · Rest ${restShort(one['rest_seconds'])}' : null,
+        undo: false);
   }
 
   Future<void> _editForProgram(Map e) async {
@@ -557,7 +565,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
                 context.go('/exercises/${list[n]['exercise']}');
               }),
               if (_edit)
-                AppButton.primary('Edit sets and rest', icon: AppIcons.edit, onPressed: () {
+                AppButton.primary('Edit exercise', icon: AppIcons.edit, onPressed: () {
                   Navigator.of(ctx).pop();
                   _editSets(list[n]);
                 }),
@@ -570,7 +578,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
     final edited = (e['override'] as Map?)?.isNotEmpty == true;
     final alts = (e['alternatives'] as List?)?.length ?? 0;
     showAppMenu(anchor, width: 240, [
-      MenuEntry('Edit sets and rest', icon: AppIcons.edit, onTap: () => _editSets(e)),
+      MenuEntry('Edit exercise', icon: AppIcons.edit, onTap: () => _editSets(e)),
       MenuEntry('Edit for this program', icon: AppIcons.docLines, onTap: () => _editForProgram(e)),
       if (edited) MenuEntry('Reset to library version', icon: AppIcons.undo, onTap: () => _reset(e)),
       MenuEntry('Exercise details', icon: AppIcons.eye, onTap: () => _details(xs, i)),

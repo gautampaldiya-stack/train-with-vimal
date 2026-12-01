@@ -897,39 +897,6 @@ def exercise_session_rows(client, exercise, workouts):
     return rows
 
 
-def exercise_list(client, start, end):
-    """Client profile → Logs → Exercises (M74, Probid 1 Dec): every exercise the client did in the range, last done
-    first. Times / PRs count the range; the records are all time and come from `calc.records`, the code behind the
-    app's Records tab, so the coach and the client see the same numbers."""
-    from apps.common import calc
-
-    body = body_weights(client.id)
-    by_ex = {}
-    for st in (SetLog.objects.filter(workout__client=client, workout__status=WorkoutLog.Status.COMPLETED, done=True)
-               .select_related("workout", "exercise").order_by("workout__date", "set_number")):
-        e = by_ex.setdefault(st.exercise_id, {"ex": st.exercise, "days": {}})
-        e["days"].setdefault((st.workout.date, st.workout_id), []).append(st)
-    rows = []
-    for e in by_ex.values():
-        sessions = [(day, sets) for (day, _), sets in e["days"].items()]
-        in_range = [(d, sets) for d, sets in sessions if start <= d <= end]
-        if not in_range:
-            continue
-        rec = calc.records(sessions, body_kg_on=body)
-        ex = e["ex"]
-        h, v, b = rec["heaviest"], rec["best_volume"], rec["best_e1rm"]
-        rows.append({
-            "id": str(ex.id), "name": ex.name, "log_type": ex.log_type,
-            "times": len(in_range), "times_all": len(sessions),
-            "last": sessions[-1][0],
-            "heaviest": h, "best_e1rm": b and {**b, "e1rm": round(b["e1rm"], 1)},
-            "best_volume": v and {**v, "volume": round(v["volume"], 1)},
-            "prs": sum(1 for _, sets in in_range for x in sets if x.is_pr),
-        })
-    rows.sort(key=lambda r: (r["last"], r["name"]), reverse=True)
-    return rows
-
-
 def exercise_details(client, exercise):
     """Exercise details (Overview + Records): times done, last time, and the records with their dates.
     Records: heaviest set, best session volume, best estimated 1RM, and the most reps at each weight."""

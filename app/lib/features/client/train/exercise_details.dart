@@ -31,7 +31,7 @@ Future<void> showExerciseGuide(BuildContext context, {required String exerciseId
       builder: (_) => ExerciseDetailsPage(exerciseId: exerciseId, name: name, guide: true),
     ));
 
-class ExerciseDetailsPage extends StatefulWidget {
+class ExerciseDetailsPage extends StatelessWidget {
   const ExerciseDetailsPage({super.key, required this.exerciseId, required this.name, this.clientId, this.guide = false, this.tab = 0});
   final String exerciseId, name;
   final String? clientId;
@@ -39,11 +39,62 @@ class ExerciseDetailsPage extends StatefulWidget {
 
   /// The guide: About only, no tabs, no history load.
   final bool guide;
+
   @override
-  State<ExerciseDetailsPage> createState() => _ExerciseDetailsPageState();
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: AppColors.caBg,
+        body: SafeArea(
+          bottom: false,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            // bar: ← name (Strong); the tab row sits under it (in the body) with a sliding underline
+            Container(
+              color: AppColors.white,
+              height: 52,
+              child: Row(children: [
+                const SizedBox(width: 4),
+                CaBackBtn(onTap: () => Navigator.of(context).pop()),
+                const SizedBox(width: 6),
+                Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(18, W.w6))),
+                const SizedBox(width: 16),
+              ]),
+            ),
+            Expanded(child: ExerciseDetailsBody(exerciseId: exerciseId, clientId: clientId, guide: guide, tab: tab)),
+          ]),
+        ),
+      );
 }
 
-class _ExerciseDetailsPageState extends State<ExerciseDetailsPage> with SingleTickerProviderStateMixin {
+/// The tabs and pages of an exercise (About · History · Charts · Records), without a bar: the client's full page
+/// above, and the coach's exercise drawer (client profile plan, workout log, program builder; Probid 1 Dec: "drawer
+/// me show karna hai") use the same widget, so both always show the same numbers.
+/// - [clientId]: staff looking at a client (`clients/<id>/workouts/…`); null = the signed-in client (`me/workouts/…`).
+/// - [library]: staff with no client (program builder): About only, read from `exercises/<id>/`.
+/// - [owner]: the client's first name for staff ("Riya's numbers"); null = "Your numbers".
+/// - [aboutTop]: shown at the top of About under the media (the plan's sets / reps / rest / notes in a drawer).
+/// - [custom]: a client's own how-to / form cues / YouTube link for this exercise, laid over the library's.
+class ExerciseDetailsBody extends StatefulWidget {
+  const ExerciseDetailsBody({
+    super.key,
+    required this.exerciseId,
+    this.clientId,
+    this.guide = false,
+    this.library = false,
+    this.tab = 0,
+    this.owner,
+    this.aboutTop,
+    this.custom,
+  });
+  final String exerciseId;
+  final String? clientId, owner;
+  final bool guide, library;
+  final int tab;
+  final Widget? aboutTop;
+  final Map? custom;
+  @override
+  State<ExerciseDetailsBody> createState() => _ExerciseDetailsBodyState();
+}
+
+class _ExerciseDetailsBodyState extends State<ExerciseDetailsBody> with SingleTickerProviderStateMixin {
   late final _tabs = TabController(length: 4, vsync: this, initialIndex: widget.tab.clamp(0, 3));
   Map<String, dynamic>? _d;
   final _rows = <Map<String, dynamic>>[];
@@ -51,6 +102,7 @@ class _ExerciseDetailsPageState extends State<ExerciseDetailsPage> with SingleTi
   bool _loadingMore = false, _historyLoaded = false;
   int _page = 0;
 
+  bool get _aboutOnly => widget.guide || widget.library;
   String get _base => widget.clientId == null ? 'me/workouts' : 'clients/${widget.clientId}/workouts';
 
   @override
@@ -67,13 +119,25 @@ class _ExerciseDetailsPageState extends State<ExerciseDetailsPage> with SingleTi
 
   Future<void> _load() async {
     try {
-      final d = await Services.api.get<Map<String, dynamic>>('$_base/exercise-details/', query: {'exercise': widget.exerciseId});
+      final Map<String, dynamic> d = widget.library
+          ? {'exercise': await Services.api.get<Map<String, dynamic>>('exercises/${widget.exerciseId}/')}
+          : await Services.api.get<Map<String, dynamic>>('$_base/exercise-details/', query: {'exercise': widget.exerciseId});
+      final ov = widget.custom;
+      if (ov != null && ov.isNotEmpty) {
+        final ex = {...((d['exercise'] as Map?) ?? const {})};
+        for (final k in const ['how_to', 'form_cues', 'youtube_url']) {
+          final v = ov[k];
+          if (v != null && '$v'.isNotEmpty && !(v is List && v.isEmpty)) ex[k] = v;
+        }
+        if ('${ov['youtube_url'] ?? ''}'.isNotEmpty) ex['media'] = null;
+        d['exercise'] = ex;
+      }
       if (!mounted) return;
       setState(() {
         _d = d;
         _error = null;
       });
-      if (!widget.guide) await _more();
+      if (!_aboutOnly) await _more();
     } on ApiError catch (e) {
       if (mounted) setState(() => _error = e.offline ? 'You are offline. Connect to see this exercise.' : 'Could not load this exercise. Try again.');
     }
@@ -98,6 +162,7 @@ class _ExerciseDetailsPageState extends State<ExerciseDetailsPage> with SingleTi
   @override
   Widget build(BuildContext context) {
     final d = _d;
+    final owner = widget.owner;
     Widget page(Widget Function(Map<String, dynamic> d) b) {
       if (_error != null) return _Center(title: 'Could not load', sub: _error!, onRetry: _load);
       if (d == null) {
@@ -108,57 +173,39 @@ class _ExerciseDetailsPageState extends State<ExerciseDetailsPage> with SingleTi
       return b(d);
     }
 
-    return Scaffold(
-      backgroundColor: AppColors.caBg,
-      body: SafeArea(
-        bottom: false,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          // bar: ← name (Strong), the tab row under it with a sliding underline
-          Container(
-            color: AppColors.white,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              SizedBox(
-                height: 52,
-                child: Row(children: [
-                  const SizedBox(width: 4),
-                  CaBackBtn(onTap: () => Navigator.of(context).pop()),
-                  const SizedBox(width: 6),
-                  Expanded(child: Text(widget.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(18, W.w6))),
-                  const SizedBox(width: 16),
-                ]),
-              ),
-              if (!widget.guide) TabBar(
-                controller: _tabs,
-                isScrollable: true,
-                tabAlignment: TabAlignment.start,
-                labelPadding: const EdgeInsets.symmetric(horizontal: 14),
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                indicatorColor: AppColors.accent,
-                indicatorWeight: 3,
-                indicatorSize: TabBarIndicatorSize.label,
-                dividerColor: AppColors.line,
-                labelColor: AppColors.accent,
-                unselectedLabelColor: AppColors.muted,
-                labelStyle: AppText.s(13.5, W.w7, ls: .6),
-                unselectedLabelStyle: AppText.s(13.5, W.w6, ls: .6),
-                overlayColor: WidgetStateProperty.all(AppColors.accentSoft),
-                tabs: const [Tab(text: 'ABOUT', height: 44), Tab(text: 'HISTORY', height: 44), Tab(text: 'CHARTS', height: 44), Tab(text: 'RECORDS', height: 44)],
-              ),
-            ]),
-          ),
-          if (widget.guide) Expanded(child: page((d) => _About(d: d, guide: true)))
-          else Expanded(
-            // swipe follows the finger; each page keeps itself alive so nothing rebuilds or jumps on the way back
-            child: TabBarView(controller: _tabs, children: [
-              _Keep(child: page((d) => _About(d: d))),
-              _Keep(child: page((d) => _History(rows: _rows, loaded: _historyLoaded, loading: _loadingMore, hasMore: _next != null, onMore: _more))),
-              _Keep(child: page((d) => _Charts(kind: '${d['kind'] ?? 'weight'}', series: [for (final x in (d['series'] as List? ?? const [])) x as Map]))),
-              _Keep(child: page((d) => _Records(d: d))),
-            ]),
-          ),
+    Widget about(Map<String, dynamic> d) => _About(d: d, guide: _aboutOnly, owner: owner, top: widget.aboutTop);
+    if (_aboutOnly) return page(about);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Container(
+        color: AppColors.white,
+        child: TabBar(
+          controller: _tabs,
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
+          labelPadding: const EdgeInsets.symmetric(horizontal: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          indicatorColor: AppColors.accent,
+          indicatorWeight: 3,
+          indicatorSize: TabBarIndicatorSize.label,
+          dividerColor: AppColors.line,
+          labelColor: AppColors.accent,
+          unselectedLabelColor: AppColors.muted,
+          labelStyle: AppText.s(13.5, W.w7, ls: .6),
+          unselectedLabelStyle: AppText.s(13.5, W.w6, ls: .6),
+          overlayColor: WidgetStateProperty.all(AppColors.accentSoft),
+          tabs: const [Tab(text: 'ABOUT', height: 44), Tab(text: 'HISTORY', height: 44), Tab(text: 'CHARTS', height: 44), Tab(text: 'RECORDS', height: 44)],
+        ),
+      ),
+      Expanded(
+        // swipe follows the finger; each page keeps itself alive so nothing rebuilds or jumps on the way back
+        child: TabBarView(controller: _tabs, children: [
+          _Keep(child: page(about)),
+          _Keep(child: page((d) => _History(rows: _rows, loaded: _historyLoaded, loading: _loadingMore, hasMore: _next != null, onMore: _more))),
+          _Keep(child: page((d) => _Charts(kind: '${d['kind'] ?? 'weight'}', owner: owner, series: [for (final x in (d['series'] as List? ?? const [])) x as Map]))),
+          _Keep(child: page((d) => _Records(d: d))),
         ]),
       ),
-    );
+    ]);
   }
 }
 
@@ -244,9 +291,13 @@ class _Center extends StatelessWidget {
 // ─────────────────────────────── About
 
 class _About extends StatefulWidget {
-  const _About({required this.d, this.guide = false});
+  const _About({required this.d, this.guide = false, this.owner, this.top});
   final Map<String, dynamic> d;
   final bool guide;
+  final String? owner;
+
+  /// Under the media, before the facts (the plan's numbers in the coach's drawer).
+  final Widget? top;
   @override
   State<_About> createState() => _AboutState();
 }
@@ -324,6 +375,7 @@ class _AboutState extends State<_About> {
         Padding(
           padding: const EdgeInsets.fromLTRB(18, 16, 18, 0),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (widget.top != null) Padding(padding: const EdgeInsets.only(bottom: 16), child: widget.top!),
             // the facts as tiles (Probid 30 Nov: badges, not plain lines)
             Wrap(spacing: 8, runSpacing: 8, children: [
               tile('Body part', body),
@@ -400,9 +452,9 @@ class _AboutState extends State<_About> {
                 ),
             ],
             if (!guide) ...[
-              head('Your numbers'),
+              head(widget.owner == null ? 'Your numbers' : '${widget.owner}\'s numbers'),
               if (times == 0)
-                Text('Not done yet. Your numbers show here after your first workout with it.', style: AppText.s(14, W.w5, color: AppColors.muted, h: 1.4))
+                Text(widget.owner == null ? 'Not done yet. Your numbers show here after your first workout with it.' : '${widget.owner} has not done it yet. The numbers show here after the first workout with it.', style: AppText.s(14, W.w5, color: AppColors.muted, h: 1.4))
               else ...[
                 Row(spacing: 8, children: [
                   Expanded(child: tile('Done', '$times ${times == 1 ? 'time' : 'times'}')),
@@ -591,15 +643,16 @@ class _History extends StatelessWidget {
 // ─────────────────────────────── Charts
 
 class _Charts extends StatelessWidget {
-  const _Charts({required this.series, required this.kind});
+  const _Charts({required this.series, required this.kind, this.owner});
   final List<Map> series;
+  final String? owner;
 
   /// weight / bodyweight / duration (Strong shows different charts for each)
   final String kind;
 
   @override
   Widget build(BuildContext context) {
-    if (series.isEmpty) return const _Center(title: 'No charts yet', sub: 'Your progress shows here after your first workout with this exercise.');
+    if (series.isEmpty) return _Center(title: 'No charts yet', sub: '${owner == null ? 'Your' : '$owner\'s'} progress shows here after the first workout with this exercise.');
     // [div] turns seconds into minutes; zero points (nothing of that kind that day) are left out
     List<(DateTime, double)> pts(String k, {double div = 1, bool skipZero = false}) => [
           for (final x in series)
@@ -797,7 +850,7 @@ class _Records extends StatelessWidget {
           ),
         Padding(
           padding: const EdgeInsets.only(top: 14),
-          child: Text('Estimated weights for each rep count use Brzycki\'s formula from your estimated 1RM.', style: AppText.s(12.5, W.w5, color: AppColors.muted, h: 1.4)),
+          child: Text('Estimated weights for each rep count use Brzycki\'s formula from the estimated 1RM.', style: AppText.s(12.5, W.w5, color: AppColors.muted, h: 1.4)),
         ),
         ...lifetime,
         rec('Total reps', '$reps', null),

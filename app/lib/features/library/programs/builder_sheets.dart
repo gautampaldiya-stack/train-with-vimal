@@ -4,8 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/services.dart';
-import '../../../core/widgets/rest_picker.dart';
-import 'set_rests.dart';
 import '../../../core/api/api_error.dart';
 import '../../../core/icons/app_icons.dart';
 import '../../../core/theme/theme.dart';
@@ -19,12 +17,15 @@ import '../../../core/widgets/overlays.dart';
 import '../../../core/widgets/responsive.dart';
 import '../../../core/widgets/select.dart';
 import '../../trainer/client_profile/cp_content_drawers.dart' show drEveryone, DrOpt, DrOpts, DrScrollList;
-import '../../trainer/client_profile/cp_plans_model.dart' show exercisesOf, exName;
+import '../../trainer/client_profile/cp_plans_model.dart' show exercisesOf, exName, ExerciseDrafts, tagsOf;
+import '../../trainer/client_profile/cp_plans_parts.dart' show numTag;
+import '../exercises/ex_common.dart' show ExCover, exEquipLabel;
 import '../../trainer/client_profile/cp_plans_edit.dart' show showExercisePicker;
 import '../../trainer/client_profile/cp_plans_parts.dart' show MediaTile;
 import '../../trainer/me/me_common.dart' show meField;
 import '../lib_common.dart';
 import 'builder_model.dart';
+import 'exercise_form.dart';
 import '../../../core/widgets/tooltip.dart';
 
 /// One-field modal: Rename program, Rename day, Add day. Returns the trimmed text.
@@ -61,131 +62,98 @@ Future<String?> showNameModal(BuildContext context,
   return r;
 }
 
-/// "Edit sets and rest": a live line on top, Sets / Rest / RPE steppers, Reps, Tempo and a note. Returns the new values.
-Future<Map<String, dynamic>?> showSetsModal(BuildContext context, Map e) async {
-  var sets = (e['sets'] as num?)?.toInt() ?? 3, rest = (e['rest_seconds'] as num?)?.toInt() ?? 90, rpe = (e['rpe'] as num?)?.toInt() ?? 0;
-  // rest after warm-up / drop sets (null = same as working sets) and the lock (tracker G47)
-  int? restWu = (e['rest_warmup_seconds'] as num?)?.toInt(), restDrop = (e['rest_drop_seconds'] as num?)?.toInt();
-  var restLock = e['rest_locked'] == true;
-  Object? setRests = e['set_rests']; // one set's own rest / extra timer (M75)
-  final reps = TextEditingController(text: '${e['reps'] ?? ''}');
-  final tempo = TextEditingController(text: '${e['tempo'] ?? ''}');
-  final note = TextEditingController(text: '${e['note'] ?? ''}');
-  final cardio = isCardio(e);
-  final bpmLo = TextEditingController(text: '${e['bpm_min'] ?? ''}');
-  final bpmHi = TextEditingController(text: '${e['bpm_max'] ?? ''}');
-  final bpmErr = ValueNotifier<String?>(null);
-  final line = ValueNotifier('');
-  final repsErr = ValueNotifier<String?>(null);
-  void upd() => line.value = '$sets × ${reps.text.trim().isEmpty ? '–' : reps.text.trim()}${rpe > 0 ? ' · RPE $rpe' : ''}'
-      '${tempo.text.trim().isEmpty ? '' : ' · Tempo ${tempo.text.trim()}'} · Rest ${restShort(rest)}';
-  upd();
-  final r = await showAppModal<Map<String, dynamic>>(
+/// "Edit exercise" in the program builder (Probid 1 Dec: a drawer like the client profile's, no modal): the exercise
+/// card (picture, name, equipment, Alternatives) and the shared [ExerciseSetsForm]. Previous / Next walk the day.
+/// Edits stay on drafts; Done checks each edited exercise and returns the drafts (the caller applies them, so Undo
+/// works), a tap outside drops them (null).
+Future<ExerciseDrafts?> showEditExerciseDrawer(BuildContext context, {required List list, required int start, required String sub}) {
+  final i = ValueNotifier(start);
+  final tick = ValueNotifier(0);
+  final drafts = ExerciseDrafts(list);
+  final errors = <int, ExerciseFormErrors>{};
+  void go(int by) => i.value = (i.value + by + list.length) % list.length;
+  void done(BuildContext ctx) {
+    for (final MapEntry(key: n, value: d) in drafts.copies.toList()) {
+      if (n < list.length && !checkExerciseForm(d, errors.putIfAbsent(n, ExerciseFormErrors.new))) {
+        i.value = n; // show the one that needs a fix
+        return;
+      }
+    }
+    Navigator.of(ctx).pop(drafts);
+  }
+
+  final tags = tagsOf([for (final x in list) x as Map]);
+  return showAppDrawer<ExerciseDrafts>(
     context,
-    title: exNameOf(e),
-    width: 480,
+    title: 'Edit exercise',
+    sub: sub,
     icon: AppIcons.dumbbell,
-    lead: null,
-    content: (ctx) => StatefulBuilder(builder: (ctx, set) {
-      Widget pair(Widget a, Widget b) => ctx.isPhone
-          ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [a, b])
-          : Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [Expanded(child: a), Expanded(child: b)]);
-      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [
-        ValueListenableBuilder(valueListenable: line, builder: (_, l, _) => Text(l, style: AppText.s(13, W.w6, color: AppColors.muted))),
-        pair(
-          meField('Sets', LibStepper(value: sets, unit: '', min: 1, max: 12, onChanged: (v) => set(() {
-                sets = v;
-                upd();
-              }))),
-          ValueListenableBuilder(
-            valueListenable: repsErr,
-            builder: (_, er, _) => meField('Reps', AppTextField(controller: reps, placeholder: '8–10', onChanged: (_) {
-              repsErr.value = null;
-              upd();
-            }), hint: 'e.g. 8–10, AMRAP, 45 s', error: er),
-          ),
-        ),
-        pair(
-          // rest on minute / second wheels (Probid 17 Nov)
-          meField('Rest after each set', RestField(value: rest, maxMinutes: 5, onChanged: (v) => set(() {
-                rest = (v ?? rest).clamp(0, 300);
-                upd();
-              }))),
-          meField('RPE (0 = not set)', LibStepper(value: rpe, unit: '', min: 0, max: 10, onChanged: (v) => set(() {
-                rpe = v;
-                upd();
-              }))),
-        ),
-        pair(
-          meField('Rest after a warm-up set', RestField(title: 'Rest after a warm-up set', value: restWu, sameAs: rest, onChanged: (v) => set(() => restWu = v?.clamp(0, 300)))),
-          meField('Rest after a drop set', RestField(title: 'Rest after a drop set', value: restDrop, sameAs: rest, onChanged: (v) => set(() => restDrop = v?.clamp(0, 300)))),
-        ),
-        SetRestsEditor(
-          sets: sets,
-          value: setRests,
-          workRest: rest,
-          onChanged: (v) => set(() => setRests = v),
-        ),
-        Row(spacing: 10, children: [
-          AppToggle(value: restLock, onChanged: (v) => set(() => restLock = v)),
-          Expanded(
-            child: Text(restLock ? 'Rest is locked: the client cannot change it' : 'The client can change the rest in the workout',
-                style: AppText.s(13, W.w6, color: AppColors.text2)),
-          ),
-        ]),
-        meField('Tempo (optional)', AppTextField(controller: tempo, placeholder: '3-1-1', onChanged: (_) => upd()), hint: 'e.g. 3-1-1'),
-        if (cardio)
-          ValueListenableBuilder(
-            valueListenable: bpmErr,
-            builder: (_, er, _) => meField(
-              'Target heart rate (BPM)',
-              Row(spacing: 10, children: [
-                Expanded(child: AppTextField(controller: bpmLo, placeholder: 'Min, e.g. 120', keyboard: TextInputType.number, onChanged: (_) => bpmErr.value = null)),
-                Text('to', style: AppText.s(13, W.w6, color: AppColors.muted)),
-                Expanded(child: AppTextField(controller: bpmHi, placeholder: 'Max, e.g. 140', keyboard: TextInputType.number, onChanged: (_) => bpmErr.value = null)),
+    headerAction: ValueListenableBuilder(
+      valueListenable: i,
+      builder: (_, n, _) => Row(mainAxisSize: MainAxisSize.min, children: [
+        AppIconButton(AppIcons.chevronLeft, tooltip: 'Previous', ghost: true, small: true, onPressed: list.length < 2 ? null : () => go(-1)),
+        AppIconButton(AppIcons.chevronRight, tooltip: 'Next', ghost: true, small: true, onPressed: list.length < 2 ? null : () => go(1)),
+      ]),
+    ),
+    builder: (ctx) => ListenableBuilder(
+      listenable: Listenable.merge([i, tick]),
+      builder: (ctx, _) {
+        final n = i.value;
+        final e = drafts.of(n);
+        final x = exDetail(e);
+        final alts = (e['alternatives'] as List?)?.length ?? 0;
+        final ss = '${e['superset_group'] ?? ''}';
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
+          const SizedBox(height: 2),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: AppColors.sub, borderRadius: AppRadius.all(AppRadius.item)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
+              Row(spacing: 12, children: [
+                SizedBox(width: 52, height: 52, child: ExCover(x, iconSize: 22, badge: false, mini: true)),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
+                    Row(spacing: 8, children: [
+                      numTag(tags[n]),
+                      Flexible(child: CutText(exNameOf(e), maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.s(15, W.w8))),
+                    ]),
+                    Text(
+                      ['Exercise ${n + 1} of ${list.length}', if (exEquipLabel(x).isNotEmpty) exEquipLabel(x), if (ss.isNotEmpty) 'superset $ss'].join(' · '),
+                      style: AppText.cap,
+                    ),
+                  ]),
+                ),
               ]),
-              hint: 'The client sees this range and logs the BPM they reached.',
-              error: er,
-            ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: AppButton(alts == 0 ? 'Alternatives' : 'Alternatives ($alts)', icon: AppIcons.replace, size: BtnSize.sm, onPressed: () => showAlternativesModal(ctx, e).then((r) {
+                  if (r == null) return;
+                  setAlternatives(e, r); // on the draft: kept with Done, dropped with a tap outside
+                  tick.value++;
+                })),
+              ),
+            ]),
           ),
-        meField('Note for the client (optional)', AppTextField(controller: note, placeholder: 'e.g. 30° incline only', maxLines: 3, minLines: 2)),
-      ]);
-    }),
-    actions: (ctx) => [
-      AppButton('Cancel', expand: ctx.isPhone, onPressed: () => Navigator.of(ctx).pop()),
-      AppButton.primary('Update', icon: AppIcons.check, expand: ctx.isPhone, onPressed: () {
-        if (reps.text.trim().isEmpty) {
-          repsErr.value = 'Enter reps, e.g. 8–10, AMRAP, 45 s.';
-          return;
-        }
-        final lo = int.tryParse(bpmLo.text.trim()), hi = int.tryParse(bpmHi.text.trim());
-        if (cardio && ((lo != null && (lo < 30 || lo > 250)) || (hi != null && (hi < 30 || hi > 250)))) {
-          bpmErr.value = 'BPM must be 30 to 250.';
-          return;
-        }
-        if (cardio && lo != null && hi != null && hi < lo) {
-          bpmErr.value = 'Max must not be below min.';
-          return;
-        }
-        Navigator.of(ctx).pop({
-          if (cardio) 'bpm_min': lo,
-          if (cardio) 'bpm_max': hi,
-          'sets': sets,
-          'reps': reps.text.trim(),
-          'rest_seconds': rest,
-          'rest_warmup_seconds': restWu == null || restWu == rest ? null : restWu,
-          'rest_drop_seconds': restDrop == null || restDrop == rest ? null : restDrop,
-          'rest_locked': restLock,
-          'set_rests': SetRest.toApi(setRests, sets),
-          'rpe': rpe == 0 ? null : rpe,
-          'tempo': tempo.text.trim(),
-          'note': note.text.trim(),
-        });
-      }),
+          ExerciseSetsForm(key: ValueKey('bef$n'), e: e, errors: errors.putIfAbsent(n, ExerciseFormErrors.new)),
+          const SizedBox(height: 4),
+        ]);
+      },
+    ),
+    footer: (ctx) => [
+      if (ctx.isPhone) ...[
+        if (list.length > 1)
+          Row(spacing: 8, children: [
+            Expanded(child: AppButton('Previous', icon: AppIcons.chevronLeft, expand: true, onPressed: () => go(-1))),
+            Expanded(child: AppButton('Next', trailingIcon: AppIcons.chevronRight, expand: true, onPressed: () => go(1))),
+          ]),
+      ] else
+        Expanded(
+          child: ValueListenableBuilder(valueListenable: i, builder: (_, n, _) => Text('Exercise ${n + 1} of ${list.length} · $sub', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.cap)),
+        ),
+      AppButton.primary('Done', icon: AppIcons.check, onPressed: () => done(ctx)),
     ],
-  );
-  disposeLater([reps, tempo, note, line, repsErr, bpmLo, bpmHi, bpmErr]);
-  return r;
+    footerLine: false,
+  ).whenComplete(() => disposeLater([i, tick, ...errors.values]));
 }
 
 String exNameOf(Map e) => '${(e['override'] as Map?)?['name'] ?? exDetail(e)['name'] ?? 'Exercise'}';

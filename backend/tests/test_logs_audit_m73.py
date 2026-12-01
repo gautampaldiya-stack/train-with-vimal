@@ -70,24 +70,3 @@ def test_workout_table_flags_an_edited_workout(client_user, admin):
     d = admin.get(f"/api/v1/clients/{wl.client_id}/workouts/{wl.id}/").json()
     assert d["edits"][0]["changes"] == ["Romanian Deadlift set 1: 60 kg × 8 → 62.5 kg × 8"]
     assert d["edits"][0]["by"]
-
-
-def test_exercise_list_matches_the_records_tab(client_user, admin):
-    """M74: Logs → Exercises lists what the client did, with the same records as the exercise's Records tab."""
-    from .test_workout_edit_h import _finished, _rdl
-    from apps.training.models import WorkoutLog
-
-    e = _rdl()
-    w = _finished(client_user, [
-        {"key": "a", "exercise": e, "set_number": 1, "weight_kg": "60", "reps": 8, "done": True},
-        {"key": "b", "exercise": e, "set_number": 2, "weight_kg": "70", "reps": 5, "done": True},
-    ])
-    cid = WorkoutLog.objects.get(id=w["id"]).client_id
-    r = admin.get(f"/api/v1/clients/{cid}/workouts/exercises/", {"range": "7d"})
-    assert r.status_code == 200, r.content
-    row = next(x for x in r.json()["results"] if x["id"] == str(e))
-    assert row["name"] == "Romanian Deadlift" and row["times"] >= 1 and row["times_all"] >= row["times"]
-    assert row["heaviest"]["weight_kg"] == 70 and row["heaviest"]["reps"] == 5
-    rec = admin.get(f"/api/v1/clients/{cid}/workouts/exercise-details/", {"exercise": str(e)}).json()["records"]
-    assert row["heaviest"] == rec["heaviest"] and row["best_e1rm"] == rec["best_e1rm"]
-    assert row["best_volume"] == rec["best_volume"]

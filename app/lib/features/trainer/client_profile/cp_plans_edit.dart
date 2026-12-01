@@ -8,7 +8,6 @@ import '../../../app/services.dart';
 import '../../../core/api/api_error.dart';
 import '../../../core/icons/app_icons.dart';
 import '../../../core/theme/theme.dart';
-import '../../../core/widgets/rest_picker.dart';
 import '../../../core/widgets/badge.dart';
 import '../../../core/widgets/button.dart';
 import '../../../core/widgets/card.dart';
@@ -23,6 +22,7 @@ import 'cp_plans_model.dart';
 import 'cp_plans_parts.dart';
 import '../../library/exercises/ex_common.dart' show ExCover, exEquipLabel;
 import '../../library/programs/builder_sheets.dart' show setAlternatives, showAlternativesModal, showImportExercisesModal;
+import '../../library/programs/exercise_form.dart';
 import '../../library/programs/set_rests.dart';
 
 /// Workout plan editor for one client (`pe.workout`): `Edit X for Y` (saves Y's own copy through
@@ -697,15 +697,26 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
     _change(() => setAlternatives(e, r));
   }
 
+  /// Edit drawer for one exercise of the day (Probid 1 Dec: new style, the same details as the program builder's
+  /// form): the exercise with its picture, Swap and Alternatives, then [ExerciseSetsForm]. Previous / Next walk the
+  /// day's exercises. Changes stay in a draft until Done (tracker F43); back, swipe down or a tap outside drops them.
   Future<void> _editExercise(int start) {
     final i = ValueNotifier(start);
-    final setsTyped = ValueNotifier(0); // the Sets box changed: the "Rest for each set" rows follow it
     final drafts = ExerciseDrafts(_ex);
-    Widget field(String label, Widget f) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [Text(label, style: AppText.label), f]);
-    Widget two(BuildContext ctx, Widget a, Widget b) => ctx.isPhone
-        ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [a, b])
-        : Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [Expanded(child: a), Expanded(child: b)]);
+    final errors = <int, ExerciseFormErrors>{};
+    final tick = ValueNotifier(0); // the alternatives changed on the draft
     void go(int by) => i.value = (i.value + by + _ex.length) % _ex.length;
+    void done(BuildContext ctx) {
+      for (final MapEntry(key: n, value: d) in drafts.copies.toList()) {
+        if (n < _ex.length && !checkExerciseForm(d, errors.putIfAbsent(n, ExerciseFormErrors.new))) {
+          i.value = n; // show the one that needs a fix
+          return;
+        }
+      }
+      if (drafts.apply()) _change(() {});
+      Navigator.of(ctx).pop();
+    }
+
     return showAppDrawer(
       context,
       title: 'Edit exercise',
@@ -719,71 +730,73 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
         ]),
       ),
       builder: (ctx) => ListenableBuilder(
-        listenable: Listenable.merge([i, _rev, setsTyped]),
+        listenable: Listenable.merge([i, _rev, tick]),
         builder: (ctx, _) {
           final n = i.value;
           if (n >= _ex.length) return const SizedBox();
           final e = drafts.of(n);
           final tag = tagsOf(exercisesOf(_day(sel)))[n];
-          Widget cell(String k, String v, ValueChanged<String> on, {String ph = '–', TextInputType? kb}) =>
-              _Cell(key: ValueKey('ed$k$n$_gen'), value: v, placeholder: ph, height: 36, keyboard: kb, onChanged: on);
-          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [
+          final alts = (e['alternatives'] as List?)?.length ?? 0;
+          final x = (e['exercise_detail'] as Map?) ?? const {};
+          final ss = '${e['superset_group'] ?? ''}';
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
             const SizedBox(height: 2),
-            Row(spacing: 10, children: [
-              numTag(tag),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
-                  Text(exName(e), style: AppText.s(15, W.w8)),
-                  Text('Exercise ${n + 1} of ${_ex.length}${'${e['superset_group'] ?? ''}'.isEmpty ? '' : ' · superset ${e['superset_group']}'}', style: AppText.cap),
+            // the exercise: picture, tag, name, equipment / superset, Swap and Alternatives
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: AppColors.sub, borderRadius: AppRadius.all(AppRadius.item)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
+                Row(spacing: 12, children: [
+                  SizedBox(width: 52, height: 52, child: ExCover(x, iconSize: 22, badge: false, mini: true)),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
+                      Row(spacing: 8, children: [
+                        numTag(tag),
+                        Flexible(child: CutText(exName(e), maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.s(15, W.w8))),
+                      ]),
+                      Text(
+                        [
+                          'Exercise ${n + 1} of ${_ex.length}',
+                          if (exEquipLabel(x).isNotEmpty) exEquipLabel(x),
+                          if (ss.isNotEmpty) 'superset $ss',
+                        ].join(' · '),
+                        style: AppText.cap,
+                      ),
+                    ]),
+                  ),
                 ]),
-              ),
-              AppButton('Swap', icon: AppIcons.swap, size: BtnSize.sm, onPressed: () => _pick(swap: n).then((_) => drafts.drop(n))),
-            ]),
-            two(ctx, field('Sets', cell('sets', '${e['sets'] ?? ''}', (x) {
-              e['sets'] = int.tryParse(x.trim()) ?? 0;
-              setsTyped.value++;
-            }, ph: '3', kb: TextInputType.number)),
-                field('Reps', cell('reps', '${e['reps'] ?? ''}', (x) => e['reps'] = x.trim(), ph: '8–10'))),
-            two(ctx, field('RPE (1–10)', cell('rpe', '${e['rpe'] ?? ''}', (x) => e['rpe'] = int.tryParse(x.trim()), kb: TextInputType.number)),
-                field('Tempo', cell('tempo', '${e['tempo'] ?? ''}', (x) => e['tempo'] = x.trim(), ph: '3-1-1'))),
-            // rest times are picked on minute / second wheels, not typed (Probid 17 Nov)
-            StatefulBuilder(builder: (_, set) {
-              final rest = (e['rest_seconds'] as num?)?.toInt() ?? 90;
-              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [
-                two(ctx, field('Rest', RestField(value: rest, onChanged: (x) => set(() => e['rest_seconds'] = x ?? rest))),
-                    field('Load', cell('load', loadText(e), (x) => e['target_weight_kg'] = parseKg(x), ph: 'kg, or empty for body weight'))),
-                two(ctx, field('Rest after a warm-up set', RestField(title: 'Rest after a warm-up set', value: (e['rest_warmup_seconds'] as num?)?.toInt(), sameAs: rest, onChanged: (x) => set(() => e['rest_warmup_seconds'] = x))),
-                    field('Rest after a drop set', RestField(title: 'Rest after a drop set', value: (e['rest_drop_seconds'] as num?)?.toInt(), sameAs: rest, onChanged: (x) => set(() => e['rest_drop_seconds'] = x)))),
-                // one set's own rest and an extra timer after it (M75)
-                SetRestsEditor(
-                  sets: (e['sets'] as num?)?.toInt() ?? 1,
-                  value: e['set_rests'],
-                  workRest: rest,
-                  onChanged: (v) => set(() => e['set_rests'] = v),
-                ),
-              ]);
-            }),
-            StatefulBuilder(
-              builder: (_, set) => Row(spacing: 10, children: [
-                AppToggle(value: e['rest_locked'] == true, onChanged: (v) => set(() => e['rest_locked'] = v)),
-                Expanded(
-                  child: Text(e['rest_locked'] == true ? 'Rest is locked: $first cannot change it' : '$first can change the rest in the workout',
-                      style: AppText.s(13, W.w6, color: AppColors.text2)),
-                ),
+                Row(spacing: 8, children: [
+                  AppButton('Swap', icon: AppIcons.swap, size: BtnSize.sm, onPressed: () => _pick(swap: n).then((_) => drafts.drop(n))),
+                  AppButton(alts == 0 ? 'Alternatives' : 'Alternatives ($alts)', icon: AppIcons.replace, size: BtnSize.sm, onPressed: () => showAlternativesModal(context, e).then((r) {
+                    if (r == null) return;
+                    setAlternatives(e, r); // on the draft: kept with Done, dropped with a tap outside
+                    tick.value++;
+                  })),
+                ]),
               ]),
             ),
-            if (isCardio(e))
-              two(ctx, field('Min BPM', cell('bpmlo', '${e['bpm_min'] ?? ''}', (x) => e['bpm_min'] = int.tryParse(x.trim()), ph: '120', kb: TextInputType.number)),
-                  field('Max BPM', cell('bpmhi', '${e['bpm_max'] ?? ''}', (x) => e['bpm_max'] = int.tryParse(x.trim()), ph: '140', kb: TextInputType.number))),
-            field('Note for $first', _Cell(key: ValueKey('ednote$n$_gen'), value: '${e['note'] ?? ''}', placeholder: 'Two warm-up sets first, slow on the way down…', lines: 3, onChanged: (x) => e['note'] = x)),
-            Text('Rest up to 5 min. Changes carry to the later weeks when you save.', style: AppText.cap),
+            ExerciseSetsForm(
+              key: ValueKey('ef$n$_gen'),
+              e: e,
+              who: first,
+              errors: errors.putIfAbsent(n, ExerciseFormErrors.new),
+            ),
+            Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
+              const Padding(padding: EdgeInsets.only(top: 1), child: AppIcon(AppIcons.info, size: 15, color: AppColors.muted)),
+              Expanded(child: Text('Only $first’s plan changes. The changes carry to the later weeks when you save.', style: AppText.cap)),
+            ]),
+            const SizedBox(height: 4),
           ]);
         },
       ),
       footer: (ctx) => [
         if (ctx.isPhone) ...[
-          AppButton('Previous', icon: AppIcons.chevronLeft, onPressed: _ex.length < 2 ? null : () => go(-1)),
-          AppButton('Next', trailingIcon: AppIcons.chevronRight, onPressed: _ex.length < 2 ? null : () => go(1)),
+          // one row for Previous / Next (a phone sheet stacks its footer), none when the day has one exercise
+          if (_ex.length > 1)
+            Row(spacing: 8, children: [
+              Expanded(child: AppButton('Previous', icon: AppIcons.chevronLeft, expand: true, onPressed: () => go(-1))),
+              Expanded(child: AppButton('Next', trailingIcon: AppIcons.chevronRight, expand: true, onPressed: () => go(1))),
+            ]),
         ] else
           Expanded(
             child: ValueListenableBuilder(
@@ -791,13 +804,9 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
               builder: (_, n, _) => Text(n < _ex.length ? 'Exercise ${n + 1} of ${_ex.length} · only for $first' : '', style: AppText.cap),
             ),
           ),
-        AppButton.primary('Done', icon: AppIcons.check, onPressed: () {
-          if (drafts.apply()) _change(() {});
-          Navigator.of(ctx).pop();
-        }),
+        AppButton.primary('Done', icon: AppIcons.check, onPressed: () => done(ctx)),
       ],
-      footerLine: false,
-    ).whenComplete(() => disposeLater([i, setsTyped]));
+    ).whenComplete(() => disposeLater([i, tick, ...errors.values]));
   }
 }
 
@@ -817,14 +826,12 @@ String? parseKg(String s) {
 
 /// `.cp-ci`: a small input box that keeps its own text and reports each change.
 class _Cell extends StatefulWidget {
-  const _Cell({super.key, required this.value, required this.onChanged, this.placeholder = '', this.lines = 1, this.height = 32, this.keyboard});
+  const _Cell({super.key, required this.value, required this.onChanged, this.placeholder = '', this.lines = 1});
   final String value, placeholder;
   final ValueChanged<String> onChanged;
 
   /// More than 1: a text area that many lines tall (the day's coach note).
   final int lines;
-  final double height;
-  final TextInputType? keyboard;
   @override
   State<_Cell> createState() => _CellState();
 }
@@ -840,7 +847,7 @@ class _CellState extends State<_Cell> {
   @override
   Widget build(BuildContext context) => widget.lines > 1
       ? AppTextField(controller: t, placeholder: widget.placeholder, maxLines: widget.lines, minLines: widget.lines, fontSize: 13, onChanged: widget.onChanged)
-      : AppTextField(controller: t, placeholder: widget.placeholder, height: widget.height, fontSize: 13, keyboard: widget.keyboard, onChanged: widget.onChanged);
+      : AppTextField(controller: t, placeholder: widget.placeholder, height: 32, fontSize: 13, onChanged: widget.onChanged);
 }
 
 class _AddBtn extends StatelessWidget {

@@ -10,7 +10,6 @@ import '../../../core/widgets/card.dart';
 import '../../../core/widgets/pager.dart';
 import '../../../core/widgets/responsive.dart';
 import '../../../core/widgets/tabs.dart';
-import '../../client/train/exercise_details.dart' show showExerciseDetails;
 import 'cp_common.dart';
 import 'cp_logs_compare.dart';
 import 'cp_logs_detail.dart';
@@ -30,7 +29,6 @@ class CpLogsTab extends StatefulWidget {
 
 const _slots = [
   ('workouts', 'Workouts'),
-  ('exercises', 'Exercises'),
   ('meals', 'Meals'),
   ('daily', 'Daily check-ins'),
   ('weekly', 'Weekly check-ins'),
@@ -75,7 +73,6 @@ class _CpLogsTabState extends State<CpLogsTab> {
   }
 
   (String, Map<String, dynamic>) get _req => switch (slot) {
-        'exercises' => ('workouts/exercises/', {}),
         'meals' => ('food/', {}),
         'daily' => ('checkins/', {'kind': 'daily'}),
         'weekly' => ('checkins/', {'kind': 'weekly'}),
@@ -189,12 +186,6 @@ class _CpLogsTabState extends State<CpLogsTab> {
           'No meals in this range',
           'Days ${c.first} logs food show here.',
         ),
-      'exercises' => (
-          'Exercises',
-          'Records are all time, the same as ${cpTheir(c)} app · tap one for History and Records',
-          'No exercises in this range',
-          'Exercises ${c.first} does in workouts show here.',
-        ),
       'daily' => ('Daily check-ins', '${(data?['week'] as Map?)?['sent'] ?? 0} of 7 sent this week', 'No daily check-ins in this range', 'Morning check-ins ${c.first} sends show here.'),
       'weekly' => ('Weekly check-ins', 'Due every Sunday', 'No weekly check-ins in this range', 'Weekly check-ins ${c.first} sends show here.'),
       'habits' => ('Habit log', _habitSub(), 'No habits in this range', 'Assign a habit plan to see what ${c.first} ticks.'),
@@ -212,7 +203,6 @@ class _CpLogsTabState extends State<CpLogsTab> {
             )
           : switch (slot) {
               'meals' => _meals(phone),
-              'exercises' => _exercises(phone),
               'daily' => _daily(phone),
               'weekly' => _weekly(),
               'habits' || 'supps' => _ticks(phone),
@@ -272,50 +262,6 @@ class _CpLogsTabState extends State<CpLogsTab> {
       rows: [
         for (final r in rows)
           [cpCell(cpDay(r['date'])), cpCell('${r['name']}'.isEmpty ? 'Workout' : '${r['name']}', bold: true), cpCell(sets(r)), cpCell(vol(r)), cpCell(time(r)), badge(r)],
-      ],
-    );
-  }
-
-  // ─────────────────────────────── Exercises (M74)
-
-  /// Every exercise done in the range: times, last done, heaviest set, best estimated 1RM, best session volume, PRs.
-  /// Tap = the app's own exercise page (About · History · Charts · Records) for this client, so the numbers match.
-  Widget _exercises(bool phone) {
-    String heavy(Map r) {
-      final h = r['heaviest'] as Map?;
-      return h == null ? '—' : '${cpOne(h['weight_kg'] as num)} kg × ${h['reps']}';
-    }
-
-    String e1(Map r) => r['best_e1rm'] == null ? '—' : '${cpOne((r['best_e1rm'] as Map)['e1rm'] as num)} kg';
-    String vol(Map r) => r['best_volume'] == null ? '—' : '${cpNum((r['best_volume'] as Map)['volume'])} kg';
-    String times(Map r) => r['times'] == r['times_all'] ? '${r['times']}' : '${r['times']} (${r['times_all']} all time)';
-    Widget prs(Map r) => (r['prs'] as num? ?? 0) == 0 ? cpCell('—') : Align(alignment: Alignment.centerLeft, child: AppBadge('${r['prs']} PR${r['prs'] == 1 ? '' : 's'}', tone: Tone.warn));
-    void open(int i) => showExerciseDetails(context, exerciseId: '${rows[i]['id']}', name: '${rows[i]['name']}', clientId: c.id, tab: 3);
-    if (phone) {
-      return CpPhoneRows(
-        titles: [for (final r in rows) '${r['name']}'],
-        labels: const ['Times done', 'Last done', 'Heaviest', 'Best 1RM', 'PRs'],
-        values: [
-          for (final r in rows) [cpPv(times(r)), cpPv(cpDay(r['last'])), cpPv(heavy(r)), cpPv(e1(r)), prs(r)],
-        ],
-        onTap: open,
-      );
-    }
-    return CpTable(
-      cols: const [
-        CpCol('Exercise', 190, grow: 2.4),
-        CpCol('Times done', 100, grow: 1.2),
-        CpCol('Last done', 110),
-        CpCol('Heaviest', 110, right: true),
-        CpCol('Best 1RM', 90, right: true),
-        CpCol('Best volume', 110, right: true),
-        CpCol('PRs', 80, grow: 1),
-      ],
-      chevron: true,
-      onTap: open,
-      rows: [
-        for (final r in rows)
-          [cpCell('${r['name']}', bold: true), cpCell(times(r)), cpCell(cpDay(r['last'])), cpCell(heavy(r)), cpCell(e1(r)), cpCell(vol(r)), prs(r)],
       ],
     );
   }
