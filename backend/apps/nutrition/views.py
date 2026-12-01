@@ -423,7 +423,7 @@ class MealPlanViewSet(SoftDeleteViewMixin, viewsets.ModelViewSet):
         plan = self.get_object()
         s = MealStructureSerializer(data=request.data)
         s.is_valid(raise_exception=True)
-        services.sync_meals(plan, s.validated_data["meals"])
+        services.sync_meals(plan, s.validated_data["meals"], s.validated_data.get("days"))
         if plan.status == MealPlan.Status.PUBLISHED and not plan.has_unpublished_changes:
             plan.has_unpublished_changes = True
             plan.save(update_fields=["has_unpublished_changes"])

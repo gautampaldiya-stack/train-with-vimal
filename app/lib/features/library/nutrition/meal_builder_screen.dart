@@ -21,6 +21,7 @@ import '../../../core/widgets/responsive.dart';
 import '../../../core/widgets/tabs.dart';
 import '../../../core/widgets/tooltip.dart';
 import '../../../core/widgets/scroll_after.dart';
+import '../../trainer/client_profile/cp_plans_parts.dart' show DayStrip;
 import '../../trainer/client_profile/cp_plans_meal_edit.dart'
     show DangerText, MatchBadge, MatchPill, MealItemMath, askFoodUnit, portionLabel, showFoodPicker;
 import '../lib_common.dart';
@@ -283,7 +284,9 @@ class _MealPlanBuilderScreenState extends State<MealPlanBuilderScreen> {
     final n = m.optionsOf(meal).length;
     final ok = await confirmAction(context,
         title: 'Delete ${'${meal['name']}'.toLowerCase()}?',
-        body: 'All ${plural(n, 'option')} of this meal are removed for every client on the plan.',
+        body: m.everyDay
+            ? 'All ${plural(n, 'option')} of this meal are removed from every day, for every client on the plan.'
+            : 'It is removed from ${weekdayNames[m.day]} only, for every client on the plan. The other days keep it.',
         confirm: 'Delete',
         danger: true,
         icon: AppIcons.trash);
@@ -297,9 +300,104 @@ class _MealPlanBuilderScreenState extends State<MealPlanBuilderScreen> {
   void _mealMenu(BuildContext anchor, Map meal) => showAppMenu(anchor, width: 250, [
         MenuEntry.header('${meal['name']}'),
         MenuEntry('Edit meal', icon: AppIcons.edit, sub: 'Name and time', onTap: () => _editMeal(meal)),
+        MenuEntry('Copy meal to…', icon: AppIcons.copy, sub: 'Other days of the week', onTap: () => _copyMeal(meal)),
         const MenuEntry.separator(),
         MenuEntry('Delete meal', icon: AppIcons.trash, danger: true, onTap: () => _deleteMeal(meal)),
       ]);
+
+  // ─────────────────────────────── the week (D-98)
+
+  List<String> get _daySubs => [for (var d = 0; d < 7; d++) '${kfmt(m.kcalOn(d))} kcal'];
+
+  Future<void> _copyDay() async {
+    final from = m.day;
+    final r = await showCopyDaysModal(context,
+        from: from,
+        title: 'Copy ${weekdayNames[from]} to…',
+        body: 'Its meals, options and foods go into every day you tick.',
+        subs: _daySubs);
+    if (r == null || r.isEmpty || !mounted) return;
+    _change(() {
+      m.everyDay = false;
+      m.copyDayTo(r);
+    }, toast: '${weekdayNames[from]} copied', sub: 'To ${r.length == 6 ? 'all other days' : plural(r.length, 'day')}');
+  }
+
+  Future<void> _copyMeal(Map meal) async {
+    final r = await showCopyDaysModal(context,
+        from: m.day,
+        title: 'Copy ${meal['name']} to…',
+        body: 'A meal with the same name on that day is replaced; otherwise it is added at ${mealTimeLabel('${meal['time']}'.substring(0, 5))}.',
+        subs: _daySubs,
+        replaced: 'same name replaced');
+    if (r == null || r.isEmpty || !mounted) return;
+    _change(() {
+      m.everyDay = false;
+      m.copyMealTo(meal, r);
+    }, toast: '${meal['name']} copied', sub: 'To ${r.length == 6 ? 'all other days' : plural(r.length, 'day')}');
+  }
+
+  Future<void> _everyDay(bool on) async {
+    if (!on) {
+      setState(() => m.everyDay = false);
+      return;
+    }
+    if (!m.sameAllWeek) {
+      final ok = await confirmAction(context,
+          title: 'Same meals every day?',
+          body: 'All 7 days get ${weekdayNames[m.day]}\'s meals. The other days\' own meals are replaced.',
+          confirm: 'Apply to every day',
+          icon: AppIcons.copy);
+      if (!ok || !mounted) return;
+    }
+    _change(() => m.everyDay = true, toast: 'Every day has ${weekdayNames[m.day]}\'s meals');
+  }
+
+  /// Day strip (Mon … Sun with each day's kcal, a dot on a day with its own meals), Apply to every day, Copy day
+  /// to… and what the day / week add up to.
+  Widget _weekCard(bool phone) {
+    final own = m.ownDays;
+    final sameText = m.everyDay ? 'A change goes to all 7 days.' : 'Only ${weekdayNames[m.day]} changes. The other days keep their meals.';
+    return AppCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        DayStrip(
+          days: [for (var d = 0; d < 7; d++) (weekdayShort[d], kfmt(m.kcalOn(d)), own.contains(d), false)],
+          short: [for (var d = 0; d < 7; d++) kfmt(m.kcalOn(d))],
+          selected: m.day,
+          onPick: m.pickDay,
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
+            if (_edit)
+              Wrap(spacing: 12, runSpacing: 10, alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                Hover(
+                  onTap: () => _everyDay(!m.everyDay),
+                  builder: (_, _, _) => Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
+                    Padding(padding: const EdgeInsets.only(top: 2), child: AppToggle(value: m.everyDay, onChanged: _everyDay)),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: phone ? 250 : 420),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
+                        Text('Apply to every day', style: AppText.s(13.5, W.w7)),
+                        Text(sameText, style: AppText.s(12.5, W.w5, color: AppColors.muted)),
+                      ]),
+                    ),
+                  ]),
+                ),
+                AppButton('Copy ${weekdayShort[m.day]} to…', icon: AppIcons.copy, size: BtnSize.sm, onPressed: _copyDay),
+              ]),
+            Text.rich(
+              TextSpan(text: '${weekdayNames[m.day]} adds up to ', children: [
+                TextSpan(text: '${kfmt(m.kcalOn(m.day))} kcal', style: AppText.s(13, W.w8, color: AppColors.text)),
+                TextSpan(text: ' · week average ${kfmt(m.weekKcal)} kcal a day'),
+              ]),
+              style: AppText.s(13, W.w5, color: AppColors.text2),
+            ),
+          ]),
+        ),
+      ]),
+    );
+  }
 
   // ─────────────────────────────── options
 
@@ -639,6 +737,7 @@ class _MealPlanBuilderScreenState extends State<MealPlanBuilderScreen> {
                 Expanded(
                   child: col([
                     LayoutBuilder(builder: (context, c) => _targets(false, grid: c.maxWidth < 960)),
+                    _weekCard(false),
                     for (var i = 0; i < m.meals.length; i++) _mealCard(i, true, false),
                     if (m.meals.isEmpty) AppCard(child: EmptyState('No meals yet', icon: AppIcons.apple, sub: _edit ? 'Add the first meal of the day.' : null)),
                     if (_edit) _addMealButton(),
@@ -666,6 +765,7 @@ class _MealPlanBuilderScreenState extends State<MealPlanBuilderScreen> {
               if (m.saveError != null) _saveFailed(),
               // the 5 targets in one row need room; narrower, they go in a 3-column grid (`.mb-tg` mobile)
               LayoutBuilder(builder: (context, c) => _targets(phone, grid: c.maxWidth < 960)),
+              _weekCard(phone),
               LayoutBuilder(builder: (context, c) {
                 final wide = c.maxWidth >= 900;
                 final meals = Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [
@@ -769,7 +869,7 @@ class _MealPlanBuilderScreenState extends State<MealPlanBuilderScreen> {
     // is the planned one and the bar shows each macro's share of the calories
     final kc = p['kcal']!;
     final cells = [
-      ('Calories', kc, kc, 'kcal', 'From the foods'),
+      ('Calories', kc, kc, 'kcal', '${weekdayShort[m.day]} · from the foods'),
       ('Protein', p['protein']!, kc, 'g', '% of calories'),
       ('Carbs', p['carbs']!, kc, 'g', '% of calories'),
       ('Fat', p['fat']!, kc, 'g', '% of calories'),

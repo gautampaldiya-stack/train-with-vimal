@@ -294,7 +294,7 @@ Generated from the Django URL config. Base: `/api/v1/`. Full request/response sh
 | `meal-plans/<pk>/publish-preview/` | GET | MealPlanViewSet |  |
 | `meal-plans/<pk>/publish/` | POST | MealPlanViewSet | Publish: status published, clients and their trainers get a notice → `{sent_to}`. |
 | `meal-plans/<pk>/restore/` | POST | MealPlanViewSet | Delete toast Undo: the plan and the clients it was taken from come back. |
-| `meal-plans/<pk>/structure/` | PUT | MealPlanViewSet | Builder Publish step 1: `{meals: [...]}` replaces the every-day meals; an item's `swaps: [{food, quantity, unit}]` replaces its list (leave it out to keep it). |
+| `meal-plans/<pk>/structure/` | PUT | MealPlanViewSet | Builder Publish step 1: `{meals: [...], days: {"0".. "6": [...]}}` (D-98): `meals` = every day's meals, `days` = the days with their own meals (a weekday left out uses `meals`); an item's `swaps: [{food, quantity, unit}]` replaces its list (leave it out to keep it). |
 | `meal-plans/assign-options/` | GET | MealPlanViewSet | Builder Assign to clients: every client the person can see with `plan` / `plan_name` (their current meal plan). |
 | `meal-plans/counts/` | GET | MealPlanViewSet | Diet tab counts, `foods`, `can: {create, assign, foods, edit_all}`. |
 

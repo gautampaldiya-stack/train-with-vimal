@@ -18,7 +18,22 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
-## 2026-12-01 (26) · Package: client profile me builder, plans sirf package se, client ko My package
+## 2026-12-01 (27) · Meal plan = ek hafta (Mon–Sun), din ke hisaab se meals
+- **Pehle:** Library meal builder me sirf "har din" ke meals the; kisi ek din ke alag meals sirf client ki copy me ho sakte the. Copy day / copy meal nahi tha.
+- **Ab:**
+  - Meal plan ek hafta hai jo repeat hota hai.
+  - Builder me Mon–Sun strip hai jisme har din ki kcal dikhti hai, aur alag din par dot.
+  - "Apply to every day" on ho to change saato din me jaata hai, off ho to sirf us din.
+  - "Copy <day> to…" aur meal ⋯ → "Copy meal to…" bhi hain.
+  - Calories card chune hue din ka hai; hafte ka average bhi dikhta hai.
+  - Client profile ke "Edit for X" me bhi builder jaisa meal header, Copy day to… aur Copy meal to… hai.
+  - Plan ke numbers ab hafte ka average hain.
+  - Client ka aaj ka logged meal naam se naye din ke meal par chala jaata hai.
+  - Client app me us din ke meals dikhte hain.
+- **Kyun:** Probid 1 Dec ("ek week ka plan … days … copy and add edit").
+- **Updated:** backend nutrition services (sync_meals week, _carry_week, sync_targets average, duplicate keeps days), serializers (structure days, planned average), views; tests test_meal_week_d98.py; app library nutrition meal_builder_model / screen / sheets (showCopyDaysModal), client_profile cp_plans_meal_edit; docs api-endpoints · Decision D-98
+
+ Package: client profile me builder, plans sirf package se, client ko My package
 - **Pehle:** Client ko har plan alag se assign hota tha (header "Assign plan", library "Assign to clients"). Package ka koi system nahi tha (D-55 wala hidden).
 - **Ab:**
   - Client profile ka tab "Package" hai; pehla segment Package: chal raha package, Up next (Draft / Scheduled), Past packages, At risk banner.

@@ -695,6 +695,8 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
    * Rows meal ke andar ke foods jaisi line-wise list (stacked cards nahi). *(`4095a7d`)*
 3. ✅ Photos: Mark as eaten se pehle client ek ke baad ek kai images same card me add kar sake (4 tak, har ek remove ho sakti hai). *(push ho gaya)*
 
+4. ✅ Meal plan ek hafta (Probid 1 Dec, D-98): Mon–Sun din, Apply to every day, Copy day to…, Copy meal to…, library builder aur client profile dono me; client ko us din ke meals.
+
 ### T. History page (Probid 3 Nov, sabse last me)
 
 1. ⬜ History page par har cheez ka saaf sheet preview. Tap karne par bottom sheet me poori detail (jaise Food ka "Preview this meal"):

@@ -22,6 +22,7 @@ import '../../../core/widgets/tooltip.dart';
 import 'cp_common.dart';
 import 'cp_plans_model.dart';
 import 'cp_plans_parts.dart';
+import '../../library/nutrition/meal_builder_sheets.dart' show showCopyDaysModal;
 
 /// Meal plan editor for one client (`pe.meal`, board `TrainerClientProfile`): `Edit X for Y` edits Y's own copy
 /// in place (the master is not changed). Day strip Mon–Sun: each day shows that day's meals; a change applies to
@@ -386,26 +387,29 @@ class _MealEditorState extends State<MealEditor> {
 
   // ─────────────────────────────── save
 
-  Map<String, dynamic> get _payload => {
-        'weekday': sel,
-        'every_day': everyDay,
+  Map<String, dynamic> get _payload => _payloadFor(draft, sel, everyDay);
+
+  /// One day's meals for `PUT …/meals/`. [ids] false: as new meals (copied to another day).
+  Map<String, dynamic> _payloadFor(List<Map> meals, int weekday, bool every, {bool ids = true}) => {
+        'weekday': weekday,
+        'every_day': every,
         'meals': [
-          for (final x in draft)
+          for (final x in meals)
             {
-              if (x['id'] != null) 'id': x['id'],
+              if (ids && x['id'] != null) 'id': x['id'],
               'name': '${x['name']}',
               'time': '${x['time']}',
               'kcal_target': x['kcal_target'] ?? 0,
               'options': [
                 for (final o in (x['options'] as List? ?? const []).cast<Map>())
                   {
-                    if (o['id'] != null) 'id': o['id'],
+                    if (ids && o['id'] != null) 'id': o['id'],
                     'name': '${o['name']}',
                     'is_default': o['is_default'] == true,
                     'items': [
                       for (final it in (o['items'] as List? ?? const []).cast<Map>())
                         {
-                          if (it['id'] != null) 'id': it['id'],
+                          if (ids && it['id'] != null) 'id': it['id'],
                           'food': it['food'],
                           'quantity': _n(_d(it['quantity'])),
                           'unit': it['unit'],
@@ -448,6 +452,120 @@ class _MealEditorState extends State<MealEditor> {
         showToast(context, 'Could not save the meals', sub: e.message, kind: ToastKind.info);
       }
       return false;
+    }
+  }
+
+  // ─────────────────────────────── copy to other days (D-98)
+
+  List<String> get _daySubs => [for (var i = 0; i < 7; i++) '${_f.format(mealsOnDay(data, i).fold<double>(0, (a, x) => a + tot(items(x), 'kcal')).round())} kcal'];
+
+  /// Unsaved changes are saved first, so the copy is what the day shows.
+  Future<bool> _saveFirst() async => !dirty || await _save(stay: true);
+
+  Future<void> _sendDays(Map<int, List<Map>> days, String toast, String sub) async {
+    setState(() => busy = true);
+    try {
+      Map? r;
+      for (final e in days.entries) {
+        r = await Services.api.put<Map>('clients/${d.c.id}/meal-plans/${a['id']}/meals/', _payloadFor(e.value, e.key, false));
+      }
+      if (!mounted) return;
+      saved = true;
+      setState(() {
+        busy = false;
+        if (r != null) {
+          data = r;
+          d.mealPlan = r;
+        }
+        draft = _copy(sel);
+        pick = null;
+      });
+      showToast(context, toast, sub: sub, kind: ToastKind.ok);
+    } on ApiError catch (e) {
+      if (mounted) {
+        setState(() => busy = false);
+        showToast(context, 'Could not copy', sub: e.message, kind: ToastKind.info);
+      }
+    }
+  }
+
+  /// A copy of a meal with no ids (its options and foods are new on the other day).
+  static Map _fresh(Map meal) {
+    final c = jsonDecode(jsonEncode(meal)) as Map..remove('id');
+    for (final o in (c['options'] as List? ?? const []).cast<Map>()) {
+      o.remove('id');
+      for (final it in (o['items'] as List? ?? const []).cast<Map>()) {
+        it.remove('id');
+      }
+    }
+    return c;
+  }
+
+  String _toDays(Set<int> r) => r.length == 6 ? 'all other days' : r.map((i) => weekdayShort[i]).join(', ');
+
+  Future<void> _copyDay() async {
+    if (!await _saveFirst() || !mounted) return;
+    final r = await showCopyDaysModal(context,
+        from: sel, title: 'Copy ${weekdayFull[sel]} to…', body: 'Its meals and foods go into every day you tick, for $first only.', subs: _daySubs);
+    if (r == null || r.isEmpty || !mounted) return;
+    // a meal of the same name keeps its id on that day, so a meal the client already logged stays logged
+    List<Map> onto(int i) {
+      final there = {for (final x in _copy(i)) '${x['name']}'.toLowerCase(): x['id']};
+      return [
+        for (final x in draft) _fresh(x)..['id'] = there['${x['name']}'.toLowerCase()],
+      ];
+    }
+
+    await _sendDays({for (final i in r) i: onto(i)}, '${weekdayFull[sel]} copied', 'To ${_toDays(r)} · the master stays the same');
+  }
+
+  Future<void> _copyMeal(int mi) async {
+    if (!await _saveFirst() || !mounted) return;
+    final meal = draft[mi];
+    final r = await showCopyDaysModal(context,
+        from: sel,
+        title: 'Copy ${meal['name']} to…',
+        body: 'A meal with the same name on that day is replaced; otherwise it is added at ${mealTime(meal['time'])}.',
+        subs: _daySubs,
+        replaced: 'same name replaced');
+    if (r == null || r.isEmpty || !mounted) return;
+    final days = <int, List<Map>>{};
+    for (final i in r) {
+      final list = _copy(i);
+      final copy = _fresh(meal);
+      final at = list.indexWhere((x) => '${x['name']}'.toLowerCase() == '${meal['name']}'.toLowerCase());
+      if (at >= 0) {
+        list[at] = copy;
+      } else {
+        list.add(copy);
+        list.sort((x, y) => '${x['time']}'.compareTo('${y['time']}'));
+      }
+      days[i] = list;
+    }
+    // the other meals of those days keep their ids, so what the client already logged stays
+    setState(() => busy = true);
+    try {
+      Map? last;
+      for (final e in days.entries) {
+        last = await Services.api.put<Map>('clients/${d.c.id}/meal-plans/${a['id']}/meals/', _payloadFor(e.value, e.key, false));
+      }
+      if (!mounted) return;
+      saved = true;
+      setState(() {
+        busy = false;
+        if (last != null) {
+          data = last;
+          d.mealPlan = last;
+        }
+        draft = _copy(sel);
+        pick = null;
+      });
+      showToast(context, '${meal['name']} copied', sub: 'To ${_toDays(r)} · the master stays the same', kind: ToastKind.ok);
+    } on ApiError catch (e) {
+      if (mounted) {
+        setState(() => busy = false);
+        showToast(context, 'Could not copy', sub: e.message, kind: ToastKind.info);
+      }
     }
   }
 
@@ -590,7 +708,7 @@ class _MealEditorState extends State<MealEditor> {
                 ),
               ]),
             ),
-            Wrap(spacing: 10, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            Wrap(spacing: 10, runSpacing: 6, alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, children: [
               Text.rich(
                 TextSpan(text: '${weekdayFull[sel]} adds up to ', children: [
                   TextSpan(text: '${_f.format(k.round())} kcal', style: AppText.s(13, W.w8, color: AppColors.text)),
@@ -598,6 +716,7 @@ class _MealEditorState extends State<MealEditor> {
                 ]),
                 style: AppText.s(13, W.w5, color: AppColors.text2),
               ),
+              AppButton('Copy ${weekdayShort[sel]} to…', icon: AppIcons.copy, size: BtnSize.sm, onPressed: busy ? null : _copyDay),
             ]),
           ]),
         ),
@@ -614,20 +733,23 @@ class _MealEditorState extends State<MealEditor> {
       builder: (b) => AppIconButton(AppIcons.dots, tooltip: 'More actions', ghost: true, small: true, onPressed: () => showAppMenu(b, [
             MenuEntry('Rename meal', icon: AppIcons.edit, onTap: () => _rename(mi)),
             MenuEntry('Change time', icon: AppIcons.clock, onTap: () => _time(mi)),
+            MenuEntry('Copy meal to…', icon: AppIcons.copy, onTap: () => _copyMeal(mi)),
+            const MenuEntry.separator(),
             MenuEntry('Remove meal', icon: AppIcons.trash, danger: true, onTap: () => _removeMeal(mi)),
-          ], width: 200)),
+          ], width: 210)),
     );
     return AppCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 14, 10, 10),
           child: Row(spacing: 12, children: [
+            // same head as the library builder (Probid 1 Dec: "jesa create meal ka hai vesa builder")
             Container(
               width: 34,
               height: 34,
               alignment: Alignment.center,
               decoration: BoxDecoration(color: AppColors.okBg, borderRadius: BorderRadius.circular(9)),
-              child: const AppIcon(AppIcons.apple, size: 18, color: AppColors.okText),
+              child: const AppIcon(AppIcons.clock, size: 17, color: AppColors.okText),
             ),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
@@ -635,7 +757,7 @@ class _MealEditorState extends State<MealEditor> {
                   onTap: () => _rename(mi),
                   builder: (_, h, _) => CutText('${x['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(15.5, W.w8, color: h ? AppColors.accentText : AppColors.text)),
                 ),
-                Text(mealTime(x['time']), style: AppText.s(12.5, W.w6, color: AppColors.muted)),
+                Text('${mealTime(x['time'])} · ${_f.format(k.round())} kcal', style: AppText.s(12.5, W.w6, color: AppColors.muted)),
               ]),
             ),
             more,

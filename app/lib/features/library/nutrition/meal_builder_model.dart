@@ -19,7 +19,20 @@ class MealBuilderModel extends SafeNotifier {
   final String id;
 
   Map? plan;
-  List<Map> meals = [];
+
+  /// One week that repeats (Probid 1 Dec, D-98): Monday … Sunday, each day its own list of meals. A day the server
+  /// keeps as "every day" starts as a copy of those meals. Publish sends the meals most days share as the every-day
+  /// meals and the other days as days of their own.
+  List<List<Map>> week = List.generate(7, (_) => <Map>[]);
+
+  /// The day being edited (0 = Monday); starts on today.
+  int day = DateTime.now().weekday - 1;
+
+  /// "Apply to every day": an edit of [day] goes to all seven days. On when every day is the same.
+  bool everyDay = true;
+
+  /// The meals of the day being edited.
+  List<Map> get meals => week[day];
   Map<String, num> targets = {};
   Map<String, bool> perms = {};
   bool loading = true, saving = false;
@@ -70,10 +83,13 @@ class MealBuilderModel extends SafeNotifier {
 
   void _apply(Map p) {
     plan = p;
-    meals = [
-      for (final m in (p['meals'] as List? ?? const []))
-        if ((m as Map)['weekday'] == null) jsonDecode(jsonEncode(m)) as Map,
+    final all = [for (final m in (p['meals'] as List? ?? const [])) m as Map];
+    final every = [for (final m in all) if (m['weekday'] == null) m];
+    week = [
+      for (var d = 0; d < 7; d++)
+        _copy([for (final m in all) if (m['weekday'] == d) m].ifEmptyUse(every)),
     ];
+    everyDay = sameAllWeek;
     targets = {for (final k in targetKeys) k: (p[k] as num?) ?? 0};
     perms = {for (final k in permKeys) k: p[k] == true};
     sel = null;
@@ -88,6 +104,70 @@ class MealBuilderModel extends SafeNotifier {
     _disposed = true;
     super.dispose();
   }
+
+  static List<Map> _copy(List<Map> meals) => [for (final m in meals) jsonDecode(jsonEncode(m)) as Map];
+
+  /// The day without ids or screen-only keys, to see which days are the same.
+  String _canon(int d) => jsonEncode(_strip(_payloadOf(week[d])));
+
+  static Object? _strip(Object? v) => switch (v) {
+        Map() => {for (final e in v.entries) if (e.key != 'id' && e.key != 'kcal_target') e.key: _strip(e.value)},
+        List() => [for (final x in v) _strip(x)],
+        _ => v,
+      };
+
+  /// Every day has the same meals.
+  bool get sameAllWeek {
+    final first = _canon(0);
+    return [for (var d = 1; d < 7; d++) _canon(d)].every((c) => c == first);
+  }
+
+  /// Days whose meals differ from the most common day (the dot on the day strip).
+  Set<int> get ownDays {
+    final c = [for (var d = 0; d < 7; d++) _canon(d)];
+    final n = <String, int>{};
+    for (final x in c) {
+      n[x] = (n[x] ?? 0) + 1;
+    }
+    final best = n.entries.reduce((a, b) => b.value > a.value ? b : a).key;
+    return {for (var d = 0; d < 7; d++) if (c[d] != best) d};
+  }
+
+  void pickDay(int d) {
+    if (d == day) return;
+    day = d;
+    sel = null;
+    _notify();
+  }
+
+  /// Copy [day]'s meals to [days] (an edit: wrap it in `edit`).
+  void copyDayTo(Iterable<int> days) {
+    for (final d in days) {
+      if (d != day) week[d] = _copy(week[day]);
+    }
+  }
+
+  /// Copy one meal of [day] to [days]: it replaces the meal of the same name there, else it is added by its time.
+  void copyMealTo(Map meal, Iterable<int> days) {
+    for (final d in days) {
+      if (d == day) continue;
+      final list = week[d];
+      final m = _copy([meal]).first;
+      final i = list.indexWhere((x) => '${x['name']}'.toLowerCase() == '${meal['name']}'.toLowerCase());
+      if (i >= 0) {
+        list[i] = m;
+      } else {
+        final at = list.indexWhere((x) => '${x['time']}'.compareTo('${m['time']}') > 0);
+        list.insert(at < 0 ? list.length : at, m);
+      }
+    }
+  }
+
+  /// kcal of a day's default options (the day strip).
+  double kcalOn(int d) => [for (final m in week[d]) if (optionsOf(m).isNotEmpty) sum(itemsOf(optionsOf(m)[defaultOf(m)]))['kcal']!].fold(0.0, (a, b) => a + b);
+
+  /// The week's average kcal a day.
+  double get weekKcal => [for (var d = 0; d < 7; d++) kcalOn(d)].fold(0.0, (a, b) => a + b) / 7;
 
   // ─────────────────────────────── reading the draft
 
@@ -159,18 +239,21 @@ class MealBuilderModel extends SafeNotifier {
   // ─────────────────────────────── edits
 
   /// A deep copy of everything Publish sends, for Undo.
-  Map snapshot() => jsonDecode(jsonEncode({'meals': meals, 'targets': targets, 'perms': perms})) as Map;
+  Map snapshot() => jsonDecode(jsonEncode({'week': week, 'targets': targets, 'perms': perms, 'everyDay': everyDay})) as Map;
 
   void restore(Map snap) {
-    meals = [for (final m in snap['meals'] as List) m as Map];
+    week = [for (final d in snap['week'] as List) [for (final m in d as List) m as Map]];
+    everyDay = snap['everyDay'] == true;
     targets = {for (final e in (snap['targets'] as Map).entries) '${e.key}': e.value as num};
     perms = {for (final e in (snap['perms'] as Map).entries) '${e.key}': e.value == true};
     if (picked == null) sel = null;
     _changed();
   }
 
+  /// A change to [day]; with "Apply to every day" on, the other six days get the same meals.
   void edit(void Function() f) {
     f();
+    if (everyDay) copyDayTo([for (var d = 0; d < 7; d++) d]);
     _changed();
   }
 
@@ -194,15 +277,17 @@ class MealBuilderModel extends SafeNotifier {
     _notify();
     try {
       if (send) {
-        await Services.api.put<Map>('meal-plans/$id/structure/', {'meals': _payload()});
+        await Services.api.put<Map>('meal-plans/$id/structure/', _weekPayload());
         await Services.api.patch<Map>('meal-plans/$id/', {...targets, ...perms});
       }
       final r = await Services.api.post<Map>('meal-plans/$id/publish/');
       final fresh = await Services.api.get<Map>('meal-plans/$id/');
       if (rev == _rev) {
-        final keep = sel;
+        final keep = sel, keepDay = day, keepEvery = everyDay;
         final shown = [for (final m in meals) m['_oi']];
         _apply(fresh);
+        day = keepDay;
+        everyDay = keepEvery || everyDay;
         for (var i = 0; i < meals.length && i < shown.length; i++) {
           if (shown[i] != null) meals[i]['_oi'] = shown[i];
         }
@@ -255,7 +340,22 @@ class MealBuilderModel extends SafeNotifier {
     return s.length >= 5 ? s.substring(0, 5) : s;
   }
 
-  List<Map> _payload() => [
+  /// The week for `PUT structure/`: the meals most days share are the every-day meals, the rest days of their own.
+  Map<String, dynamic> _weekPayload() {
+    final p = [for (var d = 0; d < 7; d++) _payloadOf(week[d])];
+    final c = [for (var d = 0; d < 7; d++) _canon(d)];
+    final n = <String, int>{};
+    for (final x in c) {
+      n[x] = (n[x] ?? 0) + 1;
+    }
+    final best = n.entries.reduce((a, b) => b.value > a.value ? b : a).key;
+    return {
+      'meals': p[c.indexOf(best)],
+      'days': {for (var d = 0; d < 7; d++) if (c[d] != best) '$d': p[d]},
+    };
+  }
+
+  List<Map> _payloadOf(List<Map> meals) => [
         for (final m in meals)
           {
             if (m['id'] != null) 'id': m['id'],
@@ -284,4 +384,8 @@ class MealBuilderModel extends SafeNotifier {
             ],
           },
       ];
+}
+
+extension _OrElse on List<Map> {
+  List<Map> ifEmptyUse(List<Map> other) => isEmpty ? other : this;
 }

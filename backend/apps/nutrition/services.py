@@ -31,9 +31,23 @@ logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------- plan tree
 @transaction.atomic
-def sync_meals(plan, meals_data):
-    """Make the plan's meals/options/items equal `meals_data` (ids are kept so day states stay linked)."""
-    _sync_set(plan, plan.meals.all(), meals_data, None)
+def sync_meals(plan, meals_data, days_data=None):
+    """Make the plan's meals/options/items equal `meals_data` (ids are kept so day states stay linked).
+
+    A plan is one week that repeats (Probid 1 Dec, D-98): `meals_data` = the meals of every day, `days_data` =
+    {weekday: meals} for the days that have their own meals (0 = Monday); a weekday left out uses the every-day meals.
+    Today's and later logged / skipped meals of clients on the plan follow a meal of the same name when their meal
+    moves to another day set or goes away."""
+    days_data = days_data or {}
+    gone = _sync_set(plan, plan.meals.filter(weekday__isnull=True), meals_data, None, defer=True)
+    for wd in range(7):
+        qs = plan.meals.filter(weekday=wd)
+        if wd in days_data:
+            gone += _sync_set(plan, qs, days_data[wd], wd, defer=True)
+        else:
+            gone += list(qs.values_list("id", flat=True))
+    _carry_week(plan, gone)
+    Meal.objects.filter(id__in=gone).delete()
     sync_targets(plan)
     if plan.status == MealPlan.Status.PUBLISHED:
         plan.has_unpublished_changes = True
@@ -46,8 +60,11 @@ def sync_targets(plan, meal_model=None):
     Each meal's target = its default option; the plan's = the every-day meals (all meals when a client copy only has
     weekday ones). Fibre and water stay the coach's own numbers. Saves the plan's four fields."""
     meals = list((meal_model.objects.filter(plan=plan) if meal_model else plan.meals).prefetch_related("options__items__food", "options__items__unit"))
-    day = [m for m in meals if m.weekday is None] or meals
+    every = [m for m in meals if m.weekday is None]
+    # one week (D-98): each weekday = its own meals, else the every-day ones; the plan's numbers = the week's average
+    week = [[m for m in meals if m.weekday == wd] or every for wd in range(7)]
     tot = {"kcal": 0, "protein": 0.0, "carbs": 0.0, "fat": 0.0}
+    per_meal = {}
     for meal in meals:
         opts = list(meal.options.all())
         opt = next((o for o in opts if o.is_default), None) or (opts[0] if opts else None)
@@ -62,17 +79,20 @@ def sync_targets(plan, meal_model=None):
         if meal.kcal_target != kcal:
             meal.kcal_target = kcal
             meal.save(update_fields=["kcal_target"])
-        if meal in day:
+        per_meal[meal.id] = mt
+    for day in week:
+        for meal in day:
             for k in tot:
-                tot[k] += mt[k]
+                tot[k] += per_meal[meal.id][k] / 7
     plan.kcal_target = min(round(tot["kcal"]), 20000)
     plan.protein_g, plan.carbs_g, plan.fat_g = (min(round(tot[k]), 2000) for k in ("protein", "carbs", "fat"))
     plan.save(update_fields=["kcal_target", "protein_g", "carbs_g", "fat_g"])
     return plan
 
 
-def _sync_set(plan, meals, meals_data, weekday):
-    """Make one set of meals (`meals`: every-day ones, or one weekday's) equal `meals_data`."""
+def _sync_set(plan, meals, meals_data, weekday, defer=False):
+    """Make one set of meals (`meals`: every-day ones, or one weekday's) equal `meals_data`. `defer`: give back
+    the ids of the meals that go instead of deleting them (the caller moves day states first)."""
     keep_meals = set()
     for mi, md in enumerate(meals_data):
         meal = meals.filter(id=md.get("id")).first() if md.get("id") else None
@@ -116,7 +136,32 @@ def _sync_set(plan, meals, meals_data, weekday):
                 keep_items.add(item.id)
             opt.items.exclude(id__in=keep_items).delete()
         meal.options.exclude(id__in=keep_opts).delete()
+    if defer:
+        return list(meals.exclude(id__in=keep_meals).values_list("id", flat=True))
     meals.exclude(id__in=keep_meals).delete()
+    return []
+
+
+def _carry_week(plan, gone):
+    """After a week edit: a client's today-and-later day state on a meal that no longer shows on that weekday
+    (it went, or the day now has its own meals) moves to the meal of the same name that shows that day."""
+    today = timezone.localdate()
+    every = list(plan.meals.filter(weekday__isnull=True).exclude(id__in=gone))
+    shown = {}
+    for wd in range(7):
+        own = list(plan.meals.filter(weekday=wd).exclude(id__in=gone))
+        shown[wd] = {m.name.lower(): m.id for m in (own or every)}
+    for st in MealDayState.objects.filter(meal__plan=plan, date__gte=today).select_related("meal"):
+        names = shown[st.date.weekday()]
+        if st.meal_id in names.values():
+            continue
+        new = names.get(st.meal.name.lower())
+        if not new or MealDayState.objects.filter(client_id=st.client_id, date=st.date, meal_id=new).exists():
+            continue
+        was = st.meal_id
+        st.meal_id, st.option_id, st.portions, st.swaps = new, None, {}, {}
+        st.save(update_fields=["meal", "option", "portions", "swaps", "updated_at"])
+        FoodLogEntry.objects.filter(client_id=st.client_id, date=st.date, meal_id=was).update(meal_id=new)
 
 
 @transaction.atomic
@@ -128,7 +173,8 @@ def duplicate_plan(src, *, actor):
         allow_switch_options=src.allow_switch_options, allow_off_plan=src.allow_off_plan, created_by=actor,
     )
     for m in src.meals.prefetch_related("options__items"):
-        nm = Meal.objects.create(plan=dst, name=m.name, time=m.time, kcal_target=m.kcal_target, order=m.order)
+        nm = Meal.objects.create(plan=dst, name=m.name, time=m.time, kcal_target=m.kcal_target, order=m.order,
+                                 weekday=m.weekday)
         for o in m.options.all():
             no = MealOption.objects.create(meal=nm, name=o.name, is_default=o.is_default, order=o.order)
             MealItem.objects.bulk_create([MealItem(option=no, food_id=i.food_id, quantity=i.quantity,

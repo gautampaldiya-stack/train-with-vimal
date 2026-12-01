@@ -404,3 +404,37 @@ Future<bool?> showMealClientsDrawer(BuildContext context, MealBuilderModel m, {r
     ],
   ).whenComplete(() => disposeLater([rows]));
 }
+
+/// "Copy day to…" / "Copy meal to…" (Probid 1 Dec, D-98): the other days of the week with a tick, plus "All other
+/// days". [subs] = a grey line per day (its kcal now). Returns the picked days (0 = Monday).
+Future<Set<int>?> showCopyDaysModal(BuildContext context, {required int from, required String title, required String body, required List<String> subs, String replaced = 'will be replaced'}) {
+  final picked = ValueNotifier<Set<int>>({});
+  final others = [for (var d = 0; d < 7; d++) if (d != from) d];
+  return showAppModal<Set<int>>(
+    context,
+    title: title,
+    body: body,
+    icon: AppIcons.copy,
+    width: 440,
+    content: (ctx) => ListenableBuilder(
+      listenable: picked,
+      builder: (ctx, _) {
+        final all = picked.value.containsAll(others);
+        void flip(int d) => picked.value = picked.value.contains(d) ? ({...picked.value}..remove(d)) : {...picked.value, d};
+        return DrScrollList(rows: 8, [
+          DrOpt(title: 'All other days', sub: '6 days', multi: true, on: all, onTap: () => picked.value = all ? {} : {...others}),
+          for (final d in others)
+            DrOpt(title: weekdayNames[d], sub: '${subs[d]} · $replaced', multi: true, on: picked.value.contains(d), onTap: () => flip(d)),
+        ]);
+      },
+    ),
+    actions: (ctx) => [
+      AppButton('Cancel', expand: ctx.isPhone, onPressed: () => Navigator.of(ctx).pop()),
+      ListenableBuilder(
+        listenable: picked,
+        builder: (_, _) => AppButton.primary(picked.value.isEmpty ? 'Copy' : 'Copy to ${plural(picked.value.length, 'day')}',
+            icon: AppIcons.copy, expand: ctx.isPhone, onPressed: picked.value.isEmpty ? null : () => Navigator.of(ctx).pop(picked.value)),
+      ),
+    ],
+  ).whenComplete(picked.dispose);
+}

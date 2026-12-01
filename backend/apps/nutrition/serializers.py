@@ -306,21 +306,38 @@ class MealPlanDetailSerializer(MealPlanCardSerializer):
         fields = MealPlanCardSerializer.Meta.fields + ["meals", "planned"]
 
     def get_planned(self, obj):
-        """'Meals add up to 2,140' — default options summed."""
+        """'Meals add up to 2,140' — default options summed; a week with days of their own = the week's average (D-98)."""
         tot = {"kcal": 0, "protein": 0.0, "carbs": 0.0, "fat": 0.0}
-        for meal in obj.meals.all():
-            opt = next((o for o in meal.options.all() if o.is_default), None) or next(iter(meal.options.all()), None)
-            if not opt:
-                continue
-            for it in opt.items.all():
-                m = it.macros()
-                for k in tot:
-                    tot[k] += m[k]
+        meals = list(obj.meals.all())
+        every = [m for m in meals if m.weekday is None]
+        week = [[m for m in meals if m.weekday == wd] or every for wd in range(7)]
+        for day in week:
+            for meal in day:
+                opt = next((o for o in meal.options.all() if o.is_default), None) or next(iter(meal.options.all()), None)
+                if not opt:
+                    continue
+                for it in opt.items.all():
+                    m = it.macros()
+                    for k in tot:
+                        tot[k] += m[k] / 7
         return {k: round(v, 1) if k != "kcal" else round(v) for k, v in tot.items()}
 
 
 class MealStructureSerializer(serializers.Serializer):
+    """The builder's week (D-98): `meals` = every day's meals; `days` = {"0".."6": meals} for days with their own."""
+
     meals = MealSerializer(many=True)
+    days = serializers.DictField(child=MealSerializer(many=True), required=False, default=dict)
+
+    def validate_days(self, v):
+        out = {}
+        for k, meals in v.items():
+            if str(k) not in {str(i) for i in range(7)}:
+                raise serializers.ValidationError("Days are 0 (Monday) to 6 (Sunday).")
+            if len(meals) > 12:
+                raise serializers.ValidationError("Up to 12 meals a day.")
+            out[int(k)] = meals
+        return out
 
 
 class ClientMealDaySerializer(serializers.Serializer):
