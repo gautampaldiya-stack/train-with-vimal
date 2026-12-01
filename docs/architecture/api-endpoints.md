@@ -246,7 +246,7 @@ Generated from the Django URL config. Base: `/api/v1/`. Full request/response sh
 | `clients/<client_pk>[0-9a-f-]+)/meal-plans/<pk>/end/` | POST | ClientMealPlanViewSet | Client profile → Plans → Meal plan slot: current, Up next and history; assign one plan; end it. |
 | `clients/<client_pk>[0-9a-f-]+)/meal-plans/<pk>/meals/` | GET, PUT | ClientMealPlanViewSet | Client profile → Plans → Meal plan slot: current, Up next and history; assign one plan; end it. |
 | `clients/<client_pk>[0-9a-f-]+)/meal-plans/<pk>/reset/` | POST | ClientMealPlanViewSet | Client profile → Plans → Meal plan slot: current, Up next and history; assign one plan; end it. |
-| `clients/<uuid:client_pk>/food/` | GET | ClientFoodLogView | Client profile → Logs → Meals: one day (`?date=`), or one page of days (`?range=&page=`). |
+| `clients/<uuid:client_pk>/food/` | GET | ClientFoodLogView | Client profile → Logs → Meals: one day (`?date=`, with `edits` [{at, by, verb, what, meal, from, to}] = the client's changes after logging, M73), or one page of days (`?range=&page=`, each row has `edited`). |
 | `food-picker/` | GET | FoodPickerView | Builder → Add food: team foods first, grouped. |
 | `foods/` | GET, POST | FoodViewSet | Food library (staff; `group`, `diet`, `search`, paginated). Rows carry `used_in` (plan names) and `used_tip` ("Plan · Meal, Meal"). Clients search foods through /me/foods/. |
 | `foods/<pk>/` | GET, PUT, PATCH, DELETE | FoodViewSet | Create / Edit food drawer (`source_note` editable). DELETE of a built-in food → 403 "Duplicate it to make your own". |
@@ -346,7 +346,7 @@ Generated from the Django URL config. Base: `/api/v1/`. Full request/response sh
 | `clients/<client_pk>[0-9a-f-]+)/programs/<pk>/replace/` | POST | ClientProgramViewSet | Client profile → Plans → Workout slot. |
 | `clients/<client_pk>[0-9a-f-]+)/programs/<pk>/reset-to-master/` | POST | ClientProgramViewSet | Client profile → Plans → Workout slot. |
 | `clients/<client_pk>[0-9a-f-]+)/programs/compare/` | GET | ClientProgramViewSet | Client profile → Plans → Workout slot. |
-| `clients/<client_pk>[0-9a-f-]+)/workouts/` | GET | ClientWorkoutLogViewSet | Client profile → Logs → Workouts (staff, read only). |
+| `clients/<client_pk>[0-9a-f-]+)/workouts/` | GET | ClientWorkoutLogViewSet | Client profile → Logs → Workouts (staff, read only). Rows carry `edited` (times changed after finishing); detail `edits[].changes` are old → new lines (M73). |
 | `clients/<client_pk>[0-9a-f-]+)/workouts/<pk>/` | GET | ClientWorkoutLogViewSet | Client profile → Logs → Workouts (staff, read only). |
 | `clients/<client_pk>/workouts/exercise-details/`, `.../exercise-history/` | GET | ClientWorkoutLogViewSet | Staff: the same Exercise details / History as the client (I59). Workout detail has `body_kg`. |
 | `exercise-picker/` | GET | ExercisePickerView | Add exercise picker in the builder: muscle chips with counts + rows. |

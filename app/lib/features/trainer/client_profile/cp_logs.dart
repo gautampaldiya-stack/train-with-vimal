@@ -222,6 +222,16 @@ class _CpLogsTabState extends State<CpLogsTab> {
     return '$n habit${n == 1 ? '' : 's'} a day';
   }
 
+  /// The status badge, plus "Edited" when the client changed the log after saving it (M73, Probid 1 Dec).
+  static Widget _withEdited(Widget badge, Map r) {
+    final e = r['edited'];
+    if (e == null || e == false || e == 0) return badge;
+    return Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+      badge,
+      const AppBadge('Edited', tone: Tone.info),
+    ]);
+  }
+
   // ─────────────────────────────── Workouts
 
   static const _wStatus = {'done': ('Done', Tone.ok), 'partly': ('Partly', Tone.warn), 'missed': ('Missed', Tone.bad), 'in_progress': ('In progress', Tone.info)};
@@ -232,7 +242,7 @@ class _CpLogsTabState extends State<CpLogsTab> {
     String time(Map r) => (r['duration_seconds'] ?? 0) == 0 ? '—' : '${((r['duration_seconds'] as num) / 60).round()} min';
     Widget badge(Map r) {
       final (l, t) = _wStatus['${r['status']}'] ?? ('${r['status']}', Tone.neutral);
-      return AppBadge(l, tone: t);
+      return _withEdited(AppBadge(l, tone: t), r);
     }
 
     if (phone) {
@@ -292,7 +302,7 @@ class _CpLogsTabState extends State<CpLogsTab> {
     String n(Map r) => (r['meals'] ?? 0) == 0 ? '${r['meals_logged']}' : '${r['meals_logged']} / ${r['meals']}';
     Widget badge(Map r) {
       final (l, t) = _mStatus['${r['status']}'] ?? ('${r['status']}', Tone.neutral);
-      return AppBadge(l, tone: t);
+      return _withEdited(AppBadge(l, tone: t), r);
     }
 
     if (phone) {

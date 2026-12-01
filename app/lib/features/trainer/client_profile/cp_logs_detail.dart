@@ -301,18 +301,65 @@ Widget _workout(CpController c, Map r, Map d, _Nav nav) {
 Widget _editRow(CpController c, Map e) {
   final at = cpParse(e['edited_at']);
   final changes = [for (final x in (e['changes'] as List? ?? const [])) '$x'];
-  return Container(
-    margin: const EdgeInsets.only(top: 10),
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-    decoration: BoxDecoration(color: AppColors.sub, borderRadius: BorderRadius.circular(10)),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4, children: [
-      Row(spacing: 8, children: [
-        AppBadge('Edited · version ${(e['number'] as num? ?? 1).toInt() + 1}', tone: Tone.info),
-        if (at != null) Text(DateFormat('d MMM, h:mm a').format(at), style: AppText.s(12, W.w5, color: AppColors.muted)),
-      ]),
-      Text(changes.isEmpty ? '${c.first} saved it with no changes' : changes.join(' · '), style: AppText.s(12.5, W.w5, color: AppColors.text2)),
-    ]),
+  final by = '${e['by'] ?? ''}'.trim();
+  return _changeBox(
+    head: 'Edited · version ${(e['number'] as num? ?? 1).toInt() + 1}',
+    sub: [if (by.isNotEmpty) 'by $by', if (at != null) DateFormat('d MMM, h:mm a').format(at)].join(' · '),
+    lines: changes.isEmpty ? ['${c.first} saved it with no changes'] : changes,
   );
+}
+
+/// One change to a log (M73, Probid 1 Dec): what, who and when, then each change on its own line with the old value
+/// struck out and the new one in bold ("Bench Press set 2: ~~60 kg × 8~~ → **62.5 kg × 8**").
+Widget _changeBox({required String head, required String sub, required List<String> lines}) => Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(color: AppColors.sub, borderRadius: BorderRadius.circular(10)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 5, children: [
+        Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          AppBadge(head, tone: Tone.info),
+          if (sub.isNotEmpty) Text(sub, style: AppText.s(12, W.w5, color: AppColors.muted)),
+        ]),
+        for (final l in lines) _changeLine(l),
+      ]),
+    );
+
+Widget _changeLine(String l) {
+  final base = AppText.s(12.5, W.w5, color: AppColors.text2, h: 1.4);
+  final arrow = l.lastIndexOf(' → ');
+  if (arrow < 0) return Text(l, style: base);
+  final colon = l.lastIndexOf(': ', arrow);
+  final lead = colon < 0 ? '' : l.substring(0, colon + 2);
+  final from = l.substring(colon < 0 ? 0 : colon + 2, arrow), to = l.substring(arrow + 3);
+  return Text.rich(TextSpan(style: base, children: [
+    TextSpan(text: lead),
+    TextSpan(text: from, style: base.copyWith(color: AppColors.muted, decoration: TextDecoration.lineThrough, decorationColor: AppColors.muted)),
+    const TextSpan(text: '  →  '),
+    TextSpan(text: to, style: base.copyWith(fontWeight: FontWeight.w700, color: AppColors.text)),
+  ]));
+}
+
+/// Logs → Meals → a day: what the client changed after logging (M73), oldest first.
+List<Widget> _mealEdits(Map d) {
+  final edits = [for (final x in (d['edits'] as List? ?? const [])) x as Map];
+  if (edits.isEmpty) return const [];
+  return [
+    Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Text('Changes after logging', style: AppText.s(13.5, W.w7)),
+    ),
+    for (final e in edits)
+      () {
+        final at = cpParse(e['at']);
+        final meal = '${e['meal'] ?? ''}';
+        final from = '${e['from'] ?? ''}', to = '${e['to'] ?? ''}';
+        return _changeBox(
+          head: '${e['verb']}'.isEmpty ? 'Edited' : '${'${e['verb']}'[0].toUpperCase()}${'${e['verb']}'.substring(1)}',
+          sub: [if ('${e['by'] ?? ''}'.isNotEmpty) 'by ${e['by']}', if (meal.isNotEmpty && !'${e['verb']}'.toLowerCase().contains(meal.toLowerCase())) meal, if (at != null) DateFormat('d MMM, h:mm a').format(at)].join(' · '),
+          lines: ['${e['what']}: ${from.isEmpty ? '—' : from} → ${to.isEmpty ? '—' : to}'],
+        );
+      }(),
+  ];
 }
 
 // ─────────────────────────────── Meals
@@ -471,6 +518,7 @@ Widget _meals(BuildContext context, CpController c, Map r, Map d) {
       ),
     if (blocks.isEmpty) const EmptyState('Nothing logged this day'),
     ...blocks,
+    ..._mealEdits(d),
     CpReplyBox(
       hint: 'Comment on ${cpTheir(c)} meals for this day…',
       first: c.first,

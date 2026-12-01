@@ -633,7 +633,7 @@ class ClientFoodLogView(APIView):
         client = _staff_or_404(request.user, client_pk)
         day = parse_date(request.query_params.get("date") or "")
         if day:
-            return Response(services.day_view(client, day, request))
+            return Response({**services.day_view(client, day, request), "edits": services.meal_edits(client, day)})
         return Response(services.staff_food_log(client, request.query_params))
 
 
@@ -676,7 +676,12 @@ class MyMealActionView(APIView):
                 services.add_meal_photo(st, data_url_file(p, f"meal-{meal.id}"))
             _log_meal(request.user, meal, day, f"logged {meal.name.lower()}")
         elif op in ("unlog", "unskip"):
+            was = MealDayState.objects.filter(client=request.user, date=day, meal=meal).values_list(
+                "status", flat=True).first()
             services.unmark(request.user, meal, day)
+            if was in ("logged", "skipped"):
+                services.meal_edit(request.user, day, meal.name, f"undid {meal.name.lower()}", meal.name,
+                                   "Logged" if was == "logged" else "Skipped", "Not logged")
         elif op in ("photo", "photo_add"):
             # photo: change the meal's picture (all of them) or null to remove them; photo_add: one more (up to 4).
             st = MealDayState.objects.filter(client=request.user, date=day, meal=meal,
@@ -705,6 +710,7 @@ class MyMealActionView(APIView):
                          target_label=meal.name)
         elif op == "portions":
             st, _ = MealDayState.objects.get_or_create(client=request.user, date=day, meal=meal)
+            old_grams = _portion_grams(meal, st)
             portions = request.data.get("portions") or {}
             valid = set(MealItem.objects.filter(option__meal=meal).values_list("id", flat=True))
             clean = {}
@@ -724,6 +730,12 @@ class MyMealActionView(APIView):
             st.portions = clean
             st.save(update_fields=["portions", "swaps", "updated_at"])
             services.rewrite_eaten(request.user, meal, day, st)  # eaten foods follow the new portions
+            new_grams = _portion_grams(meal, st)
+            for k, (name, g) in new_grams.items():  # one audit row per food whose amount changed (M73)
+                was = old_grams.get(k, (name, None))[1]
+                if was is not None and abs(was - g) >= 0.5:
+                    services.meal_edit(request.user, day, meal.name, f"changed a portion at {meal.name.lower()}",
+                                       name, f"{was:g} g", f"{g:g} g")
         elif op == "swap":
             if not plan.allow_swaps:
                 raise PermissionDenied("Your plan does not allow swaps. Tell your coach in your check-in.")
@@ -749,9 +761,8 @@ class MyMealActionView(APIView):
                     planned = round(float(g))
                 st.swaps[str(item.id)] = {"food": str(alt.id), "grams": grams, "planned": planned}
                 st.portions.pop(str(item.id), None)  # today's portion is now in the swap's grams
-                activity_log(f"swapped a food at {meal.name.lower()}", "meal", actor=request.user,
-                             client=request.user, target_label=meal.name,
-                             change=(item.food.name, f"{alt.name} {grams:g} g" if grams else alt.name))
+                services.meal_edit(request.user, day, meal.name, f"swapped a food at {meal.name.lower()}", meal.name,
+                                   item.food.name, f"{alt.name} {grams:g} g" if grams else alt.name)
             st.save(update_fields=["swaps", "portions", "updated_at"])
             services.rewrite_eaten(request.user, meal, day, st)
         elif op == "option":
@@ -759,12 +770,36 @@ class MyMealActionView(APIView):
                 raise PermissionDenied("Your plan does not allow switching options.")
             opt = get_object_or_404(meal.options, id=request.data.get("option"))
             st, _ = MealDayState.objects.get_or_create(client=request.user, date=day, meal=meal)
+            if st.option_id and st.option_id != opt.id:
+                services.meal_edit(request.user, day, meal.name, f"switched the option at {meal.name.lower()}",
+                                   meal.name, _option_name(st.option), _option_name(opt))
             st.option = opt
             st.portions, st.swaps = {}, {}
             st.save()
         else:
             raise serializers.ValidationError("Unknown action.")
         return Response(services.day_view(request.user, day, request))
+
+
+def _portion_grams(meal, st):
+    """{item id: (food name, grams today)} of the meal's chosen option: today's portion or swap, else the plan."""
+    opt = st.option or meal.options.order_by("order", "id").first()
+    if opt is None:
+        return {}
+    out = {}
+    for it in opt.items.select_related("food", "unit"):
+        k = str(it.id)
+        sw = st.swaps.get(k)
+        if sw:
+            food = Food.objects.filter(id=sw.get("food")).values_list("name", flat=True).first() or it.food.name
+            out[k] = (food, float(sw.get("grams") or 0))
+        else:
+            out[k] = (it.food.name, float(services._grams(it, st.portions.get(k))))
+    return out
+
+
+def _option_name(opt):
+    return (getattr(opt, "name", "") or f"Option {getattr(opt, 'order', 0) + 1}") if opt else ""
 
 
 def _log_meal(client, meal, day, verb):
@@ -845,8 +880,9 @@ class MyFoodLogViewSet(mixins.CreateModelMixin, mixins.DestroyModelMixin, viewse
             if getattr(e, k) is not None:
                 setattr(e, k, Decimal(str(getattr(e, k))) * f)
         e.save(update_fields=["quantity", "grams", "kcal", "protein", "carbs", "fat"])
-        activity_log("changed a food portion", "meal", actor=request.user, client=request.user, target_label=e.name,
-                     meta={"note": f"{e.name}, {show_kcal(e.kcal)} kcal"})
+        if old != q:
+            services.meal_edit(request.user, e.date, e.meal_name, "changed a food portion", e.name,
+                               services.amount_text(old, e.unit_name), services.amount_text(q, e.unit_name))
         return Response(FoodLogSerializer(e).data)
 
     def destroy(self, request, pk=None):
@@ -854,6 +890,8 @@ class MyFoodLogViewSet(mixins.CreateModelMixin, mixins.DestroyModelMixin, viewse
         if e.date < timezone.localdate() - timedelta(days=1):
             raise serializers.ValidationError("You can only change today's log.")
         data = FoodLogSerializer(e).data
+        services.meal_edit(request.user, e.date, e.meal_name, "removed a food", e.name,
+                           f"{services.amount_text(e.quantity, e.unit_name)}, {show_kcal(e.kcal)} kcal", "Removed")
         if e.meal_item_id and e.meal_id and e.source == FoodLogEntry.Source.PLAN:
             services.forget_item(request.user, e)  # that planned food is "not logged yet" again
         else:

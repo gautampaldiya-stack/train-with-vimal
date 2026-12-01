@@ -689,20 +689,64 @@ def _summary(sets):
     return out
 
 
-def _changes(before, after, times_changed):
-    """What an edit changed, in words for the coach: ["Start and end time", "Bench Press: 3 → 4 sets", ...]."""
-    out = ["Start and end time"] if times_changed else []
+def _set_words(row):
+    """One set of [_summary] in words: "60 kg × 8", "BW × 12", "45 s", "12:00 · 132 bpm", "Warm-up 40 kg × 10"."""
+    kind, w, reps, secs, bpm, _rest = row
+    bits = []
+    if secs:
+        m, sec = divmod(int(secs), 60)
+        bits.append(f"{m}:{sec:02d}" if m else f"{sec} s")
+    wt = None
+    if w not in (None, "None", ""):
+        try:
+            wt = f"{float(w):g} kg"
+        except ValueError:
+            wt = None
+    if reps:
+        bits.append(f"{wt} × {reps}" if wt else f"{reps} reps")
+    elif wt:
+        bits.append(wt)
+    if bpm:
+        bits.append(f"{bpm} bpm")
+    text = " · ".join(bits) or "done"
+    lead = {"warmup": "Warm-up ", "drop": "Drop ", "failure": "To failure "}.get(kind, "")
+    return f"{lead}{text}"
+
+
+def _clock(t):
+    return timezone.localtime(t).strftime("%I:%M %p").lstrip("0").lower() if t else ""
+
+
+def _changes(before, after, times=None):
+    """What an edit changed, old → new, in words for the coach (M73, Probid 1 Dec):
+    ["Time: 7:00 am – 7:45 am → 7:10 am – 7:50 am", "Bench Press set 2: 60 kg × 8 → 62.5 kg × 8",
+    "Squat: 3 → 4 sets (added 80 kg × 5)", "Lunge: removed (3 sets)", "Plank: added (45 s)"].
+    [times]: (old start, old end, new start, new end) when the time moved."""
+    out = []
+    if times:
+        o1, o2, n1, n2 = times
+        out.append(f"Time: {_clock(o1)} – {_clock(o2)} → {_clock(n1)} – {_clock(n2)}")
     a, b = _summary(before), _summary(after)
     for k, (name, rows) in a.items():
         if k not in b:
-            out.append(f"{name}: removed")
-        elif len(rows) != len(b[k][1]):
-            out.append(f"{name}: {len(rows)} → {len(b[k][1])} sets")
-        elif rows != b[k][1]:
-            out.append(f"{name}: sets changed")
+            out.append(f"{name}: removed ({len(rows)} set{'s' if len(rows) != 1 else ''})")
+            continue
+        new = b[k][1]
+        diffs = [f"{name} set {i + 1}: {_set_words(x)} → {_set_words(y)}"
+                 for i, (x, y) in enumerate(zip(rows, new)) if x != y and _set_words(x) != _set_words(y)]
+        rest_only = not diffs and rows != new and len(rows) == len(new)
+        if len(rows) != len(new):
+            extra = new[len(rows):] if len(new) > len(rows) else rows[len(new):]
+            what = ", ".join(_set_words(x) for x in extra[:3]) + (" …" if len(extra) > 3 else "")
+            out.append(f"{name}: {len(rows)} → {len(new)} sets ({'added' if len(new) > len(rows) else 'removed'} {what})")
+        out += diffs[:6]
+        if len(diffs) > 6:
+            out.append(f"{name}: {len(diffs) - 6} more sets changed")
+        if rest_only:
+            out.append(f"{name}: rest times changed")
     for k, (name, rows) in b.items():
         if k not in a:
-            out.append(f"{name}: added")
+            out.append(f"{name}: added ({', '.join(_set_words(x) for x in rows[:3])}{' …' if len(rows) > 3 else ''})")
     return out
 
 
@@ -742,7 +786,8 @@ def edit_workout(wl, *, started_at, finished_at, sets, actor, skipped=None):
     wl.sets_planned = max(wl.sets_planned, wl.sets.filter(is_warmup=False).count())
     wl.save()
     after = [_json(SetLogSerializer(s).data) for s in wl.sets.select_related("exercise")]
-    changes = _changes(before.get("sets") or [], after, times_changed)
+    changes = _changes(before.get("sets") or [], after,
+                       (old_start, old_end, started_at, finished_at) if times_changed else None)
     if skips_changed:
         changes.append("Skipped exercises changed")
     if not changes:

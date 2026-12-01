@@ -729,6 +729,7 @@ class ClientWorkoutLogViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, 
                 "sets_done": w.sets_done, "sets_planned": w.sets_planned,
                 "volume": round(sum(set_volume(x, body(w.date)) for x in sets)), "duration_seconds": w.duration_seconds,
                 "effort": w.effort, "exercises": len({x.exercise_id for x in sets if x.done}),
+                "edited": w.edit_count,  # times the client changed it after finishing (M73: "Edited" badge)
             })
         logged = {w.date for w in logs}
         for pa in ProgramAssignment.objects.filter(client=client, start_date__lte=end).filter(

@@ -584,7 +584,7 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
     * Plan assign karne par plan se defaults. Admin client ke hisaab se override kar sake.
     * Client ko card ya habit tabhi dikhe jab uska toggle on ho.
     * Client profile se "Edit plan" kaam nahi kar raha tha (report). Verify, root cause, fix.
-73. ⬜ Client profile: workouts aur activity
+73. ✅ Client profile: workouts aur activity *(1 Dec: Workouts + Meals table me "Edited" badge; workout edit history har set / time purani → nayi, kisne, kab; meal ke har edit (portion, hatana, Undo, swap, option) ki audit row, day drawer me "Changes after logging" aur Activity feed me; cardio target vs BPM set par pehle se)*
     * Workout list: date, duration, volume, change hua to "Edited" badge.
     * Workout kholne par poori details, edit history, cardio target vs actual BPM.
     * Client ka har workout ya meal edit audit entry banaye: kisne, kya badla, purani value, nayi value, timestamp.

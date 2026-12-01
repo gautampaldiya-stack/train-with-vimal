@@ -47,8 +47,11 @@ def test_edit_sets_and_time_makes_a_version(client_user):
     new = next(s for s in d["sets"] if s["set_number"] == 3)
     assert new["set_type"] == "drop" and new["rest_seconds"] == 60
     assert d["edits"][0]["number"] == 1
-    assert "Start and end time" in d["edits"][0]["changes"]
-    assert any("2 → 3 sets" in c for c in d["edits"][0]["changes"])
+    ch = d["edits"][0]["changes"]
+    # M73 (Probid 1 Dec): every change old → new
+    assert any(c.startswith("Time: ") and " → " in c for c in ch)
+    assert "Romanian Deadlift: 2 → 3 sets (added Drop 50 kg × 10)" in ch
+    assert "Romanian Deadlift set 1: 60 kg × 8 → 65 kg × 8" in ch
     # the old values are kept as the earlier version
     ed = WorkoutEdit.objects.get(workout_id=w["id"])
     assert {float(s["weight_kg"]) for s in ed.before["sets"]} == {60.0}
@@ -69,7 +72,7 @@ def test_edit_without_time_change_keeps_the_time(client_user):
         format="json")
     assert r.status_code == 200, r.content
     assert r.json()["duration_seconds"] == 1800
-    assert r.json()["edits"][0]["changes"] == ["Romanian Deadlift: sets changed"]
+    assert r.json()["edits"][0]["changes"] == ["Romanian Deadlift set 1: 60 kg × 8 → 60 kg × 9"]
 
 
 def test_bad_times_and_open_workouts_are_refused(client_user):
@@ -120,7 +123,7 @@ def test_coach_sees_the_edit(client_user, trainer):
         "finished_at": wl.finished_at.isoformat(), "sets": []}, format="json")
     r = trainer.get(f"/api/v1/clients/{wl.client_id}/workouts/{wl.id}/")
     assert r.status_code == 200, r.content
-    assert r.json()["edits"][0]["changes"] == ["Romanian Deadlift: removed"]
+    assert r.json()["edits"][0]["changes"] == ["Romanian Deadlift: removed (1 set)"]
 
 
 def test_older_workouts_can_not_be_edited(client_user):

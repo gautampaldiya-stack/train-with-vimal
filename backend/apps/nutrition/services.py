@@ -318,6 +318,30 @@ def meal_activity(client, day, meal_name):
                  meta={"date": str(day), "meal": meal_name}, now=True)
 
 
+def meal_edit(client, day, meal_name, verb, what, old, new):
+    """Audit row for a client's change to a meal log (M73, Probid 1 Dec): who, what, old value, new value and when.
+    It shows in the Activity feed (tap = that meal) and under the day in Logs → Meals → "Changes"."""
+    activity_log(verb, "meal", actor=client, client=client, target_label=what, change=(old or "", new or ""),
+                 meta={"date": str(day), "meal": meal_name or "", "edit": True}, now=True)
+
+
+def meal_edits(client, day):
+    """The day's meal changes for Logs → Meals (oldest first)."""
+    from apps.activity.models import ActivityEvent
+
+    rows = ActivityEvent.objects.filter(client=client, kind="meal", meta__date=str(day), meta__edit=True)
+    return [{"at": e.created_at, "by": e.actor_label, "what": e.target_label, "verb": e.verb,
+             "meal": (e.meta or {}).get("meal") or "", "from": e.change_from, "to": e.change_to}
+            for e in rows.order_by("created_at")]
+
+
+def amount_text(quantity, unit):
+    """"150 g", "2 piece"."""
+    q = Decimal(str(quantity or 0))
+    q = q.quantize(Decimal(1)) if q == q.to_integral() else q.normalize()
+    return f"{q} {unit or ''}".strip()
+
+
 def mark_eaten(client, meal, day, photo=None):
     """Logs a planned meal: every food not skipped on its own is eaten. [photo] (optional): a picture of it."""
     state, _ = MealDayState.objects.get_or_create(client=client, date=day, meal=meal)
@@ -1026,6 +1050,10 @@ def staff_food_log(client, params):
                   .values_list("date").annotate(n=Count("id")))
     sums = {r["date"]: r for r in FoodLogEntry.objects.filter(client=client, date__range=(start, end))
             .values("date").annotate(kcal=Sum("kcal"), protein=Sum("protein"), carbs=Sum("carbs"), fat=Sum("fat"))}
+    from apps.activity.models import ActivityEvent
+
+    edited = set(ActivityEvent.objects.filter(client=client, kind="meal", meta__edit=True,
+                                              meta__date__in=[str(d) for d in days]).values_list("meta__date", flat=True))
     n_meals = {}
     goals = {}
     rows = []
@@ -1051,7 +1079,7 @@ def staff_food_log(client, params):
             st = "today" if d == today else "missed"
         rows.append({"date": d, "kcal": kcal, "protein": show_g(t.get("protein")), "carbs": show_g(t.get("carbs")),
                      "fat": show_g(t.get("fat")), "meals_logged": n, "meals": meals, "kcal_target": target,
-                     "status": st})
+                     "status": st, "edited": str(d) in edited})
     cur = plan_on(min(end, today)) or (mps[0].followed if mps else None)
     out = page_of(rows, params)
     g = day_goal(client, cur, min(end, today), goals) if cur else None

@@ -170,5 +170,13 @@ def build(e):
                  {"label": "By", "value": out["who"]}]
         if e.source:
             stats.append({"label": "From", "value": e.source})
+    changes = [str(c) for c in ((e.meta or {}).get("changes") or [])]
+    if changes:  # an edited workout (M73): what changed, old → new, first
+        rows = []
+        for c in changes:
+            head, _, rest = c.partition(": ")
+            rows.append({"label": head if rest else "", "value": rest or c, "sub": ""})
+        sections.insert(0, {"title": "What changed", "sub": f"Version {(e.meta or {}).get('version', '')}".strip(),
+                            "rows": rows})
     out.update(stats=stats, sections=sections, note=note or out["note"])
     return out
