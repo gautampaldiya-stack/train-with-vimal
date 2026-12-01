@@ -807,8 +807,6 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
               DrSwitch(title: 'Quick pick', sub: 'Chips around the client\'s last answer, e.g. 72.0 · 72.2 · 72.4', value: w.settings['quick'] == true, onChanged: (v) => set(() => w.settings['quick'] = v)),
               if (w.settings['quick'] == true)
                 drField('Quick pick step', AppTextField(controller: qStep, placeholder: 'Same as Step', keyboard: const TextInputType.numberWithOptions(decimal: true))),
-              if (w.settings['quick'] == true)
-                Text('One number, no commas. 0.5 with a last answer of 72 gives chips 71 · 71.5 · 72 · 72.5 · 73.', style: AppText.descSm),
             ]),
           if (w.type == 'number' && numbers.isNotEmpty)
             _Panel(title: 'Compare with another number', children: [

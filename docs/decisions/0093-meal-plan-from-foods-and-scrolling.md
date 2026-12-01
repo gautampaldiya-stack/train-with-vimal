@@ -8,8 +8,9 @@
   `nutrition.services.sync_targets` runs on every structure save (library builder, client "Edit for X") and in
   `seed_demo`; migration `nutrition 0012` fills old plans. The four fields are read-only in the API (a typed value
   is ignored, old app builds still send it). `fibre_g` and `water_ml` stay the coach's own.
-- New plans start empty at 0 kcal. New meal plan modal: name + diet. Edit targets: fibre + water. Add / Edit meal:
-  name + time.
+- New plans start empty at 0 kcal. New meal plan modal: name + diet. Add / Edit meal: name + time. Probid 1 Dec:
+  no Edit targets and no fibre in the builder; the Water cell shows the plan's default ("Set per client on their
+  profile"). Water is set per client on the client profile.
 - "Clients on this plan" (`GET meal-plans/<id>/clients/`) gives each client's `day` {kcal, protein, carbs, fat}:
   their own copy's numbers when they have one, else the master's.
 - Water target per client: `PATCH clients/<id>/ {"water_ml": 500..8000, steps of 250}` sets the client's own target

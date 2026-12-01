@@ -54,11 +54,6 @@ class NuStep extends StatelessWidget {
       );
 }
 
-/// Two fields side by side (`.pg-nrow`), one under the other on phone.
-Widget _pair(BuildContext ctx, Widget a, Widget b) => ctx.isPhone
-    ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [a, b])
-    : Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [Expanded(child: a), Expanded(child: b)]);
-
 /// `.nu-chk`: green when the macros give the calories (within 5 %), else red.
 Widget nuCheck(String text, bool ok) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
@@ -68,46 +63,6 @@ Widget nuCheck(String text, bool ok) => Container(
         Expanded(child: Text(text, style: AppText.s(13, W.w6, color: ok ? AppColors.okText : AppColors.badText))),
       ]),
     );
-
-/// Edit targets: fibre and water (tracker 79: calories, protein, carbs and fat add up from the foods, so they are
-/// not typed). Gives back the targets with the new fibre and water (water in ml).
-Future<Map<String, num>?> showTargetsModal(BuildContext context, Map<String, num> now) {
-  final v = ValueNotifier<Map<String, num>>({...now});
-  void set(String k, num x) => v.value = {...v.value, k: x};
-  Widget step(String k, String unit, num by, num lo, num hi, {double scale = 1}) => ValueListenableBuilder(
-        valueListenable: v,
-        builder: (_, t, _) {
-          final x = t[k] ?? 0;
-          final shown = x / scale;
-          return NuStep(
-            value: scale == 1 ? kfmt(shown) : fq(shown),
-            unit: unit,
-            onLess: x - by < lo ? null : () => set(k, x - by),
-            onMore: x + by > hi ? null : () => set(k, x + by),
-            number: shown.toDouble(),
-            min: lo / scale,
-            max: hi / scale,
-            onSet: (n) => set(k, scale == 1 ? n.round() : (n * scale).round()),
-          );
-        },
-      );
-  return showAppModal<Map<String, num>>(
-    context,
-    title: 'Edit targets',
-    body: 'Fibre and water for every client on this plan',
-    icon: AppIcons.target,
-    width: 500,
-    content: (ctx) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [
-      _pair(ctx, meField('Fibre', step('fibre_g', 'g', 1, 10, 80)), meField('Water', step('water_ml', 'L', 500, 1000, 6000, scale: 1000))),
-      Text('Calories, protein, carbs and fat add up from the foods in each meal, so they change when you change the foods.',
-          style: AppText.s(12, W.w5, color: AppColors.muted)),
-    ]),
-    actions: (ctx) => [
-      AppButton('Cancel', expand: ctx.isPhone, onPressed: () => Navigator.of(ctx).pop()),
-      AppButton.primary('Update targets', icon: AppIcons.check, expand: ctx.isPhone, onPressed: () => Navigator.of(ctx).pop(v.value)),
-    ],
-  ).whenComplete(() => disposeLater([v]));
-}
 
 /// Times for the meal time select: every 30 minutes from 5:00 am to 11:30 pm ("08:00", "8:00 am").
 final mealTimes = [

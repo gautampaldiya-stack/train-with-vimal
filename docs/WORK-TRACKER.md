@@ -610,7 +610,7 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
     * "View client" link relevant tab par client profile kholta hai.
     * Admin aur trainer ke changes log hon aur feed me editor ke naam ke saath dikhein.
 78. ⬜ Invite link: har trainer ka apna link (abhi sirf Aman ka dikhta hai). Client reassign hone par links follow karein. *(pichla D-70 rollback bundle me)*
-79. ✅ Nutrition (meal plan) *(1 Dec, D-93: calories / P / C / F foods se (har Save par), New plan me target nahi, Edit targets = fibre + water, cards barabar height + "+N", Clients card me har client ka din ka total, client profile → Water → Target)*
+79. ✅ Nutrition (meal plan) *(1 Dec, D-93: calories / P / C / F foods se (har Save par), New plan me target nahi, builder me Edit targets / fibre nahi, water client profile se, cards barabar height + "+N", Clients card me har client ka din ka total, client profile → Water → Target)*
     * Create-plan modal: target field hatao. Targets added foods se calculate hon.
     * Har meal aur har din ke totals: calories, protein, carbs, fat.
     * "Client on this plan" card calculated totals dikhaye.

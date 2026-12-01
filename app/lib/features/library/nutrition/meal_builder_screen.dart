@@ -220,7 +220,6 @@ class _MealPlanBuilderScreenState extends State<MealPlanBuilderScreen> {
   void _planMenu(BuildContext anchor) => showAppMenu(anchor, width: 240, [
         MenuEntry.header(m.name),
         if (_edit) MenuEntry('Rename plan', icon: AppIcons.edit, onTap: _rename),
-        if (_edit) MenuEntry('Edit targets', icon: AppIcons.target, sub: 'Fibre and water', onTap: _editTargets),
         if (_edit) MenuEntry('Add meal', icon: AppIcons.plus, onTap: _addMeal),
         if (m.canAssign) MenuEntry('Assign to clients', icon: AppIcons.assign, onTap: _assign),
         MenuEntry('Clients on this plan', icon: AppIcons.clientsAlt, sub: m.clientCount == 0 ? 'Not assigned yet' : plural(m.clientCount, 'client'), onTap: _manage),
@@ -297,7 +296,7 @@ class _MealPlanBuilderScreenState extends State<MealPlanBuilderScreen> {
 
   void _mealMenu(BuildContext anchor, Map meal) => showAppMenu(anchor, width: 250, [
         MenuEntry.header('${meal['name']}'),
-        MenuEntry('Edit meal', icon: AppIcons.edit, sub: 'Name, time and calorie target', onTap: () => _editMeal(meal)),
+        MenuEntry('Edit meal', icon: AppIcons.edit, sub: 'Name and time', onTap: () => _editMeal(meal)),
         const MenuEntry.separator(),
         MenuEntry('Delete meal', icon: AppIcons.trash, danger: true, onTap: () => _deleteMeal(meal)),
       ]);
@@ -803,18 +802,13 @@ class _MealPlanBuilderScreenState extends State<MealPlanBuilderScreen> {
       ]);
     }
 
+    // Probid 1 Dec: no fibre and no Edit targets here; water is set for each client on their profile (What X sees
+    // → Water → Target), this is the plan's default
     final fw = Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: phone ? 2 : 4, children: [
-      Text('Fibre · Water', style: AppText.s(phone ? 10.5 : 12, W.w6, color: AppColors.muted)),
-      Text('${kfmt(t['fibre_g'] ?? 0)} g · ${fq(water)} L', style: AppText.s(phone ? 14 : 20, W.w8, tabular: true, h: 1.25)),
-      Text('Daily', style: AppText.s(phone ? 10.5 : 11.5, W.w6, color: AppColors.muted)),
+      Text('Water', style: AppText.s(phone ? 10.5 : 12, W.w6, color: AppColors.muted)),
+      CutText('${fq(water)} L', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(phone ? 15 : 20, W.w8, tabular: true)),
+      CutText('Set per client on their profile', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(phone ? 10.5 : 11.5, W.w6, color: AppColors.muted)),
     ]);
-    // grid: Fibre and Water get a cell each, so both rows have three even cells
-    Widget daily(String k, String v) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: phone ? 2 : 4, children: [
-          Text(k, style: AppText.s(phone ? 10.5 : 12, W.w6, color: AppColors.muted)),
-          CutText(v, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(phone ? 15 : 20, W.w8, tabular: true)),
-          Text('Daily target', style: AppText.s(phone ? 10.5 : 11.5, W.w6, color: AppColors.muted)),
-        ]);
-    final edit = AppButton('Edit targets', icon: AppIcons.edit, size: BtnSize.sm, expand: phone || grid, tooltip: 'Fibre and water for every client on this plan', onPressed: _edit ? _editTargets : null);
     const line = BorderSide(color: AppColors.line);
     if (phone || grid) {
       Widget box(Widget c, {bool left = false}) => Container(
@@ -835,11 +829,9 @@ class _MealPlanBuilderScreenState extends State<MealPlanBuilderScreen> {
           IntrinsicHeight(
             child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Expanded(child: box(cell(cells[3]))),
-              Expanded(child: box(daily('Fibre', '${kfmt(t['fibre_g'] ?? 0)} g'), left: true)),
-              Expanded(child: box(daily('Water', '${fq(water)} L'), left: true)),
+              Expanded(flex: 2, child: box(fw, left: true)),
             ]),
           ),
-          if (_edit) Padding(padding: const EdgeInsets.fromLTRB(10, 8, 10, 8), child: phone ? edit : Center(child: edit)),
         ]),
       );
     }
@@ -859,21 +851,14 @@ class _MealPlanBuilderScreenState extends State<MealPlanBuilderScreen> {
           Expanded(
             flex: 9,
             child: Container(
-              padding: const EdgeInsets.fromLTRB(18, 14, 0, 14),
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
               decoration: const BoxDecoration(border: Border(left: line)),
               child: fw,
             ),
           ),
-          if (_edit) Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: Center(child: edit)),
         ]),
       ),
     );
-  }
-
-  Future<void> _editTargets() async {
-    final r = await showTargetsModal(context, m.targets);
-    if (r == null || !mounted) return;
-    _change(() => m.targets = r, toast: 'Targets updated', sub: 'Fibre ${kfmt(r['fibre_g'] ?? 0)} g · Water ${fq((r['water_ml'] ?? 0) / 1000)} L');
   }
 
   // ─────────────────────────────── meal card (`.mb-meal`)
