@@ -247,8 +247,9 @@ class SetupState extends SafeNotifier {
       switch (f.kind) {
         case 'phone':
           final digits = '$x'.replaceAll(RegExp(r'[^0-9]'), '');
-          if (phoneCc == '+91' ? !isMobile('$x') : (digits.length < 6 || digits.length > 13)) {
-            e[f.key] = phoneCc == '+91' ? 'Enter a 10-digit mobile number.' : 'Enter a valid mobile number.';
+          final (lo, hi) = cc.phoneDigitsOf(phoneCc);
+          if (phoneCc == '+91' ? !isMobile('$x') : (digits.length < lo || digits.length > hi)) {
+            e[f.key] = cc.phoneDigits.containsKey(phoneCc) ? 'Enter a ${cc.phoneHint(phoneCc).replaceFirst(' mobile number', '')} mobile number.' : 'Enter a valid mobile number.';
           }
         case 'num' || 'measure':
           final n = double.tryParse('$x');

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../../core/icons/app_icons.dart';
 import '../../../core/icons/option_icons.dart';
 import '../../../core/theme/theme.dart';
+import '../../../core/data/country_codes.dart';
 import '../../../core/widgets/country_picker.dart';
 import '../../../core/widgets/button.dart';
 import '../../../core/widgets/client.dart';
@@ -1026,7 +1027,12 @@ class _CkPhoneState extends State<CkPhone> {
   }
 
   void _send() {
-    final d = _t.text.replaceAll(RegExp(r'\D'), '');
+    var d = _t.text.replaceAll(RegExp(r'\D'), '');
+    final max = phoneDigitsOf(_cc).$2;
+    if (d.length > max) {  // the country's own length: extra digits are not taken
+      d = d.substring(0, max);
+      _t.value = TextEditingValue(text: d, selection: TextSelection.collapsed(offset: d.length));
+    }
     widget.onChanged(d.isEmpty ? null : '$_cc $d');
   }
 
@@ -1041,7 +1047,7 @@ class _CkPhoneState extends State<CkPhone> {
         Expanded(
           child: CkInput(
             controller: _t,
-            hint: _cc == '+91' ? '10-digit mobile number' : 'Phone number',
+            hint: phoneHint(_cc),
             keyboard: TextInputType.phone,
             onChanged: _send,
           ),

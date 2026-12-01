@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/services.dart';
+import '../../../core/data/country_codes.dart' show phoneHint;
 import '../../../core/api/api_error.dart';
 import '../../../core/icons/app_icons.dart';
 import '../../../core/icons/option_icons.dart';
@@ -422,7 +423,7 @@ class _SetupScreenState extends State<SetupScreen> {
           _Input(
             controller: _c(f.key),
             keyboard: TextInputType.phone,
-            hint: st.phoneCc == '+91' ? '98765 43210' : 'Mobile number',
+            hint: st.phoneCc == '+91' ? '98765 43210' : phoneHint(st.phoneCc),
             error: st.errors[f.key],
             lead: _CountryCode(value: st.phoneCc, onPick: (cc) => setState(() => st.phoneCc = cc)),
           ),

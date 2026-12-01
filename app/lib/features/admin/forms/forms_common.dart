@@ -968,7 +968,7 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
                 ),
               ),
               Text('The client can change it to any country while filling it.', style: AppText.descSm),
-              Text(w.settings['cc'] == '+91' ? 'Takes a 10-digit mobile number, e.g. +91 98765 43210.' : 'Takes 6 to 13 digits after the code.', style: AppText.descSm),
+              Text('Each country takes its own length (India 10 digits, UAE 9…); the client can change the country.', style: AppText.descSm),
             ]),
           if (w.type == 'short' || w.type == 'long')
             drField(

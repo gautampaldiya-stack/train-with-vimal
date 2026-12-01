@@ -62,3 +62,57 @@ const countryCodes = <(String, String, String)>[
   if (all.isEmpty) return (code, '', '🌐');
   return all.firstWhere((c) => c.$2 == prefer[code], orElse: () => all.first);
 }
+
+/// Digits after the code a mobile number has, by code (Probid 1 Dec: each country's own field); others 6–13.
+const phoneDigits = <String, (int, int)>{
+  '+91': (10, 10),
+  '+1': (10, 10),
+  '+44': (10, 10),
+  '+971': (9, 9),
+  '+61': (9, 9),
+  '+65': (8, 8),
+  '+966': (9, 9),
+  '+974': (8, 8),
+  '+965': (8, 8),
+  '+968': (8, 8),
+  '+973': (8, 8),
+  '+977': (10, 10),
+  '+880': (10, 10),
+  '+92': (10, 10),
+  '+94': (9, 9),
+  '+86': (11, 11),
+  '+81': (10, 10),
+  '+82': (9, 10),
+  '+49': (10, 11),
+  '+33': (9, 9),
+  '+39': (9, 10),
+  '+34': (9, 9),
+  '+7': (10, 10),
+  '+27': (9, 9),
+  '+234': (10, 10),
+  '+254': (9, 9),
+  '+60': (9, 10),
+  '+62': (9, 12),
+  '+63': (10, 10),
+  '+66': (9, 9),
+  '+84': (9, 9),
+  '+64': (8, 10),
+  '+353': (9, 9),
+  '+31': (9, 9),
+  '+41': (9, 9),
+  '+46': (7, 9),
+  '+55': (10, 11),
+  '+52': (10, 10),
+  '+20': (10, 10),
+  '+90': (10, 10),
+  '+98': (10, 10),
+};
+
+(int, int) phoneDigitsOf(String code) => phoneDigits[code] ?? (6, 13);
+
+/// "10-digit mobile number", "9–10 digit number", "Phone number".
+String phoneHint(String code) {
+  final d = phoneDigits[code];
+  if (d == null) return 'Phone number';
+  return d.$1 == d.$2 ? '${d.$1}-digit mobile number' : '${d.$1}–${d.$2} digit mobile number';
+}

@@ -211,8 +211,14 @@ def _one_date(q, v):
     return d.isoformat()
 
 
+# Digits after the code of a mobile number, by code (Probid 1 Dec: each country's own length); others 6-13.
+# Same table as the app (core/data/country_codes.dart phoneDigits).
+PHONE_DIGITS = {"+91": (10, 10), "+1": (10, 10), "+44": (10, 10), "+971": (9, 9), "+61": (9, 9), "+65": (8, 8), "+966": (9, 9), "+974": (8, 8), "+965": (8, 8), "+968": (8, 8), "+973": (8, 8), "+977": (10, 10), "+880": (10, 10), "+92": (10, 10), "+94": (9, 9), "+86": (11, 11), "+81": (10, 10), "+82": (9, 10), "+49": (10, 11), "+33": (9, 9), "+39": (9, 10), "+34": (9, 9), "+7": (10, 10), "+27": (9, 9), "+234": (10, 10), "+254": (9, 9), "+60": (9, 10), "+62": (9, 12), "+63": (10, 10), "+66": (9, 9), "+84": (9, 9), "+64": (8, 10), "+353": (9, 9), "+31": (9, 9), "+41": (9, 9), "+46": (7, 9), "+55": (10, 11), "+52": (10, 10), "+20": (10, 10), "+90": (10, 10), "+98": (10, 10)}
+
+
 def _clean_phone(q, v):
-    """A phone question (M76): "+<code> <number>"; India (+91) takes 10 digits starting 6-9, others 6-13."""
+    """A phone question (M76): "+<code> <number>"; India (+91) takes 10 digits starting 6-9, other countries their
+    own length (PHONE_DIGITS), the rest 6-13."""
     import re
 
     raw = str(v).strip()
@@ -221,9 +227,11 @@ def _clean_phone(q, v):
     if m:
         cc, raw = m.group(1), m.group(2)
     digits = re.sub(r"\D", "", raw)
-    ok = bool(re.match(r"^[6-9]\d{9}$", digits)) if cc == "+91" else 6 <= len(digits) <= 13
+    lo, hi = PHONE_DIGITS.get(cc, (6, 13))
+    ok = bool(re.match(r"^[6-9]\d{9}$", digits)) if cc == "+91" else lo <= len(digits) <= hi
     if not ok:
-        raise ValidationError({str(q.id): ["Enter a 10-digit mobile number." if cc == "+91" else "Enter a valid number."]})
+        n = f"{lo}" if lo == hi else f"{lo}-{hi}"
+        raise ValidationError({str(q.id): [f"Enter a {n}-digit mobile number." if cc in PHONE_DIGITS else "Enter a valid number."]})
     return f"{cc} {digits}"
 
 

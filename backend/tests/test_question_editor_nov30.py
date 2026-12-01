@@ -64,3 +64,22 @@ def test_scale_other_takes_the_clients_own_words():
     q.allow_other = False
     with pytest.raises(ValidationError):
         _clean_value(q, "Other: x y")
+
+
+def test_phone_takes_each_countrys_own_length():
+    """Probid 1 Dec: every country, each with its own number length (UAE 9, Singapore 8; others 6-13)."""
+    from types import SimpleNamespace
+
+    import pytest
+    from rest_framework.exceptions import ValidationError
+
+    from apps.checkins.services import _clean_phone
+
+    q = SimpleNamespace(id=1, settings={"cc": "+91"})
+    assert _clean_phone(q, "+971 50 123 4567") == "+971 501234567"
+    assert _clean_phone(q, "+65 9123 4567") == "+65 91234567"
+    assert _clean_phone(q, "9876543210") == "+91 9876543210"
+    for bad in ("+971 50 123 456", "+65 9123 45678", "+91 12345"):
+        with pytest.raises(ValidationError):
+            _clean_phone(q, bad)
+    assert _clean_phone(q, "+48 123 456 789") == "+48 123456789"  # not in the table: 6-13

@@ -30,6 +30,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Kyun:** WORK-TRACKER M75 (Probid 1 Dec "75 karo"). Circuit (P) Probid ne baad ke liye rakha.
 - **Updated:** backend training/models.py (`ProgramExercise.set_rests`, migration training 0013), serializers.py (validation, `rest_coach` per set), services.py (copy / save); tests/test_plan_set_rests_m75.py; app library/programs/{set_rests,builder_sheets,builder_screen,builder_model}.dart, trainer/client_profile/{cp_plans_edit,cp_plans_model}.dart, client/train/{train_model,workout_model,workout_screen}.dart, test/set_rests_test.dart; docs WORK-TRACKER, data-model, CURRENT, status · Decision D-91
 
+## 2026-12-01 (18) · Phone question: each country's own number length
+- **Pehle:** Sirf India (+91) par 10 digit check; baaki har country par 6–13 digit, hint "Phone number".
+- **Ab:** Badi countries ki apni length (UAE 9, Singapore 8, UK 10, US/Canada 10, China 11, Germany 10–11 …), hint "9-digit mobile number" jaisa, zyada digits type nahi hote; server bhi wahi check karta hai. Baaki countries 6–13. Onboarding setup bhi same.
+- **Kyun:** Probid 1 Dec ("sare jo country hai unke jesa field").
+- **Updated:** app core/data/country_codes.dart (`phoneDigits`, `phoneHint`), client/checkins/checkins_parts.dart (CkPhone), auth/setup/{setup_state,setup_screen}.dart, admin/forms/forms_common.dart; backend apps/checkins/services.py (`PHONE_DIGITS`), tests/test_question_editor_nov30.py
+
 ## 2026-12-01 (17) · Client profile → Logs → Exercises: every exercise with its History and Records (M74)
 - **Pehle:** Coach kisi exercise ki History / Records sirf workout kholkar exercise ke naam par tap karke dekh sakta tha. Client ne kaunse exercises kiye aur unke records kya hain, ek jagah nahi tha.
 - **Ab:** Client profile → Logs me naya "Exercises" tab: range me kiya har exercise, kitni baar (range + all time), last kab, heaviest set, best 1RM, best volume, PRs. Records all time aur `calc.records` se, wahi code jo client app ka Records tab use karta hai, isliye dono me same numbers. Row tap = client app wala exercise page (About · History · Charts · Records), seedha Records par khulta hai.
