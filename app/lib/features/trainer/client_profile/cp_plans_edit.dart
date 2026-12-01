@@ -22,6 +22,7 @@ import 'cp_common.dart';
 import 'cp_plans_model.dart';
 import 'cp_plans_parts.dart';
 import '../../library/exercises/ex_common.dart' show ExCover, exEquipLabel;
+import '../../library/programs/set_rests.dart';
 
 /// Workout plan editor for one client (`pe.workout`): `Edit X for Y` (saves Y's own copy through
 /// `custom-structure`) or `New plan for Y: copy of X` (`new-from` + name, start, `Also save to the library`).
@@ -140,6 +141,7 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
                         'rest_warmup_seconds': e['rest_warmup_seconds'],
                         'rest_drop_seconds': e['rest_drop_seconds'],
                         'rest_locked': e['rest_locked'] == true,
+                        'set_rests': SetRest.toApi(e['set_rests'], (e['sets'] as num?)?.toInt() ?? 0),
                         'tempo': '${e['tempo'] ?? ''}',
                         'target_weight_kg': e['target_weight_kg'],
                         'bpm_min': e['bpm_min'],
@@ -547,7 +549,7 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
       stat('Sets × reps', '${e['sets'] ?? '–'} × ${'${e['reps'] ?? ''}'.ifEmpty('–')}', 112),
       stat('RPE', '${e['rpe'] ?? ''}', 44),
       stat('Tempo', '${e['tempo'] ?? ''}', 64),
-      stat('Rest', restText(e['rest_seconds']), 76),
+      stat('Rest', SetRest.summary(e['set_rests'], (e['sets'] as num?)?.toInt() ?? 0).isEmpty ? restText(e['rest_seconds']) : 'Per set', 76),
       stat('Load', loadText(e), 64),
     ];
     final acts = Row(mainAxisSize: MainAxisSize.min, spacing: 2, children: [
@@ -604,6 +606,7 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
   /// day's exercises. Changes stay in a draft until Done (tracker F43); back, swipe down or a tap outside drops them.
   Future<void> _editExercise(int start) {
     final i = ValueNotifier(start);
+    final setsTyped = ValueNotifier(0); // the Sets box changed: the "Rest for each set" rows follow it
     final drafts = ExerciseDrafts(_ex);
     Widget field(String label, Widget f) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [Text(label, style: AppText.label), f]);
     Widget two(BuildContext ctx, Widget a, Widget b) => ctx.isPhone
@@ -623,7 +626,7 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
         ]),
       ),
       builder: (ctx) => ListenableBuilder(
-        listenable: Listenable.merge([i, _rev]),
+        listenable: Listenable.merge([i, _rev, setsTyped]),
         builder: (ctx, _) {
           final n = i.value;
           if (n >= _ex.length) return const SizedBox();
@@ -643,7 +646,10 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
               ),
               AppButton('Swap', icon: AppIcons.swap, size: BtnSize.sm, onPressed: () => _pick(swap: n).then((_) => drafts.drop(n))),
             ]),
-            two(ctx, field('Sets', cell('sets', '${e['sets'] ?? ''}', (x) => e['sets'] = int.tryParse(x.trim()) ?? 0, ph: '3', kb: TextInputType.number)),
+            two(ctx, field('Sets', cell('sets', '${e['sets'] ?? ''}', (x) {
+              e['sets'] = int.tryParse(x.trim()) ?? 0;
+              setsTyped.value++;
+            }, ph: '3', kb: TextInputType.number)),
                 field('Reps', cell('reps', '${e['reps'] ?? ''}', (x) => e['reps'] = x.trim(), ph: '8–10'))),
             two(ctx, field('RPE (1–10)', cell('rpe', '${e['rpe'] ?? ''}', (x) => e['rpe'] = int.tryParse(x.trim()), kb: TextInputType.number)),
                 field('Tempo', cell('tempo', '${e['tempo'] ?? ''}', (x) => e['tempo'] = x.trim(), ph: '3-1-1'))),
@@ -655,6 +661,13 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
                     field('Load', cell('load', loadText(e), (x) => e['target_weight_kg'] = parseKg(x), ph: 'kg, or empty for body weight'))),
                 two(ctx, field('Rest after a warm-up set', RestField(title: 'Rest after a warm-up set', value: (e['rest_warmup_seconds'] as num?)?.toInt(), sameAs: rest, onChanged: (x) => set(() => e['rest_warmup_seconds'] = x))),
                     field('Rest after a drop set', RestField(title: 'Rest after a drop set', value: (e['rest_drop_seconds'] as num?)?.toInt(), sameAs: rest, onChanged: (x) => set(() => e['rest_drop_seconds'] = x)))),
+                // one set's own rest and an extra timer after it (M75)
+                SetRestsEditor(
+                  sets: (e['sets'] as num?)?.toInt() ?? 1,
+                  value: e['set_rests'],
+                  workRest: rest,
+                  onChanged: (v) => set(() => e['set_rests'] = v),
+                ),
               ]);
             }),
             StatefulBuilder(
@@ -691,7 +704,7 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
         }),
       ],
       footerLine: false,
-    ).whenComplete(() => disposeLater([i]));
+    ).whenComplete(() => disposeLater([i, setsTyped]));
   }
 }
 

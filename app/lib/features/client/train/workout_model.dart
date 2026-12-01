@@ -221,8 +221,24 @@ class WorkoutController extends SafeNotifier {
   int restFor(int i, int k, {bool own = true}) {
     final s = sets[i][k];
     if (own && s.rest != null) return s.rest!;
+    final p = planSet(i, k)?.rest;
+    if (p != null) return p; // the coach gave this set its own rest (M75)
     final r = rests[i];
     return switch (s.kind) { SetKind.warmup => r.warmup, SetKind.drop => r.drop, _ => r.work };
+  }
+
+  /// The plan's own rest / extra timer for set [k] of exercise [i] (M75); null for added sets.
+  ({int? rest, int? extra, String label})? planSet(int i, int k) {
+    final s = sets[i][k];
+    return s.peId == null ? null : ex[i].setRests[s.number];
+  }
+
+  /// The coach's extra timer after set [k] (seconds, 0 = none) and its name; none when the client turned this
+  /// set's rest Off.
+  ({int secs, String label}) extraFor(int i, int k) {
+    final p = planSet(i, k);
+    if (p == null || (p.extra ?? 0) <= 0 || sets[i][k].rest == 0) return (secs: 0, label: '');
+    return (secs: p.extra!, label: p.label.isEmpty ? 'Extra timer' : p.label);
   }
 
   /// Exercise ⋯ → Rest timers: used from now on in this workout and saved as this exercise's rest for next time.
@@ -271,6 +287,12 @@ class WorkoutController extends SafeNotifier {
 
   /// Workout time when this rest began, for the set's actual rest (G49).
   int _restFrom = 0;
+
+  /// The coach's extra timer waiting after the running rest (M75): seconds and its name. [restLabel] is the name
+  /// of the extra timer while it runs (null = a normal rest).
+  int _extraNext = 0;
+  String _extraName = '';
+  String? restLabel;
 
   // hold countdown on a timed set: (exercise, set, seconds left)
   (int, int, int)? hold;
@@ -749,7 +771,7 @@ class WorkoutController extends SafeNotifier {
         'skipped': skipped.values.toList(),
         // a rest running now comes back after an app restart (G48)
         'rest': rest > 0
-            ? {'ends': _restEnds?.toUtc().toIso8601String(), 'left': rest, 'max': restMax, 'paused': restPaused, 'i': restAt.$1, 'k': restAt.$2, 'from': _restFrom}
+            ? {'ends': _restEnds?.toUtc().toIso8601String(), 'left': rest, 'max': restMax, 'paused': restPaused, 'i': restAt.$1, 'k': restAt.$2, 'from': _restFrom, 'extra': _extraNext, 'extra_name': _extraName, 'label': restLabel}
             : null,
       });
 
@@ -773,6 +795,9 @@ class WorkoutController extends SafeNotifier {
     restAt = (i, k);
     _restFrom = (r['from'] as num? ?? elapsed).toInt();
     _restEnds = DateTime.now().add(Duration(seconds: left));
+    _extraNext = (r['extra'] as num? ?? 0).toInt();
+    _extraName = '${r['extra_name'] ?? ''}';
+    restLabel = r['label'] is String ? r['label'] as String : null;
     restOpen = false;
     _alarm();
   }
@@ -827,7 +852,12 @@ class WorkoutController extends SafeNotifier {
         rest = math.max(0, (ends.difference(DateTime.now()).inMilliseconds / 1000).ceil());
         restUsed += 1;
         if (rest > 0 && rest <= 3) WorkoutFeel.restCountdown();
-        if (rest == 0) {
+        if (rest == 0 && _extraNext > 0) {
+          WorkoutFeel.restOver();
+          _beginExtra();
+          toast?.call('$restLabel · ${clockText(rest)}', sub: 'Rest is over, the extra timer started', kind: ToastKind.info);
+          changed();
+        } else if (rest == 0) {
           _closeRest();
           WorkoutFeel.restOver();
           toast?.call('Rest is over', sub: 'Next: $nextUp', kind: ToastKind.info);
@@ -846,7 +876,7 @@ class WorkoutController extends SafeNotifier {
     if (rest > 0) {
       LiveNotice.rest(
         title: 'Next: $nextUp',
-        body: '${restPaused ? 'Rest paused' : 'Rest'} · ${clockText(rest)} left',
+        body: '${restPaused ? '${restLabel ?? 'Rest'} paused' : restLabel ?? 'Rest'} · ${clockText(rest)} left',
         endsAt: DateTime.now().add(Duration(seconds: rest)),
         total: math.max(restMax, rest),
         left: rest,
@@ -1179,7 +1209,7 @@ class WorkoutController extends SafeNotifier {
         s.done = true;
         s.doneAt = DateTime.now();
         s.at = elapsed;
-        s.restPlanned = restFor(i, k);
+        s.restPlanned = restFor(i, k) + extraFor(i, k).secs;
         final best = x.pr?['weight_kg'];
         final b = best is num ? best.toDouble() : double.tryParse('${best ?? ''}');
         s.pr = x.kind == ExKind.weight && !s.bw && !s.wu && b != null && (s.weight ?? 0) > b;
@@ -1210,11 +1240,16 @@ class WorkoutController extends SafeNotifier {
     hold = null;
     final all = exDone(i);
     final last = setsDone == setsAll && sets.every((xs) => xs.every((y) => y.done));
-    final r = restFor(i, k);
+    final r = restFor(i, k), extra = extraFor(i, k);
     if (on) WorkoutFeel.setDone();
-    if (on) s.restPlanned = r; // the timer this set had (0 = off): the coach sees it next to their plan
-    if (on && r > 0 && !last) {
-      _beginRest(i, k, r, open: true); // the rest sheet slides up from the bottom on tick; the top bar keeps the small timer (Probid 26 Nov)
+    if (on) s.restPlanned = r + extra.secs; // the timers this set had (0 = off): the coach sees them next to their plan
+    if (on && r + extra.secs > 0 && !last) {
+      // the rest sheet slides up from the bottom on tick; the top bar keeps the small timer (Probid 26 Nov)
+      if (r > 0) {
+        _beginRest(i, k, r, open: true, extra: extra.secs, extraName: extra.label);
+      } else {
+        _beginRest(i, k, extra.secs, open: true, label: extra.label);
+      }
     } else if (on) {
       _closeRest();
     } else if (restAt == (i, k)) {
@@ -1426,8 +1461,11 @@ class WorkoutController extends SafeNotifier {
   // ─────────────────────────────── Rest
 
   /// Starts a rest of [secs] after set [k] of exercise [i] (k = -1: started from the rest chip).
-  void _beginRest(int i, int k, int secs, {bool open = true}) {
+  void _beginRest(int i, int k, int secs, {bool open = true, int extra = 0, String extraName = '', String? label}) {
     _closeRest();
+    _extraNext = extra;
+    _extraName = extraName;
+    restLabel = label;
     rest = secs;
     restMax = secs;
     restPaused = false;
@@ -1448,7 +1486,24 @@ class WorkoutController extends SafeNotifier {
     rest = 0;
     restOpen = false;
     restPaused = false;
+    _extraNext = 0;
+    _extraName = '';
+    restLabel = null;
     LiveNotice.cancelRestDone();
+  }
+
+  /// The rest ran out and the coach planned an extra timer after it (M75): it starts by itself, in the same place,
+  /// and the set's actual rest keeps counting from the first timer.
+  void _beginExtra() {
+    final secs = _extraNext;
+    rest = secs;
+    restMax = secs;
+    restPaused = false;
+    restLabel = _extraName.isEmpty ? 'Extra timer' : _extraName;
+    _extraNext = 0;
+    _extraName = '';
+    _restEnds = DateTime.now().add(Duration(seconds: secs));
+    _alarm();
   }
 
   /// "Rest is over" notification at the end time, so it rings with the app in the background (G48/G50).
@@ -1485,7 +1540,7 @@ class WorkoutController extends SafeNotifier {
     rest = math.max(1, v - used);
     if (!restPaused) _restEnds = DateTime.now().add(Duration(seconds: rest));
     final (i, k) = restAt;
-    if (k >= 0 && i < sets.length && k < sets[i].length && !ex[i].restLocked) sets[i][k].rest = v;
+    if (restLabel == null && k >= 0 && i < sets.length && k < sets[i].length && !ex[i].restLocked) sets[i][k].rest = v;
     _alarm();
     changed();
   }

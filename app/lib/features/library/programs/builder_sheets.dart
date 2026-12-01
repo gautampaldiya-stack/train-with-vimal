@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/services.dart';
 import '../../../core/widgets/rest_picker.dart';
+import 'set_rests.dart';
 import '../../../core/api/api_error.dart';
 import '../../../core/icons/app_icons.dart';
 import '../../../core/theme/theme.dart';
@@ -62,6 +63,7 @@ Future<Map<String, dynamic>?> showSetsModal(BuildContext context, Map e) async {
   // rest after warm-up / drop sets (null = same as working sets) and the lock (tracker G47)
   int? restWu = (e['rest_warmup_seconds'] as num?)?.toInt(), restDrop = (e['rest_drop_seconds'] as num?)?.toInt();
   var restLock = e['rest_locked'] == true;
+  Object? setRests = e['set_rests']; // one set's own rest / extra timer (M75)
   final reps = TextEditingController(text: '${e['reps'] ?? ''}');
   final tempo = TextEditingController(text: '${e['tempo'] ?? ''}');
   final note = TextEditingController(text: '${e['note'] ?? ''}');
@@ -114,6 +116,12 @@ Future<Map<String, dynamic>?> showSetsModal(BuildContext context, Map e) async {
           meField('Rest after a warm-up set', RestField(title: 'Rest after a warm-up set', value: restWu, sameAs: rest, onChanged: (v) => set(() => restWu = v?.clamp(0, 300)))),
           meField('Rest after a drop set', RestField(title: 'Rest after a drop set', value: restDrop, sameAs: rest, onChanged: (v) => set(() => restDrop = v?.clamp(0, 300)))),
         ),
+        SetRestsEditor(
+          sets: sets,
+          value: setRests,
+          workRest: rest,
+          onChanged: (v) => set(() => setRests = v),
+        ),
         Row(spacing: 10, children: [
           AppToggle(value: restLock, onChanged: (v) => set(() => restLock = v)),
           Expanded(
@@ -164,6 +172,7 @@ Future<Map<String, dynamic>?> showSetsModal(BuildContext context, Map e) async {
           'rest_warmup_seconds': restWu == null || restWu == rest ? null : restWu,
           'rest_drop_seconds': restDrop == null || restDrop == rest ? null : restDrop,
           'rest_locked': restLock,
+          'set_rests': SetRest.toApi(setRests, sets),
           'rpe': rpe == 0 ? null : rpe,
           'tempo': tempo.text.trim(),
           'note': note.text.trim(),

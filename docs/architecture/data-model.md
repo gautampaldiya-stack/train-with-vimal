@@ -1360,9 +1360,14 @@ Constraints: uniq_week_weekday
 | `sets` | PositiveSmallIntegerField |  |
 | `reps` | CharField |  |
 | `rpe` | PositiveSmallIntegerField | optional |
-| `rest_seconds` | PositiveSmallIntegerField |  |
+| `rest_seconds` | PositiveSmallIntegerField | up to 300 |
+| `rest_warmup_seconds` | PositiveSmallIntegerField | optional; null = rest_seconds (G47) |
+| `rest_drop_seconds` | PositiveSmallIntegerField | optional; null = rest_seconds (G47) |
+| `rest_locked` | BooleanField | client cannot change rest (G47) |
+| `set_rests` | JSONField | `[{"set", "rest", "extra", "extra_label"}]`: one set's own rest (null = by set type) and an extra timer after it, each up to 300 s (M75) |
 | `tempo` | CharField |  |
 | `target_weight_kg` | DecimalField | optional |
+| `bpm_min` / `bpm_max` | PositiveSmallIntegerField | optional, 30–250; cardio target heart rate (F42) |
 | `note` | CharField |  |
 | `override` | JSONField |  |
 

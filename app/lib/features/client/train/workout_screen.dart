@@ -964,16 +964,18 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   Widget? _restRow(WorkoutController c, int i, int k) {
     final s = c.sets[i][k];
     final planned = c.restFor(i, k);
+    final extra = c.extraFor(i, k); // the coach's extra timer after this rest (M75)
     final running = c.rest > 0 && c.restAt == (i, k);
     // rest removed (swipe / Off) = no line at all, even if some rest had already run (Probid 17 Nov)
-    if (planned == 0 && !running) return null;
+    if (planned == 0 && extra.secs == 0 && !running) return null;
     final locked = c.ex[i].restLocked;
     final own = s.rest != null;
     // after a skip or the end it keeps showing the set's rest, not "rested 0:02" (Probid 17 Nov);
     // the real rest is still saved for history (G49)
     final label = running ? clockText(c.rest) : clockText(planned);
     final g = s.done; // on a done set the line is part of the green row, in green (Strong)
-    final text = own && !running ? '$label · this set' : label;
+    final plus = extra.secs > 0 ? ' + ${clockText(extra.secs)} ${extra.label}' : '';
+    final text = own && !running ? '$label · this set$plus' : running ? label : '${planned == 0 ? '' : label}$plus'.trim();
     final bar = Semantics(
       button: true,
       label: running ? 'Rest ${clockText(c.rest)} left, open the rest timer' : 'Rest after set ${c.label(i, k)}: $label',
@@ -1009,7 +1011,8 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                       ),
                     ),
                     // the time stays readable once the blue has gone past the middle
-                    Text(clockText(c.rest), style: AppText.s(16, W.w7, color: c.restMax > 0 && c.rest / c.restMax >= .5 ? AppColors.white : AppColors.accentText, tabular: true, h: 1)),
+                    Text(c.restLabel == null ? clockText(c.rest) : '${c.restLabel} ${clockText(c.rest)}',
+                        style: AppText.s(16, W.w7, color: c.restMax > 0 && c.rest / c.restMax >= .5 ? AppColors.white : AppColors.accentText, tabular: true, h: 1)),
                   ]),
                 ),
               )
@@ -2010,7 +2013,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         Row(spacing: 10, children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(c.restPaused ? 'Rest · paused' : 'Rest timer', style: AppText.s(16, W.w8)),
+              Text(c.restPaused ? '${c.restLabel ?? 'Rest'} · paused' : c.restLabel ?? 'Rest timer', style: AppText.s(16, W.w8)),
               CutText(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12.5, W.w5, color: AppColors.muted)),
             ]),
           ),

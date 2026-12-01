@@ -26,7 +26,7 @@ User = get_user_model()
 
 EXERCISE_FIELDS = ["exercise_id", "order", "superset_group", "sets", "reps", "rpe", "rest_seconds", "tempo",
                    "target_weight_kg", "bpm_min", "bpm_max", "rest_warmup_seconds", "rest_drop_seconds", "rest_locked",
-                   "note", "override"]
+                   "set_rests", "note", "override"]
 
 
 # ---------------------------------------------------------------- program tree
@@ -112,7 +112,7 @@ def sync_structure(program, weeks_data):
                 e.order = i
                 for f in ("superset_group", "sets", "reps", "rpe", "rest_seconds", "tempo", "target_weight_kg",
                           "bpm_min", "bpm_max", "rest_warmup_seconds", "rest_drop_seconds", "rest_locked",
-                          "note", "override"):
+                          "set_rests", "note", "override"):
                     if f in ed:
                         setattr(e, f, ed[f])
                 e.save()

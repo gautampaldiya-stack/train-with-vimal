@@ -205,6 +205,7 @@ class BuilderModel extends SafeNotifier {
                         'rest_warmup_seconds': e['rest_warmup_seconds'],
                         'rest_drop_seconds': e['rest_drop_seconds'],
                         'rest_locked': e['rest_locked'] == true,
+                        'set_rests': e['set_rests'] ?? const [],
                         'tempo': '${e['tempo'] ?? ''}',
                         'target_weight_kg': e['target_weight_kg'],
                         'bpm_min': e['bpm_min'],

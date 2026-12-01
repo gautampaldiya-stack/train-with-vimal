@@ -22,6 +22,7 @@ import '../../trainer/client_profile/cp_plans_parts.dart' show showExerciseDrawe
 import '../lib_common.dart';
 import 'builder_model.dart';
 import 'builder_sheets.dart';
+import 'set_rests.dart';
 
 /// Program builder (boards `ProgramBuilder` / `ProgramBuilderMobile`): weeks as pills, the week's days as a
 /// 7-column grid (a list on narrow screens), and the open day's exercises with sets, reps, RPE, tempo and rest.
@@ -916,7 +917,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
                 _cell(3, Text('${e['reps']}', style: b)),
                 _cell(4, Text(e['rpe'] == null || e['rpe'] == 0 ? '–' : '${e['rpe']}', style: v), num: true),
                 _cell(5, Text('${e['tempo'] ?? ''}'.isEmpty ? '–' : '${e['tempo']}', style: v)),
-                _cell(6, Text(restShort(e['rest_seconds']), style: v), num: true),
+                _cell(6, Text(restCell(e), style: v), num: true),
                 _cell(7, _rowMenu(xs, i)),
               ]),
             ),
@@ -961,7 +962,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
                     Expanded(flex: 13, child: chip('Reps', '${e['reps']}', ss)),
                     Expanded(flex: 8, child: chip('RPE', e['rpe'] == null || e['rpe'] == 0 ? '–' : '${e['rpe']}', ss)),
                     Expanded(flex: 10, child: chip('Tempo', '${e['tempo'] ?? ''}'.isEmpty ? '–' : '${e['tempo']}', ss)),
-                    Expanded(flex: 12, child: chip('Rest', restShort(e['rest_seconds']), ss)),
+                    Expanded(flex: 12, child: chip('Rest', restCell(e), ss)),
                   ]),
                 ),
               ]),

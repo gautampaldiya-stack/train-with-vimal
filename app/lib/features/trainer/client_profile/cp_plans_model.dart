@@ -2,6 +2,7 @@ import 'package:twv/core/safe_notifier.dart';
 
 import '../../../app/services.dart';
 import '../../../core/api/api_error.dart';
+import '../../library/programs/set_rests.dart';
 import 'cp_common.dart';
 import 'cp_model.dart';
 
@@ -156,6 +157,7 @@ String exMeta(Map e) => [
       if (e['rpe'] != null) 'RPE ${e['rpe']}',
       if ('${e['tempo'] ?? ''}'.isNotEmpty) 'tempo ${e['tempo']}',
       if (restText(e['rest_seconds']).isNotEmpty) 'rest ${restText(e['rest_seconds'])}',
+      if (SetRest.summary(e['set_rests'], (e['sets'] as num?)?.toInt() ?? 0).isNotEmpty) SetRest.summary(e['set_rests'], (e['sets'] as num?)?.toInt() ?? 0),
       if (loadText(e).isNotEmpty) loadText(e),
       if (e['bpm_min'] != null || e['bpm_max'] != null) '${e['bpm_min'] ?? '…'}–${e['bpm_max'] ?? '…'} bpm',
     ].join(' · ');

@@ -589,7 +589,7 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
     * Workout kholne par poori details, edit history, cardio target vs actual BPM.
     * Client ka har workout ya meal edit audit entry banaye: kisne, kya badla, purani value, nayi value, timestamp.
 74. ✅ *(1 Dec: client profile → Logs → Exercises, records `calc.records` se jaise app ka Records tab; tap = app wala exercise page, Records par)* Exercise history aur records: mobile ke History aur Records tabs client profile me, shared module se taaki numbers match.
-75. ⬜ Plan builder
+75. ✅ Plan builder *(1 Dec: exercise rest / warm-up / drop / lock aur cardio BPM pehle se the; naya: har set ka apna rest + extra timer, library plan aur client profile plan edit dono me, logger me chalta hai)*
     * Rest timers: admin har exercise aur har set type (working, warm-up, drop) ke liye rest set kare. Plan ke har set ka apna timer ho sakta hai jo exercise default ko override kare. Admin set par extra timer jod sake (jaise drop ke baad doosra rest).
     * Cardio: admin har cardio exercise ka target BPM range set kare.
     * Verify: ye sab plan banate waqt aur client ke maujooda plan ko client profile se edit karte waqt bhi set ho, sirf global template me nahi.

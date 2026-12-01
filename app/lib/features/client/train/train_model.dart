@@ -254,7 +254,12 @@ class TrainEx {
         restWarmup = _nn(json['rest_warmup_seconds'])?.toInt(),
         restDrop = _nn(json['rest_drop_seconds'])?.toInt(),
         restLocked = json['rest_locked'] == true,
-        restPref = (json['rest_pref'] as Map?)?.cast<String, dynamic>();
+        restPref = (json['rest_pref'] as Map?)?.cast<String, dynamic>(),
+        setRests = {
+          for (final r in (json['set_rests'] as List? ?? const []))
+            if (r is Map && r['set'] is num)
+              (r['set'] as num).toInt(): (rest: _nn(r['rest'])?.toInt(), extra: _nn(r['extra'])?.toInt(), label: '${r['extra_label'] ?? ''}'.trim()),
+        };
 
   final Map<String, dynamic> json, full;
   final int index, peId, sets, rest, setsDone;
@@ -268,6 +273,10 @@ class TrainEx {
   final int? restWarmup, restDrop;
   final bool restLocked;
   final Map<String, dynamic>? restPref;
+
+  /// The plan's own rest for one set (tracker M75), by set number: [rest] null = the exercise's rest for its type;
+  /// [extra] = a second timer that starts when that rest ends, named [label] ("Walk").
+  final Map<int, ({int? rest, int? extra, String label})> setRests;
 
   /// Cardio: "Target 120–140 bpm" (the coach's range, tracker F42).
   String get bpmText => bpmMin == null && bpmMax == null

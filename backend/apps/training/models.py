@@ -151,6 +151,9 @@ class ProgramExercise(models.Model):
     rest_warmup_seconds = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MaxValueValidator(300)])
     rest_drop_seconds = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MaxValueValidator(300)])
     rest_locked = models.BooleanField(default=False)
+    # rest for one set of the plan (tracker M75): [{"set": 2, "rest": 120, "extra": 60, "extra_label": "Walk"}];
+    # "rest" null = the exercise's rest for that set type; "extra" = a second timer that starts when the rest ends.
+    set_rests = models.JSONField(default=list, blank=True)
     tempo = models.CharField(max_length=12, blank=True, default="")
     target_weight_kg = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
     # cardio: the heart-rate range the coach wants (beats per minute); the client logs the BPM they got

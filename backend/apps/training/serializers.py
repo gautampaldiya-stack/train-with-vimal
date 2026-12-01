@@ -172,14 +172,41 @@ class ProgramExerciseSerializer(serializers.ModelSerializer):
     class Meta:
         model = ProgramExercise
         fields = ["id", "exercise", "exercise_detail", "order", "superset_group", "sets", "reps", "rpe",
-                  "rest_seconds", "rest_warmup_seconds", "rest_drop_seconds", "rest_locked", "tempo",
+                  "rest_seconds", "rest_warmup_seconds", "rest_drop_seconds", "rest_locked", "set_rests", "tempo",
                   "target_weight_kg", "bpm_min", "bpm_max", "note", "override", "edited"]
 
     def validate(self, attrs):
         lo, hi = attrs.get("bpm_min"), attrs.get("bpm_max")
         if lo is not None and hi is not None and lo > hi:
             raise serializers.ValidationError({"bpm_max": ["The top of the BPM range must not be below the bottom."]})
+        sets = attrs.get("sets", self.instance.sets if self.instance else 3)
+        rows = attrs.get("set_rests")
+        if rows:  # a set that the plan no longer has keeps no rest of its own
+            attrs["set_rests"] = [r for r in rows if r["set"] <= sets]
         return attrs
+
+    def validate_set_rests(self, v):
+        """[{"set": 1..12, "rest": 0..300 | null, "extra": 1..300 | null, "extra_label": "Walk"}], one row a set (M75)."""
+        if not isinstance(v, list) or len(v) > 12:
+            raise serializers.ValidationError("Up to 12 sets.")
+        out, seen = [], set()
+        for r in v:
+            if not isinstance(r, dict) or set(r) - {"set", "rest", "extra", "extra_label"}:
+                raise serializers.ValidationError("Each set has only set, rest, extra and extra_label.")
+            n, rest, extra = r.get("set"), r.get("rest"), r.get("extra")
+            if not isinstance(n, int) or isinstance(n, bool) or not 1 <= n <= 12 or n in seen:
+                raise serializers.ValidationError("Set numbers are 1 to 12, each once.")
+            for k, x, lo in (("rest", rest, 0), ("extra", extra, 1)):
+                if x is not None and (not isinstance(x, int) or isinstance(x, bool) or not lo <= x <= 300):
+                    raise serializers.ValidationError(f"Set {n}: {'rest' if k == 'rest' else 'the extra timer'} can be up to 5 min.")
+            label = str(r.get("extra_label") or "").strip()
+            if len(label) > 24:
+                raise serializers.ValidationError(f"Set {n}: the extra timer name can be up to 24 letters.")
+            if rest is None and extra is None:
+                continue  # nothing of its own: the exercise's rest
+            seen.add(n)
+            out.append({"set": n, "rest": rest, "extra": extra, "extra_label": label if extra else ""})
+        return sorted(out, key=lambda r: r["set"])
 
     def get_edited(self, obj):
         return bool(obj.override)
@@ -384,6 +411,14 @@ class SetLogSerializer(serializers.ModelSerializer):
         pe = obj.program_exercise if obj.program_exercise_id else None
         if pe is None:
             return None
+        own = next((r for r in pe.set_rests or [] if r.get("set") == obj.set_number), None)
+        if own and (own.get("rest") is not None or own.get("extra")):  # this set's own rest in the plan (M75)
+            base = own["rest"] if own.get("rest") is not None else self._type_rest(pe, obj)
+            return base + (own.get("extra") or 0)
+        return self._type_rest(pe, obj)
+
+    @staticmethod
+    def _type_rest(pe, obj):
         if obj.set_type == "warmup" or obj.is_warmup:
             return pe.rest_warmup_seconds if pe.rest_warmup_seconds is not None else pe.rest_seconds
         if obj.set_type == "drop":

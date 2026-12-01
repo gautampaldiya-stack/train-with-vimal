@@ -18,6 +18,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+## 2026-12-01 (18) · Plan: every set's own rest and an extra timer after it (M75)
+- **Pehle:** Plan me exercise ka ek rest tha (aur warm-up / drop ke baad ka rest + lock), cardio ka BPM range. Kisi ek set ka alag rest ya rest ke baad doosra timer nahi de sakte the.
+- **Ab:** Edit sets and rest (library plan) aur client profile → plan → Edit exercise drawer me "Rest for each set": Set 1…N, har set "Same as Rest" ya apna time (minute / second wheels), "+ Extra timer" (jaise 1 min "Walk"), × se hatao, "Reset all". Plan table / card me Rest "Per set" dikhata hai, client plan me "Set 2: 2 min + 1 min Walk". Client logger: us set ke baad plan ka rest, rest khatam hote hi extra timer apne aap (sheet aur line par uska naam), Skip dono band karta hai. Set ke neeche line "2:00 + 1:00 Walk". Coach Logs me planned = rest + extra. Client ka apna "this set" rest plan se upar; lock wala rule same.
+- **Kyun:** WORK-TRACKER M75 (Probid 1 Dec "75 karo"). Circuit (P) Probid ne baad ke liye rakha.
+- **Updated:** backend training/models.py (`ProgramExercise.set_rests`, migration training 0013), serializers.py (validation, `rest_coach` per set), services.py (copy / save); tests/test_plan_set_rests_m75.py; app library/programs/{set_rests,builder_sheets,builder_screen,builder_model}.dart, trainer/client_profile/{cp_plans_edit,cp_plans_model}.dart, client/train/{train_model,workout_model,workout_screen}.dart, test/set_rests_test.dart; docs WORK-TRACKER, data-model, CURRENT, status · Decision D-91
+
 ## 2026-12-01 (17) · Client profile → Logs → Exercises: every exercise with its History and Records (M74)
 - **Pehle:** Coach kisi exercise ki History / Records sirf workout kholkar exercise ke naam par tap karke dekh sakta tha. Client ne kaunse exercises kiye aur unke records kya hain, ek jagah nahi tha.
 - **Ab:** Client profile → Logs me naya "Exercises" tab: range me kiya har exercise, kitni baar (range + all time), last kab, heaviest set, best 1RM, best volume, PRs. Records all time aur `calc.records` se, wahi code jo client app ka Records tab use karta hai, isliye dono me same numbers. Row tap = client app wala exercise page (About · History · Charts · Records), seedha Records par khulta hai.

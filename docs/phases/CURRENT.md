@@ -2,11 +2,15 @@
 
 Updated with every push, so anyone (another Claude session, local Claude Code, a developer) can pick up from here.
 
-**Last updated:** 2026-11-16 · branch `working`
+**Last updated:** 2026-12-01 · branch `working`
 
 **Full list of done / remaining work: [../WORK-TRACKER.md](../WORK-TRACKER.md)** (update it with every push).
 
 ## Done
+- 2026-12-01 (latest): tracker M75: plan gives one set its own rest and an extra timer after it (library plan and
+  client profile plan edit), the logger runs it, Logs compare against it. Migration training 0013 (`migrate` on
+  deploy; with checkins 0012, clients 0011 from M72–M76). Not deployed. **Next:** Probid picks the next M item
+  (plan order: 79 meal totals, 78 invite links, 80 reflection); circuit (P) later, Probid will say.
 - 2026-11-16 (latest): D-90 tracker G44–G50 rest timers (Working / Warm-up / Drop, per set, coach lock, rest sheet,
   planned vs actual, sound & vibration). Migration training 0009 (`migrate` on deploy). Lock kept until Probid answers
   the card. **Next:** Probid checks G (rest-end notification needs an APK); then H Edit workout, I history.
