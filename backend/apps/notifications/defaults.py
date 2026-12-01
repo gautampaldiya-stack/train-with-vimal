@@ -113,12 +113,14 @@ TEAM_ALERTS = {
     "checkin_submitted": {"email": False, "push": True, "whatsapp": False, "in_app": True},
     "plan_updated": {"email": False, "push": False, "whatsapp": False, "in_app": True},
     "missed_workout": {"email": False, "push": True, "whatsapp": True, "in_app": True},
+    "package_ending": {"email": False, "push": True, "whatsapp": False, "in_app": True},
 }
 TEAM_ALERT_NOTES = {
     "new_client": "Sign-up or invite accepted",
     "checkin_submitted": "Weekly check-in by a client",
     "plan_updated": "Trainer edits a program or meal plan",
     "missed_workout": "2+ workouts skipped in a row",
+    "package_ending": "A package ends in 15, 10 and 5 days",
 }
 
 

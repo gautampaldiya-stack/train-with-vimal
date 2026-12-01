@@ -313,6 +313,10 @@ def refresh_client_stats(cp):
             reason = f"Missed {len(missed)} workouts this week"
         elif a7 is not None and a7 < 50:
             reason = f"Adherence {a7}% this week"
+    if not reason:  # tracker N7: from 10 days before the package ends, while nothing comes after it
+        from apps.packages.services import at_risk_reason
+
+        reason = at_risk_reason(client, today)
     cp.adherence_7d = a7
     cp.adherence_30d = a30
     was = cp.at_risk

@@ -51,8 +51,8 @@ class HbCtl extends SafeNotifier {
   bool _mine(Map? x) => x != null && '${x['created_by'] ?? ''}' == Services.session.me?.id;
   bool get canEditH => canEdit || (canNewH && _mine(hSaved));
   bool get canEditS => canEdit || (canNewS && _mine(sSaved));
-  bool get canAssignH => _can['assign_habits'] == true;
-  bool get canAssignS => _can['assign_supplements'] == true;
+  bool get canAssignH => !plansViaPackageOnly && _can['assign_habits'] == true;
+  bool get canAssignS => !plansViaPackageOnly && _can['assign_supplements'] == true;
 
   static const _hKeys = ['name', 'kind', 'target', 'unit', 'frequency', 'days', 'times_per_week', 'icon', 'why'];
   static String _hSig(Map h) => jsonEncode([for (final k in _hKeys) h[k]]);

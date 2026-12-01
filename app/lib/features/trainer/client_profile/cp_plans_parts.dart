@@ -31,7 +31,7 @@ import '../../../core/widgets/tooltip.dart';
 /// notification was lost and "Edit plan" / "Duplicate current" did nothing (M72 report).
 class PlanEvent {
   const PlanEvent(this.client, this.kind);
-  final String client, kind; // kind: edit · dup
+  final String client, kind; // kind: edit · dup · package (open the package builder)
 }
 
 class PlanEvents extends SafeNotifier {

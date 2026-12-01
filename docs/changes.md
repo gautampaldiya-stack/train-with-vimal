@@ -18,6 +18,20 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+## 2026-12-01 (26) · Package: client profile me builder, plans sirf package se, client ko My package
+- **Pehle:** Client ko har plan alag se assign hota tha (header "Assign plan", library "Assign to clients"). Package ka koi system nahi tha (D-55 wala hidden).
+- **Ab:**
+  - Client profile ka tab "Package" hai; pehla segment Package: chal raha package, Up next (Draft / Scheduled), Past packages, At risk banner.
+  - "New package" se builder usi tab me khulta hai (workout editor jaisa). Usme naam, price, service type, 4 / 12 / 26 / Custom weeks, workout / meal / supplements / habits, start date, Notify, amount paid + date, note.
+  - Ek time par ek package chalta hai. Agla package Draft rehta hai aur aakhri 15 din me Schedule hota hai.
+  - Alerts 15 / 10 / 5 din pe aate hain; 10 din se At risk dikhta hai.
+  - Library ke Assign buttons chhupe hain.
+  - Client ko Profile / My account me "My package" card, More me row, aur Home par "Your plan starts on …" dikhta hai.
+  - Purane plans Active package ban gaye.
+  - Follow-up (Probid): phone Profile page ab bina cards ke sections me hai (Personal details, My package, Goal, My activity); label-value rows me value ab right side par (pehle beech me aati thi, More ke sab sheets me bhi theek); Program / Plan dates rows hataye. Coach package panel: "Made from the plans…" line hatai, uski jagah naam ke paas info icon; builder ke notes bhi info icon me.
+- **Kyun:** Probid 1 Dec (tracker N; "package page nahi … client profile me hi builder … client panel me details").
+- **Updated:** backend apps/packages (models, services, serializers, views, urls, migrations 0001–0003, packages_report), notifications 0007 + defaults + reminders, clients metrics/account, activity dashboard, seed_demo; tests test_packages_n.py, test_emails_alerts.py; app client_profile cp_package (new) / cp_plans / cp_model / cp_screen / cp_plans_parts, library lib_common + programs / nutrition / habits, client more (more_package new) + home; docs api-endpoints, data-model · Decision D-97
+
 ## 2026-12-01 (25) · Plan weeks, Swap day, Copy week to…, Import, exercise alternatives
 - **Pehle:** Client profile ke plan edit me weeks nahi the (sirf ek week). Copy week sirf agle week me. Purane plan se exercises laane ka tareeka nahi. Din swap nahi hote the. Exercise ka koi alternative nahi.
 - **Ab:** (1) Client plan edit me W1…W8 pills ("Now" wala week), "Carry to later weeks" toggle. (2) Builder week ⋯ → "Copy week to…" (koi bhi weeks, All later weeks, new week; overwrite se pehle confirm, Undo). (3) "Import from a plan": client ke plans ya library program → week → day → exercises tick. (4) Swap day: client Train → ⋯ → Swap day (aaj ko is hafte ke baad wale din se); admin / coach profile → Plans → Workout ⋯ → Swap days this week (koi bhi do din aaj se). Sirf is hafte; plan same; Undo; activity log; Train par "Swapped with Wed", profile par "Swapped this week only". Coach ka swap client undo nahi kar sakta. (5) Exercise alternatives (max 4): builder exercise ⋯ → Alternatives, client plan edit row button; naam ke neeche "Or: …"; logger me Skip → reason → "Do X instead".

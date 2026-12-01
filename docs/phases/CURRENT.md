@@ -7,7 +7,12 @@ Updated with every push, so anyone (another Claude session, local Claude Code, a
 **Full list of done / remaining work: [../WORK-TRACKER.md](../WORK-TRACKER.md)** (update it with every push).
 
 ## Done
-- 2026-12-01 (latest): tracker Q (D-96): client plan edit weeks + Carry, Copy week to…, Import from a plan, Swap
+- 2026-12-01 (latest): tracker N Package (D-97): package built in the client profile (Package tab, builder in
+  place like the workout editor), the only way to give plans; Draft / Scheduled / Active / Ending soon / Completed,
+  alerts 15/10/5 days, At risk from 10; client My package card + Home "Your plan starts on". Migrations packages
+  0001–0003, notifications 0007 (`migrate` on deploy). Not deployed. **Next:** P Circuit, then the simpler automation
+  builder + templates.
+- 2026-12-01: tracker Q (D-96): client plan edit weeks + Carry, Copy week to…, Import from a plan, Swap
   days (client + coach, this week only, activity log), exercise alternatives (max 4, logger Skip → Do X instead).
   Migrations training 0014, 0015 (`migrate` on deploy; also clients 0012, 0013 from O/78). Not deployed.
   **Next:** N Package, then P Circuit; after that the simpler automation builder + templates (Probid).

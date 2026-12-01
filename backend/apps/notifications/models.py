@@ -122,6 +122,7 @@ class TeamAlertSetting(TimeStampedModel):
         CHECKIN_SUBMITTED = "checkin_submitted", "Check-in submitted"
         PLAN_UPDATED = "plan_updated", "Plan updated"
         MISSED_WORKOUT = "missed_workout", "Missed workout"
+        PACKAGE_ENDING = "package_ending", "Package ending"
 
     event = models.CharField(max_length=30, choices=Event.choices, unique=True)
     channels = models.JSONField(default=dict)

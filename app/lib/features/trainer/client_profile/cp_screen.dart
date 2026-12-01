@@ -28,11 +28,12 @@ import 'cp_model.dart';
 import 'cp_notes.dart';
 import 'cp_overview.dart';
 import 'cp_plans.dart';
+import 'cp_plans_parts.dart' show PlanEvent, PlanEvents;
 import 'cp_progress.dart';
 import '../../../core/widgets/tooltip.dart';
 
 /// Client profile, trainer view (boards `TrainerClientProfile` + `TrainerClientProfileMobile`): breadcrumb, header
-/// with Edit profile / Assign plan / ⋯, 4 stats, 9 tabs. Only the trainer's own clients open (API 404 otherwise).
+/// with Edit profile / New package / ⋯, 4 stats, 9 tabs. Only the trainer's own clients open (API 404 otherwise).
 class TrainerClientProfileScreen extends StatefulWidget {
   const TrainerClientProfileScreen({super.key, required this.id, this.tab, this.log, this.admin = false});
   final String id;
@@ -205,30 +206,22 @@ class _TrainerClientProfileScreenState extends State<TrainerClientProfileScreen>
     Widget grow(Widget w) => phone ? Expanded(child: w) : w;
     return [
       grow(AppButton('Edit profile', icon: AppIcons.edit, expand: phone, onPressed: _edit)),
-      grow(Builder(
-        builder: (b) => AppButton.primary('Assign plan', icon: AppIcons.plus, trailingIcon: AppIcons.chevronDown, expand: phone, onPressed: () => _assignMenu(b)),
-      )),
+      grow(AppButton.primary('New package', icon: AppIcons.plus, expand: phone, onPressed: _newPackage)),
       if (!phone) AppIconButton(AppIcons.bell, tooltip: 'Send notification', onPressed: _notify), // phone: in ⋯
       Builder(builder: (b) => AppIconButton(AppIcons.dots, tooltip: 'More actions', onPressed: () => _moreMenu(b))),
     ];
   }
 
-  void _assignMenu(BuildContext anchor) => showAppMenu(anchor, [
-        for (final (k, l, ic) in const [
-          ('workout', 'Workout plan', AppIcons.dumbbell),
-          ('meal', 'Meal plan', AppIcons.apple),
-          ('supplements', 'Supplement plan', AppIcons.pill),
-          ('habits', 'Habit plan', AppIcons.checkCircle),
-        ])
-          MenuEntry(l, icon: ic, onTap: () => showAssignPlan(context, c, k)),
-      ], width: 210);
+  /// `New package` (D-97: plans come only through a package): opens the package builder in the Package tab.
+  void _newPackage() {
+    PlanEvents.instance.send(PlanEvent(c.id, 'package'));
+    c.setTab('plans', plan: 'package');
+  }
 
   void _moreMenu(BuildContext anchor) => showAppMenu(anchor, [
         MenuEntry('Edit profile details', icon: AppIcons.edit, onTap: _edit),
         if (_canAssign) MenuEntry('Change trainer', icon: AppIcons.swap, onTap: _changeTrainer),
-        MenuEntry('Assign a plan', icon: AppIcons.plus, onTap: () => Future.microtask(() {
-              if (anchor.mounted) _assignMenu(anchor);
-            })),
+        MenuEntry('New package', icon: AppIcons.plus, onTap: _newPackage),
         MenuEntry('Send notification', icon: AppIcons.send, onTap: _notify),
         MenuEntry('Send check-in reminder', icon: AppIcons.bell, onTap: _remind),
         MenuEntry('Full history', icon: AppIcons.activity, onTap: () => c.setTab('history')),

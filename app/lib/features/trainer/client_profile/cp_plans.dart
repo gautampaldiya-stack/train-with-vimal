@@ -16,6 +16,7 @@ import '../../../core/widgets/tabs.dart';
 import '../../../core/widgets/tooltip.dart';
 import 'cp_common.dart';
 import 'cp_model.dart';
+import 'cp_package.dart';
 import '../../client/train/swap_sheet.dart';
 import 'cp_plans_assign.dart';
 import 'cp_plans_edit.dart';
@@ -26,8 +27,9 @@ import 'cp_plans_supp_edit.dart';
 
 export 'cp_plans_assign.dart' show showAssignPlan;
 
-/// Client profile → Plans tab (boards `TrainerClientProfile` / `…Mobile`, `show.plans`): segment tabs Workout ·
-/// Meal plan · Supplements · Habits, `Assign new plan`, the current plan card (badges, info line, `Edit for X`,
+/// Client profile → Package tab (boards `TrainerClientProfile` / `…Mobile`, `show.plans`; D-97): segment tabs
+/// Package · Workout · Meal plan · Supplements · Habits. Plans come only through a package: `New package` opens the
+/// package builder in place of the tab (like the workout editor). The plan slots show the current plan card (badges, info line, `Edit for X`,
 /// ⋯ menu), the slot's days / meals / items, Up next and Plan history. `Edit for X` and `Duplicate and edit` open
 /// the plan editor in place of the tab (workout, meal plan) or the habits drawer.
 class CpPlansTab extends StatefulWidget {
@@ -37,7 +39,7 @@ class CpPlansTab extends StatefulWidget {
   State<CpPlansTab> createState() => _CpPlansTabState();
 }
 
-const _slots = [('workout', 'Workout'), ('meal', 'Meal plan'), ('supplements', 'Supplements'), ('habits', 'Habits')];
+const _slots = [('package', 'Package'), ('workout', 'Workout'), ('meal', 'Meal plan'), ('supplements', 'Supplements'), ('habits', 'Habits')];
 
 class _CpPlansTabState extends State<CpPlansTab> {
   CpController get c => widget.c;
@@ -53,6 +55,9 @@ class _CpPlansTabState extends State<CpPlansTab> {
 
   /// Supplements editor open for this assignment row (`Edit for X`: the client's own copy).
   Map? _suppEdit;
+
+  /// Package builder open: `{}` = new package, else the draft being edited.
+  Map? _pkg;
 
   @override
   void initState() {
@@ -78,6 +83,7 @@ class _CpPlansTabState extends State<CpPlansTab> {
 
   void _take(PlanEvent? e) {
     if (e != null && (e.kind == 'edit' || e.kind == 'dup')) _edit = e.kind == 'dup';
+    if (e != null && e.kind == 'package') _pkg = {};
   }
 
   @override
@@ -94,6 +100,17 @@ class _CpPlansTabState extends State<CpPlansTab> {
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: d,
         builder: (context, _) {
+          if (_pkg != null) {
+            return PackageBuilder(
+              key: ValueKey('pkg${_pkg!['id']}'),
+              c: c,
+              draft: _pkg!.isEmpty ? null : _pkg,
+              onClose: (saved) {
+                setState(() => _pkg = null);
+                if (saved) c.refresh();
+              },
+            );
+          }
           if (d.loading && d.programs.isEmpty) return const CpLoading();
           if (d.error != null && d.programs.isEmpty) return CpError(d.error!.message, onRetry: d.load);
           if (_edit != null && d.workout != null) {
@@ -135,29 +152,27 @@ class _CpPlansTabState extends State<CpPlansTab> {
         },
       );
 
-  Widget _subbar(bool phone) {
-    final tabs = SegmentedTabs<String>(
-      items: [for (final (k, l) in _slots) TabItem(k, l)],
-      value: slot,
-      onChanged: (v) => c.setTab('plans', plan: v),
-    );
-    final btn = Align(
-      alignment: Alignment.centerLeft,
-      child: AppButton('Assign new plan', icon: AppIcons.plus, onPressed: () => showAssignPlan(context, c, slot)),
-    );
-    if (phone) {
-      return Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
-        SingleChildScrollView(scrollDirection: Axis.horizontal, child: tabs),
-        btn,
-      ]);
-    }
-    return Row(spacing: 12, children: [
-      Expanded(child: Align(alignment: Alignment.centerLeft, child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: tabs))),
-      btn.child!,
-    ]);
-  }
+  /// Segment tabs only: `New package` lives on the Package panel and in the header (plans come only through a
+  /// package, D-97).
+  Widget _subbar(bool phone) => Align(
+        alignment: Alignment.centerLeft,
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: SegmentedTabs<String>(
+            items: [for (final (k, l) in _slots) TabItem(k, l)],
+            value: slot,
+            onChanged: (v) => c.setTab('plans', plan: v),
+          ),
+        ),
+      );
+
+  /// A package runs (or waits) for this client: plans can be added to it / replaced inside it.
+  bool get _hasPackage => '${c.profile['package_name'] ?? ''}'.isNotEmpty;
+
+  void _openPackage() => c.setTab('plans', plan: 'package');
 
   Widget _slot() => switch (slot) {
+        'package' => CpPackagePanel(c, onBuild: (draft) => setState(() => _pkg = draft ?? {})),
         'meal' => _meal(),
         'supplements' => _supps(),
         'habits' => _habits(),
@@ -204,24 +219,30 @@ class _CpPlansTabState extends State<CpPlansTab> {
         MenuEntry('End this plan', icon: AppIcons.stop, danger: true, onTap: end),
       ];
 
-  Widget _noPlan(String title, String sub, String btn) => AppCard(
-        child: EmptyState(title, sub: sub, action: AppButton.primary(btn, icon: AppIcons.plus, onPressed: () => showAssignPlan(context, c, slot))),
+  /// No plan in this slot: with a package, `Add to package` (the plan runs until the package ends); without one,
+  /// `New package` (plans come only through a package, D-97).
+  Widget _noPlan(String title, String sub) => AppCard(
+        child: EmptyState(title,
+            sub: _hasPackage ? sub : 'Plans come with a package. Build a package for ${c.first} to give ${pronoun(c)} plans.',
+            action: _hasPackage
+                ? AppButton.primary('Add to package', icon: AppIcons.plus, onPressed: () => showAssignPlan(context, c, slot))
+                : AppButton.primary('New package', icon: AppIcons.plus, onPressed: () => setState(() => _pkg = {}))),
       );
 
-  /// Up next card: the next plan (`Change`) or `No next … yet` + `Choose next plan`.
+  /// Up next card: the next plan (`See package`) or `No next … yet` + `Plan next package` (opens the Package tab).
   Widget _upNext({Map? next, required String name, required String sub, required String empty}) => CpCard(
         title: 'Up next',
         padding: EdgeInsets.fromLTRB(next == null ? 16 : 8, 0, next == null ? 16 : 8, next == null ? 16 : 10),
         child: next == null
             ? Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 12, runSpacing: 10, children: [
                 Text(empty, style: AppText.s(13, W.w5, color: AppColors.muted)),
-                AppButton('Choose next plan', icon: AppIcons.plus, size: BtnSize.sm, onPressed: () => showAssignPlan(context, c, slot, next: true)),
+                AppButton('Plan next package', icon: AppIcons.plus, size: BtnSize.sm, onPressed: _openPackage),
               ])
             : AppRow(
                 leading: cpIcon(AppIcons.calendar, bg: AppColors.infoBg, fg: AppColors.infoText),
                 title: name,
                 sub: sub,
-                trailing: AppButton('Change', size: BtnSize.sm, onPressed: () => showAssignPlan(context, c, slot, next: true)),
+                trailing: AppButton('See package', size: BtnSize.sm, onPressed: _openPackage),
               ),
       );
 
@@ -269,7 +290,7 @@ class _CpPlansTabState extends State<CpPlansTab> {
       if (hist.isNotEmpty) _history([for (final a in hist) _wHistRow(a, hist)]),
     ];
     if (w == null) {
-      return _cols([_noPlan('No workout plan yet', 'Pick a program from the library. ${c.first} gets ${pronoun(c)} own copy.', 'Assign a workout plan')], side);
+      return _cols([_noPlan('No workout plan yet', 'Pick a program from the library. ${c.first} gets ${pronoun(c)} own copy.')], side);
     }
     final week = planWeek(w);
     final diff = WorkoutDiff(d.wTree, d.wMaster);
@@ -417,7 +438,7 @@ class _CpPlansTabState extends State<CpPlansTab> {
             ('${a['plan_name']}', '${cpDm(a['start_date'])} – ${a['status'] == 'active' ? 'now' : cpDm(a['end_date'])}', a['status'] == 'active' ? 'Current' : 'Completed'),
         ]),
     ];
-    if (m == null) return _cols([_noPlan('No meal plan yet', 'Pick a meal plan from the library for ${c.first}.', 'Assign a meal plan')], side);
+    if (m == null) return _cols([_noPlan('No meal plan yet', 'Pick a meal plan from the library for ${c.first}.')], side);
     final plan = d.mealPlan ?? const {};
     final own = ownMealDays(plan);
     final info = [
@@ -520,7 +541,7 @@ class _CpPlansTabState extends State<CpPlansTab> {
         ]),
     ];
     if (cur.isEmpty) {
-      return _cols([_noPlan('No supplements yet', 'Pick a supplement plan from the library for ${c.first}.', 'Assign a supplement plan')], side);
+      return _cols([_noPlan('No supplements yet', 'Pick a supplement plan from the library for ${c.first}.')], side);
     }
     return _cols([
       for (final a in cur)
@@ -588,7 +609,7 @@ class _CpPlansTabState extends State<CpPlansTab> {
           for (final a in hist) ('${a['habit']['name']}', '${cpDm(a['start_date'])} – ${cpDm(a['ended_on'])}', 'Ended'),
         ]),
     ];
-    if (all.isEmpty) return _cols([_noPlan('No habits yet', 'Pick habits from the library for ${c.first}.', 'Assign a habit plan')], side);
+    if (all.isEmpty) return _cols([_noPlan('No habits yet', 'Pick habits from the library for ${c.first}.')], side);
     final first = all.map((a) => cpParse(a['start_date'])!).reduce((a, b) => a.isBefore(b) ? a : b);
     final card = AppCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

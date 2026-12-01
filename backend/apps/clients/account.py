@@ -48,6 +48,13 @@ def _lower(name):
     return name[:1].lower() + name[1:] if name[1:2].islower() else name
 
 
+def _package(client, today):
+    """The running / next / past packages, as the client sees them (D-97)."""
+    from apps.packages.views import client_package_page
+
+    return client_package_page(client, today)
+
+
 def account_page(client, request=None):
     from apps.checkins.client_page import DAILY_REMINDER
     from apps.checkins.models import Submission, WeightLog
@@ -144,6 +151,7 @@ def account_page(client, request=None):
         "checkin": {"weekday": cur["weekday"], "time": cur["time"], "next": next_ci, "week": week_number(client, next_ci),
                     "due_this_week": not sent_this_week, "reply": f"{first} replies by Monday evening"},
         "program": program,
+        "package": _package(client, today),
         "meal_plan": meal,
         "goal": goal,
         "stats": {"lost_kg": round(start_kg - now_kg, 1) if None not in (start_kg, now_kg) else None,

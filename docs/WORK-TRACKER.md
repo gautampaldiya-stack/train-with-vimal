@@ -621,24 +621,17 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
 
 ### N. Package ("Plan" tab ki jagah, admin me)
 
-1. ⬜ "Plan" tab ka naam "Package" har jagah (labels, routes, client profile). *(dhyaan: code me packages D-55 se hidden/commented hain, ye naya spec hai)*
-2. ⬜ Package me bundle: meal plan, workout plan, habits, supplements. Client ko sab kuch sirf package ke through assign.
-3. ⬜ Package ki duration.
-4. ⬜ Status flow: Draft → Scheduled → Active → Ending soon → Completed.
-   * Naya package default Draft (kisi ko assign nahi).
-   * Future start date ke saath assign = Scheduled.
-   * Start date se: Active (Scheduled nahi dikhna).
-   * End date se 15 din ke andar: Ending soon.
-   * End date ke baad: Completed.
-5. ⬜ Start date assign karte waqt set. Services (meals, workouts, habits, supplements) us date se shuru, pehle nahi. Example: package aaj bana, 1 Jan ko assign = services 1 Jan se shuru, wahi package start date. Package apna date range (start se end) dikhaye.
-6. ⬜ Assign drawer:
-   * Client aur start date.
-   * "Notify client" toggle. On ho to client ko notification: "Your plan starts on {date}".
-   * Service type (weight gain, weight loss, etc.).
-   * Amount paid aur payment date.
-7. ⬜ Expiry alert aur reminders: package khatam hone se 15 din pehle admin ko alert, phir 10 din aur 5 din par reminders. 10 din pehle se package "At risk / Action required" me bhi dikhe (admin Clients page aur Dashboard dono par) aur client profile me.
-8. ⬜ Client ko package ke cards aur habits sirf start date se dikhein.
-9. ⬜ Migration: maujooda assigned plans apne aap packages me convert (best effort). Har client ka current plan uski maujooda start date ke saath Active package. Jo convert na ho sake uski report.
+*(Probid 1 Dec, D-97: koi alag Packages page nahi; package client profile me hi banta hai, builder tab me workout editor jaisa khulta hai. Client ko plans sirf package se.)*
+
+1. ✅ "Plan" tab ka naam "Package" (client profile tab + pehla segment "Package"; header "New package").
+2. ✅ Package me bundle: meal plan, workout plan, habits, supplements. Assign sirf package se *(library ke "Assign to clients" chhupe; khali slot me "Add to package" / "New package"; package ke andar plan edit / replace ho sakta hai)*.
+3. ✅ Package ki duration: 4 / 12 / 26 weeks ya Custom (1–52). Package lamba ho to client ke workout plan me utne weeks, extra weeks khali.
+4. ✅ Status flow: Draft → Scheduled → Active → Ending soon (15 din) → Completed. Ek time par ek Active; agla Draft, aakhri 15 din me Schedule (purana khatam hote hi agle din se).
+5. ✅ Start date se hi services shuru (meals, workouts, habits, supplements); package apna date range dikhata hai.
+6. ✅ Builder me: start date, "Notify client" ("Your plan starts on {date}"), service type, price, amount paid + payment date (sirf record), note.
+7. ✅ Expiry alerts 15 / 10 / 5 din (Team alerts → "Package ending"); 10 din se At risk ("Package ends in N days") Clients + Dashboard + profile me.
+8. ✅ Client ko package ke plans aur habits sirf start date se. Client app: Profile / My account me "My package" card (naam, type, week N of M, dates, days left, kya milta hai, agla package, purane); More me "My package" row; Home par "Your plan starts on …".
+9. ✅ Migration: maujooda plans apne aap Active package me convert (`packages 0002`); report `python manage.py packages_report`.
 
 ### O. Custom Notification (client profile)
 

@@ -17,6 +17,7 @@ import '../home/home_parts.dart';
 import '../progress/progress_screen.dart' show pxLoading;
 import '../train/workout_feel.dart';
 import 'more_model.dart';
+import 'more_package.dart';
 import 'more_parts.dart';
 import 'more_sheets.dart';
 import '../../../core/widgets/tooltip.dart';
@@ -105,7 +106,16 @@ class _ClientMoreScreenState extends State<ClientMoreScreen> {
 
   Widget _phone(MoData d) {
     final children = switch (_view) {
-      'profile' => [_pageHead('Profile', 'What ${d.coachFirst} sees about you'), _details(d), if (d.goal != null) _goalCard(d), _activityRowCard()],
+      // Probid 1 Dec: no cards on Profile, one page in sections with lines between them
+      'profile' => [
+          _pageHead('Profile', 'What ${d.coachFirst} sees about you'),
+          _details(d, flat: true),
+          _secLine(),
+          MoPackageCard(d.package, coachFirst: d.coachFirst, flat: true),
+          if (d.goal != null) ...[_secLine(), _goalCard(d, flat: true)],
+          _secLine(),
+          MoMenuRow(first: true, icon: AppIcons.pulse, title: 'My activity', sub: 'Everything you logged, newest first', onTap: () => context.go('/more/activity')),
+        ],
       'notifications' => _noticesPage(d, web: false),
       'activity' => _activityPage(web: false),
       _ => _mainPhone(d),
@@ -254,6 +264,7 @@ class _ClientMoreScreenState extends State<ClientMoreScreen> {
 
   List<Widget> _overviewLeft(MoData d) => [
         _details(d),
+        MoPackageCard(d.package, coachFirst: d.coachFirst),
         if (d.goal != null) _goalCard(d),
         Row(spacing: 12, children: [
           _logOutButton(wide: false),
@@ -388,9 +399,22 @@ class _ClientMoreScreenState extends State<ClientMoreScreen> {
     var hs = d.habits.take(3).join(', ');
     if (hs.isNotEmpty) hs = hs[0].toUpperCase() + hs.substring(1);
     final ss = d.supps.take(3).join(', ');
+    final pk = (d.package['current'] ?? d.package['next']) as Map?;
     return [
       MoMenuRow(
         first: firstLine,
+        icon: AppIcons.archive,
+        title: 'My package',
+        sub: pk == null
+            ? 'No package yet'
+            : d.package['current'] == null
+                ? '${pk['name']} · starts ${dayShort(DateTime.parse('${pk['start_date']}'))}'
+                : '${pk['name']} · week ${pk['week']} of ${pk['weeks']} · ${pk['days_left']} days left',
+        pill: '${pk?['status']}' == 'ending_soon' ? 'Ending soon' : null,
+        pillTone: ChTone.amber,
+        onTap: () => context.go('/more/profile'),
+      ),
+      MoMenuRow(
         icon: AppIcons.target,
         title: 'Habits & supplements',
         sub: [if (hs.isNotEmpty) hs, if (ss.isNotEmpty) ss].join(' · ').ifEmpty('Nothing set yet'),
@@ -488,9 +512,13 @@ class _ClientMoreScreenState extends State<ClientMoreScreen> {
   Widget _pageHead(String title, String sub, {List<Widget> actions = const []}) =>
       _Head(title: title, sub: sub, actions: actions, onBack: () => context.go(widget.from == 'home' ? '/home' : '/more'));
 
-  Widget _details(MoData d) {
+  /// The line between two Profile sections.
+  Widget _secLine() => const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: Divider(height: 1, thickness: 1, color: AppColors.line));
+
+  /// Details: a card on the web Overview; on the phone Profile ([flat]) the head (avatar, name, Edit) and a
+  /// "Personal details" section.
+  Widget _details(MoData d, {bool flat = false}) {
     final m = _me;
-    final p = d.program;
     final rows = [
       ('Email', d.email.ifEmpty('—')),
       ('Mobile', moPhone(d.phone)),
@@ -498,20 +526,29 @@ class _ClientMoreScreenState extends State<ClientMoreScreen> {
       ('Date of birth', d.dob == null ? 'Not added' : '${moDate(d.dob!)}${d.age == null ? '' : ' · ${d.age} years'}'),
       ('Height', moHeight(d.heightCm, m.unitLength)),
       ('Coach', d.coachName),
-      if (p != null) ('Program', '${p['name']} · week ${p['week']} of ${p['weeks']}'),
-      if (p != null) ('Plan dates', moRange(DateTime.parse('${p['start']}'), DateTime.parse('${p['end']}'))),
+      // Program and plan dates: in the My package card below (D-97)
     ];
+    final head = Row(spacing: 12, children: [
+      MoAvatar(d.initials, size: flat ? 60 : 54),
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
+          Text(d.name, style: AppText.s(flat ? 19 : 17, W.w8)),
+          Text('Client since ${moDate(d.since)}', style: AppText.s(12, W.w4, color: AppColors.muted)),
+        ]),
+      ),
+      chSm('Edit', () => showEditProfileSheet(context, c), icon: AppIcons.edit),
+    ]);
+    if (flat) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
+        head,
+        if (d.pendingEmail.isNotEmpty) _pending(d),
+        _secLine(),
+        moSecTitle('Personal details'),
+        moKvs(rows, size: 13.5),
+      ]);
+    }
     return ChCard(gap: 8, children: [
-      Row(spacing: 12, children: [
-        MoAvatar(d.initials, size: 54),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
-            Text(d.name, style: AppText.s(17, W.w8)),
-            Text('Client since ${moDate(d.since)}', style: AppText.s(12, W.w4, color: AppColors.muted)),
-          ]),
-        ),
-        chSm('Edit', () => showEditProfileSheet(context, c), icon: AppIcons.edit),
-      ]),
+      head,
       if (d.pendingEmail.isNotEmpty) _pending(d),
       moKvs(rows),
     ]);
@@ -550,7 +587,7 @@ class _ClientMoreScreenState extends State<ClientMoreScreen> {
         ]),
       );
 
-  Widget _goalCard(MoData d) {
+  Widget _goalCard(MoData d, {bool flat = false}) {
     final g = d.goal!;
     final u = _me.unitWeight;
     final start = (g['start_kg'] as num?)?.toDouble(), now = (g['now_kg'] as num?)?.toDouble(), goal = (g['goal_kg'] as num?)?.toDouble();
@@ -566,7 +603,7 @@ class _ClientMoreScreenState extends State<ClientMoreScreen> {
       if (p != null) ('${p['week']} of ${p['weeks']}', 'weeks done'),
       ('${d.stats['checkins_sent'] ?? 0}', 'check-ins sent'),
     ];
-    return ChCard(gap: 10, children: [
+    final kids = [
       Row(spacing: 10, children: [
         const MoIc(AppIcons.target, tone: ChTone.green),
         Expanded(
@@ -600,12 +637,9 @@ class _ClientMoreScreenState extends State<ClientMoreScreen> {
             ),
           ),
       ]),
-    ]);
+    ];
+    return flat ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: kids) : ChCard(gap: 10, children: kids);
   }
-
-  Widget _activityRowCard() => ChCard(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2), gap: 0, children: [
-        MoMenuRow(first: true, icon: AppIcons.pulse, title: 'My activity', sub: 'Everything you logged, newest first', onTap: () => context.go('/more/activity')),
-      ]);
 
   // ─────────────────────────────── Notifications
 

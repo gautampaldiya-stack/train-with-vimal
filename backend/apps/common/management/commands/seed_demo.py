@@ -76,10 +76,17 @@ class Command(BaseCommand):
             self.onboarding_answers()
             self.automations(vimal)
             self.settle_old_rows()
+            self.packages(vimal, program, plan)
         self.stdout.write(self.style.SUCCESS(f"Demo ready. Log in with any demo email and {PASSWORD}"))
         self.stdout.write("Demo links (the reset link works for 15 minutes; run seed_demo again for new ones):")
         for line in self.demo_links():
             self.stdout.write("  " + line)
+
+    def packages(self, vimal, program, plan):
+        """Package tab (D-97): every client's running plans as their package."""
+        from apps.packages.services import convert_existing
+
+        convert_existing()
 
     def user(self, *, email, **fields):
         from apps.accounts.models import User

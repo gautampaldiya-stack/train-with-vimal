@@ -139,6 +139,11 @@ Generated from the Django URL config. Base: `/api/v1/`. Full request/response sh
 | `clients/send-notification/` | GET, POST | ClientViewSet | GET = {clients that can be picked, history by batch}; POST {title, body, channels, all \| clients[]} sends to all or picked visible active clients. |
 | `clients/<id>/swaps/` | GET, POST | ClientSwapsView | Staff (visible clients): this week's days; POST {date, to} swaps any two days from today (D-96). |
 | `clients/<id>/swaps/<id>/` | DELETE | ClientSwapView | Staff undo of any swap of that client. |
+| `packages/options/` | GET | PackageOptionsView | Staff: package builder pickers {service_types, weeks [4,12,26], programs, meal_plans, supplement_plans, habits} (D-97). |
+| `clients/<id>/packages/` | GET, POST | ClientPackagesView | Staff (visible clients): GET {current, up_next, drafts, history, at_risk}; POST builds one {name, weeks 1–52, price, service_type, program / meal_plan / supplement_plan, habits[], start_date, draft, notify, amount_paid, paid_on, note}; at least one plan. While one runs a new one is a draft. |
+| `clients/<id>/packages/<pk>/` | PATCH, DELETE | ClientPackageView | PATCH: a draft changes as a whole, a running / past one only its record (name, price, amount, paid_on, note). DELETE removes a draft or a scheduled one. |
+| `clients/<id>/packages/<pk>/schedule/`, `…/end/` | POST | ClientPackageActionView | Schedule a draft (last 15 days of the current one, starts the day after); end the running package today. |
+| `me/package/` | GET | MyPackageView | Client: {current, next, history} with name, service_type, weeks, week, dates, days_left, status, plans (no money). Also in `me/account/` → `package`; `me/home/` → `package_starts`. |
 | `invite-links/` | GET, POST | InviteLinkViewSet | A trainer needs `clients.invite` (else 403 for every invite-links call); POST also needs `clients.invite_new` and always makes the link for himself. Rows carry `access_off` (the trainer's invite access is off, so the link is `off`). |
 | `invite-links/<pk>/` | GET, PUT, PATCH, DELETE | InviteLinkViewSet | A trainer cannot move a link to another trainer (403). DELETE of a main link: admin only (trainer gets 400). |
 | `invite-links/mine/` | GET | InviteLinkViewSet | The viewer's main link; 204 when there is none (never made on a read). |

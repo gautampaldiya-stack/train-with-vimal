@@ -421,6 +421,16 @@ def progress_summary(client):
     return out
 
 
+def _package_starts(client, today):
+    """No package runs yet but one is waiting: Home's "Your plan starts on …" note (D-97)."""
+    from apps.packages.services import current_package, next_package
+
+    if current_package(client, today):
+        return None
+    p = next_package(client, today)
+    return {"name": p.name, "start_date": p.start_date, "weeks": p.weeks} if p else None
+
+
 class HomeLayoutView(APIView):
     """Edit home → Done: `PATCH me/home/layout/ {"layout": [...]}` saves the card order (an empty list = default)."""
 
@@ -520,6 +530,7 @@ class ClientHomeView(APIView):
             "eaten": day["macros"],
             "habits": habits,
             "habits_soon": soon,
+            "package_starts": _package_starts(u, today),
             "supplements": hab["supplements"],
             "coming_up": coming,
             "notices": [{"id": str(n.id), "title": n.title, "body": n.body, "created_at": n.created_at,

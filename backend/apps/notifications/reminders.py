@@ -393,7 +393,11 @@ def roll_plans():
     from apps.training.services import roll_assignments
 
     roll_meal_plans()
-    return roll_assignments()
+    r = roll_assignments()
+    from apps.packages.services import roll as roll_packages
+
+    roll_packages()  # tracker N: start-day work, Completed, alerts 15 / 10 / 5 days before the end (D-97)
+    return r
 
 
 @shared_task

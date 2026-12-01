@@ -34,7 +34,7 @@ class BuilderModel extends SafeNotifier {
   bool get archived => program?['archived'] == true;
   bool get canEdit => program?['can_edit'] == true;
   bool get canCreate => can['create'] == true;
-  bool get canAssign => can['assign'] == true;
+  bool get canAssign => !plansViaPackageOnly && can['assign'] == true;
   int get clientCount => (program?['client_count'] as num?)?.toInt() ?? 0;
 
   Map get weekMap => weeks.firstWhere((w) => w['number'] == week, orElse: () => weeks.isEmpty ? {'days': []} : weeks.first);

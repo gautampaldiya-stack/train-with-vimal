@@ -177,7 +177,7 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
     showAppMenu(anchor, width: 230, [
       MenuEntry('Open', icon: AppIcons.open, onTap: () => context.go('/programs/${p['id']}')),
       if (edit) MenuEntry('Rename', icon: AppIcons.edit, onTap: () => _rename(p)),
-      if (_can['assign'] == true && !arch) MenuEntry('Assign to clients', icon: AppIcons.clientsAlt, onTap: () => context.go('/programs/${p['id']}?open=assign')),
+      if (!plansViaPackageOnly && _can['assign'] == true && !arch) MenuEntry('Assign to clients', icon: AppIcons.clientsAlt, onTap: () => context.go('/programs/${p['id']}?open=assign')),
       if (n > 0) MenuEntry('See assigned clients', icon: AppIcons.eye, sub: plural(n, 'client'), onTap: () => context.go('/programs/${p['id']}?open=clients')),
       if (canCreate) MenuEntry(edit ? 'Duplicate' : 'Duplicate to edit', icon: AppIcons.copy, onTap: () => _duplicate(p)),
       if (edit) MenuEntry(arch ? 'Restore' : 'Archive', icon: arch ? AppIcons.undo : AppIcons.archive, onTap: () => _archive(p)),

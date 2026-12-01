@@ -23,9 +23,9 @@ class CpController extends SafeNotifier {
   ApiError? error;
   String tab = 'overview';
 
-  /// Sub-tabs other tabs can open on: Plans (workout · meal · supplements · habits) and Logs (workouts · meals ·
+  /// Sub-tabs other tabs can open on: Package tab (package · workout · meal · supplements · habits) and Logs (workouts · meals ·
   /// daily · weekly · habits · supps). Overview rows and the stats set these before switching tab.
-  String planSlot = 'workout', logSlot = 'workouts';
+  String planSlot = 'package', logSlot = 'workouts';
 
   /// Bumped by [refresh]; tabs watch it to reload their own data.
   int version = 0;
@@ -37,7 +37,7 @@ class CpController extends SafeNotifier {
 
   static const tabs = [
     ('overview', 'Overview'),
-    ('plans', 'Plans'),
+    ('plans', 'Package'),
     ('logs', 'Logs'),
     ('progress', 'Progress'),
     ('history', 'History'),

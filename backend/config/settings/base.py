@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     "apps.automations",
     "apps.notifications",
     "apps.activity",
+    "apps.packages",
 ]
 
 MIDDLEWARE = [

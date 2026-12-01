@@ -80,4 +80,5 @@ One file per decision. Add a new file for every new decision (next number), and 
 | [D-95](0095-send-notification.md) | Send notification: button + modal on client profile and Clients list (one, picked or all) | 2026-12-01 |
 | [D-96](0096-weeks-swap-copy-alternatives.md) | Plan weeks in client edit, Copy week to…, Import from a plan, Swap days (client + coach), exercise alternatives | 2026-12-01 |
 | [D-94](0094-main-invite-links.md) | Every trainer and Vimal has a main invite link; links follow when a trainer leaves | 2026-12-01 |
+| [D-97](0097-packages-per-client.md) | Packages built in the client profile (no library page), the only way to give plans; client sees My package | 2026-12-01 |
 | [D-31](0031-trainer-activity-and-fixes.md) | Trainer Activity card, stat cards fill the row, menus fit the screen, readable guides | 2026-10-16 |

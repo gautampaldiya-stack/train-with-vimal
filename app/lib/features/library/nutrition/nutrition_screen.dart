@@ -244,7 +244,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
       MenuEntry.header('${p['name']}'),
       MenuEntry('Open in builder', icon: AppIcons.eye, onTap: () => context.go('/nutrition/${p['id']}')),
       if (edit) MenuEntry('Rename', icon: AppIcons.edit, onTap: () => _rename(p)),
-      if (_can['assign'] == true) MenuEntry('Assign to clients', icon: AppIcons.clientsAlt, onTap: () => context.go('/nutrition/${p['id']}?open=assign')),
+      if (!plansViaPackageOnly && _can['assign'] == true) MenuEntry('Assign to clients', icon: AppIcons.clientsAlt, onTap: () => context.go('/nutrition/${p['id']}?open=assign')),
       if (n > 0) MenuEntry('See assigned clients', icon: AppIcons.clientsAlt, sub: plural(n, 'client'), onTap: () => context.go('/nutrition/${p['id']}?open=clients')),
       if (canCreate) MenuEntry(edit ? 'Duplicate' : 'Duplicate to edit', icon: AppIcons.copy, sub: 'Same meals, no clients', onTap: () => _duplicate(p)),
       if (edit) const MenuEntry.separator(),

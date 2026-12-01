@@ -5,6 +5,7 @@ import 'dart:convert';
 import '../../../app/services.dart';
 import '../../../core/api/api_error.dart';
 import '../../trainer/client_profile/cp_plans_meal_edit.dart' show MealItemMath;
+import '../lib_common.dart' show plansViaPackageOnly;
 import 'nu_common.dart';
 
 /// Meal plan builder state (boards `MealPlanBuilder` / `MealPlanBuilderMobile`).
@@ -39,7 +40,7 @@ class MealBuilderModel extends SafeNotifier {
   String get diet => '${plan?['diet'] ?? 'veg'}';
   bool get canEdit => plan?['can_edit'] == true;
   bool get canCreate => can['create'] == true;
-  bool get canAssign => can['assign'] == true;
+  bool get canAssign => !plansViaPackageOnly && can['assign'] == true;
   int get clientCount => (plan?['client_count'] as num?)?.toInt() ?? 0;
   int get customCount => (plan?['custom_count'] as num?)?.toInt() ?? 0;
 

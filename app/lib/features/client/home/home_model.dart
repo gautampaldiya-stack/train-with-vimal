@@ -181,6 +181,9 @@ class HomeData {
         soon = [
           for (final h in (json['habits_soon'] as List? ?? const [])) (name: '${h['name']}', starts: _date(h['starts'])),
         ],
+        packageStarts = json['package_starts'] == null
+            ? null
+            : (name: '${json['package_starts']['name']}', starts: _date(json['package_starts']['start_date'])),
         supplements = [for (final s in (json['supplements'] as List? ?? const [])) HomeSupplement(s as Map<String, dynamic>)]
           ..sort((a, b) => a.order.compareTo(b.order)),
         coming = [for (final c in (json['coming_up'] as List? ?? const [])) (c as Map).cast<String, dynamic>()],
@@ -202,6 +205,9 @@ class HomeData {
   List<num> eaten;
   final List<HomeHabit> habits;
   final List<({String name, DateTime starts})> soon;
+
+  /// No package runs yet but one waits: "Your plan starts on …" on the workout card (D-97).
+  final ({String name, DateTime starts})? packageStarts;
   final List<HomeSupplement> supplements;
   final List<Map<String, dynamic>> coming;
   final List<HomeNotice> notices;

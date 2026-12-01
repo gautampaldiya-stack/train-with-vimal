@@ -1165,6 +1165,32 @@ Constraints: uniq_water_day
 | `summary` | JSONField |  |
 | `created_by` | ForeignKey | → User; optional; indexed |
 
+## packages
+
+### ClientPackage
+
+One package for one client (D-97): the plans it bundles, its length, dates and payment record.
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | UUID |  |
+| `client` | ForeignKey | → User |
+| `name` | CharField | 2–80 |
+| `weeks` | PositiveSmallIntegerField | 1–52 |
+| `price` / `amount_paid` | DecimalField | record only |
+| `paid_on` | DateField | optional, not in the future |
+| `service_type` | CharField | Weight loss, Weight gain, … |
+| `start_date` / `end_date` | DateField | end = start + weeks × 7 − 1 |
+| `state` | CharField | draft / on / ended (status adds scheduled, ending_soon from dates) |
+| `ended_reason` | CharField | completed / ended early / replaced |
+| `program` / `meal_plan` / `supplement_plan` | ForeignKey | library plans it bundles (optional each) |
+| `habit_ids` | JSONField | habits it gives; they replace the client's habits on the start day |
+| `program_assignment` / `meal_assignment` / `supplement_assignment` | ForeignKey | what it started for the client |
+| `assigned_by` | ForeignKey | → User |
+| `notify` | BooleanField | "Your plan starts on …" |
+| `started` / `alerts_sent` / `converted` | Boolean / JSON / Boolean | start-day work done, 15/10/5 alerts sent, made from old plans |
+| `note` | CharField | team only |
+
 ## scheduling
 
 ### Availability

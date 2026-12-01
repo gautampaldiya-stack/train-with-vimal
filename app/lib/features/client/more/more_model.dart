@@ -47,6 +47,7 @@ class MoData {
         session = (j['next_session'] as Map?)?.cast<String, dynamic>(),
         checkin = _m(j['checkin']),
         program = (j['program'] as Map?)?.cast<String, dynamic>(),
+        package = _m(j['package']),
         meal = (j['meal_plan'] as Map?)?.cast<String, dynamic>(),
         goal = (j['goal'] as Map?)?.cast<String, dynamic>(),
         stats = _m(j['stats']),
@@ -57,7 +58,7 @@ class MoData {
         deletionOn = _d(j['deletion_on']),
         gym = _m(j['gym']),
         version = '${j['version'] ?? '1.0.0'}';
-  final Map<String, dynamic> j, profile, checkin, stats, gym, reminders;
+  final Map<String, dynamic> j, profile, checkin, stats, gym, reminders, package;
   final Map<String, dynamic>? coach, session, program, meal, goal;
   final List<String> habits, supps;
   int unread;

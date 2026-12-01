@@ -10,6 +10,10 @@ import '../../core/widgets/responsive.dart';
 import '../../core/widgets/tooltip.dart';
 import '../../core/widgets/type_number.dart';
 
+/// D-97: plans reach a client only through a package (client profile → Package). The library's own
+/// `Assign to clients` buttons stay in the code for later but are hidden while this is true.
+const plansViaPackageOnly = true;
+
 /// Shared bits of the Library pages (Programs, Exercises, Nutrition & foods, Habits & supplements, Content library).
 /// They are the same pages for Vimal and trainers; what a trainer may change comes from the API (D-39).
 

@@ -53,7 +53,7 @@ def test_built_in_cannot_be_deleted_and_needs_text_on_its_channels(admin):
 
 def test_team_alerts_in_board_order_and_enable_all(admin):
     rows = admin.get("/api/v1/team-alerts/").json()
-    assert [r["label"] for r in rows] == ["New client", "Check-in submitted", "Plan updated", "Missed workout"]
+    assert [r["label"] for r in rows] == ["New client", "Check-in submitted", "Plan updated", "Missed workout", "Package ending"]
     assert rows[3]["description"] == "2+ workouts skipped in a row"
     r = admin.patch(f"/api/v1/team-alerts/{rows[2]['id']}/", {"channels": {"push": True}}, format="json")
     assert r.json()["channels"] == {"email": False, "push": True, "whatsapp": False, "in_app": False}

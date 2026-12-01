@@ -1114,7 +1114,12 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
           top: true,
           bg: AppColors.sub,
           fg: AppColors.text2,
-          child: Text('${d.coachFirst} has not assigned your workout plan yet. It shows up here as soon as it is ready.', style: AppText.s(13, W.w4, color: AppColors.text2)),
+          child: Text(
+            d.packageStarts == null
+                ? '${d.coachFirst} has not assigned your workout plan yet. It shows up here as soon as it is ready.'
+                : 'Your plan starts on ${dayShort(d.packageStarts!.starts)} with ${d.packageStarts!.name}.',
+            style: AppText.s(13, W.w4, color: AppColors.text2),
+          ),
         ),
       ));
     } else if (day.rest) {

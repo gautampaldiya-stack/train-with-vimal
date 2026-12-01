@@ -25,6 +25,7 @@ api = [
     path("", include("apps.automations.urls")),
     path("", include("apps.notifications.urls")),
     path("", include("apps.activity.urls")),
+    path("", include("apps.packages.urls")),
 ]
 
 urlpatterns = [
