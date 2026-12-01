@@ -75,4 +75,5 @@ One file per decision. Add a new file for every new decision (next number), and 
 | [D-89](0089-workout-logger-strong.md) | Workout logger rebuilt Strong-style: one page, start sheet, mini bar (workout never stops on leave), notification actions, keypad, Previous, W / D / F set types, focus metric, form video on finish, BPM instead of km, segments, Congratulations page; Edit exercise drawer uses a draft | 2026-11-16 |
 | [D-90](0090-rest-timers.md) | Rest timers: Working / Warm-up / Drop per exercise (coach plan, client default per exercise), per-set rest, coach lock, Strong rest sheet, planned vs actual rest, sound & vibration toggles | 2026-11-16 |
 | [D-91](0091-plan-set-rests.md) | Plan: one set's own rest and an extra timer after it (M75), set in the library plan and the client plan editor, run by the logger | 2026-12-01 |
+| [D-92](0092-rest-day-exercises.md) | Rest day can carry optional exercises (cardio, mobility); never a missed workout | 2026-12-01 |
 | [D-31](0031-trainer-activity-and-fixes.md) | Trainer Activity card, stat cards fill the row, menus fit the screen, readable guides | 2026-10-16 |

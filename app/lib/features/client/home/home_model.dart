@@ -220,6 +220,7 @@ class HomeDay {
       : date = _date(j['date']),
         today = j['today'] == true,
         rest = j['is_rest'] == true,
+        optional = j['optional'] == true,
         noPlan = j['no_plan'] == true,
         name = '${j['name'] ?? ''}',
         cardio = j['kind'] == 'cardio',
@@ -231,6 +232,9 @@ class HomeDay {
         doneLine = '${j['done_line'] ?? ''}';
   final DateTime date;
   final bool today, rest, cardio, done, inProgress;
+
+  /// A rest day with the coach's optional light work (cardio, mobility): shown like a workout, never missed.
+  final bool optional;
 
   /// No workout plan covers this day (Probid 2026-11-04: "Plan not assigned yet", not "Rest and recover").
   final bool noPlan;

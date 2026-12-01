@@ -783,7 +783,7 @@ class MyTrainView(APIView):
                       .prefetch_related("sets").first())
         in_progress = (WorkoutLog.objects.filter(client=u, status="in_progress").prefetch_related("sets").first())
         here = in_progress if in_progress and in_progress.date == day else done_today
-        if pd and not pd.is_rest:
+        if pd:  # a rest day can carry optional light work from the coach (Probid 1 Dec)
             rows = list(pd.exercises.select_related("exercise", "exercise__video"))
             ids = [e.exercise_id for e in rows]
             # a past day shows what was done before it (yesterday's log, H51a)
@@ -829,12 +829,13 @@ class MyTrainView(APIView):
             "weeks": pa.effective_program.weeks if pa else None,
             "program": pa.effective_program.name if pa else None,
             "strip": strip,
-            "day": {"id": pd.id, "name": "" if pd.is_rest else pd.title, "is_rest": pd.is_rest, "note": pd.rest_note,
+            "day": {"id": pd.id, "name": pd.title if rows or not pd.is_rest else "", "is_rest": pd.is_rest,
+                    "note": pd.rest_note,
                     "minutes": _day_minutes(rows)} if pd else None,
             "exercises": exercises,
             "completed_today": WorkoutRowSerializer(done_today).data if done_today else None,
             # Start sheet: "Last performed: 3 September" (this day of the plan, else a workout of the same name)
-            "last_performed": _last_performed(u, pd, day) if pd and not pd.is_rest else None,
+            "last_performed": _last_performed(u, pd, day) if pd and rows else None,
             "in_progress": live,
             "trainer": _person(trainer) if trainer else None,
             "session": {"id": str(session.id), "start": session.start, "end": session.end,

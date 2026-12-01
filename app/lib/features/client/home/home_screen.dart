@@ -229,14 +229,16 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
   Widget _hero(HomeData d) {
     final top = MediaQuery.paddingOf(context).top;
     final today = d.todayIndex >= 0 && d.todayIndex < d.strip.length ? d.strip[d.todayIndex] : null;
-    final planned = d.strip.where((x) => !x.rest).length;
-    final done = d.strip.where((x) => !x.rest && x.done).length;
+    final planned = d.strip.where((x) => !x.rest && !x.optional).length;
+    final done = d.strip.where((x) => !x.rest && !x.optional && x.done).length;
     final line1 = d.strip.isEmpty
         ? 'Your coach is setting up your plan.'
         : today != null && today.noPlan
             ? 'Your coach is setting up your plan.'
             : today == null || today.rest
             ? 'Rest day today.'
+            : today.optional
+            ? 'Rest day today. Optional: ${today.name}.'
             : '${today.name.isEmpty ? (today.cardio ? 'Cardio' : 'Strength') : today.name} today.';
     final line2 = planned == 0 ? '' : '\n$done of $planned workout${planned == 1 ? '' : 's'} done this week.';
     return Container(
@@ -997,8 +999,14 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
         ? (AppColors.heroGray, 'No plan', AppIcons.calendarAlt)
         : day.rest
         ? (AppColors.heroGray, 'Rest day', AppIcons.moon)
+        : day.optional
+        ? (AppColors.heroGray, 'Rest day · optional', AppIcons.moon)
         : (day.cardio ? AppColors.heroBlue : AppColors.heroGreen, today ? 'Today’s workout' : (past ? 'Workout' : 'Coming workout'), day.cardio ? AppIcons.run : AppIcons.dumbbell);
-    final tags = day.noPlan ? <String>[] : day.rest ? ['No workout', 'Walk', 'Stretch'] : [day.cardio ? 'Cardio' : 'Strength', '$n exercises', '${day.minutes} min'];
+    final tags = day.noPlan
+        ? <String>[]
+        : day.rest
+        ? ['No workout', 'Walk', 'Stretch']
+        : [if (day.optional) 'Optional', day.cardio ? 'Cardio' : 'Strength', n == 1 ? '1 exercise' : '$n exercises', '${day.minutes} min'];
     kids.add(Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(

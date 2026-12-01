@@ -325,37 +325,48 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
         ChHead(lead: const ChIcon(AppIcons.dumbbell, tone: ChTone.green), title: 'No plan yet', sub: '${d.coachFirst} is setting up your training plan'),
       ]);
     }
-    final rest = d.rest;
     final live = d.live;
     final n = d.exercises.length;
+    // a rest day with the coach's optional light work (cardio, mobility) works like a workout day (Probid 1 Dec)
+    final rest = d.rest && n == 0, light = d.rest && n > 0;
     final doneN = d.exercisesDone;
     final s = d.session;
     final hero = Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: rest ? AppColors.heroGray : AppColors.heroBlue),
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: d.rest ? AppColors.heroGray : AppColors.heroBlue),
         border: const Border(bottom: BorderSide(color: AppColors.line)),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 6, children: [
         Row(children: [
-          AppIcon(rest ? AppIcons.moon : (d.exercises.any((e) => e.kind == ExKind.cardio) ? AppIcons.run : AppIcons.dumbbell), size: 15, color: AppColors.text2),
+          AppIcon(d.rest ? AppIcons.moon : (d.exercises.any((e) => e.kind == ExKind.cardio) ? AppIcons.run : AppIcons.dumbbell), size: 15, color: AppColors.text2),
           const SizedBox(width: 6),
           Expanded(child: Text('${d.isToday ? 'Today · ' : ''}${dayUpper(d.date)}'.toUpperCase(), style: AppText.s(11.5, W.w8, color: AppColors.text2, ls: .575))),
           if (d.finished) CaPill(d.isToday ? 'Completed today' : 'Done', tone: CaTone.green),
         ]),
-        Text(rest ? 'Rest day' : d.dayName, style: AppText.s(22, W.w8, ls: -0.22)),
+        Text(rest ? 'Rest day' : (light ? 'Rest day · ${d.dayName}' : d.dayName), style: AppText.s(22, W.w8, ls: -0.22)),
         if (!rest)
           Padding(
             padding: const EdgeInsets.only(top: 2),
             child: Wrap(spacing: 14, runSpacing: 6, children: [
               if (d.minutes > 0) _meta(AppIcons.clock, 'About ${d.minutes} min'),
-              _meta(AppIcons.dumbbell, '$n ${n == 1 ? 'exercise' : 'exercises'} · ${d.totalSets} sets'),
+              _meta(AppIcons.dumbbell, '$n ${n == 1 ? 'exercise' : 'exercises'} · ${d.totalSets} ${d.totalSets == 1 ? 'set' : 'sets'}'),
               if (d.kit.isNotEmpty) _meta(AppIcons.dumbbell, d.kit),
             ]),
           ),
       ]),
     );
-    final body = <Widget>[];
+    final body = <Widget>[
+      if (light)
+        ChNote(
+          top: true,
+          bg: AppColors.sub,
+          fg: AppColors.text2,
+          child: Text(
+              '${d.note.isNotEmpty ? '${d.note}\n' : ''}Optional light work from ${d.coachFirst}. Skipping it is fine, it is not a missed workout.',
+              style: AppText.s(13, W.w4, color: AppColors.text2)),
+        ),
+    ];
     if (rest) {
       body.add(ChNote(
         top: true,

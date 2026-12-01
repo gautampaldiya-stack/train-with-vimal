@@ -314,12 +314,13 @@ class _CpPlansTabState extends State<CpPlansTab> {
         ),
         PdHead(
           title: '${weekdayFull[sel]} · ${rest ? 'Rest' : '${day?['name'] ?? ''}'.ifEmpty('Workout')}',
-          sub: rest ? 'Rest day' : '${ex.length} exercises · $sets sets · ~${dayMinutes(day)} min · tap an exercise to see it',
+          sub: rest ? (ex.isEmpty ? 'Rest day' : 'Rest day · ${ex.length} optional ${ex.length == 1 ? 'exercise' : 'exercises'} · tap one to see it') : '${ex.length} exercises · $sets sets · ~${dayMinutes(day)} min · tap an exercise to see it',
           badge: edited ? 'Edited for ${c.first}' : null,
         ),
         if (!rest && note.isNotEmpty) DayNote(note),
-        if (rest) PdEmpty(note.isEmpty ? 'Rest day. ${c.first} has nothing to log.' : 'Rest day. ${c.first} sees: $note'),
-        if (!rest)
+        if (rest && ex.isEmpty) PdEmpty(note.isEmpty ? 'Rest day. ${c.first} has nothing to log.' : 'Rest day. ${c.first} sees: $note'),
+        if (rest && ex.isNotEmpty) DayNote(note.isEmpty ? 'Rest day. These are optional, a skip is not a missed workout.' : note),
+        if (!rest || ex.isNotEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 2, 8, 10),
             child: Column(children: [

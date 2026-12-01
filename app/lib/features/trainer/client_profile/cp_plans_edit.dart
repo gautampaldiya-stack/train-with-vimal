@@ -230,7 +230,8 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
 
   // ─────────────────────────────── edits
 
-  Future<void> _pick({int? swap, bool superset = false}) async {
+  /// [keepRest]: the exercises are optional light work on a rest day (Probid 1 Dec), the day stays a rest day.
+  Future<void> _pick({int? swap, bool superset = false, bool keepRest = false}) async {
     final day = _day(sel);
     final have = {for (final e in exercisesOf(day)) '${e['exercise']}'};
     final picked = await showExercisePicker(context,
@@ -268,7 +269,7 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
           _ex.add({...make(x), 'superset_group': g, if (superset) 'rest_seconds': 60});
         }
         final day = _day(sel);
-        day['is_rest'] = false;
+        if (!keepRest) day['is_rest'] = false;
       }
       _gen++;
     });
@@ -399,7 +400,7 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
                 CutText(rest ? 'Rest' : '${dd?['name'] ?? ''}'.ifEmpty('Workout'), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.rowTitle),
-                Text(rest ? 'Rest day' : '${exercisesOf(dd).length} exercises', style: AppText.rowSub),
+                Text(rest ? (exercisesOf(dd).isEmpty ? 'Rest day' : 'Rest · ${exercisesOf(dd).length} optional') : '${exercisesOf(dd).length} exercises', style: AppText.rowSub),
               ]),
             ),
             if (changed) Container(width: 7, height: 7, decoration: const BoxDecoration(color: AppColors.accent, shape: BoxShape.circle)),
@@ -443,7 +444,7 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
   Widget _dayCard(BuildContext context) {
     final day = _day(sel);
     final ex = exercisesOf(day);
-    final rest = day['is_rest'] == true && ex.isEmpty;
+    final rest = day['is_rest'] == true; // a rest day may keep optional exercises (Probid 1 Dec)
     final tags = tagsOf(ex);
     final diff = WorkoutDiff(tree, d.wMaster);
     return AppCard(
@@ -466,26 +467,37 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
                 width: 140,
                 child: AppSelect(rest ? 'Rest' : 'Workout', entries: [
                   MenuEntry('Workout', selected: !rest, onTap: () => _change(() => day['is_rest'] = false)),
+                  // the exercises stay as optional light work; Remove them for an empty rest day
                   MenuEntry('Rest', selected: rest, onTap: () => _change(() {
                         day['is_rest'] = true;
-                        day['exercises'] = [];
                         _gen++;
                       })),
                 ]),
               ),
             ]),
-            Text(rest ? 'No exercises' : '${ex.length} exercises · drag to reorder · tap one to edit it', style: AppText.cap),
+            Text(
+                rest
+                    ? (ex.isEmpty ? 'No exercises' : '${ex.length} optional ${ex.length == 1 ? 'exercise' : 'exercises'} · drag to reorder · tap one to edit it')
+                    : '${ex.length} exercises · drag to reorder · tap one to edit it',
+                style: AppText.cap),
           ]),
         ),
         if (rest)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 18),
             child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 12, runSpacing: 10, children: [
-              Text('Rest day. $first sees only ${pronoun(d.c)} rest note.', style: AppText.s(13, W.w5, color: AppColors.muted)),
-              AppButton('Make it a workout day', size: BtnSize.sm, onPressed: () => _change(() => day['is_rest'] = false)),
+              Text(
+                  ex.isEmpty
+                      ? 'Rest day. $first sees only ${pronoun(d.c)} rest note.'
+                      : 'Rest day. $first sees the note and these optional exercises; a skip is not a missed workout.',
+                  style: AppText.s(13, W.w5, color: AppColors.muted)),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                if (ex.isEmpty) AppButton('Add optional exercise', icon: AppIcons.plus, size: BtnSize.sm, onPressed: () => _pick(keepRest: true)),
+                AppButton('Make it a workout day', size: BtnSize.sm, onPressed: () => _change(() => day['is_rest'] = false)),
+              ]),
             ]),
-          )
-        else ...[
+          ),
+        if (!rest || ex.isNotEmpty) ...[
           Container(
             decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
             child: ReorderableListView.builder(
@@ -505,8 +517,8 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
             child: Wrap(spacing: 8, runSpacing: 8, children: [
-              _AddBtn('Add exercise', () => _pick()),
-              _AddBtn('Add superset', () => _pick(superset: true)),
+              _AddBtn('Add exercise', () => _pick(keepRest: rest)),
+              _AddBtn('Add superset', () => _pick(superset: true, keepRest: rest)),
             ]),
           ),
         ],

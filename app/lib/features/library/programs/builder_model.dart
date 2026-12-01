@@ -348,7 +348,10 @@ int dayMinutes(List<Map> ex) {
 /// Day card line: "6 exercises · 35 min" / "Rest day" / "No exercises yet".
 String daySummary(Map d) {
   final ex = [for (final e in (d['exercises'] as List?) ?? const []) e as Map];
-  if (d['is_rest'] == true) return '${d['rest_note'] ?? ''}'.trim().isEmpty ? 'Rest day' : '${d['rest_note']}'.trim();
+  if (d['is_rest'] == true) {
+    if (ex.isNotEmpty) return 'Rest · ${plural(ex.length, 'optional exercise')}'; // light work (Probid 1 Dec)
+    return '${d['rest_note'] ?? ''}'.trim().isEmpty ? 'Rest day' : '${d['rest_note']}'.trim();
+  }
   if (ex.isEmpty) return 'No exercises yet';
   return '${plural(ex.length, 'exercise')} · ${dayMinutes(ex)} min';
 }

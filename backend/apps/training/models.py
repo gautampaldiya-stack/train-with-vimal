@@ -128,14 +128,15 @@ class ProgramDay(models.Model):
     def title(self):
         """What the client sees as today's workout: the coach's day name, or (left blank in the builder) the
         muscle groups it works, "Chest & Back", never an empty heading (Probid 2026-11-20)."""
-        if self.name.strip():
+        if self.name.strip() and not (self.is_rest and self.name.strip().lower() == "rest"):
             return self.name.strip()
         groups = []
         for pe in self.exercises.select_related("exercise").order_by("order"):
             g = pe.exercise.get_muscle_group_display()
             if g not in groups:
                 groups.append(g)
-        return " & ".join(groups[:2]) or "Workout"
+        # a rest day with the coach's light work (cardio, mobility) is named by it: "Cardio", "Rest day" when empty
+        return " & ".join(groups[:2]) or ("Rest day" if self.is_rest else "Workout")
 
 
 class ProgramExercise(models.Model):

@@ -18,6 +18,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+## 2026-12-01 (19) · Rest day can carry optional exercises (cardio, mobility)
+- **Pehle:** Rest day par exercise nahi aa sakti thi. Library builder me "Make rest day" exercises chhupa deta tha, client plan editor me Rest chunne par exercises hat jaati thi, aur client ko rest day par kuch nahi dikhta tha.
+- **Ab:** Library plan aur client profile plan edit, dono me rest day par "Add exercise" ("Add optional exercise"). Khali rest day bhi chalta hai. Rest day ke exercises "optional" hain: client ke Train page par "Rest day · Cardio", note "Optional light work from Aman. Skipping it is fine…", Start workout, logger normal. Home card "Rest day · optional" + Optional tag, hero line "Rest day today. Optional: Cardio.", "X of Y workouts done" me nahi gina jata. Adherence me planned nahi (na kare to miss nahi), reminder nahi jata. Rest bana dene par exercises optional ban kar rehti hain (hatani ho to Remove). Chhote fixes: "1 exercise", "1 set".
+- **Kyun:** Probid 1 Dec: "rest day pe coach hame exercise de sakte hai… khali rahe to bhi ok". Adherence ka sawal card par hai; recommended "Optional" banaya.
+- **Updated:** backend training/{models,views}.py (rest day title, train data), activity/dashboard.py (`optional` on Home strip), tests/test_rest_day_work.py; app library/programs/{builder_screen,builder_model}.dart, trainer/client_profile/{cp_plans_edit,cp_plans}.dart, client/train/train_screen.dart, client/home/{home_model,home_screen}.dart; docs WORK-TRACKER, CURRENT, status · Decision D-92
+
 ## 2026-12-01 (18) · Plan: every set's own rest and an extra timer after it (M75)
 - **Pehle:** Plan me exercise ka ek rest tha (aur warm-up / drop ke baad ka rest + lock), cardio ka BPM range. Kisi ek set ka alag rest ya rest ke baad doosra timer nahi de sakte the.
 - **Ab:** Edit sets and rest (library plan) aur client profile → plan → Edit exercise drawer me "Rest for each set": Set 1…N, har set "Same as Rest" ya apna time (minute / second wheels), "+ Extra timer" (jaise 1 min "Walk"), × se hatao, "Reset all". Plan table / card me Rest "Per set" dikhata hai, client plan me "Set 2: 2 min + 1 min Walk". Client logger: us set ke baad plan ka rest, rest khatam hote hi extra timer apne aap (sheet aur line par uska naam), Skip dono band karta hai. Set ke neeche line "2:00 + 1:00 Walk". Coach Logs me planned = rest + extra. Client ka apna "this set" rest plan se upar; lock wala rule same.

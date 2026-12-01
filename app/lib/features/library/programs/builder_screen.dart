@@ -372,7 +372,8 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
       if (rest && '${d['name']}' == 'Rest') d['name'] = '';
     },
         toast: rest ? 'Changed to a workout day' : '$title is now a rest day',
-        sub: rest ? null : 'Its exercises are kept if you change it back',
+        // a rest day may keep light work for the client (cardio, mobility), shown as optional (Probid 1 Dec)
+        sub: rest || m.exercisesOf(d).isEmpty ? null : 'Its exercises stay as optional work. Remove them for an empty day',
         undo: false);
   }
 
@@ -682,8 +683,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
             Padding(padding: const EdgeInsets.only(left: 2), child: Text(weekdayShort[i].toUpperCase(), style: AppText.over)),
             if (i < ds.length) ...[
               _dayCard(ds[i], i),
-              if (_edit && ds[i]['is_rest'] != true)
-                Align(alignment: Alignment.centerLeft, child: _addText(() => _addExercises(i), i, height: 26)),
+              if (_edit) Align(alignment: Alignment.centerLeft, child: _addText(() => _addExercises(i), i, height: 26)),
             ] else if (i == ds.length && _edit)
               _slot(132),
           ]),
@@ -698,7 +698,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
         Row(spacing: 8, children: [
           SizedBox(width: 38, child: Text(weekdayShort[i].toUpperCase(), style: AppText.over)),
           Expanded(child: _dayCard(ds[i], i, compact: true)),
-          if (_edit && ds[i]['is_rest'] != true) _addText(() => _addExercises(i), i, height: 32),
+          if (_edit) _addText(() => _addExercises(i), i, height: 32),
         ]),
       if (ds.length < 7 && _edit)
         Row(spacing: 8, children: [
@@ -794,9 +794,13 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
     final rest = d['is_rest'] == true;
     final ex = m.exercisesOf(d);
     final sets = ex.fold<int>(0, (a, e) => a + ((e['sets'] as num?)?.toInt() ?? 0));
-    final sumL = rest ? 'Rest day' : (ex.isEmpty ? 'No exercises yet' : '≈ ${dayMinutes(ex)} min · $sets sets · ${plural(ex.length, 'exercise')}');
+    final sumL = rest
+        ? (ex.isEmpty ? 'Rest day' : 'Rest day · ${plural(ex.length, 'optional exercise')}')
+        : (ex.isEmpty ? 'No exercises yet' : '≈ ${dayMinutes(ex)} min · $sets sets · ${plural(ex.length, 'exercise')}');
     final menu = Builder(builder: (b) => AppIconButton(AppIcons.dots, tooltip: 'Day options', onPressed: () => _dayMenu(b)));
-    final add = AppButton('Add exercise', icon: AppIcons.plus, expand: phone, tooltip: 'Pick exercises from the library for ${weekdayNames[m.sel]}', onPressed: () => _addExercises());
+    final add = AppButton('Add exercise', icon: AppIcons.plus, expand: phone,
+        tooltip: rest ? 'Optional light work for this rest day, e.g. cardio or mobility' : 'Pick exercises from the library for ${weekdayNames[m.sel]}',
+        onPressed: () => _addExercises());
     final titles = Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 3, children: [
       Text(m.dayHead.toUpperCase(), style: AppText.over),
       Text(dayTitle(d), style: AppText.h2.copyWith(fontSize: phone ? 18 : 20)),
@@ -810,19 +814,22 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
               ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
                   // ⋯ sits next to the day name; Add exercise takes the full width under it
                   Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [Expanded(child: titles), if (_edit) menu]),
-                  if (_edit && !rest) add,
+                  if (_edit) add,
                 ])
-              : Row(crossAxisAlignment: CrossAxisAlignment.end, spacing: 10, children: [Expanded(child: titles), if (_edit) menu, if (_edit && !rest) add]),
+              : Row(crossAxisAlignment: CrossAxisAlignment.end, spacing: 10, children: [Expanded(child: titles), if (_edit) menu, if (_edit) add]),
         ),
-        if (!rest)
+        if (rest) _restBlock(phone, ex.isNotEmpty),
+        if (!rest || ex.isNotEmpty)
           if (ex.isEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 28, 20, 28),
               child: Text('No exercises yet. Add one from the exercise library.', textAlign: TextAlign.center, style: AppText.s(13, W.w5, color: AppColors.muted)),
             )
           else
-            LayoutBuilder(builder: (context, c) => phone || c.maxWidth < 760 ? _cards(d) : _table(d)),
-        if (rest) _restBlock(phone),
+            Padding(
+              padding: EdgeInsets.only(top: rest ? 12 : 0),
+              child: LayoutBuilder(builder: (context, c) => phone || c.maxWidth < 760 ? _cards(d) : _table(d)),
+            ),
         _noteBox(phone, rest),
       ]),
     );
@@ -972,7 +979,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
     ]);
   }
 
-  Widget _restBlock(bool phone) => Padding(
+  Widget _restBlock(bool phone, bool hasWork) => Padding(
         padding: EdgeInsets.symmetric(horizontal: phone ? 14 : 20),
         child: Container(
           padding: const EdgeInsets.all(16),
@@ -983,7 +990,11 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
               constraints: BoxConstraints(maxWidth: phone ? 260 : 520),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
                 Text('Rest day', style: AppText.s(14, W.w7)),
-                Text('Clients see no workout on this day. Use the note below for steps, mobility or a check-in reminder.', style: AppText.s(13, W.w5, color: AppColors.muted)),
+                Text(
+                    hasWork
+                        ? 'The exercises below are optional light work. Clients see a rest day; skipping them is not a missed workout.'
+                        : 'Clients see no workout on this day. Add exercise for optional light work (cardio, mobility), or use the note below.',
+                    style: AppText.s(13, W.w5, color: AppColors.muted)),
               ]),
             ),
             if (_edit) AppButton('Make workout day', icon: AppIcons.dumbbell, onPressed: _toggleRest),

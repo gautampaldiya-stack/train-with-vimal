@@ -593,6 +593,7 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
     * Rest timers: admin har exercise aur har set type (working, warm-up, drop) ke liye rest set kare. Plan ke har set ka apna timer ho sakta hai jo exercise default ko override kare. Admin set par extra timer jod sake (jaise drop ke baad doosra rest).
     * Cardio: admin har cardio exercise ka target BPM range set kare.
     * Verify: ye sab plan banate waqt aur client ke maujooda plan ko client profile se edit karte waqt bhi set ho, sirf global template me nahi.
+75b. ✅ *(Probid 1 Dec, naya)* Rest day par coach exercise de sake (cardio, mobility), khali bhi chale. Client ko optional dikhe, skip = miss nahi. *(D-92; adherence ginti ka jawab card par, abhi "Optional")*
 76. 🔧 Onboarding aur form builder *(form builder thread me kuch hissa chal raha; D-88 Progress tag ho chuka)*
     * ✅ *(30 Nov: text / options / help edit; jawab aa gaye to type lock; jawab wale option ko hatane / badalne par warning)* Publish ke baad edit: clients ke answer dene ke baad bhi admin question text, type, options edit kar sake. Purane answers stored aur linked rahein. Edit existing answers ko affect kare to warn karo.
     * ✅ *(30 Nov: har option card, upar / neeche, icon app ke set se, hint, None)* Options builder: options ek ek karke, har ek ka required title, optional subtitle/description, optional icon (choice questions).

@@ -298,13 +298,15 @@ def home_week(client, today, pa):
     for i in range(7):
         d = monday + timedelta(days=i)
         pd = program_day_for(pa, d)
-        exs = list(pd.exercises.select_related("exercise").order_by("order")) if pd and not pd.is_rest else []
+        exs = list(pd.exercises.select_related("exercise").order_by("order")) if pd else []  # rest days may have light work
         w = logs.get(d)
         done_ex = len({s.program_exercise_id or s.exercise_id for s in w.sets.all() if s.done}) if w else 0
         completed = bool(w and w.status == WorkoutLog.Status.COMPLETED)
         cardio = bool(exs) and exs[0].exercise.muscle_group == "cardio"
         out.append({
             "date": d, "today": d == today, "is_rest": not exs, "name": pd.title if pd and exs else "",
+            # a rest day with the coach's light work: shown like a workout, never a missed one (Probid 1 Dec)
+            "optional": bool(exs) and pd.is_rest,
             # no workout plan covers this day: "Plan not assigned yet", not "Rest and recover" (Probid 2026-11-04)
             "no_plan": pd is None,
             "rest_note": pd.rest_note if pd and pd.is_rest else "",
@@ -455,7 +457,7 @@ class ClientHomeView(APIView):
         now = timezone.now()
         pa, pd, strip, week = today_plan(u, today)
         exercises = []
-        if pd and not pd.is_rest:
+        if pd:  # a rest day can carry optional light work (Probid 1 Dec)
             exercises = ProgramExerciseSerializer(pd.exercises.select_related("exercise"), many=True).data
         day = food.day_view(u, today)
         next_meal = next((m for m in day["meals"] if m["pill"] in ("next", "to_log")), None)
@@ -506,7 +508,7 @@ class ClientHomeView(APIView):
             "first_name": u.first_name, "initials": u.initials, "avatar_color": u.avatar_color,
             "goal": cp.get_goal_display() if cp.goal else "",
             "strip": home_week(u, today, pa),
-            "workout": {"day": {"id": pd.id, "name": "" if pd.is_rest else pd.title, "is_rest": pd.is_rest, "rest_note": pd.rest_note}
+            "workout": {"day": {"id": pd.id, "name": pd.title if exercises or not pd.is_rest else "", "is_rest": pd.is_rest, "rest_note": pd.rest_note}
                         if pd else None, "exercises": exercises, "program": pa.effective_program.name if pa else None},
             "session": {"id": str(session.id), "kind": session.get_kind_display(), "start": session.start,
                         "end": session.end, "trainer": _person(session.trainer), "place": session.place,
