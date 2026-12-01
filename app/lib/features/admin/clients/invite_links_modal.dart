@@ -28,20 +28,23 @@ import '../../trainer/client_profile/cp_content_drawers.dart' show DrOpts, DrSwi
 ///   sign-ups go to, how long it works, how many people, whether they wait in Approvals). Changes save at once.
 /// - New link: trainer, name, how long, how many, code → Create link.
 /// - All links: totals, every link with ⋯ (Open link and QR, Copy, Turn off / on, Delete with Undo).
-Future<void> showInviteLinksModal(BuildContext context, {String tab = 'main'}) => showAppModal<void>(
+/// Tracker 78 (D-94): every trainer and Vimal has a main link, made when the trainer is added (no end date, no limit,
+/// Approvals); it opens first. Only Vimal can delete a main link (Probid 1 Dec); a trainer can only turn his off. [trainer]: open that person's main link (trainer profile → Invite link).
+Future<void> showInviteLinksModal(BuildContext context, {String tab = 'main', String? trainer}) => showAppModal<void>(
       context,
       title: 'Invite links',
       icon: AppIcons.link,
       width: 600,
-      content: (ctx) => _InviteLinks(tab: tab),
+      content: (ctx) => _InviteLinks(tab: tab, trainer: trainer),
     );
 
 const _durations = [(7, '7 days'), (30, '30 days'), (90, '90 days'), (0, 'No end date')];
 const _limits = [(0, 'No limit'), (10, '10 people'), (20, '20 people'), (50, '50 people'), (100, '100 people')];
 
 class _InviteLinks extends StatefulWidget {
-  const _InviteLinks({required this.tab});
+  const _InviteLinks({required this.tab, this.trainer});
   final String tab;
+  final String? trainer;
   @override
   State<_InviteLinks> createState() => _InviteLinksState();
 }
@@ -84,7 +87,11 @@ class _InviteLinksState extends State<_InviteLinks> {
           for (final t in ((r[1] as Map)['results'] as List? ?? const []))
             if ('${(t as Map)['status']}' == 'active' && (!_trainer || '${t['id']}' == Services.session.me?.id)) t,
         ];
-        openId ??= (links.where((l) => l['state'] == 'on').firstOrNull ?? links.firstOrNull)?['id']?.toString();
+        // the asked person's (else the viewer's own) main link first
+        final who = widget.trainer ?? Services.session.me?.id;
+        openId ??= (links.where((l) => l['is_main'] == true && '${(l['trainer'] as Map?)?['id']}' == who).firstOrNull ??
+                links.where((l) => l['state'] == 'on').firstOrNull ??
+                links.firstOrNull)?['id']?.toString();
         loading = false;
         error = null;
         if (tab == 'main' && links.isEmpty && _canNew) tab = 'new';
@@ -191,6 +198,8 @@ class _InviteLinksState extends State<_InviteLinks> {
       if (mounted) showToast(context, 'Could not save the QR', kind: ToastKind.info);
     }
   }
+
+  bool get _isAdmin => Services.session.me?.role == Role.admin;
 
   Future<void> _delete(Map l) async {
     try {
@@ -332,6 +341,8 @@ class _InviteLinksState extends State<_InviteLinks> {
       ];
     }
     final appr = l['needs_approval'] == true;
+    final main = l['is_main'] == true;
+    final app = l['is_app'] == true;
     final tr = _trName(l['trainer'] as Map?);
     final stateWord = '${l['state']}' == 'on'
         ? (appr ? 'Sign-ups wait in Approvals' : 'Sign-ups join straight away')
@@ -369,8 +380,23 @@ class _InviteLinksState extends State<_InviteLinks> {
             ? Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [qr, info])
             : Row(spacing: 14, children: [qr, Expanded(child: info)]),
       ),
-      Padding(padding: const EdgeInsets.only(top: 4), child: Text('Link settings', style: AppText.s(12.5, W.w8))),
-      _grid([
+      if (main)
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(color: AppColors.sub, borderRadius: AppRadius.all(10)),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
+            const Padding(padding: EdgeInsets.only(top: 1), child: AppIcon(AppIcons.link, size: 15, color: AppColors.text2)),
+            Expanded(
+              child: Text(
+                  app
+                      ? 'The app\'s main link. It never ends and has no limit. People who join wait in Approvals with no coach, and you pick their trainer there.'
+                      : '$tr\'s main link. It never ends and has no limit. People who join wait in Approvals and go to $tr.${_isAdmin ? '' : ' Only Vimal can delete it; you can turn it off.'}',
+                  style: AppText.s(12.5, W.w5, color: AppColors.text2, h: 1.45)),
+            ),
+          ]),
+        ),
+      if (!main) Padding(padding: const EdgeInsets.only(top: 4), child: Text('Link settings', style: AppText.s(12.5, W.w8))),
+      if (!main) _grid([
         _f('Clients go to', AppSelect(tr, entries: [
           for (final t in _trainer ? const [] : trainers)
             MenuEntry('${t['full_name']}', selected: '${t['id']}' == '${(l['trainer'] as Map?)?['id']}', onTap: () => _patch(l, {'trainer_id': '${t['id']}'}, done: 'Sign-ups now go to ${t['full_name']}')),
@@ -386,7 +412,7 @@ class _InviteLinksState extends State<_InviteLinks> {
             MenuEntry(lbl, selected: (l['max_uses'] as num?) == (n == 0 ? null : n), onTap: () => _patch(l, {'max_uses': n == 0 ? null : n}, done: 'Limit changed')),
         ])),
       ]),
-      DrSwitch(
+      if (!main) DrSwitch(
         title: 'New sign-ups wait in Approvals',
         sub: 'You approve each person before they can log in',
         value: appr,
@@ -404,10 +430,12 @@ class _InviteLinksState extends State<_InviteLinks> {
             ]),
             _step(1, Text.rich(TextSpan(children: [
               const TextSpan(text: 'A sign-up page: '),
-              TextSpan(text: 'Join $tr at Train With Vimal', style: AppText.s(12.5, W.w7, color: AppColors.ilExplainFg)),
+              TextSpan(text: app ? 'Join Train With Vimal' : 'Join $tr at Train With Vimal', style: AppText.s(12.5, W.w7, color: AppColors.ilExplainFg)),
             ]))),
             _step(2, const Text('They make an account and fill their details: goal, body, health form, food.')),
-            _step(3, Text(appr ? 'They wait in Approvals. You or $tr approve them, then they can log in.' : 'They can log in straight away. $tr gets a notice.')),
+            _step(3, Text(app
+                ? 'They wait in Approvals. You pick their trainer and approve them, then they can log in.'
+                : (appr ? 'They wait in Approvals. You or $tr approve them, then they can log in.' : 'They can log in straight away. $tr gets a notice.'))),
           ]),
         ),
       ),
@@ -550,6 +578,7 @@ class _InviteLinksState extends State<_InviteLinks> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
                 Wrap(spacing: 6, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
                   Text('${l['code']}', style: AppText.s(13.5, W.w7)),
+                  if (l['is_main'] == true) const AppBadge('Main link', tone: Tone.info, plain: true),
                   AppBadge(b, tone: tone, plain: true),
                   if ('${l['label'] ?? ''}'.isNotEmpty) Text('${l['label']}', style: AppText.s(12, W.w5, color: AppColors.muted)),
                 ]),
@@ -572,8 +601,11 @@ class _InviteLinksState extends State<_InviteLinks> {
                   if ('${l['state']}' != 'ended' || l['is_on'] == false)
                     MenuEntry(l['is_on'] == false ? 'Turn on' : 'Turn off', icon: AppIcons.pause,
                         onTap: () => _patch(l, {'is_on': l['is_on'] == false}, done: l['is_on'] == false ? '${l['code']} is on' : '${l['code']} is off')),
-                  const MenuEntry.separator(),
-                  MenuEntry('Delete link', icon: AppIcons.trash, danger: true, onTap: () => _delete(l)),
+                  // only Vimal deletes a main link (Probid 1 Dec); a trainer turns his off
+                  if (l['is_main'] != true || _isAdmin) ...[
+                    const MenuEntry.separator(),
+                    MenuEntry('Delete link', icon: AppIcons.trash, danger: true, onTap: () => _delete(l)),
+                  ],
                 ])),
           ),
         ]),

@@ -609,7 +609,8 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
     * Item tap (workout, meal, check-in, admin/trainer change) = detail sheet: workout (exercises, sets, weights, reps, time, cardio BPM), meal (foods, quantities, meal time), daily check-in (answers, date), change (kya, purani se nayi value, kisne).
     * "View client" link relevant tab par client profile kholta hai.
     * Admin aur trainer ke changes log hon aur feed me editor ke naam ke saath dikhein.
-78. ⬜ Invite link: har trainer ka apna link (abhi sirf Aman ka dikhta hai). Client reassign hone par links follow karein. *(pichla D-70 rollback bundle me)*
+78. ✅ Invite link: har trainer ka apna link (abhi sirf Aman ka dikhta hai). Client reassign hone par links follow karein. *(1 Dec, D-94: har trainer + Vimal ka main link apne aap, no end / no limit / Approvals; Vimal ke link se bina coach; trainer hatane par links naye trainer (ya Vimal) ko. Later 1 Dec: Vimal har link delete kar sakta hai, main bhi; main link sirf trainer add hone par banta hai)*
+78b. ✅ Automation builder "Could not save · Not found" (automation server par na mile to nayi ban kar save) aur Emails & alerts channel tab badalne par debug error (box.dart:510) *(Probid 1 Dec)*
 79. ✅ Nutrition (meal plan) *(1 Dec, D-93: calories / P / C / F foods se (har Save par), New plan me target nahi, builder me Edit targets / fibre nahi, water client profile se, cards barabar height + "+N", Clients card me har client ka din ka total, client profile → Water → Target)*
     * Create-plan modal: target field hatao. Targets added foods se calculate hon.
     * Har meal aur har din ke totals: calories, protein, carbs, fat.

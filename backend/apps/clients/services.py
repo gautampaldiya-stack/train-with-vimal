@@ -107,6 +107,31 @@ def make_link_code(trainer):
     return f"{base}-{random.randint(10000, 99999)}"
 
 
+def main_link(user):
+    """Tracker 78 (D-94): the user's main invite link (a trainer's, or Vimal's = the app's link). Made when a trainer
+    is added (and once by migration clients 0013); no end date, no limit, sign-ups wait in Approvals."""
+    link = InviteLink.objects.filter(trainer=user, is_main=True).first()
+    if link is None:
+        link = InviteLink.objects.create(trainer=user, is_main=True, code=make_link_code(user), needs_approval=True,
+                                         label="", created_by=user)
+    return link
+
+
+def move_links(source, to):
+    """Tracker 78: a trainer leaves and ALL his clients go to [to] (a trainer, or Vimal when they are shared out):
+    his links go too, so a link he shared keeps working and new sign-ups reach the new coach. His main link becomes
+    an extra link of the new owner (who keeps their own main link)."""
+    n = 0
+    for link in InviteLink.objects.filter(trainer=source):
+        old = source.first_name or source.full_name
+        link.trainer, link.is_main = to, False
+        if not link.label:
+            link.label = f"From {old}"[:80]
+        link.save(update_fields=["trainer", "is_main", "label", "updated_at"])
+        n += 1
+    return n
+
+
 # ---------------------------------------------------------------- approvals
 @transaction.atomic
 def approve(approval, *, actor, trainer, tell_client=True, ask_finish_setup=True):

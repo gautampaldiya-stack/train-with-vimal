@@ -40,6 +40,9 @@ class _AutomationBuilderScreenState extends State<AutomationBuilderScreen> {
   bool get isNew => widget.id == 'new';
   bool loading = true, saving = false, dirty = false;
   ApiError? error;
+
+  /// Set when this automation was gone from the server at save time and was saved again as a new one.
+  String? _movedTo;
   String? nameError;
 
   // what the pickers offer
@@ -873,7 +876,8 @@ class _AutomationBuilderScreenState extends State<AutomationBuilderScreen> {
 
   // ─────────────────────────────── Save
 
-  Map<String, Object?> _body() {
+  /// [fresh]: for a new automation the steps go without their old ids.
+  Map<String, Object?> _body({bool fresh = false}) {
     final cfg = trigger.isEmpty ? <String, Object?>{} : {for (final e in _cfg.entries) if (e.key != 'plan_type' || trigger == 'plan_starts') e.key: e.value};
     return {
       'name': name.text.trim(),
@@ -882,7 +886,9 @@ class _AutomationBuilderScreenState extends State<AutomationBuilderScreen> {
       'scope_package': scopePackage,
       'scope_trainer': scopeTrainer.isEmpty ? null : scopeTrainer,
       'stop_on_response': stop,
-      'steps': [for (final s in steps) s.toJson()],
+      'steps': [
+        for (final s in steps) {...s.toJson()}..removeWhere((k, _) => fresh && k == 'id'),
+      ],
     };
   }
 
@@ -894,8 +900,17 @@ class _AutomationBuilderScreenState extends State<AutomationBuilderScreen> {
       return null;
     }
     try {
-      final r = isNew ? await Services.api.post<Map>('automations/', _body()) : await Services.api.patch<Map>('automations/${widget.id}/', _body());
-      return '${r['id']}';
+      if (isNew || _movedTo != null) return '${(await Services.api.post<Map>('automations/', _body(fresh: true)))['id']}';
+      try {
+        return '${(await Services.api.patch<Map>('automations/${widget.id}/', _body()))['id']}';
+      } on ApiError catch (e) {
+        // Gone from the server (deleted in another tab, or the database was reset) while this page was open:
+        // save what is on screen as a new automation instead of failing with "Not found".
+        if (e.status != 404) rethrow;
+        final id = '${(await Services.api.post<Map>('automations/', _body(fresh: true)))['id']}';
+        _movedTo = id;
+        return id;
+      }
     } on ApiError catch (e) {
       if (mounted) {
         setState(() => nameError = e.field('name'));
@@ -943,7 +958,7 @@ class _AutomationBuilderScreenState extends State<AutomationBuilderScreen> {
 
   /// After a save: a new automation moves to its own address; an existing one reloads its runs.
   void _after(String id, String st) {
-    if (isNew) {
+    if (isNew || _movedTo != null) {
       context.go('/automations/$id');
       return;
     }

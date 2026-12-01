@@ -166,6 +166,13 @@ class InviteLink(SoftDeleteModel):
     needs_approval = models.BooleanField(default=True)
     is_on = models.BooleanField(default=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+    # Tracker 78 (D-94): every trainer, and Vimal (the app's link), has one main link: made by itself, no end date,
+    # no limit, sign-ups go to Approvals, cannot be deleted. Extra links (Instagram, an offer) are not main.
+    is_main = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["trainer"], condition=models.Q(is_main=True, deleted_at__isnull=True),
+                                               name="one_main_link_per_trainer")]
 
     @property
     def end_reason(self):
@@ -174,6 +181,8 @@ class InviteLink(SoftDeleteModel):
             return "expired"
         if self.max_uses is not None and self.clients.count() >= self.max_uses:
             return "full"
+        if self.trainer.status == "deactivated":  # a deactivated trainer's leftover link
+            return "off"
         return None if self.is_on and not self.access_off else "off"
 
     @property

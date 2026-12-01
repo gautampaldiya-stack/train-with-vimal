@@ -92,6 +92,10 @@ class _AppTextFieldState extends State<AppTextField> {
         behavior: HitTestBehavior.opaque,
         onTap: widget.enabled ? _focus.requestFocus : null,
         child: AnimatedContainer(
+        // One box per mode: a one-line box (fixed height) and a multi-line one (open height) can't be animated into
+        // each other ("Cannot interpolate between finite constraints and unbounded constraints"), e.g. when the
+        // Emails & alerts channel tabs swap a one-line Push body for a multi-line WhatsApp body.
+        key: ValueKey(multi),
         duration: Motion.of(context, Motion.short),
         curve: Motion.curve,
         height: multi ? null : (widget.height ?? 36),

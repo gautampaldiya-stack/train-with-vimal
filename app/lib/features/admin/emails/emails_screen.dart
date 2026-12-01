@@ -523,6 +523,7 @@ class _EmailsScreenState extends State<EmailsScreen> {
                 _field(
                   headLabel,
                   AppTextField(
+                    key: const ValueKey('em-head'),
                     controller: headC,
                     focusNode: headF,
                     error: headErr,
@@ -535,6 +536,7 @@ class _EmailsScreenState extends State<EmailsScreen> {
               _field(
                 'Message',
                 AppTextField(
+                  key: const ValueKey('em-body'),
                   controller: bodyC,
                   focusNode: bodyF,
                   error: bodyErr,

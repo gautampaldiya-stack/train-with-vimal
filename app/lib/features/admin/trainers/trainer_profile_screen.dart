@@ -22,6 +22,7 @@ import '../../trainer/me/me_edit.dart';
 import '../../trainer/me/me_model.dart';
 import '../../trainer/me/me_overview.dart';
 import '../../trainer/me/me_tabs.dart';
+import '../clients/invite_links_modal.dart';
 import 'trainer_drawers.dart';
 import 'trainer_profile_tabs.dart';
 
@@ -171,6 +172,8 @@ class _TrainerProfileScreenState extends State<TrainerProfileScreen> {
   void _menu(BuildContext b) => showAppMenu(b, width: 260, [
         MenuEntry('Access and permissions', icon: AppIcons.access, onTap: () => _tab('access')),
         MenuEntry('Send password reset link', icon: AppIcons.lock, onTap: _reset),
+        // tracker 78: the trainer's own main invite link, with its QR and Copy / WhatsApp
+        MenuEntry('Invite link', icon: AppIcons.link, sub: '${c.first}\'s own sign-up link', onTap: () => showInviteLinksModal(context, trainer: widget.id)),
         MenuEntry('Move all clients to another trainer', icon: AppIcons.swapBoth, onTap: _move),
         if (!_owner) ...[
           const MenuEntry.separator(),

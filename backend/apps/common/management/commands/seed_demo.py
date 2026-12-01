@@ -177,8 +177,18 @@ class Command(BaseCommand):
         # The invite link from the Join board.
         from apps.clients.models import InviteLink
 
-        InviteLink.objects.get_or_create(code="AMAN-4821", defaults={
-            "trainer": aman, "label": "WhatsApp · demo", "needs_approval": True,
+        # Aman's main link (tracker 78: every trainer has one, no end date) + an extra one
+        if not InviteLink.all_objects.filter(trainer=aman, is_main=True).exists():
+            InviteLink.objects.get_or_create(code="AMAN-4821", defaults={
+                "trainer": aman, "is_main": True, "needs_approval": True, "created_by": vimal})
+        # the other seeded trainers and Vimal get theirs as if just added; one Vimal deleted is not made again
+        from apps.clients.services import main_link
+
+        for u in User.objects.filter(role__in=["admin", "trainer"], status="active"):
+            if not InviteLink.all_objects.filter(trainer=u, is_main=True).exists():
+                main_link(u)
+        InviteLink.objects.get_or_create(code="AMAN-INSTA", defaults={
+            "trainer": aman, "label": "Instagram · demo", "needs_approval": True,
             "expires_at": timezone.now() + timedelta(days=30), "created_by": vimal})
 
     def demo_links(self):

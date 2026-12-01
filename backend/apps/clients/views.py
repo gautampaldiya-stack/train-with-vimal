@@ -427,7 +427,22 @@ class InviteLinkViewSet(SoftDeleteViewMixin, viewsets.ModelViewSet):
         user = self.request.user
         if user.is_trainer and not user.trainer_profile.has_perm("clients.view_all"):
             qs = qs.filter(trainer=user)
-        return qs.order_by("-created_at")
+        return qs.order_by("-is_main", "-created_at")
+
+    @action(detail=False)
+    def mine(self, request):
+        """The viewer's own main link, or 204 when there is none (Vimal deleted it). Links are only made when a
+        trainer is added (and once for everyone by migration clients 0013), never on a read."""
+        link = self.get_queryset().filter(trainer=request.user, is_main=True).first()
+        return Response(self.get_serializer(link).data) if link else Response(status=204)
+
+    def perform_destroy(self, instance):
+        # Probid 1 Dec: Vimal may delete any link, main ones too; a trainer can't delete his main link.
+        if instance.is_main and not self.request.user.is_admin:
+            from rest_framework.exceptions import ValidationError
+
+            raise ValidationError({"detail": ["Only Vimal can delete a main link. Switch it off instead."]})
+        super().perform_destroy(instance)
 
     def initial(self, request, *args, **kwargs):
         super().initial(request, *args, **kwargs)
@@ -451,6 +466,10 @@ class InviteLinkViewSet(SoftDeleteViewMixin, viewsets.ModelViewSet):
     def perform_update(self, serializer):
         if self.request.user.is_trainer and serializer.validated_data.get("trainer") not in (None, serializer.instance.trainer):
             raise PermissionDenied("Only Vimal can send a link's sign-ups to another trainer.")
+        if serializer.instance.is_main:
+            # a main link stays its owner's, with no end date, no limit and Approvals (tracker 78)
+            for k in ("trainer", "expires_at", "max_uses", "needs_approval"):
+                serializer.validated_data.pop(k, None)
         serializer.save()
 
     @action(detail=False)
@@ -509,9 +528,11 @@ class JoinLinkView(APIView):
         s.is_valid(raise_exception=True)
         d = s.validated_data
         source = {"web": SignupSource.WEB, "android": SignupSource.ANDROID, "ios": SignupSource.IOS}[d["platform"]]
+        # Vimal's link (the app's link): no coach yet, Vimal picks one in Approvals (tracker 78)
+        coach = None if link.trainer.is_admin else link.trainer
         user, cp = services.create_client(
             actor=None, full_name=d["full_name"], email=d["email"], phone=d["phone"], password=d["password"],
-            trainer=link.trainer, send_to_approvals=link.needs_approval, send_login_link=False, source=source,
+            trainer=coach, send_to_approvals=link.needs_approval or coach is None, send_login_link=False, source=source,
             invite_link=link, invited_by=link.trainer,
         )
         if not link.needs_approval:

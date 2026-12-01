@@ -259,6 +259,9 @@ class TrainerViewSet(viewsets.ModelViewSet):
         with transaction.atomic():
             user = User.objects.create_user(role=Role.TRAINER, status=AccountStatus.ACTIVE, **d)
             TrainerProfile.objects.create(user=user, **profile)
+            from apps.clients.services import main_link
+
+            main_link(user)  # tracker 78: every trainer has his own invite link from day one
         if send_invite:
             from apps.accounts.emails import send_login_link
 
@@ -318,6 +321,12 @@ class TrainerViewSet(viewsets.ModelViewSet):
                 move_clients(actor=request.user, source=user, to=move_to, tell_clients=True)
             except ValueError as e:
                 return _deny(str(e), code="invalid", http=400)
+        # tracker 78: his links go to the trainer who got all his clients, else to Vimal (the app's link), so a
+        # link he shared keeps working
+        from apps.clients.services import move_links
+
+        heir = User.objects.filter(id=move_to, role=Role.TRAINER).first() if move_to and move_to != "share" else None
+        move_links(user, heir or User.objects.filter(role=Role.ADMIN).order_by("date_joined").first())
         user.status = AccountStatus.DEACTIVATED
         user.save(update_fields=["status"])
         user.sessions.filter(revoked_at__isnull=True).update(revoked_at=timezone.now())

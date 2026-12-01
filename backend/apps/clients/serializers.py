@@ -329,13 +329,18 @@ class InviteLinkSerializer(serializers.ModelSerializer):
     joined = serializers.IntegerField(read_only=True)
     waiting = serializers.IntegerField(read_only=True)
     access_off = serializers.BooleanField(read_only=True)
+    # Vimal's main link = the app's link: sign-ups come with no coach (tracker 78)
+    is_app = serializers.SerializerMethodField()
 
     class Meta:
         model = InviteLink
         fields = ["id", "code", "url", "trainer", "trainer_id", "label", "expires_at", "max_uses", "needs_approval",
-                  "is_on", "state", "access_off", "joined", "waiting", "created_at"]
-        read_only_fields = ["id", "url", "state", "access_off", "joined", "waiting", "created_at"]
+                  "is_on", "is_main", "is_app", "state", "access_off", "joined", "waiting", "created_at"]
+        read_only_fields = ["id", "url", "is_main", "is_app", "state", "access_off", "joined", "waiting", "created_at"]
         extra_kwargs = {"code": {"required": False}}
+
+    def get_is_app(self, obj):
+        return bool(obj.is_main and obj.trainer.is_admin)
 
     def get_url(self, obj):
         from django.conf import settings
