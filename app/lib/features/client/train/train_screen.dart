@@ -327,7 +327,7 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
     }
     final live = d.live;
     final n = d.exercises.length;
-    // a rest day with the coach's optional light work (cardio, mobility) works like a workout day (Probid 1 Dec)
+    // a rest day with the coach's exercises (cardio, mobility) is a normal workout day (Probid 1 Dec)
     final rest = d.rest && n == 0, light = d.rest && n > 0;
     final doneN = d.exercisesDone;
     final s = d.session;
@@ -363,7 +363,7 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
           bg: AppColors.sub,
           fg: AppColors.text2,
           child: Text(
-              '${d.note.isNotEmpty ? '${d.note}\n' : ''}Optional light work from ${d.coachFirst}. Skipping it is fine, it is not a missed workout.',
+              d.note.isNotEmpty ? d.note : 'Rest day workout from ${d.coachFirst}. Keep it light.',
               style: AppText.s(13, W.w4, color: AppColors.text2)),
         ),
     ];

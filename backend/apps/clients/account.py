@@ -74,7 +74,7 @@ def account_page(client, request=None):
         prog = pa.effective_program
         ends = pa.end_date or (pa.start_date + timedelta(weeks=prog.weeks) - timedelta(days=1))
         days = [today - timedelta(days=today.weekday()) + timedelta(days=i) for i in range(7)]
-        train = [d for d in days if (pd := program_day_for(pa, d)) is not None and not pd.is_rest]
+        train = [d for d in days if (pd := program_day_for(pa, d)) is not None and pd.has_workout]
         program = {"name": prog.name, "week": min(week_number(client, today), prog.weeks), "weeks": prog.weeks,
                    "start": pa.start_date, "end": ends, "training_days": [d.weekday() for d in train]}
     mp = active_meal_plan(client, today)

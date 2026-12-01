@@ -130,7 +130,7 @@ def _adherence(client, today):
         "done": len({d for d in done_days if d <= today}),
         "planned": len(planned) + (1 if today in done_days else 0),
         "missed": [d for d in planned if d not in done_days],
-        "today": pd.name if pd and not pd.is_rest and today not in done_days else "",
+        "today": pd.title if pd and pd.has_workout and today not in done_days else "",
     })
     return out
 
@@ -309,12 +309,12 @@ def history(client, *, rng="week", kind=None, offset=0, limit=7):
                        "sub": " · ".join(bits),
                        "detail": [[ex.name, _sets_line(ss)] for ex, ss in by_ex.items()] +
                                  ([["Time", f"{mins} min"]] if mins else [])})
-        if pd and not pd.is_rest:
+        if pd and pd.has_workout:
             wo_planned += 1
             if done:
                 wo_done += 1
             elif d < today:
-                es.append({"type": "workout", "title": pd.name or "Workout", "sub": "Missed · not logged",
+                es.append({"type": "workout", "title": pd.title, "sub": "Missed · not logged",
                            "badge": "Missed", "badge_color": "amber", "missed": True,
                            "detail": [["Planned", f"{pd.exercises.count()} exercises"]]})
         logged = states.get(d, {})

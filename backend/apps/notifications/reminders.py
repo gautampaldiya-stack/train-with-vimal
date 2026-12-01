@@ -76,12 +76,12 @@ def workout_reminders():
         if not (at <= local < at + WINDOW):
             continue
         pd = program_day_for(active_program(c, today), today)
-        if pd is None or pd.is_rest:
+        if pd is None or not pd.has_workout:
             continue
         if Session.objects.filter(client=c, start__date=today).exclude(status="cancelled").exists():
             continue  # the session reminder covers it
         if once(c, "workout", pd.id, today):
-            notify(c, "workout_reminder", f"Today: {pd.name or 'your workout'}",
+            notify(c, "workout_reminder", f"Today: {pd.title}",
                    "Starts in an hour. Tap to see your exercises.", data={"route": "/train"})
             sent += 1
     return sent
@@ -364,7 +364,7 @@ def coach_daily_notices(today=None):
     sent = 0
     for c in _active_clients().filter(client_profile__trainer__isnull=False):
         pd = program_day_for(active_program(c, yday), yday)
-        if pd is None or pd.is_rest:
+        if pd is None or not pd.has_workout:
             continue
         if WorkoutLog.objects.filter(client=c, date=yday, status=WorkoutLog.Status.COMPLETED).exists():
             continue

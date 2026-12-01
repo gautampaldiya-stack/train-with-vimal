@@ -125,6 +125,12 @@ class ProgramDay(models.Model):
         constraints = [models.UniqueConstraint(fields=["week", "weekday"], name="uniq_week_weekday")]
 
     @property
+    def has_workout(self):
+        """A planned workout: a workout day, or a rest day the coach gave exercises (cardio, mobility). Probid 1 Dec:
+        rest-day exercises count like a normal workout (adherence, reminders, missed)."""
+        return not self.is_rest or self.exercises.exists()
+
+    @property
     def title(self):
         """What the client sees as today's workout: the coach's day name, or (left blank in the builder) the
         muscle groups it works, "Chest & Back", never an empty heading (Probid 2026-11-20)."""

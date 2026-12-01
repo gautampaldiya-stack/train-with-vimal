@@ -7,8 +7,8 @@ Updated with every push, so anyone (another Claude session, local Claude Code, a
 **Full list of done / remaining work: [../WORK-TRACKER.md](../WORK-TRACKER.md)** (update it with every push).
 
 ## Done
-- 2026-12-01 (latest): rest day can carry optional exercises (D-92): library + client plan editors, client Train /
-  Home show them as optional, never a missed workout. No migration. **Next:** 79 once Probid OKs its plan.
+- 2026-12-01 (latest): rest day can carry exercises (D-92): library + client plan editors, client Train /
+  Home; they count like a normal workout (Probid card answer). No migration. **Next:** 79 once Probid OKs its plan.
 - 2026-12-01: tracker M75: plan gives one set its own rest and an extra timer after it (library plan and
   client profile plan edit), the logger runs it, Logs compare against it. Migration training 0013 (`migrate` on
   deploy; with checkins 0012, clients 0011 from M72–M76). Not deployed. **Next:** Probid picks the next M item

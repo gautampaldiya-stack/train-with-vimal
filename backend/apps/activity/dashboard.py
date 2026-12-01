@@ -305,8 +305,8 @@ def home_week(client, today, pa):
         cardio = bool(exs) and exs[0].exercise.muscle_group == "cardio"
         out.append({
             "date": d, "today": d == today, "is_rest": not exs, "name": pd.title if pd and exs else "",
-            # a rest day with the coach's light work: shown like a workout, never a missed one (Probid 1 Dec)
-            "optional": bool(exs) and pd.is_rest,
+            # a rest day with the coach's exercises: a normal workout, named "Rest day" on the card (Probid 1 Dec)
+            "rest_work": bool(exs) and pd.is_rest,
             # no workout plan covers this day: "Plan not assigned yet", not "Rest and recover" (Probid 2026-11-04)
             "no_plan": pd is None,
             "rest_note": pd.rest_note if pd and pd.is_rest else "",

@@ -372,8 +372,8 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
       if (rest && '${d['name']}' == 'Rest') d['name'] = '';
     },
         toast: rest ? 'Changed to a workout day' : '$title is now a rest day',
-        // a rest day may keep light work for the client (cardio, mobility), shown as optional (Probid 1 Dec)
-        sub: rest || m.exercisesOf(d).isEmpty ? null : 'Its exercises stay as optional work. Remove them for an empty day',
+        // a rest day may keep work for the client (cardio, mobility), counted as a workout (Probid 1 Dec)
+        sub: rest || m.exercisesOf(d).isEmpty ? null : 'Its exercises stay and count as a workout. Remove them for an empty day',
         undo: false);
   }
 
@@ -795,11 +795,11 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
     final ex = m.exercisesOf(d);
     final sets = ex.fold<int>(0, (a, e) => a + ((e['sets'] as num?)?.toInt() ?? 0));
     final sumL = rest
-        ? (ex.isEmpty ? 'Rest day' : 'Rest day · ${plural(ex.length, 'optional exercise')}')
+        ? (ex.isEmpty ? 'Rest day' : 'Rest day · ${plural(ex.length, 'exercise')}')
         : (ex.isEmpty ? 'No exercises yet' : '≈ ${dayMinutes(ex)} min · $sets sets · ${plural(ex.length, 'exercise')}');
     final menu = Builder(builder: (b) => AppIconButton(AppIcons.dots, tooltip: 'Day options', onPressed: () => _dayMenu(b)));
     final add = AppButton('Add exercise', icon: AppIcons.plus, expand: phone,
-        tooltip: rest ? 'Optional light work for this rest day, e.g. cardio or mobility' : 'Pick exercises from the library for ${weekdayNames[m.sel]}',
+        tooltip: rest ? 'Light work for this rest day, e.g. cardio or mobility' : 'Pick exercises from the library for ${weekdayNames[m.sel]}',
         onPressed: () => _addExercises());
     final titles = Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 3, children: [
       Text(m.dayHead.toUpperCase(), style: AppText.over),
@@ -992,8 +992,8 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
                 Text('Rest day', style: AppText.s(14, W.w7)),
                 Text(
                     hasWork
-                        ? 'The exercises below are optional light work. Clients see a rest day; skipping them is not a missed workout.'
-                        : 'Clients see no workout on this day. Add exercise for optional light work (cardio, mobility), or use the note below.',
+                        ? 'Clients see a rest day with the exercises below. They count like any workout: planned, reminded, missed if skipped.'
+                        : 'Clients see no workout on this day. Add exercise for light work (cardio, mobility), or use the note below.',
                     style: AppText.s(13, W.w5, color: AppColors.muted)),
               ]),
             ),

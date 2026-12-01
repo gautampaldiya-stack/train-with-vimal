@@ -87,7 +87,7 @@ def _daily_view(sub):
     pd = program_day_for(pa, d) if pa else None
     if WorkoutLog.objects.filter(client=c, date=d, status="completed").exists():
         workout = "Done"
-    elif pd is None or getattr(pd, "is_rest", False):
+    elif pd is None or not pd.has_workout:
         workout = "Rest day"
     else:
         workout = "Not done" if d < timezone.localdate() else "Planned"

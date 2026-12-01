@@ -1,5 +1,5 @@
-"""Probid 1 Dec: a rest day can carry optional light work (cardio, mobility). The client sees and logs it like a
-workout, Home marks it optional, and skipping it is never a missed workout."""
+"""Probid 1 Dec: a rest day can carry exercises (cardio, mobility). The client sees and logs it like a workout and
+it counts like a normal workout (card answer "Normal workout jaisa"): planned in adherence, reminded, missed."""
 from datetime import timedelta
 
 from django.utils import timezone
@@ -21,13 +21,15 @@ def _rest_today(email="riya@example.com"):
 
 
 def test_empty_rest_day_stays_a_plain_rest_day(client_user):
-    _rest_today()
+    u, pa, pd, today = _rest_today()
     d = client_user.get("/api/v1/me/train/").json()
     assert d["day"]["is_rest"] is True and d["exercises"] == [] and d["day"]["name"] == ""
     assert d["last_performed"] is None
+    assert not pd.has_workout
+    assert today not in planned_workout_days(pa, today - timedelta(days=7), today + timedelta(days=7))
 
 
-def test_rest_day_light_work_shows_and_is_optional(client_user):
+def test_rest_day_work_shows_and_counts_as_a_workout(client_user):
     u, pa, pd, today = _rest_today()
     bike = Exercise.objects.filter(muscle_group="cardio").first() or Exercise.objects.first()
     ProgramExercise.objects.create(day=pd, exercise=bike, sets=1, reps="20 min", bpm_min=110, bpm_max=130)
@@ -36,12 +38,13 @@ def test_rest_day_light_work_shows_and_is_optional(client_user):
     assert [e["exercise"] for e in d["exercises"]] == [str(bike.id)]
     assert d["day"]["name"]  # named by its work ("Cardio"), not empty and not "Rest"
     assert d["day"]["name"] != "Rest"
-    # Home: shown like a workout, flagged optional
+    # Home: shown like a workout, labelled a rest-day workout
     home = client_user.get("/api/v1/me/home/").json()
     row = next(s for s in home["strip"] if s["today"])
-    assert row["optional"] is True and row["is_rest"] is False and row["exercises"]
-    # never a planned (missable) workout
-    assert today not in planned_workout_days(pa, today - timedelta(days=7), today + timedelta(days=7))
+    assert row["rest_work"] is True and row["is_rest"] is False and row["exercises"]
+    # a planned workout: adherence counts it, a skip is missed
+    assert today in planned_workout_days(pa, today - timedelta(days=7), today + timedelta(days=7))
+    assert pd.has_workout
     # the client can start it on the day
     r = client_user.post("/api/v1/me/workouts/", {"program_day": pd.id}, format="json")
     assert r.status_code in (200, 201), r.content

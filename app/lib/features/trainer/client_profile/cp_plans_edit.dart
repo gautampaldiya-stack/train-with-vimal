@@ -230,7 +230,7 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
 
   // ─────────────────────────────── edits
 
-  /// [keepRest]: the exercises are optional light work on a rest day (Probid 1 Dec), the day stays a rest day.
+  /// [keepRest]: exercises for a rest day (Probid 1 Dec); the day stays a rest day and counts as a workout.
   Future<void> _pick({int? swap, bool superset = false, bool keepRest = false}) async {
     final day = _day(sel);
     final have = {for (final e in exercisesOf(day)) '${e['exercise']}'};
@@ -400,7 +400,7 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
                 CutText(rest ? 'Rest' : '${dd?['name'] ?? ''}'.ifEmpty('Workout'), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.rowTitle),
-                Text(rest ? (exercisesOf(dd).isEmpty ? 'Rest day' : 'Rest · ${exercisesOf(dd).length} optional') : '${exercisesOf(dd).length} exercises', style: AppText.rowSub),
+                Text(rest ? (exercisesOf(dd).isEmpty ? 'Rest day' : 'Rest · ${exercisesOf(dd).length} exercises') : '${exercisesOf(dd).length} exercises', style: AppText.rowSub),
               ]),
             ),
             if (changed) Container(width: 7, height: 7, decoration: const BoxDecoration(color: AppColors.accent, shape: BoxShape.circle)),
@@ -444,7 +444,7 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
   Widget _dayCard(BuildContext context) {
     final day = _day(sel);
     final ex = exercisesOf(day);
-    final rest = day['is_rest'] == true; // a rest day may keep optional exercises (Probid 1 Dec)
+    final rest = day['is_rest'] == true; // a rest day may keep exercises, counted as a workout (Probid 1 Dec)
     final tags = tagsOf(ex);
     final diff = WorkoutDiff(tree, d.wMaster);
     return AppCard(
@@ -467,7 +467,7 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
                 width: 140,
                 child: AppSelect(rest ? 'Rest' : 'Workout', entries: [
                   MenuEntry('Workout', selected: !rest, onTap: () => _change(() => day['is_rest'] = false)),
-                  // the exercises stay as optional light work; Remove them for an empty rest day
+                  // the exercises stay (a rest-day workout); Remove them for an empty rest day
                   MenuEntry('Rest', selected: rest, onTap: () => _change(() {
                         day['is_rest'] = true;
                         _gen++;
@@ -477,7 +477,7 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
             ]),
             Text(
                 rest
-                    ? (ex.isEmpty ? 'No exercises' : '${ex.length} optional ${ex.length == 1 ? 'exercise' : 'exercises'} · drag to reorder · tap one to edit it')
+                    ? (ex.isEmpty ? 'No exercises' : '${ex.length} ${ex.length == 1 ? 'exercise' : 'exercises'} · drag to reorder · tap one to edit it')
                     : '${ex.length} exercises · drag to reorder · tap one to edit it',
                 style: AppText.cap),
           ]),
@@ -489,10 +489,10 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
               Text(
                   ex.isEmpty
                       ? 'Rest day. $first sees only ${pronoun(d.c)} rest note.'
-                      : 'Rest day. $first sees the note and these optional exercises; a skip is not a missed workout.',
+                      : 'Rest day with exercises. $first sees them like a workout; skipped = missed.',
                   style: AppText.s(13, W.w5, color: AppColors.muted)),
               Wrap(spacing: 8, runSpacing: 8, children: [
-                if (ex.isEmpty) AppButton('Add optional exercise', icon: AppIcons.plus, size: BtnSize.sm, onPressed: () => _pick(keepRest: true)),
+                if (ex.isEmpty) AppButton('Add exercise', icon: AppIcons.plus, size: BtnSize.sm, onPressed: () => _pick(keepRest: true)),
                 AppButton('Make it a workout day', size: BtnSize.sm, onPressed: () => _change(() => day['is_rest'] = false)),
               ]),
             ]),

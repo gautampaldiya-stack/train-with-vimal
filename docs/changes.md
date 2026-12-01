@@ -18,6 +18,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+## 2026-12-01 (20) · Rest-day exercises count like a normal workout
+- **Pehle (19):** Rest day ki exercises optional thi: adherence me planned nahi, reminder nahi, skip = miss nahi.
+- **Ab:** Probid ne card par "Normal workout jaisa" chuna. Rest day jisme exercises hain wo planned workout hai: adherence (`planned_workout_days`), workout reminder, coach "didn't train" notice, Progress missed row, check-in review "Not done", account training days, Home "X of Y workouts". Khali rest day pehle jaisa. Home card "Rest day workout", Train note "Rest day workout from Aman. Keep it light." Builder / client plan editor ke texts se "optional" hataya.
+- **Kyun:** Probid 1 Dec card answer.
+- **Updated:** backend training/models.py (`ProgramDay.has_workout`), clients/{metrics,account}.py, notifications/reminders.py, checkins/{progress,review}.py, activity/dashboard.py (`rest_work`), tests/test_rest_day_work.py; app home, train, library builder, client plan editor texts; docs D-92, WORK-TRACKER 75b
+
 ## 2026-12-01 (19) · Rest day can carry optional exercises (cardio, mobility)
 - **Pehle:** Rest day par exercise nahi aa sakti thi. Library builder me "Make rest day" exercises chhupa deta tha, client plan editor me Rest chunne par exercises hat jaati thi, aur client ko rest day par kuch nahi dikhta tha.
 - **Ab:** Library plan aur client profile plan edit, dono me rest day par "Add exercise" ("Add optional exercise"). Khali rest day bhi chalta hai. Rest day ke exercises "optional" hain: client ke Train page par "Rest day · Cardio", note "Optional light work from Aman. Skipping it is fine…", Start workout, logger normal. Home card "Rest day · optional" + Optional tag, hero line "Rest day today. Optional: Cardio.", "X of Y workouts done" me nahi gina jata. Adherence me planned nahi (na kare to miss nahi), reminder nahi jata. Rest bana dene par exercises optional ban kar rehti hain (hatani ho to Remove). Chhote fixes: "1 exercise", "1 set".

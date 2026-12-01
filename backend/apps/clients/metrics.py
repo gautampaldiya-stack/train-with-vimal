@@ -68,14 +68,17 @@ def program_day_for(assignment, day):
 
 
 def planned_workout_days(assignment, start, end):
-    """Dates in [start, end] with a (non-rest) workout planned."""
+    """Dates in [start, end] with a workout planned (a workout day, or a rest day with exercises)."""
     from apps.training.models import ProgramDay
 
     if assignment is None:
         return []
     program = assignment.effective_program
-    days = {(d.week.number, d.weekday): d for d in ProgramDay.objects.filter(week__program=program, is_rest=False)
-            .select_related("week")}
+    from django.db.models import Q
+
+    # a rest day with exercises is a planned workout too (Probid 1 Dec)
+    days = {(d.week.number, d.weekday): d for d in ProgramDay.objects.filter(week__program=program)
+            .filter(Q(is_rest=False) | Q(exercises__isnull=False)).distinct().select_related("week")}
     out = []
     d = max(start, assignment.start_date)
     while d <= end:
