@@ -135,6 +135,8 @@ Generated from the Django URL config. Base: `/api/v1/`. Full request/response sh
 | `clients/check-phone/` | GET | ClientViewSet | Admin, Add client while typing: `?phone=` → `{valid, taken}` (`taken` = "phone" when a client or sign-up has it). |
 | `clients/export/` | GET | ClientViewSet | Clients (admin) and My clients (trainer). Trainers only ever see their own clients. |
 | `clients/remind-at-risk/` | POST | ClientViewSet | Clients (admin) and My clients (trainer). Trainers only ever see their own clients. |
+| `clients/<id>/notifications/` | GET, POST | ClientViewSet | Tracker O (D-95): GET = custom notifications sent to this client; POST {title 2–50, body 2–500, channels push/in_app} sends one (active clients only). |
+| `clients/send-notification/` | GET, POST | ClientViewSet | GET = {clients that can be picked, history by batch}; POST {title, body, channels, all \| clients[]} sends to all or picked visible active clients. |
 | `invite-links/` | GET, POST | InviteLinkViewSet | A trainer needs `clients.invite` (else 403 for every invite-links call); POST also needs `clients.invite_new` and always makes the link for himself. Rows carry `access_off` (the trainer's invite access is off, so the link is `off`). |
 | `invite-links/<pk>/` | GET, PUT, PATCH, DELETE | InviteLinkViewSet | A trainer cannot move a link to another trainer (403). DELETE of a main link: admin only (trainer gets 400). |
 | `invite-links/mine/` | GET | InviteLinkViewSet | The viewer's main link; 204 when there is none (never made on a read). |

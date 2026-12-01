@@ -353,6 +353,50 @@ class ClientViewSet(viewsets.ModelViewSet):
         ClientProfile.objects.filter(user=user).update(last_reminded_at=timezone.now())
         activity_log("sent a reminder", "client", actor=actor, target=user, target_label=user.full_name, client=user)
 
+    @action(detail=True, methods=["get", "post"], url_path="notifications")
+    def notifications(self, request, pk=None):
+        """Tracker O: client profile → Send notification (POST) and what was sent before (GET)."""
+        from . import custom_notify
+
+        client = self.get_object()
+        if request.method == "GET":
+            return Response(custom_notify.history_for(client))
+        s = custom_notify.SendSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        if client.status != AccountStatus.ACTIVE:
+            raise ValidationError({"detail": ["This client is not active, so nothing can be sent."]})
+        custom_notify.send([client], request.user, s.validated_data)
+        return Response({"sent": 1}, status=status.HTTP_201_CREATED)
+
+    @action(detail=False, methods=["get", "post"], url_path="send-notification")
+    def send_notification(self, request):
+        """Tracker O: Clients list → Send notification to picked clients or to all of them (a trainer: his own)."""
+        from . import custom_notify
+
+        visible = services.visible_clients(request.user)
+        if request.method == "GET":  # the modal: who can be picked, and what was sent before
+            people = visible.filter(status=AccountStatus.ACTIVE).select_related("client_profile__trainer").order_by(
+                "full_name")[:2000]
+            return Response({"clients": [{"id": str(u.id), "full_name": u.full_name, "initials": u.initials,
+                                          "avatar_color": u.avatar_color,
+                                          "trainer": (u.client_profile.trainer.full_name
+                                                      if u.client_profile.trainer_id else "")} for u in people],
+                             "history": custom_notify.history_all(visible)})
+        s = custom_notify.SendSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        d = s.validated_data
+        qs = visible.filter(status=AccountStatus.ACTIVE)
+        if not d.get("all"):
+            ids = d.get("clients") or []
+            if not ids:
+                raise ValidationError({"clients": ["Pick at least one client, or Send to all."]})
+            qs = qs.filter(id__in=ids)
+        people = list(qs.order_by("full_name")[:2000])
+        if not people:
+            raise ValidationError({"clients": ["No active client to send to."]})
+        n = custom_notify.send(people, request.user, d)
+        return Response({"sent": n}, status=status.HTTP_201_CREATED)
+
     @action(detail=True)
     def overview(self, request, pk=None):
         from .overview import client_overview

@@ -18,6 +18,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+## 2026-12-01 (24) · Send notification to a client, picked clients or all
+- **Pehle:** Client ko apna likha notification bhejne ka koi tareeka nahi tha (sirf template wale aur "Send check-in reminder").
+- **Ab:** Client profile par bell button (phone par ⋯ → Send notification) aur Clients list par "Send notification" button. Modal: Title (50), Message (500), Push / In-app; Clients list me All clients ya Pick clients (search, Everyone). Neeche "Sent before" list (date, kisko, channel, kisne; ek client par "no phone app" / "read"). Trainer sirf apne clients ko. Client profile header 600–760 width par buttons naam ke neeche (naam ko jagah).
+- **Kyun:** Probid 1 Dec (tracker O: tab nahi, modal + button, clients list par send to all).
+- **Updated:** backend clients/custom_notify.py, clients/views.py, tests test_custom_notification_o.py; app trainer/clients/send_notification_modal.dart, clients_screen.dart, client_profile/cp_screen.dart; docs api-endpoints · Decision D-95
+
 ## 2026-12-01 (23) · Vimal deletes any invite link; automation save never "Not found"; Emails & alerts tab error fixed
 - **Pehle:** (1) Main invite link delete nahi hota tha, aur Invite links kholte hi missing main link phir ban jaata tha. (2) Automation builder me khuli automation server par na mile (doosre tab me delete, ya local database reset) to Save as draft / Turn on "Could not save · Not found" dikhate the. (3) Emails & alerts me Push / Email → WhatsApp (ya ulta) tab badalne par debug me laal error "Cannot interpolate between finite constraints and unbounded constraints" (box.dart:510): WhatsApp me Subject / Title field nahi hota, isliye Message box (kai line) pichhle ek-line field ki jagah aakar animate hota tha.
 - **Ab:** (1) Vimal koi bhi link delete kar sakta hai, main bhi (Undo ke saath); trainer apna main link delete nahi kar sakta, sirf off. Main link sirf trainer add hone par banta hai (aur migration `clients 0013` ek baar sabko jinke paas nahi hai); list / `mine` padhne par kabhi nahi banta, delete kiya hua wapas nahi aata. `mine` ab link na ho to 204. (2) Save par automation server par na mile to builder screen par jo hai use nayi automation ke roop me save karta hai aur uske naye address par chala jaata hai. (3) `AppTextField` ka box ab one-line aur multi-line ke liye alag (key), aur Emails & alerts ke Subject / Message fields ko apni key; tab badalna saaf.

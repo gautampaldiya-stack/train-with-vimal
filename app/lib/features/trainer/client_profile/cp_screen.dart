@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/services.dart';
+import '../clients/send_notification_modal.dart';
 import '../../../app/shell/page.dart';
 import '../../../core/api/api_error.dart';
 import '../../../core/icons/app_icons.dart';
@@ -98,7 +99,8 @@ class _TrainerClientProfileScreenState extends State<TrainerClientProfileScreen>
             children: [
               Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: phone ? 12 : 14, children: [
                 _crumb(),
-                phone ? _headPhone() : _head(),
+                // a narrow tablet (600–760 wide content) puts the buttons under the name, so the name keeps its room
+                phone ? _headPhone() : LayoutBuilder(builder: (_, k) => k.maxWidth < 720 ? _head(stacked: true) : _head()),
                 phone ? _statsPhone() : _stats(),
               ]),
               UnderlineTabs<String>(
@@ -160,7 +162,8 @@ class _TrainerClientProfileScreenState extends State<TrainerClientProfileScreen>
     ].where((s) => s.isNotEmpty).toList();
   }
 
-  Widget _head() => Row(crossAxisAlignment: CrossAxisAlignment.center, spacing: 14, children: [
+  Widget _head({bool stacked = false}) {
+    final top = Row(crossAxisAlignment: CrossAxisAlignment.center, spacing: 14, children: [
         _avatar(56),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4, children: [
@@ -176,8 +179,11 @@ class _TrainerClientProfileScreenState extends State<TrainerClientProfileScreen>
             ]),
           ]),
         ),
-        ..._actions(false),
+        if (!stacked) ..._actions(false),
       ]);
+    if (!stacked) return top;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 14, children: [top, Row(spacing: 8, children: _actions(false))]);
+  }
 
   Widget _headPhone() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
@@ -202,6 +208,7 @@ class _TrainerClientProfileScreenState extends State<TrainerClientProfileScreen>
       grow(Builder(
         builder: (b) => AppButton.primary('Assign plan', icon: AppIcons.plus, trailingIcon: AppIcons.chevronDown, expand: phone, onPressed: () => _assignMenu(b)),
       )),
+      if (!phone) AppIconButton(AppIcons.bell, tooltip: 'Send notification', onPressed: _notify), // phone: in ⋯
       Builder(builder: (b) => AppIconButton(AppIcons.dots, tooltip: 'More actions', onPressed: () => _moreMenu(b))),
     ];
   }
@@ -222,6 +229,7 @@ class _TrainerClientProfileScreenState extends State<TrainerClientProfileScreen>
         MenuEntry('Assign a plan', icon: AppIcons.plus, onTap: () => Future.microtask(() {
               if (anchor.mounted) _assignMenu(anchor);
             })),
+        MenuEntry('Send notification', icon: AppIcons.send, onTap: _notify),
         MenuEntry('Send check-in reminder', icon: AppIcons.bell, onTap: _remind),
         MenuEntry('Full history', icon: AppIcons.activity, onTap: () => c.setTab('history')),
       ], width: 230);
@@ -250,6 +258,9 @@ class _TrainerClientProfileScreenState extends State<TrainerClientProfileScreen>
       c.refresh();
     }
   }
+
+  // Tracker O (Probid 1 Dec): a button + modal, not a tab
+  void _notify() => showSendNotificationModal(context, clientId: c.id, clientName: c.first);
 
   Future<void> _remind() async {
     try {

@@ -135,7 +135,8 @@ Updated with every push, so anyone (another Claude session, local Claude Code, a
 
 ## Doing now
 - 1 Dec (D-94): tracker 78 done: main invite link for every trainer and Vimal, links follow a leaving trainer.
-- 1 Dec later: Vimal deletes any link (main too), main links only made when a trainer is added (migration clients 0013); automation builder saves as new when the automation is gone (no "Not found"); Emails & alerts channel-tab debug assertion fixed (AppTextField keyed by one-line / multi-line). Next: tracker 80 (admin → client / trainer reflection) after Probid's OK.
+- 1 Dec later: Vimal deletes any link (main too), main links only made when a trainer is added (migration clients 0013); automation builder saves as new when the automation is gone (no "Not found"); Emails & alerts channel-tab debug assertion fixed (AppTextField keyed by one-line / multi-line). Tracker 80 parked by Probid (later). Now sections in order O → Q (+ exercise alternatives) → N (package) → P (circuit); automation + template redesign after these.
+- 1 Dec: O done (D-95): Send notification button + modal on client profile and Clients list (all / picked).
   Deploy note: `migrate` (clients 0012). Next: 80 (admin → client / trainer reflection).
 - 1 Dec (D-93): tracker 79 done (meal plan numbers from the foods, water target on the client profile, equal plan
   cards), mouse wheel scrolls chip / tab rows sideways everywhere, scrollbar gets its own gutter, onboarding option

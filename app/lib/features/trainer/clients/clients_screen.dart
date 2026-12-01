@@ -21,6 +21,7 @@ import '../../../core/widgets/pager.dart';
 import '../../../core/widgets/responsive.dart';
 import '../../../core/widgets/tabs.dart';
 import 'clients_model.dart';
+import 'send_notification_modal.dart';
 import 'clients_parts.dart';
 import '../../../core/widgets/tooltip.dart';
 import '../../../core/widgets/table_head.dart';
@@ -90,10 +91,12 @@ class _TrainerClientsScreenState extends State<TrainerClientsScreen> {
                     sub: n.isEmpty ? ' ' : '${n['all']} client${n['all'] == 1 ? '' : 's'} · ${n['active']} active · ${n['no_trainer']} need${n['no_trainer'] == 1 ? 's' : ''} a trainer',
                     actions: compactTop(context)
                         ? [
+                            AppIconButton(AppIcons.bell, tooltip: 'Send notification', onPressed: _notify),
                             AppIconButton(AppIcons.link, tooltip: 'Invite link', onPressed: () => showInviteLinksModal(context)),
                             AppButton.primary('Add client', icon: AppIcons.plus, iconOnly: true, onPressed: _add),
                           ]
                         : [
+                            AppButton('Send notification', icon: AppIcons.bell, onPressed: _notify),
                             AppButton('Invite link', onPressed: () => showInviteLinksModal(context)),
                             AppButton.primary('Add client', icon: AppIcons.plus, onPressed: _add),
                           ],
@@ -103,6 +106,9 @@ class _TrainerClientsScreenState extends State<TrainerClientsScreen> {
                     sub: n.isEmpty ? ' ' : '${n['all']} client${n['all'] == 1 ? '' : 's'} given to you · ${n['active']} active · ${n['at_risk']} at risk',
                     // Trainer profile → Access "Invite with his link" (on by default)
                     actions: [
+                      compactTop(context)
+                          ? AppIconButton(AppIcons.bell, tooltip: 'Send notification', onPressed: _notify)
+                          : AppButton('Send notification', icon: AppIcons.bell, onPressed: _notify),
                       if (Services.session.me?.can('clients.invite') ?? false)
                         compactTop(context)
                             ? AppIconButton(AppIcons.link, tooltip: 'Invite link', onPressed: () => showInviteLinksModal(context))
@@ -248,6 +254,9 @@ class _TrainerClientsScreenState extends State<TrainerClientsScreen> {
           MenuEntry('Delete client', icon: AppIcons.trash, danger: true, onTap: () => _delete(r)),
         ],
       ]);
+
+  // Tracker O (Probid 1 Dec): all clients or picked ones
+  void _notify() => showSendNotificationModal(context);
 
   Future<void> _add() async {
     final r = await showAddClientDrawer(context);

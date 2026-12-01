@@ -642,9 +642,10 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
 
 ### O. Custom Notification (client profile)
 
-1. ⬜ Client profile me naya tab: "Send notification".
-2. ⬜ Admin/trainer title aur message likh ke us specific client ko bheje.
-3. ⬜ Pehle bheji notifications ki list (date, title, message).
+1. ✅ Client profile me "Send notification" *(Probid 1 Dec: tab nahi, button + modal; bell button, phone par ⋯ me — D-95)*.
+2. ✅ Admin/trainer title aur message likh ke us specific client ko bheje *(Push / In-app)*.
+3. ✅ Pehle bheji notifications ki list (date, title, message) *(modal me "Sent before")*.
+4. ✅ Clients list page par bhi Send notification: All clients ya Pick clients *(trainer ke liye sirf uske clients)*.
 
 ### P. Circuit Exercise Type
 

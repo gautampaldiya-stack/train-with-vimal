@@ -77,5 +77,6 @@ One file per decision. Add a new file for every new decision (next number), and 
 | [D-91](0091-plan-set-rests.md) | Plan: one set's own rest and an extra timer after it (M75), set in the library plan and the client plan editor, run by the logger | 2026-12-01 |
 | [D-92](0092-rest-day-exercises.md) | Rest day can carry exercises (cardio, mobility); they count like a normal workout | 2026-12-01 |
 | [D-93](0093-meal-plan-from-foods-and-scrolling.md) | Meal plan calories / macros from the foods, per-client water target, mouse wheel on chip rows, scrollbar gutter | 2026-12-01 |
+| [D-95](0095-send-notification.md) | Send notification: button + modal on client profile and Clients list (one, picked or all) | 2026-12-01 |
 | [D-94](0094-main-invite-links.md) | Every trainer and Vimal has a main invite link; links follow when a trainer leaves | 2026-12-01 |
 | [D-31](0031-trainer-activity-and-fixes.md) | Trainer Activity card, stat cards fill the row, menus fit the screen, readable guides | 2026-10-16 |
