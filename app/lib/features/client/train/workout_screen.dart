@@ -317,7 +317,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     if (c == null || !c.ready) {
       // Start on a phone: Train stays seen while the day loads, then its sheet comes up (no spinner over Train)
       if (c == null && widget.start != null && _inPanel) return const SizedBox.expand();
-      return const Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent)));
+      return Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent)));
     }
     return ListenableBuilder(
       listenable: c,
@@ -432,13 +432,13 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           for (var i = 0; i < c.ex.length; i++)
             if (!c.ex[i].inCircuit || c.isSkipped(i) || c.members(i).first == i) i,
         ].indexed) ...[
-          if (n > 0) const Padding(padding: EdgeInsets.only(top: 18), child: Divider(height: 1, thickness: 1, color: AppColors.line)),
+          if (n > 0) Padding(padding: EdgeInsets.only(top: 18), child: Divider(height: 1, thickness: 1, color: AppColors.line)),
           // the group it starts (Core, Superset A, Cardio, Strength; a circuit has its own card), Probid 2 Dec
           if (heads[i] case final b? when !c.ex[i].inCircuit) _blockHead(c, b, phone, first: n == 0),
           if (c.ex[i].inCircuit && !c.isSkipped(i)) _circuit(c, i, web: !phone) else _exercise(c, i, web: !phone),
         ],
         // the last exercise has its line too, then ADD EXERCISES at the very end (Probid 30 Nov)
-        if (c.ex.isNotEmpty) const Padding(padding: EdgeInsets.only(top: 18), child: Divider(height: 1, thickness: 1, color: AppColors.line)),
+        if (c.ex.isNotEmpty) Padding(padding: EdgeInsets.only(top: 18), child: Divider(height: 1, thickness: 1, color: AppColors.line)),
         const SizedBox(height: 8),
         Padding(
           padding: EdgeInsets.symmetric(horizontal: phone ? 14 : 28),
@@ -481,7 +481,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       },
       child: Container(
         padding: EdgeInsets.fromLTRB(phone ? 8 : 20, phone ? 6 : 14, phone ? 8 : 20, 8),
-        decoration: const BoxDecoration(color: AppColors.white, boxShadow: AppShadows.barDown),
+        decoration: BoxDecoration(color: AppColors.white, boxShadow: AppShadows.barDown),
         child: Row(spacing: 8, children: [
           // plain arrow like Strong, no box (Probid 17 Nov)
           AppTooltip(
@@ -496,7 +496,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   height: 40,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(color: h ? AppColors.hover : null, shape: BoxShape.circle),
-                  child: const AppIcon(AppIcons.chevronDown, size: 24, color: AppColors.text, stroke: 2.2),
+                  child: AppIcon(AppIcons.chevronDown, size: 24, color: AppColors.text, stroke: 2.2),
                 ),
               ),
             ),
@@ -535,7 +535,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                         width: 48,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(color: h ? AppColors.logFieldHover : AppColors.logField, borderRadius: BorderRadius.circular(10)),
-                        child: const AppIcon(AppIcons.clockAlt, size: 20, color: AppColors.text),
+                        child: AppIcon(AppIcons.clockAlt, size: 20, color: AppColors.text),
                       ),
               ),
             ),
@@ -601,7 +601,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(color: h ? AppColors.accentSoft : null, borderRadius: BorderRadius.circular(8)),
                 child: Row(mainAxisSize: MainAxisSize.min, spacing: 5, children: [
-                  const AppIcon(AppIcons.drag, size: 14, color: AppColors.accentText),
+                  AppIcon(AppIcons.drag, size: 14, color: AppColors.accentText),
                   Text('Reorder', style: AppText.s(12.5, W.w7, color: AppColors.accentText)),
                 ]),
               ),
@@ -663,7 +663,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                       Container(
                         constraints: const BoxConstraints(minHeight: 42),
                         alignment: Alignment.centerLeft,
-                        decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+                        decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
                         child: Row(spacing: 8, children: [
                           SizedBox(width: 16, child: Text('${k + 1}', style: AppText.s(12.5, W.w7, color: AppColors.muted, tabular: true))),
                           Expanded(child: Text(names[id] ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(14, W.w6))),
@@ -698,7 +698,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             height: 30,
             alignment: Alignment.center,
             decoration: BoxDecoration(color: h ? AppColors.accentSoft : AppColors.hover, borderRadius: BorderRadius.circular(8)),
-            child: const AppIcon(AppIcons.dots, size: 18, color: AppColors.accent),
+            child: AppIcon(AppIcons.dots, size: 18, color: AppColors.accent),
           ),
         ),
       );
@@ -709,7 +709,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   /// Red text on a plain bar, asks first. After "Log more sets" it discards only the added sets.
   Widget _cancelLink(WorkoutController c, bool phone) => Container(
         padding: EdgeInsets.only(bottom: phone ? MediaQuery.paddingOf(context).bottom : 0),
-        decoration: const BoxDecoration(color: AppColors.white, border: Border(top: BorderSide(color: AppColors.line))),
+        decoration: BoxDecoration(color: AppColors.white, border: Border(top: BorderSide(color: AppColors.line))),
         child: SizedBox(
           height: _cancelH,
           child: Center(
@@ -840,7 +840,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           _th('PREVIOUS'),
           for (final h in cols) _th(h),
           if (x.kind == ExKind.time) const SizedBox(),
-          const Center(child: AppIcon(AppIcons.check, size: 16, color: AppColors.text2, stroke: 2.4)),
+          Center(child: AppIcon(AppIcons.check, size: 16, color: AppColors.text2, stroke: 2.4)),
         ])),
         const SizedBox(height: 4),
         for (var k = 0; k < c.sets[i].length; k++)
@@ -966,7 +966,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
             decoration: BoxDecoration(color: AppColors.ciHead, borderRadius: BorderRadius.circular(12)),
             child: Row(spacing: 10, children: [
-              const AppIcon(AppIcons.repeat, size: 18, color: AppColors.ciText),
+              AppIcon(AppIcons.repeat, size: 18, color: AppColors.ciText),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
                   Text.rich(TextSpan(children: [
@@ -986,7 +986,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             _th('PREVIOUS'),
             for (final h in c.cols(xh)) _th(h),
             if (xh.kind == ExKind.time) const SizedBox(),
-            const Center(child: AppIcon(AppIcons.check, size: 16, color: AppColors.text2, stroke: 2.4)),
+            Center(child: AppIcon(AppIcons.check, size: 16, color: AppColors.text2, stroke: 2.4)),
           ])),
         ],
         for (var k = 0; k < n; k++) ...[
@@ -994,10 +994,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             padding: pad.copyWith(top: 14, bottom: 2),
             child: Row(spacing: 8, children: [
               Text('ROUND ${k + 1}', style: AppText.s(12, W.w8, color: AppColors.text, ls: 1)),
-              const Expanded(child: Divider(height: 1, thickness: 1, color: AppColors.line)),
+              Expanded(child: Divider(height: 1, thickness: 1, color: AppColors.line)),
               if (c.roundDone(i, k))
                 Row(mainAxisSize: MainAxisSize.min, spacing: 4, children: [
-                  const AppIcon(AppIcons.check, size: 14, color: AppColors.ciText, stroke: 2.6),
+                  AppIcon(AppIcons.check, size: 14, color: AppColors.ciText, stroke: 2.6),
                   Text('Done${c.roundSeconds(i, k) == null ? '' : ' · ${clockText(c.roundSeconds(i, k)!)}'}', style: AppText.s(12, W.w7, color: AppColors.ciText, tabular: true)),
                 ])
               else
@@ -1083,7 +1083,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                     height: 16,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(color: AppColors.accent, shape: BoxShape.circle, border: Border.all(color: AppColors.white, width: 1.5)),
-                    child: const AppIcon(AppIcons.camera, size: 9, color: AppColors.white),
+                    child: const AppIcon(AppIcons.camera, size: 9, color: AppColors.onAccent),
                   ),
                 ),
             ]),
@@ -1143,7 +1143,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             color: s.done ? AppColors.logDoneTick : (h ? AppColors.logFieldHover : AppColors.logField),
             borderRadius: BorderRadius.circular(6),
           ),
-          child: AppIcon(AppIcons.check, size: 18, stroke: 2.4, color: s.done ? AppColors.white : (h ? AppColors.logDoneTick : AppColors.valPh)),
+          child: AppIcon(AppIcons.check, size: 18, stroke: 2.4, color: s.done ? AppColors.onAccent : (h ? AppColors.logDoneTick : AppColors.valPh)),
         ),
       ),
     );
@@ -1166,7 +1166,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   height: 30,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(color: running ? AppColors.accent : (h ? AppColors.accentSoft : AppColors.logField), shape: BoxShape.circle),
-                  child: AppIcon(running ? AppIcons.stop : AppIcons.play, size: 15, color: running ? AppColors.white : AppColors.accent),
+                  child: AppIcon(running ? AppIcons.stop : AppIcons.play, size: 15, color: running ? AppColors.onAccent : AppColors.accent),
                 ),
               ),
             );
@@ -1189,7 +1189,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
         color: AppColors.red,
-        child: const AppIcon(AppIcons.trash, size: 20, color: AppColors.white),
+        child: const AppIcon(AppIcons.trash, size: 20, color: AppColors.onAccent),
       ),
       // a set with values or ticked asks first; an empty one goes at once with Undo (tracker G46)
       confirmDismiss: (_) async => !(s.touched || s.done) || await _askDeleteSet(c, i, k),
@@ -1278,7 +1278,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                     ),
                     // the time stays readable once the blue has gone past the middle
                     Text(c.restLabel == null ? clockText(c.rest) : '${c.restLabel} ${clockText(c.rest)}',
-                        style: AppText.s(16, W.w7, color: c.restMax > 0 && c.rest / c.restMax >= .5 ? AppColors.white : AppColors.accentText, tabular: true, h: 1)),
+                        style: AppText.s(16, W.w7, color: c.restMax > 0 && c.rest / c.restMax >= .5 ? AppColors.onAccent : AppColors.accentText, tabular: true, h: 1)),
                   ]),
                 ),
               )
@@ -1651,20 +1651,20 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       ['7', '8', '9'],
     ];
     final sideKeys = [
-      key('', label: 'Hide the keypad', bg: AppColors.sub, onTap: () => setState(() => act = null), child: const AppIcon(AppIcons.chevronDown, size: 20, color: AppColors.text2)),
+      key('', label: 'Hide the keypad', bg: AppColors.sub, onTap: () => setState(() => act = null), child: AppIcon(AppIcons.chevronDown, size: 20, color: AppColors.text2)),
       Container(
         height: 50,
         margin: const EdgeInsets.all(3),
         child: Row(children: [
-          Expanded(child: key('−', label: 'Less', onTap: () => _step(c, -1), child: const AppIcon(AppIcons.minus, size: 18, color: AppColors.text))),
-          Expanded(child: key('+', label: 'More', onTap: () => _step(c, 1), child: const AppIcon(AppIcons.plus, size: 18, color: AppColors.text))),
+          Expanded(child: key('−', label: 'Less', onTap: () => _step(c, -1), child: AppIcon(AppIcons.minus, size: 18, color: AppColors.text))),
+          Expanded(child: key('+', label: 'More', onTap: () => _step(c, 1), child: AppIcon(AppIcons.plus, size: 18, color: AppColors.text))),
         ]),
       ),
       key('RPE', label: 'Set RPE', bg: AppColors.sub, onTap: () => _rpe(c, a.$1, a.$2), child: Text(c.sets[a.$1][a.$2].rpe == null ? 'RPE' : 'RPE ${kg(c.sets[a.$1][a.$2].rpe!)}', style: AppText.s(13, W.w7, color: AppColors.text2))),
     ];
     return Container(
       padding: EdgeInsets.fromLTRB(8, 6, 8, 6 + MediaQuery.paddingOf(context).bottom),
-      decoration: const BoxDecoration(color: AppColors.card, border: Border(top: BorderSide(color: AppColors.line)), boxShadow: AppShadows.barUp),
+      decoration: BoxDecoration(color: AppColors.card, border: Border(top: BorderSide(color: AppColors.line)), boxShadow: AppShadows.barUp),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(
           child: Column(children: [
@@ -1673,13 +1673,13 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             Row(children: [
               Expanded(child: dec ? key('.') : const SizedBox(height: 56)),
               Expanded(child: key('0')),
-              Expanded(child: key('⌫', label: 'Delete', child: const AppIcon(AppIcons.close, size: 20, color: AppColors.text2))),
+              Expanded(child: key('⌫', label: 'Delete', child: AppIcon(AppIcons.close, size: 20, color: AppColors.text2))),
             ]),
           ]),
         ),
         side(Column(children: [
           ...sideKeys,
-          key('NEXT', label: 'Next box', bg: AppColors.accent, onTap: () => _next(c), child: Text('NEXT', style: AppText.s(14, W.w8, color: AppColors.white, ls: 1))),
+          key('NEXT', label: 'Next box', bg: AppColors.accent, onTap: () => _next(c), child: Text('NEXT', style: AppText.s(14, W.w8, color: AppColors.onAccent, ls: 1))),
         ])),
       ]),
     );
@@ -1708,7 +1708,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: cur == r ? AppColors.accent : AppColors.line),
               ),
-              child: Text(kg(r), style: AppText.s(14, W.w7, color: cur == r ? AppColors.white : AppColors.text)),
+              child: Text(kg(r), style: AppText.s(14, W.w7, color: cur == r ? AppColors.onAccent : AppColors.text)),
             ),
           ),
         if (cur != null)
@@ -1831,7 +1831,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 decoration: BoxDecoration(color: h ? AppColors.hover : null, borderRadius: BorderRadius.circular(8)),
                 child: Row(spacing: 8, children: [
-                  SizedBox(width: 18, child: c.focus[i] == f ? const AppIcon(AppIcons.check, size: 16, color: AppColors.accent, stroke: 2.4) : null),
+                  SizedBox(width: 18, child: c.focus[i] == f ? AppIcon(AppIcons.check, size: 16, color: AppColors.accent, stroke: 2.4) : null),
                   Expanded(child: Text(f.label, style: AppText.s(13.5, W.w6))),
                   Text(c.focusText(i, f), style: AppText.s(13, W.w7, color: AppColors.text2, tabular: true)),
                 ]),
@@ -1873,7 +1873,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                     height: 36,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(color: hh ? AppColors.pressed : null, shape: BoxShape.circle),
-                    child: const AppIcon(AppIcons.help, size: 16, color: AppColors.muted),
+                    child: AppIcon(AppIcons.help, size: 16, color: AppColors.muted),
                   ),
                 ),
               ),
@@ -1891,7 +1891,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           kind(SetKind.warmup, AppColors.amberText),
           kind(SetKind.drop, AppColors.purpleText),
           kind(SetKind.failure, AppColors.badText),
-          const Divider(height: 10, color: AppColors.line),
+          Divider(height: 10, color: AppColors.line),
           if (x.lastTime.isNotEmpty)
             _mi('Use last time', icon: AppIcons.undo, sub: x.lastText, onTap: () {
               close();
@@ -2030,7 +2030,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     return Container(
       constraints: const BoxConstraints(minHeight: 44),
       padding: const EdgeInsets.symmetric(vertical: 8),
-      decoration: BoxDecoration(border: last ? null : const Border(bottom: BorderSide(color: AppColors.line))),
+      decoration: BoxDecoration(border: last ? null : Border(bottom: BorderSide(color: AppColors.line))),
       child: Row(spacing: 10, children: [
         Container(
           width: 22,
@@ -2042,7 +2042,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             border: Border.all(color: all ? AppColors.okSolid : (some ? AppColors.amberText : AppColors.line2)),
           ),
           child: all
-              ? const AppIcon(AppIcons.check, size: 13, stroke: 2.8, color: AppColors.white)
+              ? const AppIcon(AppIcons.check, size: 13, stroke: 2.8, color: AppColors.onAccent)
               : (some ? Text('$done', style: AppText.s(11, W.w8, color: AppColors.amberText)) : null),
         ),
         Expanded(
@@ -2133,7 +2133,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 14),
             decoration: BoxDecoration(color: h ? AppColors.badText : AppColors.red, borderRadius: BorderRadius.circular(web ? 10 : 12)),
-            child: CutText(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(web ? 14 : 14.5, W.w7, color: AppColors.white)),
+            child: CutText(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(web ? 14 : 14.5, W.w7, color: AppColors.onAccent)),
           );
         },
       );
@@ -2177,7 +2177,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           Text.rich(
             TextSpan(children: [
               const TextSpan(text: 'Your last set was at '),
-              TextSpan(text: clockText(at), style: const TextStyle(fontWeight: W.w7, color: AppColors.text)),
+              TextSpan(text: clockText(at), style: TextStyle(fontWeight: W.w7, color: AppColors.text)),
               const TextSpan(text: '. Finish there so the extra minutes don’t count.'),
             ]),
             style: AppText.s(14, W.w4, color: AppColors.text2, h: 1.5),
@@ -2274,8 +2274,8 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   shape: BoxShape.circle,
                 ),
                 child: icon != null
-                    ? AppIcon(icon, size: size * .4, color: dark ? AppColors.white : AppColors.text)
-                    : Text(label, style: AppText.s(15, W.w8, color: dark ? AppColors.white : AppColors.text, tabular: true)),
+                    ? AppIcon(icon, size: size * .4, color: dark ? AppColors.onAccent : AppColors.text)
+                    : Text(label, style: AppText.s(15, W.w8, color: dark ? AppColors.onAccent : AppColors.text, tabular: true)),
               ),
             ),
           ),
@@ -2343,7 +2343,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           alignment: Alignment.center,
           decoration: BoxDecoration(color: n == null ? AppColors.okBg : AppColors.accentSoft, borderRadius: BorderRadius.circular(10)),
           child: n == null
-              ? const AppIcon(AppIcons.check, size: 18, color: AppColors.okSolid, stroke: 2.6)
+              ? AppIcon(AppIcons.check, size: 18, color: AppColors.okSolid, stroke: 2.6)
               : Text('${n.index + 1}', style: AppText.s(16, W.w8, color: AppColors.accentText)),
         ),
         Expanded(
@@ -2393,8 +2393,8 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             height: 68,
             margin: const EdgeInsets.only(bottom: 10),
             alignment: Alignment.center,
-            decoration: const BoxDecoration(color: AppColors.okSolid, shape: BoxShape.circle, boxShadow: [BoxShadow(color: AppColors.okBg, spreadRadius: 9)]),
-            child: const AppIcon(AppIcons.check, size: 34, color: AppColors.white, stroke: 3),
+            decoration: BoxDecoration(color: AppColors.okSolid, shape: BoxShape.circle, boxShadow: [BoxShadow(color: AppColors.okBg, spreadRadius: 9)]),
+            child: const AppIcon(AppIcons.check, size: 34, color: AppColors.onAccent, stroke: 3),
           ),
           Text('Workout complete', style: AppText.s(24, W.w8)),
           Text(
@@ -2424,7 +2424,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             Text('Best set', style: AppText.s(12, W.w7, color: AppColors.muted)),
           ]),
           for (final (i, r) in c.summary.indexed) ...[
-            if (i > 0) const Divider(height: 1, thickness: 1, color: AppColors.line),
+            if (i > 0) Divider(height: 1, thickness: 1, color: AppColors.line),
             Row(spacing: 10, children: [
               Expanded(child: CutText(r.line, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(14, W.w6))),
               Text(r.best, style: AppText.s(14, W.w7, tabular: true, color: AppColors.accentText)),
@@ -2455,7 +2455,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                       borderRadius: BorderRadius.circular(9),
                       border: Border.all(color: eff == n ? AppColors.accent : AppColors.line),
                     ),
-                    child: Text('$n', style: AppText.s(14, W.w8, color: eff == n ? AppColors.white : AppColors.text)),
+                    child: Text('$n', style: AppText.s(14, W.w8, color: eff == n ? AppColors.onAccent : AppColors.text)),
                   ),
                 ),
               ),
@@ -2491,10 +2491,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             filled: true,
             fillColor: AppColors.caWebBg,
             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: AppColors.line)),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: AppColors.line)),
-            disabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: AppColors.line)),
-            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: AppColors.accent)),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: AppColors.line)),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: AppColors.line)),
+            disabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: AppColors.line)),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: AppColors.accent)),
           ),
         ),
         Wrap(spacing: 8, runSpacing: 8, children: [
@@ -2517,7 +2517,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: on ? AppColors.text : AppColors.line),
                   ),
-                  child: Center(widthFactor: 1, child: Text(t, style: AppText.s(12.5, W.w7, color: on ? AppColors.white : AppColors.text))),
+                  child: Center(widthFactor: 1, child: Text(t, style: AppText.s(12.5, W.w7, color: on ? AppColors.onInk : AppColors.text))),
                 );
               },
             ),
@@ -2627,7 +2627,7 @@ class _NumBoxState extends State<_NumBox> {
             contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
             border: border,
             enabledBorder: border,
-            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: AppColors.accent, width: 1.5)),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide(color: AppColors.accent, width: 1.5)),
           ),
         ),
       ),

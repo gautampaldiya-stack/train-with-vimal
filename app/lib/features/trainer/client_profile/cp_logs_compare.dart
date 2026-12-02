@@ -386,7 +386,7 @@ class _CpLogsCompareState extends State<CpLogsCompare> {
                 height: 22,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(color: isA ? AppColors.sub : AppColors.accent, borderRadius: BorderRadius.circular(6)),
-                child: Text(letter, style: AppText.s(12, W.w8, color: isA ? AppColors.text2 : AppColors.white)),
+                child: Text(letter, style: AppText.s(12, W.w8, color: isA ? AppColors.text2 : AppColors.onAccent)),
               ),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
@@ -394,7 +394,7 @@ class _CpLogsCompareState extends State<CpLogsCompare> {
                   CutText(_sub(p, isA), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12, W.w5, color: AppColors.muted)),
                 ]),
               ),
-              const AppIcon(AppIcons.chevronDown, size: 16, color: AppColors.muted),
+              AppIcon(AppIcons.chevronDown, size: 16, color: AppColors.muted),
             ]),
           ),
         ),
@@ -479,7 +479,7 @@ class _Chip extends StatelessWidget {
             borderRadius: AppRadius.all(AppRadius.chip),
             border: Border.all(color: on ? AppColors.text : AppColors.line2),
           ),
-          child: Center(widthFactor: 1, child: Text(label, style: AppText.s(12.5, W.w6, color: on ? AppColors.white : AppColors.text2))),
+          child: Center(widthFactor: 1, child: Text(label, style: AppText.s(12.5, W.w6, color: on ? AppColors.onInk : AppColors.text2))),
         ),
       );
 }

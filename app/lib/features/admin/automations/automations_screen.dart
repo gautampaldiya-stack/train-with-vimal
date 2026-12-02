@@ -73,7 +73,7 @@ class _AutomationsScreenState extends State<AutomationsScreen> {
         if (error != null && rows.isEmpty)
           AppCard(child: EmptyState('Could not load automations', sub: error!.message, action: AppButton('Try again', onPressed: load)))
         else if (loading && rows.isEmpty)
-          const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)))
+          Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)))
         else
           LayoutBuilder(builder: (context, box) {
             final narrow = box.maxWidth < 760;
@@ -179,7 +179,7 @@ class _AutomationsScreenState extends State<AutomationsScreen> {
       onTap: () => _open(a),
       builder: (_, h, _) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(color: h ? AppColors.tableHead : null, border: const Border(top: BorderSide(color: AppColors.line))),
+        decoration: BoxDecoration(color: h ? AppColors.tableHead : null, border: Border(top: BorderSide(color: AppColors.line))),
         child: _cols(cells: [
           Align(alignment: Alignment.centerLeft, child: _switch(a)),
           AuTriggerTile('${a['trigger']}', tone: auListTone('${a['trigger']}')),
@@ -279,7 +279,7 @@ class _AutomationsScreenState extends State<AutomationsScreen> {
       onTap: () => _open(a),
       builder: (_, h, _) => Container(
         padding: const EdgeInsets.fromLTRB(14, 14, 10, 14),
-        decoration: BoxDecoration(color: h ? AppColors.tableHead : null, border: first ? null : const Border(top: BorderSide(color: AppColors.line))),
+        decoration: BoxDecoration(color: h ? AppColors.tableHead : null, border: first ? null : Border(top: BorderSide(color: AppColors.line))),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
           Padding(padding: const EdgeInsets.only(top: 2), child: AuTriggerTile('${a['trigger']}', tone: auListTone('${a['trigger']}'))),
           Expanded(
@@ -317,12 +317,12 @@ class _AutomationsScreenState extends State<AutomationsScreen> {
       child: narrow
           ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
-                const Padding(padding: EdgeInsets.only(top: 1), child: AppIcon(AppIcons.doc, size: 16, color: AppColors.muted)),
+                Padding(padding: EdgeInsets.only(top: 1), child: AppIcon(AppIcons.doc, size: 16, color: AppColors.muted)),
                 Expanded(child: text),
               ]),
               Padding(padding: const EdgeInsets.only(left: 12), child: link),
             ])
-          : Row(spacing: 8, children: [const AppIcon(AppIcons.doc, size: 16, color: AppColors.muted), Expanded(child: text), link]),
+          : Row(spacing: 8, children: [AppIcon(AppIcons.doc, size: 16, color: AppColors.muted), Expanded(child: text), link]),
     );
   }
 

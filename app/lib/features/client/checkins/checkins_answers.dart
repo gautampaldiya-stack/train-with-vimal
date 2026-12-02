@@ -223,7 +223,7 @@ class CkMeasuresAnswer extends StatelessWidget {
           Expanded(
             child: Text('${m['label']}${m['required'] == true ? ' *' : ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13, W.w7)),
           ),
-          if (on) const AppIcon(AppIcons.checkCircle, size: 15, color: AppColors.okText),
+          if (on) AppIcon(AppIcons.checkCircle, size: 15, color: AppColors.okText),
         ]),
         // a plain number box (E29); empty = not measured this week
         MeasureField(value: now, hint: last, unit: unit, name: '${m['label']}', width: double.infinity, onChanged: (n) => put(k, n)),

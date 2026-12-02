@@ -117,7 +117,7 @@ Future<List<Map>?> showCircuitDrawer(BuildContext context,
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
           const SizedBox(height: 2),
           Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
-            const Padding(padding: EdgeInsets.only(top: 1), child: AppIcon(AppIcons.info, size: 15, color: AppColors.muted)),
+            Padding(padding: EdgeInsets.only(top: 1), child: AppIcon(AppIcons.info, size: 15, color: AppColors.muted)),
             Expanded(
               child: Text('${_cap(who)} does every exercise once, one after another. That is one round. Then rests and starts the next round.',
                   style: AppText.cap),
@@ -142,7 +142,7 @@ Future<List<Map>?> showCircuitDrawer(BuildContext context,
           ),
           Container(
             padding: const EdgeInsets.only(top: 14),
-            decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+            decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
             child: Row(children: [
               Expanded(child: Text('Exercises${d.rows.isEmpty ? '' : ' (${d.rows.length})'}', style: AppText.s(14, W.w7))),
               AppButton('Add exercises', icon: AppIcons.plus, size: BtnSize.sm, onPressed: () => add(ctx)),

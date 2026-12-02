@@ -13,7 +13,7 @@ import '../../trainer/more/more_screen.dart' show MoreGroup, MoreMeCard, MoreRow
 class AdminMoreScreen extends StatelessWidget {
   const AdminMoreScreen({super.key});
 
-  static const _groups = [
+  static List<(String, List<(String, String, AppIconData, Color, Color)>)> get _groups => [
     ('Pages', [
       ('Trainers', '/trainers', AppIcons.trainers, AppColors.mbBlueBg, AppColors.accent),
       ('Activity log', '/activity', AppIcons.activity, AppColors.mbTealBg, AppColors.mbTealFg),

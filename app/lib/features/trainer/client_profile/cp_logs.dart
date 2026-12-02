@@ -198,7 +198,7 @@ class _CpLogsTabState extends State<CpLogsTab> {
       pager: _pager(),
       child: empty
           ? Container(
-              decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+              decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
               child: EmptyState(emptyTitle, sub: emptySub, icon: AppIcons.clipboard),
             )
           : switch (slot) {

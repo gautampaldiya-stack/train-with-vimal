@@ -645,7 +645,7 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
 24. ✅ (Probid 2 Dec) Units & preferences wapas + client ke units pure app me (charts, exercises, logs, workouts, Progress, check-ins, water, setup); Week starts on hataya. *(D-105)*
 25. ✅ (Probid 2 Dec) Client profile par Book session button (coach + admin): Coaching card + ⋯ menu, Calendar wala New session drawer client pehle se chuna hua.
 26. ✅ (Probid 2 Dec) Client web pages: sab pages ek jaisi width (main 1080, andar ke 760, beech me), header ek jaisa, Compare weeks cards chhote. *(D-106)*
-20. ⬜ (Probid 2 Dec) Light / Dark theme + brand colour (park se bahar).
+20. ✅ (Probid 2 Dec) Light / Dark theme + brand colour (park se bahar). Part 1 ✅: client dark (Light / Dark / Like my phone), log-in pages phone ke hisaab se, brand colour client + staff dono me. *(D-107)* Part 2 ✅: coach / admin dark mode (My profile → Account → Appearance).
 21. ✅ (Probid 2 Dec) Web debug console me red errors (ERR_INSUFFICIENT_RESOURCES) → Flutter loader issue, `app/tool/web_debug.bat`. *(D-103)*
 22. ✅ (Probid 2 Dec) Web par keyboard se app chale: Tab / Enter / Space / Esc. *(D-103)*
 23. ✅ (Probid 2 Dec) Reorder modal / sheet flat: card jaisa nahi, andar left-right padding nahi. *(D-103)*
@@ -749,4 +749,4 @@ Remaining me ye **abhi code me nahi** hai (`bpm`, `Circuit`, `Swap days`, `Send 
 28 Oct ko `working` ko `develop` (`4ccacdd`) par wapas kiya gaya. D-61 … D-79 ka kaam (logger D-75, rest D-79, activity detail D-69, invite links D-70, meal-plan totals D-71, form config D-68, Progress weeks D-74, dark theme D-78, ...) sirf `/mnt/project-files/backup-oct28/working-before-rollback-d059df1.bundle` me hai. Jo items upar ⬜ hain par pehle bane the, unhe bundle se wapas laya ja sakta hai (Probid ki haan par).
 
 ## Park ki hui cheezein (jab tak Probid na bole mat banao)
-Daily summary design · Gym news admin screen · client brand colour / dark theme · phone health data · WhatsApp · iOS Live Activity (iOS app try karte waqt yaad dilana).
+Daily summary design · Gym news admin screen · phone health data · WhatsApp · iOS Live Activity (iOS app try karte waqt yaad dilana).

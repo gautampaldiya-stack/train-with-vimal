@@ -167,9 +167,9 @@ class _ClientHabitsScreenState extends State<ClientHabitsScreen> {
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 14),
             decoration: BoxDecoration(
-              color: on ? AppColors.white : null,
+              color: on ? AppColors.segOn : null,
               borderRadius: BorderRadius.circular(6),
-              boxShadow: on ? const [BoxShadow(color: AppColors.shadowSoft, blurRadius: 2, offset: Offset(0, 1)), BoxShadow(color: AppColors.line, spreadRadius: 1)] : null,
+              boxShadow: on ? [BoxShadow(color: AppColors.shadowSoft, blurRadius: 2, offset: Offset(0, 1)), BoxShadow(color: AppColors.line, spreadRadius: 1)] : null,
             ),
             child: Text(l, style: AppText.s(13, W.w6, color: on || h ? AppColors.text : AppColors.text2)),
           ),
@@ -208,7 +208,7 @@ class _ClientHabitsScreenState extends State<ClientHabitsScreen> {
                   builder: (_, h, _) {
                     final on = DateUtils.isSameDay(day.date, c.day ?? DateTime.now()); // at once, not after the load
                     final l = Text(letter(day.date), style: AppText.s(web ? 12 : 11, W.w6, color: on ? AppColors.daySubOn : AppColors.muted));
-                    final n = Text('${day.date.day}', style: AppText.s(web ? 14 : 15, W.w8, color: on ? AppColors.white : AppColors.text));
+                    final n = Text('${day.date.day}', style: AppText.s(web ? 14 : 15, W.w8, color: on ? AppColors.onInk : AppColors.text));
                     final m = _mark(day.state);
                     return Container(
                       padding: web ? const EdgeInsets.symmetric(vertical: 7) : const EdgeInsets.fromLTRB(0, 7, 0, 6),
@@ -232,7 +232,7 @@ class _ClientHabitsScreenState extends State<ClientHabitsScreen> {
       height: 16,
       alignment: Alignment.center,
       decoration: BoxDecoration(color: done ? AppColors.okSolid : (state == 'part' || state == 'missed' ? AppColors.partDay : AppColors.dayOff), shape: BoxShape.circle),
-      child: done ? const AppIcon(AppIcons.check, size: 11, color: AppColors.white, stroke: 2.6) : null,
+      child: done ? const AppIcon(AppIcons.check, size: 11, color: AppColors.onAccent, stroke: 2.6) : null,
     );
   }
 
@@ -390,7 +390,7 @@ class _ClientHabitsScreenState extends State<ClientHabitsScreen> {
             padding: const EdgeInsets.fromLTRB(4, 4, 0, 4),
             child: Row(mainAxisSize: MainAxisSize.min, spacing: 1, children: [
               Text('Details', style: AppText.s(12, W.w7, color: AppColors.accentText).copyWith(decoration: h ? TextDecoration.underline : null, decorationColor: AppColors.accentText)),
-              const AppIcon(AppIcons.chevronRight, size: 13, color: AppColors.accentText),
+              AppIcon(AppIcons.chevronRight, size: 13, color: AppColors.accentText),
             ]),
           ),
         ),
@@ -411,7 +411,7 @@ class _ClientHabitsScreenState extends State<ClientHabitsScreen> {
               shape: BoxShape.circle,
               border: done ? null : Border.all(color: h ? AppColors.accent : AppColors.tickRing, width: 1.5),
             ),
-            child: AppIcon(AppIcons.check, size: 16, stroke: 2.6, color: done ? AppColors.white : (h ? AppColors.accent : AppColors.tickRing)),
+            child: AppIcon(AppIcons.check, size: 16, stroke: 2.6, color: done ? AppColors.onAccent : (h ? AppColors.accent : AppColors.tickRing)),
           ),
         ),
       );
@@ -543,7 +543,7 @@ class _ClientHabitsScreenState extends State<ClientHabitsScreen> {
     }
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 9),
-      decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+      decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
       child: Row(spacing: 10, children: [
         Semantics(
           button: true,
@@ -559,7 +559,7 @@ class _ClientHabitsScreenState extends State<ClientHabitsScreen> {
                 color: tk ? AppColors.okSolid : (missed ? AppColors.missTickBg : AppColors.white),
                 border: Border.all(color: tk || h ? AppColors.okSolid : (missed ? AppColors.missBar : AppColors.tickRing), width: 1.5),
               ),
-              child: tk ? const AppIcon(AppIcons.check, size: 14, color: AppColors.white, stroke: 2.6) : null,
+              child: tk ? const AppIcon(AppIcons.check, size: 14, color: AppColors.onAccent, stroke: 2.6) : null,
             ),
           ),
         ),
@@ -592,7 +592,7 @@ class _ClientHabitsScreenState extends State<ClientHabitsScreen> {
             borderRadius: BorderRadius.circular(8),
             border: pri ? null : Border.all(color: AppColors.line),
           ),
-          child: Text(t, style: AppText.s(12.5, W.w7, color: pri ? AppColors.white : AppColors.text)),
+          child: Text(t, style: AppText.s(12.5, W.w7, color: pri ? AppColors.onAccent : AppColors.text)),
         ),
       );
 
@@ -609,7 +609,7 @@ class _ClientHabitsScreenState extends State<ClientHabitsScreen> {
       ]),
       if (w.best != null)
         Row(spacing: 6, children: [
-          const AppIcon(AppIcons.flame, size: 14, color: AppColors.streak),
+          AppIcon(AppIcons.flame, size: 14, color: AppColors.streak),
           Flexible(
             child: Text('Best streak: ${w.best!.name} · ${w.best!.days} ${w.best!.days == 1 ? 'day' : 'days'}',
                 style: AppText.s(12.5, W.w7, color: AppColors.streak)),
@@ -730,19 +730,19 @@ class _ClientHabitsScreenState extends State<ClientHabitsScreen> {
                     _ => null,
                   },
                   gradient: st == 'off'
-                      ? const LinearGradient(begin: Alignment.topLeft, end: Alignment(-0.6, -0.6), tileMode: TileMode.repeated, colors: [AppColors.offA, AppColors.offA, AppColors.offB, AppColors.offB], stops: [0, .5, .5, 1])
+                      ? LinearGradient(begin: Alignment.topLeft, end: Alignment(-0.6, -0.6), tileMode: TileMode.repeated, colors: [AppColors.offA, AppColors.offA, AppColors.offB, AppColors.offB], stops: [0, .5, .5, 1])
                       : null,
                   border: st == 'today'
                       ? Border.all(color: AppColors.accent, width: 2)
                       : st == 'coming'
                           ? Border.all(color: AppColors.futLine)
                           : null,
-                  boxShadow: h && st != 'off' ? const [BoxShadow(color: AppColors.accentSoft, spreadRadius: 2)] : null,
+                  boxShadow: h && st != 'off' ? [BoxShadow(color: AppColors.accentSoft, spreadRadius: 2)] : null,
                 ),
                 child: st == 'done'
-                    ? const AppIcon(AppIcons.check, size: 12, color: AppColors.white, stroke: 2.8)
+                    ? const AppIcon(AppIcons.check, size: 12, color: AppColors.onAccent, stroke: 2.8)
                     : st == 'missed'
-                        ? const AppIcon(AppIcons.close, size: 12, color: AppColors.badText, stroke: 2.8)
+                        ? AppIcon(AppIcons.close, size: 12, color: AppColors.badText, stroke: 2.8)
                         : null,
               ),
             ),
@@ -766,7 +766,7 @@ class _ClientHabitsScreenState extends State<ClientHabitsScreen> {
         for (final r in rows)
           Container(
             padding: const EdgeInsets.symmetric(vertical: 6),
-            decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+            decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
             child: Row(spacing: 2, children: [
               Expanded(
                 child: Hover(

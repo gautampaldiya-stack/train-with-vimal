@@ -65,7 +65,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             final e = c.error;
             return Center(
               child: e == null
-                  ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))
+                  ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))
                   : EmptyState(e.offline ? 'You are offline' : 'Could not load your dashboard',
                       sub: e.offline ? 'Connect to the internet and try again.' : e.message, action: AppButton('Try again', onPressed: c.load)),
             );
@@ -192,7 +192,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               Expanded(
                 child: Container(
                   padding: const EdgeInsets.fromLTRB(8, 8, 8, 9),
-                  decoration: BoxDecoration(border: i == 0 ? null : const Border(left: BorderSide(color: AppColors.line))),
+                  decoration: BoxDecoration(border: i == 0 ? null : Border(left: BorderSide(color: AppColors.line))),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
                     CutText(s.$3, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(16, W.w8, h: 1.2, tabular: true)),
                     CutText(s.$2, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.s(10.5, W.w6, color: AppColors.muted, h: 1.25)),
@@ -250,7 +250,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 color: h ? AppColors.hover : null,
-                border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line)),
+                border: i == 0 ? null : Border(top: BorderSide(color: AppColors.line)),
               ),
               child: Row(spacing: 10, children: [
                 _GlIcon(g),
@@ -261,7 +261,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   ]),
                 ),
                 Text('${g.n}', style: AppText.s(17, W.w8, tabular: true)),
-                const AppIcon(AppIcons.chevronRight, size: 14, color: AppColors.line2),
+                AppIcon(AppIcons.chevronRight, size: 14, color: AppColors.line2),
               ]),
             ),
           ),
@@ -374,7 +374,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                decoration: const BoxDecoration(color: AppColors.tableHead, border: Border(bottom: BorderSide(color: AppColors.line), top: BorderSide(color: AppColors.line))),
+                decoration: BoxDecoration(color: AppColors.tableHead, border: Border(bottom: BorderSide(color: AppColors.line), top: BorderSide(color: AppColors.line))),
                 child: _cells([
                   for (final h in ['Trainer', 'Clients', 'Adherence', 'Avg reply']) CutText(h, maxLines: 1, style: AppText.s(12, W.w7, color: AppColors.muted)),
                 ]),
@@ -403,7 +403,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         onTap: () => context.go('/trainers/${t.id}'),
         builder: (_, h, _) => Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-          decoration: BoxDecoration(color: h ? AppColors.hover : null, border: last ? null : const Border(bottom: BorderSide(color: AppColors.line))),
+          decoration: BoxDecoration(color: h ? AppColors.hover : null, border: last ? null : Border(bottom: BorderSide(color: AppColors.line))),
           child: _cells([
             Row(spacing: 10, children: [
               _Av(t.name, t.initials, t.color),
@@ -424,7 +424,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         onTap: () => context.go('/trainers/${t.id}'),
         builder: (_, h, _) => Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-          decoration: BoxDecoration(color: h ? AppColors.hover : null, border: Border(top: first ? const BorderSide(color: AppColors.line) : BorderSide.none, bottom: const BorderSide(color: AppColors.line))),
+          decoration: BoxDecoration(color: h ? AppColors.hover : null, border: Border(top: first ? BorderSide(color: AppColors.line) : BorderSide.none, bottom: BorderSide(color: AppColors.line))),
           child: Row(spacing: 12, children: [
             _Av(t.name, t.initials, t.color),
             Expanded(
@@ -488,7 +488,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 ? Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                     child: Row(mainAxisSize: MainAxisSize.min, spacing: 4, children: [
-                      const AppIcon(AppIcons.check, size: 14, color: AppColors.muted),
+                      AppIcon(AppIcons.check, size: 14, color: AppColors.muted),
                       Text('Reminded', style: AppText.s(12.5, W.w7, color: AppColors.muted)),
                     ]),
                   )
@@ -693,7 +693,7 @@ class _Profile extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppColors.meAvBg,
                 shape: BoxShape.circle,
-                boxShadow: h ? const [BoxShadow(color: AppColors.accentSoft, spreadRadius: 3)] : null,
+                boxShadow: h ? [BoxShadow(color: AppColors.accentSoft, spreadRadius: 3)] : null,
               ),
               child: Text((Services.session.me?.name ?? 'V').characters.first, style: AppText.s(13, W.w8, color: AppColors.accentText)),
             ),

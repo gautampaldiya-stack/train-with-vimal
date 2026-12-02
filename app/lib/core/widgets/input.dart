@@ -202,7 +202,7 @@ class AppCheckbox extends StatelessWidget {
               borderRadius: AppRadius.all(5),
               border: Border.all(color: value ? AppColors.accent : AppColors.line2, width: 1.5),
             ),
-            child: value ? Icon(Icons.check_rounded, size: size - 4, color: AppColors.white) : null,
+            child: value ? Icon(Icons.check_rounded, size: size - 4, color: AppColors.onAccent) : null,
           ),
         ),
       );
@@ -250,7 +250,7 @@ class AppToggle extends StatelessWidget {
             child: AnimatedAlign(
               duration: const Duration(milliseconds: 150),
               alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-              child: Container(width: height - 4, height: height - 4, decoration: const BoxDecoration(color: AppColors.white, shape: BoxShape.circle)),
+              child: Container(width: height - 4, height: height - 4, decoration: BoxDecoration(color: AppColors.onAccent, shape: BoxShape.circle)),
             ),
           ),
         ),

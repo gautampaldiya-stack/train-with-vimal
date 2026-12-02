@@ -104,7 +104,7 @@ class _ProgressWeeksScreenState extends State<ProgressWeeksScreen> {
           child: Column(children: [
             Row(mainAxisSize: MainAxisSize.min, spacing: 4, children: [
               Flexible(child: CutText(named, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(15, W.w8))),
-              const AppIcon(AppIcons.chevronDown, size: 16, color: AppColors.muted),
+              AppIcon(AppIcons.chevronDown, size: 16, color: AppColors.muted),
             ]),
             if (named != _range(m)) Text(_range(m), style: AppText.s(11.5, W.w5, color: AppColors.muted)),
           ]),
@@ -163,7 +163,7 @@ class _ProgressWeeksScreenState extends State<ProgressWeeksScreen> {
           padding: const EdgeInsets.all(32),
           child: Center(
             child: _error == null
-                ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.4, color: AppColors.accent))
+                ? SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.4, color: AppColors.accent))
                 : Column(spacing: 8, children: [
                     Text(_error!, textAlign: TextAlign.center, style: AppText.s(14, W.w5, color: AppColors.text2)),
                     TextButton(onPressed: _load, child: Text('Try again', style: AppText.s(14, W.w7, color: AppColors.accent))),
@@ -220,7 +220,7 @@ class _ProgressWeeksScreenState extends State<ProgressWeeksScreen> {
       ]),
       if (kids.isEmpty) Text('Nothing logged in these weeks', style: AppText.s(13, W.w5, color: AppColors.muted)),
       for (final (i, k) in kids.indexed) ...[
-        if (i > 0) const Divider(height: 1, thickness: 1, color: AppColors.line),
+        if (i > 0) Divider(height: 1, thickness: 1, color: AppColors.line),
         k,
       ],
     ]);

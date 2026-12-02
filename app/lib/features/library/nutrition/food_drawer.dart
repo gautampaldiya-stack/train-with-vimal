@@ -341,7 +341,7 @@ class _FoodFormState extends State<_FoodForm> {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           color: on ? AppColors.accentSoft : null,
-          border: const Border(top: BorderSide(color: AppColors.line)),
+          border: Border(top: BorderSide(color: AppColors.line)),
         ),
         child: Row(spacing: 8, children: [
           SizedBox(width: 28, child: _Radio(on: on, onTap: () => _pickDefault(i))),
@@ -403,7 +403,7 @@ class _FoodFormState extends State<_FoodForm> {
                       }))),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-          decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+          decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
           alignment: Alignment.centerLeft,
           child: Builder(
             builder: (b) => AppButton('Add unit', kind: BtnKind.text, icon: AppIcons.plus, onPressed: units.length >= 12
@@ -422,7 +422,7 @@ class _FoodFormState extends State<_FoodForm> {
         Container(
           margin: const EdgeInsets.fromLTRB(0, 0, 0, 0),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: const BoxDecoration(color: AppColors.sub, borderRadius: BorderRadius.vertical(bottom: Radius.circular(9))),
+          decoration: BoxDecoration(color: AppColors.sub, borderRadius: BorderRadius.vertical(bottom: Radius.circular(9))),
           child: Wrap(spacing: 10, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
             Text('Default serving', style: AppText.s(13, W.w7)),
             SizedBox(
@@ -538,7 +538,7 @@ class _FoodFormState extends State<_FoodForm> {
                 padding: const EdgeInsets.only(left: 10, right: 2),
                 decoration: BoxDecoration(border: Border.all(color: AppColors.line), borderRadius: AppRadius.all(8)),
                 child: Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
-                  const AppIcon(AppIcons.swap, size: 14, color: AppColors.muted),
+                  AppIcon(AppIcons.swap, size: 14, color: AppColors.muted),
                   Text(swapNames[s] ?? '…', style: AppText.s(13, W.w6)),
                   AppIconButton(AppIcons.close, tooltip: 'Remove', small: true, ghost: true, onPressed: () => setState(() => swaps.remove(s))),
                 ]),
@@ -595,16 +595,16 @@ class _FoodFormState extends State<_FoodForm> {
                 },
                 builder: (_, h, _) => Container(
                   padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 9),
-                  decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line))),
+                  decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: AppColors.line))),
                   child: Row(spacing: 10, children: [
-                    const AppIcon(AppIcons.apple, size: 16, color: AppColors.okText),
+                    AppIcon(AppIcons.apple, size: 16, color: AppColors.okText),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
                         Text(e.value.$1, style: AppText.s(13.5, W.w7, color: h ? AppColors.accentText : AppColors.text)),
                         Text(e.value.$2.join(', '), style: AppText.s(12, W.w4, color: AppColors.muted)),
                       ]),
                     ),
-                    const AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.muted),
+                    AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.muted),
                   ]),
                 ),
               ),
@@ -641,7 +641,7 @@ class _FoodFormState extends State<_FoodForm> {
             ),
           ]),
         ),
-        const AppIcon(AppIcons.plus, size: 18, color: AppColors.accent),
+        AppIcon(AppIcons.plus, size: 18, color: AppColors.accent),
       ]),
     );
   }
@@ -666,7 +666,7 @@ class _Radio extends StatelessWidget {
               height: 18,
               alignment: Alignment.center,
               decoration: BoxDecoration(color: AppColors.card, shape: BoxShape.circle, border: Border.all(color: on || h ? AppColors.accent : AppColors.line2, width: 1.5)),
-              child: on ? Container(width: 8, height: 8, decoration: const BoxDecoration(color: AppColors.accent, shape: BoxShape.circle)) : null,
+              child: on ? Container(width: 8, height: 8, decoration: BoxDecoration(color: AppColors.accent, shape: BoxShape.circle)) : null,
             ),
           ),
         ),
@@ -774,7 +774,7 @@ class _SwapPickerState extends State<_SwapPicker> {
         ),
         Expanded(
           child: loading
-              ? const Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5))
+              ? Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5))
               : rows.isEmpty
                   ? Center(child: Text(scope == 'group' ? 'No other foods in this group.' : 'No foods found.', style: AppText.s(13, W.w5, color: AppColors.muted)))
                   : ListView(children: [

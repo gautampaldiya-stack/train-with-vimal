@@ -34,7 +34,7 @@ class AppSelect extends StatelessWidget {
               if (icon != null) AppIcon(icon!, size: 15, color: AppColors.text2),
               if (lead != null) Text(lead!, style: AppText.s(13.5, W.w5, color: AppColors.muted)),
               Expanded(child: CutText(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13.5, W.w6))),
-              const AppIcon(AppIcons.chevronDown, size: 16, color: AppColors.muted),
+              AppIcon(AppIcons.chevronDown, size: 16, color: AppColors.muted),
             ]),
           ),
         ),

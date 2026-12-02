@@ -315,7 +315,7 @@ class _ClientMoreScreenState extends State<ClientMoreScreen> {
                   CutText('Coach ${d.coachFirst} · Profile & activity', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12.5, W.w4, color: AppColors.muted)),
                 ]),
               ),
-              const AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.muted),
+              AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.muted),
             ]),
           ),
         ),
@@ -326,7 +326,7 @@ class _ClientMoreScreenState extends State<ClientMoreScreen> {
         decoration: BoxDecoration(color: AppColors.moBan, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.amberLine)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
           Row(spacing: 10, children: [
-            const AppIcon(AppIcons.alert, size: 18, color: AppColors.amberDeep),
+            AppIcon(AppIcons.alert, size: 18, color: AppColors.amberDeep),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
                 Text('Account deletion on ${dayShort(d.deletionOn!)}', style: AppText.s(13.5, W.w7)),
@@ -362,7 +362,7 @@ class _ClientMoreScreenState extends State<ClientMoreScreen> {
 
     Widget row(AppIconData icon, ChTone tone, String label, String value) => Container(
           padding: const EdgeInsets.only(top: 10),
-          decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+          decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
           child: Row(spacing: 10, children: [
             MoIc(icon, tone: tone, size: 30, radius: 9),
             Expanded(
@@ -464,8 +464,11 @@ class _ClientMoreScreenState extends State<ClientMoreScreen> {
         MoMenuRow(icon: AppIcons.info, title: 'About', sub: 'App version, what’s new', onTap: () => context.go('/more/about')),
       ];
 
-  /// 'kg · cm · litres' under Units & preferences.
-  String _unitsLine() => '${U.w} · ${U.len} · ${U.oz ? 'fl oz' : 'litres'}';
+  /// 'kg · cm · litres · light' under Units & preferences.
+  String _unitsLine() {
+    final t = switch (Services.session.me?.theme) { 'dark' => 'dark', 'system' => 'like my phone', _ => 'light' };
+    return '${U.w} · ${U.len} · ${U.oz ? 'fl oz' : 'litres'} · $t';
+  }
 
   /// Sound and vibration on "set complete" and "rest is over" (tracker G50). Kept on this phone.
   Future<void> _workoutFeel() async {
@@ -508,7 +511,7 @@ class _ClientMoreScreenState extends State<ClientMoreScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             decoration: BoxDecoration(color: h ? AppColors.badBg : AppColors.white, borderRadius: BorderRadius.circular(wide ? 12 : 10), border: Border.all(color: AppColors.line)),
             child: Row(mainAxisSize: wide ? MainAxisSize.max : MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, spacing: 8, children: [
-              const AppIcon(AppIcons.logout, size: 16, color: AppColors.badText),
+              AppIcon(AppIcons.logout, size: 16, color: AppColors.badText),
               Text('Log out', style: AppText.s(wide ? 14.5 : 14, W.w7, color: AppColors.badText)),
             ]),
           ),
@@ -523,7 +526,7 @@ class _ClientMoreScreenState extends State<ClientMoreScreen> {
       _Head(title: title, sub: sub, actions: actions, onBack: () => context.go(widget.from == 'home' ? '/home' : '/more'));
 
   /// The line between two Profile sections.
-  Widget _secLine() => const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: Divider(height: 1, thickness: 1, color: AppColors.line));
+  Widget _secLine() => Padding(padding: EdgeInsets.symmetric(vertical: 6), child: Divider(height: 1, thickness: 1, color: AppColors.line));
 
   /// Details: a card on the web Overview; on the phone Profile ([flat]) the head (avatar, name, Edit) and a
   /// "Personal details" section.
@@ -693,7 +696,7 @@ class _ClientMoreScreenState extends State<ClientMoreScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   if (_pulling) const Skeleton(child: Column(children: [SkelRow(first: true), SkelRow()])),
                   for (final (i, n) in list.indexed) _noticeRow(n, first: i == 0 && !_pulling, last: i == list.length - 1),
-                  if (c.loadingMore) const Padding(padding: EdgeInsets.all(12), child: Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent)))),
+                  if (c.loadingMore) Padding(padding: EdgeInsets.all(12), child: Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent)))),
                 ]),
               );
 
@@ -717,7 +720,7 @@ class _ClientMoreScreenState extends State<ClientMoreScreen> {
       : CaBleed(
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            decoration: const BoxDecoration(color: AppColors.white, border: Border.symmetric(horizontal: BorderSide(color: AppColors.line))),
+            decoration: BoxDecoration(color: AppColors.white, border: Border.symmetric(horizontal: BorderSide(color: AppColors.line))),
             child: child,
           ),
         );
@@ -743,7 +746,7 @@ class _ClientMoreScreenState extends State<ClientMoreScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
           decoration: BoxDecoration(
             color: n.read ? null : AppColors.pickBg,
-            border: first ? null : const Border(top: BorderSide(color: AppColors.line)),
+            border: first ? null : Border(top: BorderSide(color: AppColors.line)),
             borderRadius: BorderRadius.vertical(top: Radius.circular(first ? 10 : 0), bottom: Radius.circular(last ? 10 : 0)),
           ),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 11, children: [
@@ -834,7 +837,7 @@ class _ClientMoreScreenState extends State<ClientMoreScreen> {
           onTap: () => showActivitySheet(context, a),
           builder: (_, h, _) => Container(
             padding: const EdgeInsets.symmetric(vertical: 10),
-            decoration: BoxDecoration(border: first ? null : const Border(top: BorderSide(color: AppColors.line))),
+            decoration: BoxDecoration(border: first ? null : Border(top: BorderSide(color: AppColors.line))),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
               MoIc(moIcon(a.icon), tone: moTone(a.color), size: 32),
               Expanded(

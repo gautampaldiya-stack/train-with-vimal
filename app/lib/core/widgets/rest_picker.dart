@@ -48,7 +48,7 @@ class RestField extends StatelessWidget {
           ),
           child: Row(spacing: 8, children: [
             Expanded(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13, W.w6, color: empty ? AppColors.muted : AppColors.text, tabular: true))),
-            const AppIcon(AppIcons.clock, size: 16, color: AppColors.muted),
+            AppIcon(AppIcons.clock, size: 16, color: AppColors.muted),
           ]),
         ),
       ),

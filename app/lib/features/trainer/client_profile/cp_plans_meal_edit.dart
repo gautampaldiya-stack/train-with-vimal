@@ -629,7 +629,7 @@ class _MealEditorState extends State<MealEditor> {
         Text('Edit ${a['plan_name']} for $first', style: AppText.s(17, W.w7, ls: -.2)),
         AppTooltip(
           message: 'Only $first’s copy changes. The master plan and other clients stay the same. Each day can have its own meals.',
-          child: const Padding(padding: EdgeInsets.all(3), child: AppIcon(AppIcons.info, size: 16, color: AppColors.muted)),
+          child: Padding(padding: EdgeInsets.all(3), child: AppIcon(AppIcons.info, size: 16, color: AppColors.muted)),
         ),
       ]),
       Text(
@@ -749,7 +749,7 @@ class _MealEditorState extends State<MealEditor> {
               height: 34,
               alignment: Alignment.center,
               decoration: BoxDecoration(color: AppColors.okBg, borderRadius: BorderRadius.circular(9)),
-              child: const AppIcon(AppIcons.clock, size: 17, color: AppColors.okText),
+              child: AppIcon(AppIcons.clock, size: 17, color: AppColors.okText),
             ),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
@@ -776,7 +776,7 @@ class _MealEditorState extends State<MealEditor> {
         ),
         Container(
           padding: const EdgeInsets.fromLTRB(8, 6, 16, 10),
-          decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+          decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
           child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 10, runSpacing: 4, children: [
             AppButton('Add food', kind: BtnKind.text, icon: AppIcons.plus, size: BtnSize.sm, onPressed: () => _addFood(mi)),
             Row(mainAxisSize: MainAxisSize.min, spacing: 12, children: [
@@ -804,7 +804,7 @@ class _MealEditorState extends State<MealEditor> {
       );
 
   /// `.cp-chd`: the blue "changed for the client" dot.
-  static Widget get _dot => Container(width: 7, height: 7, decoration: const BoxDecoration(color: AppColors.accent, shape: BoxShape.circle));
+  static Widget get _dot => Container(width: 7, height: 7, decoration: BoxDecoration(color: AppColors.accent, shape: BoxShape.circle));
 
   /// `.mb-fr`: food tile, name over amount (· Was: … when changed), swaps badge, P / C / F, kcal. On phone the
   /// row wraps: kcal on the first line, swaps and P / C / F under it. Tap: the Portion and swaps panel.
@@ -825,7 +825,7 @@ class _MealEditorState extends State<MealEditor> {
       height: 30,
       alignment: Alignment.center,
       decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [c1, c2])),
-      child: const AppIcon(AppIcons.apple, size: 16, color: AppColors.mediaFg),
+      child: AppIcon(AppIcons.apple, size: 16, color: AppColors.mediaFg),
     );
     final name = Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
       Row(spacing: 6, children: [
@@ -917,7 +917,7 @@ class _MealEditorState extends State<MealEditor> {
 
   Widget _label(String t, String tip) => Row(spacing: 4, children: [
         Text(t, style: AppText.label),
-        AppTooltip(message: tip, child: const Padding(padding: EdgeInsets.all(2), child: AppIcon(AppIcons.info, size: 14, color: AppColors.muted))),
+        AppTooltip(message: tip, child: Padding(padding: EdgeInsets.all(2), child: AppIcon(AppIcons.info, size: 14, color: AppColors.muted))),
       ]);
 
   /// `.mb-side` Portion and swaps: the picked food, its amount (− n +) and unit, grams and macros, the swaps the
@@ -935,7 +935,7 @@ class _MealEditorState extends State<MealEditor> {
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
         ?title,
         Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
-          const Padding(padding: EdgeInsets.only(top: 2), child: AppIcon(AppIcons.swap, size: 16, color: AppColors.muted)),
+          Padding(padding: EdgeInsets.only(top: 2), child: AppIcon(AppIcons.swap, size: 16, color: AppColors.muted)),
           Expanded(child: Text('Tap a food to change how much $first eats, its unit, or the swaps $she may use.', style: AppText.s(13, W.w5, color: AppColors.muted, h: 1.5))),
         ]),
       ]);
@@ -967,7 +967,7 @@ class _MealEditorState extends State<MealEditor> {
           decoration: BoxDecoration(color: AppColors.card, borderRadius: AppRadius.all(AppRadius.input), border: Border.all(color: h ? AppColors.lineHover : AppColors.line2)),
           child: Row(spacing: 6, children: [
             Expanded(child: CutText(u == null ? 'Grams' : '${u['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13.5, W.w6))),
-            const AppIcon(AppIcons.chevronDown, size: 16, color: AppColors.muted),
+            AppIcon(AppIcons.chevronDown, size: 16, color: AppColors.muted),
           ]),
         ),
       ),
@@ -986,7 +986,7 @@ class _MealEditorState extends State<MealEditor> {
           height: 34,
           alignment: Alignment.center,
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), gradient: LinearGradient(colors: [AppColors.mediaTiles[0].$1, AppColors.mediaTiles[0].$2])),
-          child: const AppIcon(AppIcons.apple, size: 18, color: AppColors.mediaFg),
+          child: AppIcon(AppIcons.apple, size: 18, color: AppColors.mediaFg),
         ),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
@@ -1031,7 +1031,7 @@ class _MealEditorState extends State<MealEditor> {
         for (var i = 0; i < swaps.length; i++)
           Container(
             padding: const EdgeInsets.symmetric(vertical: 8),
-            decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line))),
+            decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: AppColors.line))),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
               Expanded(
                 child: _swapText('${swaps[i]['name']}', _d(swaps[i]['quantity']), swaps[i]['unit'] == null ? null : '${swaps[i]['unit_name']}', _d(swaps[i]['grams']), swaps[i],
@@ -1081,7 +1081,7 @@ class _MealEditorState extends State<MealEditor> {
             Container(
               padding: const EdgeInsets.fromLTRB(4, 2, 4, 8),
               margin: const EdgeInsets.only(bottom: 4),
-              decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+              decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
               child: Row(spacing: 8, children: [
                 Expanded(child: Text('Pick an alternative', style: AppText.s(13, W.w7))),
                 SegmentedTabs(height: 28, items: const [TabItem('group', 'Same group'), TabItem('all', 'All foods')], value: s, onChanged: (v) => scope.value = v),
@@ -1105,7 +1105,7 @@ class _MealEditorState extends State<MealEditor> {
                 future: load(s, t),
                 builder: (_, snap) {
                   if (snap.hasError) return Padding(padding: const EdgeInsets.all(12), child: Text('Could not load the foods', style: AppText.s(12.5, W.w5, color: AppColors.muted)));
-                  if (!snap.hasData) return const Padding(padding: EdgeInsets.all(16), child: Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent))));
+                  if (!snap.hasData) return Padding(padding: EdgeInsets.all(16), child: Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent))));
                   final rows = snap.data!;
                   if (rows.isEmpty) {
                     return Padding(
@@ -1136,7 +1136,7 @@ class _MealEditorState extends State<MealEditor> {
                                   height: 32,
                                   alignment: Alignment.center,
                                   decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [c1, c2])),
-                                  child: const AppIcon(AppIcons.apple, size: 16, color: AppColors.mediaFg),
+                                  child: AppIcon(AppIcons.apple, size: 16, color: AppColors.mediaFg),
                                 ),
                                 Expanded(child: _swapText('${r['name']}', _d(r['quantity']), r['unit'] == null ? null : '${r['unit_name']}', _d(r['grams']), mac)),
                                 _MatchPill(_d(r['match']).round()),
@@ -1152,7 +1152,7 @@ class _MealEditorState extends State<MealEditor> {
             Container(
               margin: const EdgeInsets.only(top: 4),
               padding: const EdgeInsets.fromLTRB(8, 6, 8, 2),
-              decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+              decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
               child: Text('Amounts give the same calories as $por.', style: AppText.s(11.5, W.w6, color: AppColors.muted)),
             ),
           ]);
@@ -1215,7 +1215,7 @@ class _DangerText extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8),
           decoration: BoxDecoration(color: h ? AppColors.badBg : null, borderRadius: AppRadius.all(AppRadius.btn)),
           child: Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
-            const AppIcon(AppIcons.trash, size: 15, color: AppColors.badText),
+            AppIcon(AppIcons.trash, size: 15, color: AppColors.badText),
             Text(label, style: AppText.s(13, W.w7, color: AppColors.badText)),
           ]),
         ),
@@ -1409,7 +1409,7 @@ Future<void> showFoodPicker(
                     : ListView.separated(
                         padding: const EdgeInsets.only(top: 2, bottom: 12),
                         itemCount: rows.length,
-                        separatorBuilder: (_, _) => const Divider(height: 1, thickness: 1, color: AppColors.line),
+                        separatorBuilder: (_, _) => Divider(height: 1, thickness: 1, color: AppColors.line),
                         itemBuilder: (_, i) {
                           final id = '${rows[i]['id']}';
                           return _FoodPickRow(
@@ -1478,7 +1478,7 @@ class _FoodPickRow extends StatelessWidget {
           height: 30,
           alignment: Alignment.center,
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [c1, c2])),
-          child: const AppIcon(AppIcons.apple, size: 16, color: AppColors.mediaFg),
+          child: AppIcon(AppIcons.apple, size: 16, color: AppColors.mediaFg),
         ),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [

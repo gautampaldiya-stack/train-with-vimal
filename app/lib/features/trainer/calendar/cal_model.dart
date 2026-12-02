@@ -15,19 +15,23 @@ const calWd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const calWdLong = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 /// The grid runs 6 am – 10 pm, 60 px an hour.
-const calH0 = 6, calH1 = 22;
-const calHourPx = 60.0;
+final calH0 = 6, calH1 = 22;
+final calHourPx = 60.0;
 
 /// Session kinds as the boards name and colour them (`k-ss`, `k-qc`, `k-rv`).
 enum CalKind {
-  session('one_on_one', '1:1 session', 60, AppColors.kSsBg, AppColors.kSsText, AppColors.kSsDot),
-  call('quick_call', 'Quick call', 15, AppColors.kQcBg, AppColors.kQcText, AppColors.kQcDot),
-  review('program_review', 'Program review', 30, AppColors.kRvBg, AppColors.kRvText, AppColors.kRvDot);
+  session('one_on_one', '1:1 session', 60),
+  call('quick_call', 'Quick call', 15),
+  review('program_review', 'Program review', 30);
 
-  const CalKind(this.api, this.label, this.minutes, this.bg, this.fg, this.dot);
+  const CalKind(this.api, this.label, this.minutes);
   final String api, label;
   final int minutes;
-  final Color bg, fg, dot;
+
+  /// Colours read now, not kept: they follow the theme (D-107).
+  Color get bg => switch (this) { session => AppColors.kSsBg, call => AppColors.kQcBg, review => AppColors.kRvBg };
+  Color get fg => switch (this) { session => AppColors.kSsText, call => AppColors.kQcText, review => AppColors.kRvText };
+  Color get dot => switch (this) { session => AppColors.kSsDot, call => AppColors.kQcDot, review => AppColors.kRvDot };
 
   /// Quick calls and reviews are on a call unless the trainer picks In person.
   bool get onCall => this != CalKind.session;

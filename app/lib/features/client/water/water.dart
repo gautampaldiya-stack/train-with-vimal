@@ -201,9 +201,9 @@ class WaterUnitSwitch extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 7),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: on ? AppColors.white : null,
+              color: on ? AppColors.segOn : null,
               borderRadius: BorderRadius.circular(9),
-              boxShadow: on ? const [BoxShadow(color: Color(0x14171717), blurRadius: 2, offset: Offset(0, 1)), BoxShadow(color: AppColors.line, spreadRadius: 1)] : null,
+              boxShadow: on ? [BoxShadow(color: Color(0x14171717), blurRadius: 2, offset: Offset(0, 1)), BoxShadow(color: AppColors.line, spreadRadius: 1)] : null,
             ),
             child: Text(t, style: AppText.s(13, W.w8, color: on ? AppColors.skyMid : AppColors.muted)),
           ),
@@ -340,9 +340,9 @@ class _WaterHistoryState extends State<WaterHistory> {
       child: IntrinsicHeight(
         child: Row(children: [
           _stat(litres((w['avg_ml'] as num? ?? 0).toInt()), 'avg a day', ink: _water),
-          const VerticalDivider(width: 1, thickness: 1, color: AppColors.skySoft),
+          VerticalDivider(width: 1, thickness: 1, color: AppColors.skySoft),
           _stat('$hit of $n', 'days on target', ink: hit > 0 ? AppColors.okText : null),
-          const VerticalDivider(width: 1, thickness: 1, color: AppColors.skySoft),
+          VerticalDivider(width: 1, thickness: 1, color: AppColors.skySoft),
           _stat(litres((w['total_ml'] as num? ?? 0).toInt()), 'this week total'),
         ]),
       ),
@@ -362,7 +362,7 @@ class _WaterHistoryState extends State<WaterHistory> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
             Row(children: [
               Expanded(child: Text(label, style: AppText.s(12, W.w7, color: AppColors.muted))),
-              if (hit) const AppIcon(AppIcons.checkCircle, size: 15, color: AppColors.okText),
+              if (hit) AppIcon(AppIcons.checkCircle, size: 15, color: AppColors.okText),
             ]),
             Text.rich(TextSpan(children: [
               TextSpan(text: litres(ml), style: AppText.s(18, W.w8, color: hit ? AppColors.okText : _water)),

@@ -125,8 +125,8 @@ class _PickerState extends State<_Picker> {
           : FloatingActionButton.extended(
               backgroundColor: AppColors.accent,
               onPressed: () => Navigator.of(context).pop(_picked.values.toList()),
-              icon: const AppIcon(AppIcons.check, size: 18, color: AppColors.white, stroke: 2.6),
-              label: Text('Add ${_picked.length}', style: AppText.s(14.5, W.w7, color: AppColors.white)),
+              icon: const AppIcon(AppIcons.check, size: 18, color: AppColors.onAccent, stroke: 2.6),
+              label: Text('Add ${_picked.length}', style: AppText.s(14.5, W.w7, color: AppColors.onAccent)),
             ),
       body: SafeArea(
         bottom: false,
@@ -176,14 +176,14 @@ class _PickerState extends State<_Picker> {
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: Text(m.isEmpty ? 'All' : _cap(m),
-                            style: AppText.s(13, W.w7, color: _muscle == m ? AppColors.white : AppColors.text2)),
+                            style: AppText.s(13, W.w7, color: _muscle == m ? AppColors.onAccent : AppColors.text2)),
                       ),
                     ),
                   ),
               ],
             ),
           ),
-          const Divider(height: 1, color: AppColors.line),
+          Divider(height: 1, color: AppColors.line),
           Expanded(
             child: _error != null && _rows.isEmpty
                 ? Center(
@@ -200,7 +200,7 @@ class _PickerState extends State<_Picker> {
                         children: [
                           ...items,
                           if (_loading)
-                            const Padding(
+                            Padding(
                               padding: EdgeInsets.all(20),
                               child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: AppColors.accent))),
                             ),
@@ -241,7 +241,7 @@ class _PickerState extends State<_Picker> {
                 Text(sub, style: AppText.s(12.5, W.w5, color: AppColors.muted)),
             ]),
           ),
-          if (on) const AppIcon(AppIcons.check, size: 18, color: AppColors.accent, stroke: 2.8),
+          if (on) AppIcon(AppIcons.check, size: 18, color: AppColors.accent, stroke: 2.8),
         ]),
       ),
     );
@@ -293,7 +293,7 @@ Future<SkipChoice?> askSkip(BuildContext context, String name,
                         borderRadius: BorderRadius.circular(18),
                       ),
                       child: Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
-                        if (on) const AppIcon(AppIcons.check, size: 14, color: AppColors.accentText, stroke: 2.8),
+                        if (on) AppIcon(AppIcons.check, size: 14, color: AppColors.accentText, stroke: 2.8),
                         Text(r, style: AppText.s(13.5, W.w6, color: on ? AppColors.accentText : AppColors.text)),
                       ]),
                     );
@@ -314,7 +314,7 @@ Future<SkipChoice?> askSkip(BuildContext context, String name,
                 decoration: BoxDecoration(borderRadius: BorderRadius.circular(12)), // no outline (Probid 1 Dec)
                 child: Column(children: [
                   for (final (i, a) in alts.indexed) ...[
-                    if (i > 0) const Divider(height: 1, color: AppColors.line),
+                    if (i > 0) Divider(height: 1, color: AppColors.line),
                     Hover(
                       onTap: () => set(() => alt = identical(alt, a) ? null : a),
                       builder: (_, h, _) {
@@ -345,7 +345,7 @@ Future<SkipChoice?> askSkip(BuildContext context, String name,
                                 color: on ? AppColors.accent : null,
                                 border: Border.all(color: on ? AppColors.accent : AppColors.line, width: 1.5),
                               ),
-                              child: on ? const AppIcon(AppIcons.check, size: 12, color: AppColors.white, stroke: 3) : null,
+                              child: on ? const AppIcon(AppIcons.check, size: 12, color: AppColors.onAccent, stroke: 3) : null,
                             ),
                           ]),
                         );
@@ -396,7 +396,7 @@ Widget addExercisesBtn(VoidCallback onTap) => Semantics(
           // no fill and no border (Probid 30 Nov): only the blue text, a light tint while pressed
           decoration: BoxDecoration(color: h ? AppColors.accentSoft : null, borderRadius: BorderRadius.circular(12)),
           child: Row(mainAxisSize: MainAxisSize.min, spacing: 8, children: [
-            const AppIcon(AppIcons.plus, size: 16, color: AppColors.accentText, stroke: 2.4),
+            AppIcon(AppIcons.plus, size: 16, color: AppColors.accentText, stroke: 2.4),
             Text('ADD EXERCISES', style: AppText.s(14, W.w7, color: AppColors.accentText, ls: 1)),
           ]),
         ),

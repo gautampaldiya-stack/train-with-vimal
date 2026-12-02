@@ -39,7 +39,7 @@ class CircuitLog extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
           color: AppColors.ciHead,
           child: Row(spacing: 10, children: [
-            const AppIcon(AppIcons.repeat, size: 17, color: AppColors.ciText),
+            AppIcon(AppIcons.repeat, size: 17, color: AppColors.ciText),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
                 Text.rich(TextSpan(children: [
@@ -64,11 +64,11 @@ class CircuitLog extends StatelessWidget {
     final sets = [for (final s in (r['sets'] as List? ?? const [])) (s as Map).cast<String, dynamic>()];
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-      decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+      decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 5, children: [
         Row(spacing: 8, children: [
           Text('Round ${r['round']}', style: AppText.s(13, W.w8)),
-          if (ok) const AppIcon(AppIcons.check, size: 13, color: AppColors.ciText, stroke: 2.6),
+          if (ok) AppIcon(AppIcons.check, size: 13, color: AppColors.ciText, stroke: 2.6),
           Expanded(
             child: Text(ok ? (secs == null ? 'Done' : clockText(secs)) : 'Not finished',
                 textAlign: TextAlign.right, style: AppText.s(12.5, W.w7, color: ok ? AppColors.ciText : AppColors.muted, tabular: true)),

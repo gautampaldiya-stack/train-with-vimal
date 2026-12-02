@@ -101,7 +101,7 @@ class MoAvatar extends StatelessWidget {
         width: size,
         height: size,
         alignment: Alignment.center,
-        decoration: const BoxDecoration(color: AppColors.moAvBg, shape: BoxShape.circle),
+        decoration: BoxDecoration(color: AppColors.moAvBg, shape: BoxShape.circle),
         child: Text(initials, style: AppText.s(size > 50 ? 18 : 16, W.w8, color: AppColors.moAvText)),
       );
 }
@@ -135,7 +135,7 @@ class MoMenuRow extends StatelessWidget {
           onTap: onTap,
           builder: (_, h, _) => Container(
             padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
-            decoration: BoxDecoration(border: first ? null : const Border(top: BorderSide(color: AppColors.line))),
+            decoration: BoxDecoration(border: first ? null : Border(top: BorderSide(color: AppColors.line))),
             child: Row(spacing: 12, children: [
               MoIc(icon),
               Expanded(
@@ -145,7 +145,7 @@ class MoMenuRow extends StatelessWidget {
                 ]),
               ),
               if (pill != null) MoPill(pill!, tone: pillTone),
-              if (onTap != null) const AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.muted),
+              if (onTap != null) AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.muted),
             ]),
           ),
         ),
@@ -181,7 +181,7 @@ Widget moKvs(List<(String, String)> rows, {double size = 13, double pad = 9}) =>
       for (final (i, (l, v)) in rows.indexed)
         Container(
           padding: EdgeInsets.symmetric(vertical: pad),
-          decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line))),
+          decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: AppColors.line))),
           // spaceBetween: the space a short label leaves goes between label and value, so the value sits on the
           // right edge (Probid 1 Dec: values were showing in the middle)
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, spacing: 12, children: [
@@ -212,7 +212,7 @@ class MoSwitch extends StatelessWidget {
             width: 16,
             height: 16,
             margin: const EdgeInsets.all(3),
-            decoration: const BoxDecoration(color: AppColors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Color(0x33000000), blurRadius: 2, offset: Offset(0, 1))]),
+            decoration: BoxDecoration(color: AppColors.onAccent, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Color(0x33000000), blurRadius: 2, offset: Offset(0, 1))]),
           ),
         ),
       );
@@ -234,7 +234,7 @@ class MoToggleRow extends StatelessWidget {
           onTap: onTap,
           builder: (_, h, _) => Container(
             padding: EdgeInsets.symmetric(vertical: line ? 9 : 0),
-            decoration: BoxDecoration(border: first || !line ? null : const Border(top: BorderSide(color: AppColors.line))),
+            decoration: BoxDecoration(border: first || !line ? null : Border(top: BorderSide(color: AppColors.line))),
             child: Row(spacing: 10, children: [
               if (icon != null) MoIc(icon!, tone: tone, size: 30, radius: 9),
               Expanded(
@@ -272,9 +272,9 @@ class MoSeg extends StatelessWidget {
                     height: 32,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: i == index ? AppColors.white : null,
+                      color: i == index ? AppColors.segOn : null,
                       borderRadius: BorderRadius.circular(8),
-                      boxShadow: i == index ? const [BoxShadow(color: AppColors.shadowSoft, blurRadius: 2, offset: Offset(0, 1)), BoxShadow(color: AppColors.line, spreadRadius: 1)] : null,
+                      boxShadow: i == index ? [BoxShadow(color: AppColors.shadowSoft, blurRadius: 2, offset: Offset(0, 1)), BoxShadow(color: AppColors.line, spreadRadius: 1)] : null,
                     ),
                     child: Text(o, style: AppText.s(13, W.w6, color: i == index || h ? AppColors.text : AppColors.text2)),
                   ),
@@ -311,7 +311,7 @@ class MoChips extends StatelessWidget {
                     ? (h ? AppColors.outlineHover : AppColors.white, AppColors.line, AppColors.text2)
                     : blue
                         ? (AppColors.accentSoft, AppColors.accent, AppColors.accentText)
-                        : (AppColors.text, AppColors.text, AppColors.white);
+                        : (AppColors.text, AppColors.text, AppColors.onInk);
                 return Container(
                   height: height,
                   padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -347,9 +347,9 @@ class MoTabs extends StatelessWidget {
               padding: EdgeInsets.symmetric(horizontal: fit ? 16 : 6),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: i == index ? AppColors.white : null,
+                color: i == index ? AppColors.segOn : null,
                 borderRadius: BorderRadius.circular(6),
-                boxShadow: i == index ? const [BoxShadow(color: AppColors.shadowSoft, blurRadius: 2, offset: Offset(0, 1)), BoxShadow(color: AppColors.line, spreadRadius: 1)] : null,
+                boxShadow: i == index ? [BoxShadow(color: AppColors.shadowSoft, blurRadius: 2, offset: Offset(0, 1)), BoxShadow(color: AppColors.line, spreadRadius: 1)] : null,
               ),
               child: Text(labels[i], maxLines: 1, style: AppText.s(13, W.w6, color: i == index || h ? AppColors.text : AppColors.text2)),
             ),

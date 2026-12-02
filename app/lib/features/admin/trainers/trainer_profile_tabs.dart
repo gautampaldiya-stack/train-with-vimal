@@ -151,7 +151,7 @@ class _TpClientsTabState extends State<TpClientsTab> {
           if (rows.isNotEmpty)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+              decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
               child: Text('Showing ${rows.length} of ${nf > 0 || search.isNotEmpty ? count : total} · most recent first', style: AppText.s(12, W.w5, color: AppColors.muted)),
             ),
         ]),
@@ -273,7 +273,7 @@ class _TpClientsTabState extends State<TpClientsTab> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Container(
               height: 34,
-              decoration: const BoxDecoration(color: AppColors.tableHeadDt, border: Border.symmetric(horizontal: BorderSide(color: AppColors.line))),
+              decoration: BoxDecoration(color: AppColors.tableHeadDt, border: Border.symmetric(horizontal: BorderSide(color: AppColors.line))),
               child: Row(children: [
                 for (final (i, x) in _cols.indexed)
                   cell(i, Text(head(i).toUpperCase(), maxLines: 1, softWrap: false, style: tableHeadStyle), right: x.$3),
@@ -284,7 +284,7 @@ class _TpClientsTabState extends State<TpClientsTab> {
                 onTap: () => context.go('/clients/${r['id']}'),
                 builder: (_, h, _) => Container(
                   height: 49,
-                  decoration: BoxDecoration(color: h ? AppColors.hover : null, border: i == rows.length - 1 ? null : const Border(bottom: BorderSide(color: AppColors.line))),
+                  decoration: BoxDecoration(color: h ? AppColors.hover : null, border: i == rows.length - 1 ? null : Border(bottom: BorderSide(color: AppColors.line))),
                   child: Row(children: [
                     cell(
                         0,
@@ -323,7 +323,7 @@ class _TpClientsTabState extends State<TpClientsTab> {
             onTap: () => context.go('/clients/${r['id']}'),
             builder: (_, h, _) => Container(
               padding: const EdgeInsets.fromLTRB(14, 11, 12, 11),
-              decoration: BoxDecoration(color: h ? AppColors.hover : null, border: const Border(top: BorderSide(color: AppColors.line))),
+              decoration: BoxDecoration(color: h ? AppColors.hover : null, border: Border(top: BorderSide(color: AppColors.line))),
               child: Row(spacing: 10, children: [
                 _avatar(r, size: 32),
                 Expanded(
@@ -439,7 +439,7 @@ class _TpAccessTabState extends State<TpAccessTab> {
                   padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
                   decoration: BoxDecoration(
                     color: level == t ? AppColors.hover : (h ? AppColors.sub : null),
-                    border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line)),
+                    border: i == 0 ? null : Border(top: BorderSide(color: AppColors.line)),
                   ),
                   child: Row(spacing: 10, children: [
                     AppRadio(selected: level == t, onTap: () => _pick(t)),
@@ -459,7 +459,7 @@ class _TpAccessTabState extends State<TpAccessTab> {
     final ch = changes;
     Widget sumRow(String k, String v, {Color? color, bool first = false}) => Container(
           padding: const EdgeInsets.symmetric(vertical: 9),
-          decoration: BoxDecoration(border: first ? null : const Border(top: BorderSide(color: AppColors.line))),
+          decoration: BoxDecoration(border: first ? null : Border(top: BorderSide(color: AppColors.line))),
           child: Row(spacing: 12, children: [
             Expanded(child: Text(k, style: AppText.s(13, W.w5, color: AppColors.muted))),
             Flexible(fit: FlexFit.tight, child: Text(v, textAlign: TextAlign.right, style: AppText.s(13, W.w7, color: color ?? AppColors.text))),
@@ -498,7 +498,7 @@ class _TpAccessTabState extends State<TpAccessTab> {
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         decoration: BoxDecoration(borderRadius: AppRadius.all(10), border: Border.all(color: AppColors.line2)),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
-          const Padding(padding: EdgeInsets.only(top: 2), child: AppIcon(AppIcons.lock, size: 16, color: AppColors.muted)),
+          Padding(padding: EdgeInsets.only(top: 2), child: AppIcon(AppIcons.lock, size: 16, color: AppColors.muted)),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
               Text('Only for admins. Never given to a trainer.', style: AppText.s(13, W.w6)),

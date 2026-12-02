@@ -35,8 +35,8 @@ class AppButton extends StatelessWidget {
       onTap: disabled ? null : onPressed,
       builder: (context, hov, _) {
         final (bg, fg, border) = switch (kind) {
-          BtnKind.primary => (hov ? AppColors.accentHover : AppColors.accent, AppColors.white, null),
-          BtnKind.dark => (hov ? AppColors.darkHover : AppColors.text, AppColors.white, null),
+          BtnKind.primary => (hov ? AppColors.accentHover : AppColors.accent, AppColors.onAccent, null),
+          BtnKind.dark => (hov ? AppColors.darkHover : AppColors.text, AppColors.onInk, null),
           BtnKind.outline => (hov ? AppColors.outlineHover : AppColors.white, AppColors.text, hov ? AppColors.lineHover : AppColors.line2),
           BtnKind.danger => (hov ? AppColors.badHoverBg : AppColors.badBg, AppColors.badText, null),
           BtnKind.soft => (hov ? AppColors.sub : AppColors.accentSoft, AppColors.accentText, null),

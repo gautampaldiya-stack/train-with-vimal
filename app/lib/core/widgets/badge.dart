@@ -25,10 +25,11 @@ class AppBadge extends StatelessWidget {
 
 /// `.count` dark pill: min 20×20, 700/11.
 class AppCount extends StatelessWidget {
-  const AppCount(this.n, {super.key, this.size = 20, this.color = AppColors.text});
+  const AppCount(this.n, {super.key, this.size = 20, this.color});
   final Object n;
   final double size;
-  final Color color;
+  final Color? color;
+  Color get _color => color ?? AppColors.text;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -36,17 +37,18 @@ class AppCount extends StatelessWidget {
         height: size,
         padding: const EdgeInsets.symmetric(horizontal: 6),
         alignment: Alignment.center,
-        decoration: BoxDecoration(color: color, borderRadius: AppRadius.all(size / 2)),
-        child: Text('$n', style: AppText.s(size < 18 ? 9.5 : 11, W.w7, color: AppColors.white)),
+        decoration: BoxDecoration(color: _color, borderRadius: AppRadius.all(size / 2)),
+        child: Text('$n', style: AppText.s(size < 18 ? 9.5 : 11, W.w7, color: color == null ? AppColors.onInk : AppColors.onAccent)),
       );
 }
 
 /// Unread count on a bell: red pill (min 16×16, 700/10, white text) with a ring in the button's colour,
 /// "9+" above nine. Replaces the board's red dot (Probid, 2026-10-24: show how many are unread).
 class BellCount extends StatelessWidget {
-  const BellCount(this.n, {super.key, this.ring = AppColors.white});
+  const BellCount(this.n, {super.key, this.ring});
   final int n;
-  final Color ring;
+  final Color? ring;
+  Color get _ring => ring ?? AppColors.white;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -54,8 +56,8 @@ class BellCount extends StatelessWidget {
         height: 18,
         padding: const EdgeInsets.symmetric(horizontal: 4),
         alignment: Alignment.center,
-        decoration: BoxDecoration(color: AppColors.red, borderRadius: AppRadius.all(9), border: Border.all(color: ring, width: 2)),
-        child: Text(n > 9 ? '9+' : '$n', style: AppText.s(10, W.w7, color: AppColors.white, h: 1)),
+        decoration: BoxDecoration(color: AppColors.red, borderRadius: AppRadius.all(9), border: Border.all(color: _ring, width: 2)),
+        child: Text(n > 9 ? '9+' : '$n', style: AppText.s(10, W.w7, color: AppColors.onAccent, h: 1)),
       );
 }
 
@@ -72,7 +74,7 @@ class FilterChipX extends StatelessWidget {
   Widget build(BuildContext context) => Hover(
         onTap: onTap,
         builder: (context, h, _) {
-          final fg = selected ? AppColors.white : AppColors.text2;
+          final fg = selected ? AppColors.onInk : AppColors.text2;
           return Container(
             height: 28,
             padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -84,7 +86,7 @@ class FilterChipX extends StatelessWidget {
             child: Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
               if (icon != null) AppIcon(icon!, size: 14, color: fg),
               Text(label, style: AppText.s(12.5, W.w6, color: fg)),
-              if (count != null) Text('$count', style: AppText.s(11.5, W.w7, color: selected ? AppColors.white.withValues(alpha: .7) : AppColors.muted)),
+              if (count != null) Text('$count', style: AppText.s(11.5, W.w7, color: selected ? AppColors.onInk.withValues(alpha: .7) : AppColors.muted)),
             ]),
           );
         },
@@ -114,7 +116,7 @@ class SetChip extends StatelessWidget {
                   width: 22,
                   height: 22,
                   decoration: BoxDecoration(color: hx ? AppColors.sub : null, borderRadius: AppRadius.all(6)),
-                  child: const Icon(Icons.close_rounded, size: 14, color: AppColors.muted),
+                  child: Icon(Icons.close_rounded, size: 14, color: AppColors.muted),
                 ),
               ),
           ]),

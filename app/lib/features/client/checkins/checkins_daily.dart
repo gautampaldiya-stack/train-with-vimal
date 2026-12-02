@@ -243,7 +243,7 @@ class _DailyCheckinState extends State<DailyCheckin> {
       if (c.data == null || d.form == null) {
         return Center(
           child: c.error == null && c.data == null
-              ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))
+              ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))
               : Text(c.error?.message ?? 'There is no daily check-in to fill.', style: AppText.s(13, W.w5, color: AppColors.muted)),
         );
       }

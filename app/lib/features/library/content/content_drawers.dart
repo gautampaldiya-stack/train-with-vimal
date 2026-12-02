@@ -130,7 +130,7 @@ class _DetailState extends State<_Detail> {
             ctl: _v,
             label: _label,
             bg: AppColors.videoDark.first,
-            fg: AppColors.white,
+            fg: AppColors.onAccent,
             height: b.maxHeight,
             poster: d['thumb_url'] as String?,
             lengthText: '${d['length_label'] ?? ''}',
@@ -164,8 +164,8 @@ class _DetailState extends State<_Detail> {
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                             decoration: BoxDecoration(color: AppColors.videoScrim.last, borderRadius: AppRadius.all(99)),
                             child: Row(mainAxisSize: MainAxisSize.min, spacing: 5, children: [
-                              const AppIcon(AppIcons.expand, size: 13, color: AppColors.white),
-                              Text('Tap to read', style: AppText.s(12, W.w6, color: AppColors.white)),
+                              const AppIcon(AppIcons.expand, size: 13, color: AppColors.onAccent),
+                              Text('Tap to read', style: AppText.s(12, W.w6, color: AppColors.onAccent)),
                             ]),
                           ),
                         ),
@@ -263,7 +263,7 @@ class _DetailState extends State<_Detail> {
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                   decoration: BoxDecoration(color: AppColors.sub, borderRadius: AppRadius.all(8)),
                   child: Row(spacing: 8, children: [
-                    const AppIcon(AppIcons.globe, size: 16, color: AppColors.muted),
+                    AppIcon(AppIcons.globe, size: 16, color: AppColors.muted),
                     Expanded(child: Text('Everyone. All current and future clients see it in their Library.', style: AppText.s(12.5, W.w5, color: AppColors.text2))),
                   ]),
                 )
@@ -324,14 +324,14 @@ class _Kpis extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.only(bottom: 10),
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
         child: IntrinsicHeight(
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             for (final (i, (k, v)) in kv.indexed)
               Expanded(
                 child: Container(
                   padding: EdgeInsets.fromLTRB(i == 0 ? 0 : 12, 2, 8, 2),
-                  decoration: BoxDecoration(border: i == 0 ? null : const Border(left: BorderSide(color: AppColors.line))),
+                  decoration: BoxDecoration(border: i == 0 ? null : Border(left: BorderSide(color: AppColors.line))),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
                     CutText(k, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(11.5, W.w6, color: AppColors.muted)),
                     CutText(v, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(14, W.w8)),
@@ -356,7 +356,7 @@ class _Stats extends StatelessWidget {
               Expanded(
                 child: Container(
                   padding: EdgeInsets.symmetric(horizontal: context.isPhone ? 10 : 12, vertical: 10),
-                  decoration: BoxDecoration(border: i == 0 ? null : const Border(left: BorderSide(color: AppColors.line))),
+                  decoration: BoxDecoration(border: i == 0 ? null : Border(left: BorderSide(color: AppColors.line))),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
                     Text(v, style: AppText.s(context.isPhone ? 16 : 18, W.w8)),
                     Text(k, style: AppText.s(11.5, W.w6, color: AppColors.muted)),
@@ -447,7 +447,7 @@ class _DropZone extends StatelessWidget {
                       height: 40,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(color: over ? AppColors.accent : AppColors.accentSoft, borderRadius: AppRadius.all(10)),
-                      child: AppIcon(icon, size: 20, color: over ? AppColors.white : AppColors.accent),
+                      child: AppIcon(icon, size: 20, color: over ? AppColors.onAccent : AppColors.accent),
                     ),
                   ),
                   CutText(title, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.s(13.5, W.w7, color: over ? AppColors.accentText : AppColors.text)),
@@ -475,7 +475,7 @@ class _LinkList extends StatelessWidget {
         decoration: BoxDecoration(borderRadius: AppRadius.all(10), border: Border.all(color: AppColors.line)),
         child: ScrollAfter(children: [
           for (final (i, r) in rows.indexed)
-            Container(decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line))), child: r),
+            Container(decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: AppColors.line))), child: r),
         ]),
       );
 }
@@ -500,7 +500,7 @@ class _LinkRow extends StatelessWidget {
                 if (sub != null) Text(sub!, style: AppText.s(12, W.w5, color: AppColors.muted)),
               ]),
             ),
-            const AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.muted),
+            AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.muted),
           ]),
         ),
       );
@@ -1041,7 +1041,7 @@ class _EdBody extends StatelessWidget {
                     child: Stack(fit: StackFit.expand, children: [
                       url == null ? tile : Image.network(url, fit: BoxFit.cover, errorBuilder: (_, _, _) => tile),
                       if (e.framesLoading)
-                        const Center(child: SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.mediaFg))),
+                        Center(child: SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.mediaFg))),
                       if (f.isNotEmpty)
                         Positioned(
                           left: 4,
@@ -1051,7 +1051,7 @@ class _EdBody extends StatelessWidget {
                             padding: const EdgeInsets.symmetric(horizontal: 6),
                             alignment: Alignment.center,
                             decoration: BoxDecoration(color: AppColors.playBadge, borderRadius: AppRadius.all(9)),
-                            child: Text('${f['label']}', style: AppText.s(10, W.w7, color: AppColors.white, h: 1)),
+                            child: Text('${f['label']}', style: AppText.s(10, W.w7, color: AppColors.onAccent, h: 1)),
                           ),
                         ),
                     ]),
@@ -1102,7 +1102,7 @@ Future<void> showContentAssign(BuildContext context, Map item, {required bool ca
       future: data,
       builder: (ctx, s) {
         if (s.hasError) return const EmptyState('Could not load your clients');
-        if (!s.hasData) return const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)));
+        if (!s.hasData) return Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)));
         final list = s.data!;
         return ListenableBuilder(
           listenable: Listenable.merge([picked, q, all]),

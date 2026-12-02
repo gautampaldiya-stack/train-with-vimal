@@ -106,7 +106,7 @@ class _FoodLogScreenState extends State<FoodLogScreen> {
   static const _qaLabels = ['Calories', 'Protein (g)', 'Carbs (g)', 'Fat (g)'];
   static const _qaNames = ['Calories', 'Protein', 'Carbs', 'Fat'];
   // (tint, dot, text) per Quick add number
-  static const _qaTint = [
+  static List<(Color, Color, Color)> get _qaTint => [
     (AppColors.warmBg, AppColors.warm, AppColors.text2),
     (AppColors.accentSoft, AppColors.accent, AppColors.accentText),
     (AppColors.amberBg, AppColors.nvCarbs, AppColors.amberText),
@@ -534,7 +534,7 @@ class _FoodLogScreenState extends State<FoodLogScreen> {
     if (_sel.isNotEmpty)
       Container(
         padding: EdgeInsets.fromLTRB(16, 10, 16, 10 + MediaQuery.paddingOf(context).bottom),
-        decoration: const BoxDecoration(color: AppColors.white, border: Border(top: BorderSide(color: AppColors.line))),
+        decoration: BoxDecoration(color: AppColors.white, border: Border(top: BorderSide(color: AppColors.line))),
         child: _addBtn(),
       ),
   ]);
@@ -557,7 +557,7 @@ class _FoodLogScreenState extends State<FoodLogScreen> {
     final q = _q.text.trim();
     final (title, cnt) = _listTitle();
     return Container(
-      decoration: const BoxDecoration(color: AppColors.white, border: Border.symmetric(horizontal: BorderSide(color: AppColors.line))),
+      decoration: BoxDecoration(color: AppColors.white, border: Border.symmetric(horizontal: BorderSide(color: AppColors.line))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
@@ -582,7 +582,7 @@ class _FoodLogScreenState extends State<FoodLogScreen> {
                 boxShadow: AppShadows.tab,
               ),
               child: Row(spacing: 8, children: [
-                const AppIcon(AppIcons.search, size: 17, color: AppColors.text2),
+                AppIcon(AppIcons.search, size: 17, color: AppColors.text2),
                 Expanded(child: _searchField()),
                 if (q.isNotEmpty) CaIconBtn(AppIcons.close, tooltip: 'Clear search', onTap: () => _setQuery('')),
               ]),
@@ -704,7 +704,7 @@ class _FoodLogScreenState extends State<FoodLogScreen> {
               onTap: () => _mealMenu(bc),
               builder: (_, h, _) => Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
                 Flexible(child: CutText(_noPlan ? 'No meal plan yet' : 'Add to $meal', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(20, W.w8, color: _noPlan ? AppColors.muted : (h ? AppColors.accentText : AppColors.text)))),
-                if (!_noPlan) const AppIcon(AppIcons.chevronDown, size: 16, color: AppColors.muted),
+                if (!_noPlan) AppIcon(AppIcons.chevronDown, size: 16, color: AppColors.muted),
               ]),
             ),
           ),
@@ -876,7 +876,7 @@ class _FoodLogScreenState extends State<FoodLogScreen> {
         decoration: BoxDecoration(
           color: menu && h ? AppColors.sub : null,
           borderRadius: menu ? AppRadius.all(AppRadius.item) : null,
-          border: menu || first ? null : const Border(top: BorderSide(color: AppColors.line)),
+          border: menu || first ? null : Border(top: BorderSide(color: AppColors.line)),
         ),
         child: Row(spacing: 10, children: [
           if (icon != null) AppIcon(icon, size: 16, color: on ? AppColors.accent : AppColors.text2),
@@ -886,7 +886,7 @@ class _FoodLogScreenState extends State<FoodLogScreen> {
               CutText(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(11.5, W.w5, color: AppColors.muted)),
             ]),
           ),
-          if (on) const AppIcon(AppIcons.check, size: 15, color: AppColors.accent, stroke: 2.2),
+          if (on) AppIcon(AppIcons.check, size: 15, color: AppColors.accent, stroke: 2.2),
         ]),
       ),
     ),
@@ -902,7 +902,7 @@ class _FoodLogScreenState extends State<FoodLogScreen> {
         padding: const EdgeInsets.only(left: 12, right: 6),
         decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.line)),
         child: Row(spacing: 8, children: [
-          const AppIcon(AppIcons.search, size: 17, color: AppColors.muted),
+          AppIcon(AppIcons.search, size: 17, color: AppColors.muted),
           Expanded(
             child: TextField(
               controller: _q,
@@ -955,7 +955,7 @@ class _FoodLogScreenState extends State<FoodLogScreen> {
     final added = _added(meal);
     final body = <Widget>[
         if (_loading && _foods.isEmpty)
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(vertical: 18),
             child: Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent))),
           )
@@ -980,7 +980,7 @@ class _FoodLogScreenState extends State<FoodLogScreen> {
     final title = q.isNotEmpty ? 'Search results' : switch (_tab) { 'Recent' => 'Recent foods', 'My foods' => 'My foods', _ => 'All foods' };
     final head = Container(
       padding: const EdgeInsets.fromLTRB(14, 11, 14, 10),
-      decoration: const BoxDecoration(color: AppColors.sub, border: Border(bottom: BorderSide(color: AppColors.line))),
+      decoration: BoxDecoration(color: AppColors.sub, border: Border(bottom: BorderSide(color: AppColors.line))),
       child: Row(spacing: 8, children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
@@ -1004,7 +1004,7 @@ class _FoodLogScreenState extends State<FoodLogScreen> {
     // phone: only the rows, 16 from the edges, with a line above the first (the section has the header)
     if (bare) {
       return Container(
-        decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+        decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: body),
       );
@@ -1031,7 +1031,7 @@ class _FoodLogScreenState extends State<FoodLogScreen> {
     builder: (_, h, _) => Container(
       height: 38,
       alignment: Alignment.center,
-      decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+      decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
       child: Text(label, style: AppText.s(13, W.w7, color: h ? AppColors.accentHover : AppColors.accentText)),
     ),
   );
@@ -1040,7 +1040,7 @@ class _FoodLogScreenState extends State<FoodLogScreen> {
     // every row the same height, a line between rows (not above the first: the header has one)
     constraints: const BoxConstraints(minHeight: 58),
     padding: const EdgeInsets.symmetric(vertical: 8),
-    decoration: BoxDecoration(border: identical(f, _foods.firstOrNull) ? null : const Border(top: BorderSide(color: AppColors.line))),
+    decoration: BoxDecoration(border: identical(f, _foods.firstOrNull) ? null : Border(top: BorderSide(color: AppColors.line))),
     child: Row(spacing: 12, children: [
       histTile(f.mine ? AppIcons.person : AppIcons.bowl, bg: f.mine ? AppColors.purpleBg : AppColors.sub, fg: f.mine ? AppColors.purpleText : AppColors.text2, size: 36),
       Expanded(
@@ -1079,7 +1079,7 @@ class _FoodLogScreenState extends State<FoodLogScreen> {
               shape: BoxShape.circle,
               border: Border.all(color: on ? AppColors.okSolid : (h ? AppColors.accent : AppColors.line)),
             ),
-            child: AppIcon(on ? AppIcons.check : AppIcons.plus, size: 16, color: on ? AppColors.white : AppColors.accent, stroke: on ? 2.6 : 1.8),
+            child: AppIcon(on ? AppIcons.check : AppIcons.plus, size: 16, color: on ? AppColors.onAccent : AppColors.accent, stroke: on ? 2.6 : 1.8),
           ),
         ),
       ),
@@ -1122,7 +1122,7 @@ class _FoodLogScreenState extends State<FoodLogScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
           decoration: BoxDecoration(color: AppColors.sub, borderRadius: BorderRadius.circular(12)),
           child: Row(spacing: 8, children: [
-            const AppIcon(AppIcons.plus, size: 15, color: AppColors.muted),
+            AppIcon(AppIcons.plus, size: 15, color: AppColors.muted),
             Expanded(child: Text('Nothing added yet. Tap + on a food below.', style: AppText.s(13, W.w5, color: AppColors.text2))),
           ]),
         )
@@ -1152,7 +1152,7 @@ class _FoodLogScreenState extends State<FoodLogScreen> {
   Widget _addedRow(String name, String sub, int kcal, VoidCallback remove, {bool offPlan = false, bool picked = false}) => Container(
         constraints: const BoxConstraints(minHeight: 54),
         padding: const EdgeInsets.symmetric(vertical: 6),
-        decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+        decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
         child: Row(spacing: 10, children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, spacing: 2, children: [

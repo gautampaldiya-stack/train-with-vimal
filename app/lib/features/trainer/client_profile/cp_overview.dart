@@ -207,7 +207,7 @@ class CpOverviewTab extends StatelessWidget {
           Widget kv(String l, Widget v) => Container(
                 width: (b.maxWidth - 20) / 2,
                 padding: const EdgeInsets.symmetric(vertical: 9),
-                decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+                decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 3, children: [Text(l, style: AppText.s(12.5, W.w5, color: AppColors.muted)), v]),
               );
           Widget v(String s) => CutText(s, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.s(14, W.w7));

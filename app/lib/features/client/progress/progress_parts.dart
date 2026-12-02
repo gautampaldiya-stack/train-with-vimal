@@ -129,8 +129,8 @@ class PxChip extends StatelessWidget {
           border: Border.all(color: on ? AppColors.text : AppColors.line),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
-          if (icon != null) AppIcon(icon!, size: 15, color: on ? AppColors.white : AppColors.text2),
-          Text(label, style: AppText.s(small ? 12.5 : 13, W.w7, color: on ? AppColors.white : AppColors.text2)),
+          if (icon != null) AppIcon(icon!, size: 15, color: on ? AppColors.onInk : AppColors.text2),
+          Text(label, style: AppText.s(small ? 12.5 : 13, W.w7, color: on ? AppColors.onInk : AppColors.text2)),
         ]),
       ),
     ),
@@ -156,9 +156,9 @@ class PxTabs extends StatelessWidget {
           alignment: Alignment.center,
           padding: EdgeInsets.symmetric(horizontal: fit ? 16 : 6),
           decoration: BoxDecoration(
-            color: i == index ? AppColors.white : null,
+            color: i == index ? AppColors.segOn : null,
             borderRadius: BorderRadius.circular(6),
-            boxShadow: i == index ? const [BoxShadow(color: AppColors.shadowSoft, blurRadius: 2, offset: Offset(0, 1)), BoxShadow(color: AppColors.line, spreadRadius: 1)] : null,
+            boxShadow: i == index ? [BoxShadow(color: AppColors.shadowSoft, blurRadius: 2, offset: Offset(0, 1)), BoxShadow(color: AppColors.line, spreadRadius: 1)] : null,
           ),
           child: CutText(l, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13, W.w6, color: i == index || h ? AppColors.text : AppColors.text2)),
         ),
@@ -230,7 +230,7 @@ class PxTile extends StatelessWidget {
               height: 22,
               alignment: Alignment.center,
               decoration: BoxDecoration(color: badgeAccent ? AppColors.accent : AppColors.text, shape: BoxShape.circle),
-              child: Text(badge!, style: AppText.s(11.5, W.w8, color: AppColors.white)),
+              child: Text(badge!, style: AppText.s(11.5, W.w8, color: badgeAccent ? AppColors.onAccent : AppColors.onInk)),
             ),
           ),
         if (label != null)
@@ -255,7 +255,7 @@ class PxTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         gradient: none ? null : LinearGradient(begin: const Alignment(-.35, -1), end: const Alignment(.35, 1), colors: [c1, c2]),
         color: none ? AppColors.pxNone : null,
-        boxShadow: selected ? const [BoxShadow(color: AppColors.accentSoft, spreadRadius: 3)] : null,
+        boxShadow: selected ? [BoxShadow(color: AppColors.accentSoft, spreadRadius: 3)] : null,
       ),
       foregroundDecoration: selected ? BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: AppColors.accent, width: 2)) : null,
       child: none ? CustomPaint(painter: _Stripes(), child: inner) : inner,
@@ -295,7 +295,7 @@ class PxTable extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget row(List<Widget> cells, {bool head = false}) => Container(
       padding: EdgeInsets.only(top: head ? 0 : 8, bottom: 8),
-      decoration: BoxDecoration(border: head ? null : const Border(top: BorderSide(color: AppColors.line))),
+      decoration: BoxDecoration(border: head ? null : Border(top: BorderSide(color: AppColors.line))),
       child: Row(spacing: 6, children: [
         Expanded(flex: 11, child: cells[0]),
         for (final c in cells.skip(1)) Expanded(flex: 10, child: Align(alignment: Alignment.centerRight, child: c)),
@@ -421,7 +421,7 @@ class _Dot extends StatelessWidget {
                 color: on || last ? AppColors.accent : AppColors.white,
                 shape: BoxShape.circle,
                 border: on ? null : Border.all(color: AppColors.accent, width: 2),
-                boxShadow: on ? const [BoxShadow(color: AppColors.accentSoft, spreadRadius: 4)] : null,
+                boxShadow: on ? [BoxShadow(color: AppColors.accentSoft, spreadRadius: 4)] : null,
               ),
             ),
           ),
@@ -557,7 +557,7 @@ class PxEntryRow extends StatelessWidget {
     final (ic, bg, fg) = pxTypeIcon(e.type);
     return Container(
       padding: EdgeInsets.symmetric(vertical: chevron ? 13 : 8),
-      decoration: BoxDecoration(border: first ? null : const Border(top: BorderSide(color: AppColors.line))),
+      decoration: BoxDecoration(border: first ? null : Border(top: BorderSide(color: AppColors.line))),
       child: Row(spacing: chevron ? 12 : 10, children: [
         // the history pages show a bigger tile and title (Probid 19 Nov)
         Container(
@@ -574,7 +574,7 @@ class PxEntryRow extends StatelessWidget {
           ]),
         ),
         if (e.badge.isNotEmpty) pxPill(e.badge, e.badgeColor == 'green' ? PxTone.green : (e.badgeColor == 'amber' ? PxTone.amber : PxTone.gray)),
-        if (chevron) const AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.chevron),
+        if (chevron) AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.chevron),
       ]),
     );
   }
@@ -632,8 +632,8 @@ class _MeasureFieldState extends State<MeasureField> {
           contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
           filled: true,
           fillColor: AppColors.white,
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: AppColors.line2)),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: AppColors.accent, width: 1.5)),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: AppColors.line2)),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: AppColors.accent, width: 1.5)),
         ),
       ),
     ),

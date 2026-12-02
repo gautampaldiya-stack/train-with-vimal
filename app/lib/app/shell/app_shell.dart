@@ -153,7 +153,7 @@ class _AppShellState extends State<AppShell> {
     // a frame while the session is not there (app start, signing out on the way to /login): a plain page, never a
     // grey error box (seen on the phone 18 Nov)
     final me = Services.session.me;
-    if (me == null) return const ColoredBox(color: AppColors.caBg, child: SizedBox.expand());
+    if (me == null) return ColoredBox(color: AppColors.caBg, child: SizedBox.expand());
     final isClient = me.role == Role.client;
     if (context.isPhone) {
       // Client: the bottom bar only on the main tabs; sub-pages and the workout logger have their own back button.
@@ -371,7 +371,7 @@ class _BottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        decoration: const BoxDecoration(color: AppColors.white, border: Border(top: BorderSide(color: AppColors.line))),
+        decoration: BoxDecoration(color: AppColors.white, border: Border(top: BorderSide(color: AppColors.line))),
         padding: EdgeInsets.fromLTRB(4, 4, 4, 12 + MediaQuery.paddingOf(context).bottom * .5),
         child: ValueListenableBuilder(
           valueListenable: NavCounts.values,
@@ -400,7 +400,7 @@ class _BottomBar extends StatelessWidget {
                                 padding: const EdgeInsets.symmetric(horizontal: 4),
                                 alignment: Alignment.center,
                                 decoration: BoxDecoration(color: AppColors.red, borderRadius: AppRadius.all(8), border: Border.all(color: AppColors.white, width: 2)),
-                                child: Text('$n', style: AppText.s(10, W.w7, color: AppColors.white, h: 1)),
+                                child: Text('$n', style: AppText.s(10, W.w7, color: AppColors.onAccent, h: 1)),
                               ),
                             ),
                         ]),
@@ -466,7 +466,7 @@ class WorkoutMiniBar extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: h ? AppColors.hover : AppColors.card,
                         borderRadius: phone ? const BorderRadius.vertical(top: Radius.circular(16)) : null,
-                        border: const Border(top: BorderSide(color: AppColors.line)),
+                        border: Border(top: BorderSide(color: AppColors.line)),
                         boxShadow: phone ? AppShadows.barUp : null,
                       ),
                       child: Column(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
@@ -490,12 +490,12 @@ class WorkoutMiniBar extends StatelessWidget {
                                 color: AppColors.accentSoft,
                                 child: Stack(children: [
                                   Positioned.fill(child: FractionallySizedBox(alignment: Alignment.centerLeft, widthFactor: p, child: Container(color: AppColors.accent))),
-                                  Center(child: Text('Rest ${clockText(c.rest)}', style: AppText.s(12.5, W.w8, color: AppColors.white, tabular: true))),
+                                  Center(child: Text('Rest ${clockText(c.rest)}', style: AppText.s(12.5, W.w8, color: AppColors.onAccent, tabular: true))),
                                 ]),
                               ),
                             )
                           else
-                            const AppIcon(AppIcons.chevronUp, size: 20, color: AppColors.text2),
+                            AppIcon(AppIcons.chevronUp, size: 20, color: AppColors.text2),
                         ]),
                       ]),
                     ),
@@ -759,7 +759,7 @@ class _PanelHead extends StatelessWidget {
                 height: height,
                 alignment: Alignment.topCenter,
                 padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: AppColors.white,
                   borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
                   border: Border(top: BorderSide(color: AppColors.line)),

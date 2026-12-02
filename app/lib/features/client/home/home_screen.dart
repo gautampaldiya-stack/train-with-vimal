@@ -104,7 +104,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Container(
             padding: EdgeInsets.fromLTRB(18, top + 4, 18, 46),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: LinearGradient(begin: Alignment(-0.35, -1), end: Alignment(0.35, 1), colors: AppColors.homeHero, stops: [0, .55, 1]),
               borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
             ),
@@ -215,7 +215,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
                     DecoratedBox(
-                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), boxShadow: const [BoxShadow(color: AppColors.weekShadow, blurRadius: 18, offset: Offset(0, 6))]),
+                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), boxShadow: [BoxShadow(color: AppColors.weekShadow, blurRadius: 18, offset: Offset(0, 6))]),
                       child: _week(d, web: false),
                     ),
                     ..._phoneCards(d),
@@ -244,7 +244,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
     final line2 = planned == 0 ? '' : '\n$done of $planned workout${planned == 1 ? '' : 's'} done this week.';
     return Container(
       padding: EdgeInsets.fromLTRB(18, top + 4, 18, 46),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(begin: Alignment(-0.35, -1), end: Alignment(0.35, 1), colors: AppColors.homeHero, stops: [0, .55, 1]),
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
       ),
@@ -263,7 +263,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
               icon: UnreadCount(
                 fallback: d.unread,
                 builder: (_, n) => Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
-                  const AppIcon(AppIcons.bell, size: 21, color: AppColors.white),
+                  const AppIcon(AppIcons.bell, size: 21, color: AppColors.onAccent),
                   if (n > 0) Positioned(top: -6, right: -8, child: BellCount(n, ring: AppColors.homeHeroDotRing)),
                 ]),
               ),
@@ -275,7 +275,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
           child: Row(crossAxisAlignment: CrossAxisAlignment.end, spacing: 8, children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                CutText('Hey ${d.firstName}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(28, W.w8, ls: -0.56, color: AppColors.white, h: 1.2)),
+                CutText('Hey ${d.firstName}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(28, W.w8, ls: -0.56, color: AppColors.onAccent, h: 1.2)),
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text('$line1$line2', style: AppText.s(13, W.w4, color: AppColors.homeHeroSub, h: 1.45)),
@@ -380,7 +380,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
   /// Phone: after a long press, Cancel / Edit home in place of the bottom tabs.
   Widget _askBar(HomeData d) => Container(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppColors.white,
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
           boxShadow: [BoxShadow(color: AppColors.weekShadow, blurRadius: 18, offset: Offset(0, -4))],
@@ -398,7 +398,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
   /// Phone: the Edit home bar in place of the bottom tabs (a sheet edge with the title, Cancel and Done).
   Widget _editBar() => Container(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppColors.white,
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
           boxShadow: [BoxShadow(color: AppColors.weekShadow, blurRadius: 18, offset: Offset(0, -4))],
@@ -430,7 +430,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
                     decoration: BoxDecoration(
                       color: h ? AppColors.sub : null,
-                      border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line)),
+                      border: i == 0 ? null : Border(top: BorderSide(color: AppColors.line)),
                     ),
                     child: Row(spacing: 12, children: [
                       ChIcon(_cardIcon[k]!.$1, tone: _cardIcon[k]!.$2),
@@ -509,7 +509,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
                   Row(children: [
                     ReorderableDragStartListener(
                       index: i,
-                      child: const MouseRegion(
+                      child: MouseRegion(
                         cursor: SystemMouseCursors.grab,
                         child: Padding(padding: EdgeInsets.all(8), child: AppIcon(AppIcons.drag, size: 18, color: AppColors.muted)),
                       ),
@@ -608,7 +608,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
         ),
       for (final (i, r) in rows.indexed)
         Container(
-          decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line))),
+          decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: AppColors.line))),
           child: r,
         ),
     ]);
@@ -622,7 +622,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
             alignment: Alignment.center,
             decoration: BoxDecoration(color: AppColors.okBg, borderRadius: BorderRadius.circular(99)),
             child: Row(mainAxisSize: MainAxisSize.min, spacing: 4, children: [
-              const AppIcon(AppIcons.check, size: 13, color: AppColors.okText, stroke: 2.4),
+              AppIcon(AppIcons.check, size: 13, color: AppColors.okText, stroke: 2.4),
               Text('Done', style: AppText.s(12, W.w7, color: AppColors.okText)),
             ]),
           )
@@ -633,7 +633,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
             height: 30,
             alignment: Alignment.center,
             decoration: BoxDecoration(color: AppColors.sub, borderRadius: BorderRadius.circular(99)),
-            child: const AppIcon(AppIcons.calendarAlt, size: 14, color: AppColors.muted),
+            child: AppIcon(AppIcons.calendarAlt, size: 14, color: AppColors.muted),
           );
     return Hover(
       onTap: action == null ? onTap : null,
@@ -955,7 +955,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
                   final past = day.date.isBefore(d.date);
                   final letter = Text(const ['M', 'T', 'W', 'T', 'F', 'S', 'S'][day.date.weekday - 1],
                       style: AppText.s(web ? 12 : 11, W.w6, color: on ? AppColors.daySubOn : AppColors.muted));
-                  final num = Text('${day.date.day}', style: AppText.s(web ? 14 : 15, W.w8, color: on ? AppColors.white : AppColors.text));
+                  final num = Text('${day.date.day}', style: AppText.s(web ? 14 : 15, W.w8, color: on ? AppColors.onInk : AppColors.text));
                   final mark = _dayMark(today: day.today, done: past && day.done || day.today && day.done, rest: day.rest);
                   return Container(
                     padding: web ? const EdgeInsets.symmetric(vertical: 7) : const EdgeInsets.fromLTRB(0, 7, 0, 6),
@@ -982,7 +982,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
       height: 16,
       alignment: Alignment.center,
       decoration: BoxDecoration(color: done ? AppColors.okSolid : AppColors.dayOff, shape: BoxShape.circle),
-      child: done ? const AppIcon(AppIcons.check, size: 11, color: AppColors.white, stroke: 2.6) : null,
+      child: done ? const AppIcon(AppIcons.check, size: 11, color: AppColors.onAccent, stroke: 2.6) : null,
     );
   }
 
@@ -1019,7 +1019,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors),
-        border: const Border(bottom: BorderSide(color: AppColors.line)),
+        border: Border(bottom: BorderSide(color: AppColors.line)),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 6, children: [
         Row(children: [
@@ -1073,7 +1073,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
           for (final (i, e) in day.exercises.take(3).indexed)
             Container(
               padding: const EdgeInsets.symmetric(vertical: 8),
-              decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line))),
+              decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: AppColors.line))),
               child: Row(spacing: 10, children: [
                 Container(
                   width: 24,
@@ -1084,7 +1084,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
                     shape: BoxShape.circle,
                   ),
                   child: going && i < day.exercisesDone
-                      ? const AppIcon(AppIcons.check, size: 13, color: AppColors.white, stroke: 2.6)
+                      ? const AppIcon(AppIcons.check, size: 13, color: AppColors.onAccent, stroke: 2.6)
                       : Text('${i + 1}', style: AppText.s(11.5, W.w8, color: AppColors.text2)),
                 ),
                 Expanded(child: CutText(e.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13.5, W.w7))),
@@ -1094,7 +1094,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
           // See all on the left (top), Start / Continue on the right of the same row: no empty space left of and
           // above the button (Probid 18 Nov)
           Container(
-            decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+            decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
             padding: EdgeInsets.only(top: startBtn == null ? 0 : 8),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Hover(
@@ -1217,7 +1217,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
         ChRing(ratio: t[0] > 0 ? e[0] / t[0] : 0, value: inNum((t[0] - e[0]).clamp(0, 99999)), label: 'kcal left'),
         Expanded(
           child: Column(spacing: 9, children: [
-            for (final (i, (name, color)) in const [('Protein', AppColors.accent), ('Carbs', AppColors.carbs), ('Fat', AppColors.fat)].indexed)
+            for (final (i, (name, color)) in [('Protein', AppColors.accent), ('Carbs', AppColors.carbs), ('Fat', AppColors.fat)].indexed)
               Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(children: [
                   Expanded(child: Text(name, style: AppText.s(12.5, W.w6, color: AppColors.muted))),
@@ -1307,7 +1307,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
         ]),
       if (d.soon.isNotEmpty)
         Row(spacing: 8, children: [
-          const AppIcon(AppIcons.clock, size: 14, color: AppColors.muted),
+          AppIcon(AppIcons.clock, size: 14, color: AppColors.muted),
           Expanded(child: Text('${d.soon.first.name} starts on ${dayShort(d.soon.first.starts)}', style: AppText.s(12.5, W.w4, color: AppColors.muted))),
         ]),
     ]);
@@ -1403,7 +1403,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
                 shape: BoxShape.circle,
                 border: Border.all(color: s.taken ? AppColors.okSolid : AppColors.tickRing, width: 1.5),
               ),
-              child: s.taken ? const AppIcon(AppIcons.check, size: 14, color: AppColors.white, stroke: 2.6) : null,
+              child: s.taken ? const AppIcon(AppIcons.check, size: 14, color: AppColors.onAccent, stroke: 2.6) : null,
             ),
             Expanded(
               child: ChTwoLine(s.name, s.line,
@@ -1440,7 +1440,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
       Container(
         margin: const EdgeInsets.only(left: 46),
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 11),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppColors.accentSoft,
           borderRadius: BorderRadius.only(
             topLeft: Radius.circular(4),
@@ -1491,7 +1491,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
       rows.add(ChRow(first: i == 0, onTap: tap, children: [
         ChIcon(icon, tone: tone),
         Expanded(child: ChTwoLine('${u['title']}', sub)),
-        const AppIcon(AppIcons.chevronRight, color: AppColors.chevron),
+        AppIcon(AppIcons.chevronRight, color: AppColors.chevron),
       ]));
     }
     return ChCard(gap: 4, children: [

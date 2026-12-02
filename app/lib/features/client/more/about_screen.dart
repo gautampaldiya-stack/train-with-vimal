@@ -156,7 +156,7 @@ class _ClientAboutScreenState extends State<ClientAboutScreen> {
                     decoration: BoxDecoration(color: h ? AppColors.line : AppColors.sub, borderRadius: BorderRadius.circular(99), border: Border.all(color: AppColors.line)),
                     child: Row(mainAxisSize: MainAxisSize.min, spacing: 5, children: [
                       Text('Version $appVersion', style: AppText.s(11.5, W.w7, color: AppColors.text2)),
-                      const AppIcon(AppIcons.copy, size: 13, color: AppColors.text2),
+                      AppIcon(AppIcons.copy, size: 13, color: AppColors.text2),
                     ]),
                   ),
                 ),
@@ -235,7 +235,7 @@ class _ClientAboutScreenState extends State<ClientAboutScreen> {
           for (final (i, (t, s)) in _licences.indexed)
             Container(
               padding: const EdgeInsets.symmetric(vertical: 10),
-              decoration: BoxDecoration(border: i == _licences.length - 1 ? null : const Border(bottom: BorderSide(color: AppColors.line))),
+              decoration: BoxDecoration(border: i == _licences.length - 1 ? null : Border(bottom: BorderSide(color: AppColors.line))),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
                 Text(t, style: AppText.s(13.5, W.w7)),
                 Expanded(child: Text(s, textAlign: TextAlign.right, style: AppText.s(12.5, W.w4, color: AppColors.muted))),

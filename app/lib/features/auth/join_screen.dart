@@ -47,7 +47,7 @@ Widget _avatar(String initials, {double size = 38, double font = 13}) => Contain
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: const BoxDecoration(color: AppColors.caAvBg, shape: BoxShape.circle),
+      decoration: BoxDecoration(color: AppColors.caAvBg, shape: BoxShape.circle),
       child: Text(initials, style: AppText.s(font, W.w8, color: AppColors.caAvText)),
     );
 
@@ -59,7 +59,7 @@ class _Kv extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: BoxDecoration(border: first ? null : const Border(top: BorderSide(color: AppColors.line))),
+        decoration: BoxDecoration(border: first ? null : Border(top: BorderSide(color: AppColors.line))),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
           Text(label, style: AppText.s(13.5, W.w6, color: AppColors.muted)),
           Expanded(child: Text(value, textAlign: TextAlign.right, style: AppText.s(13.5, W.w7))),
@@ -303,7 +303,7 @@ class _JoinScreenState extends State<JoinScreen> {
                 width: 22,
                 height: 22,
                 alignment: Alignment.center,
-                decoration: const BoxDecoration(color: AppColors.accentSoft, shape: BoxShape.circle),
+                decoration: BoxDecoration(color: AppColors.accentSoft, shape: BoxShape.circle),
                 child: Text('${i + 1}', style: AppText.s(11.5, W.w8, color: AppColors.accentText)),
               ),
               Expanded(child: Text(t, style: AppText.s(13, W.w6, color: AppColors.text2))),
@@ -327,7 +327,7 @@ class _JoinScreenState extends State<JoinScreen> {
                 CutText('Code $_code · filled in from your link', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12, W.w4, color: AppColors.muted)),
               ]),
             ),
-            const AppIcon(AppIcons.check, size: 18, color: AppColors.okText, stroke: 2.6),
+            AppIcon(AppIcons.check, size: 18, color: AppColors.okText, stroke: 2.6),
           ]),
         ),
         CaField(
@@ -407,7 +407,7 @@ class _LinkWorks extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8),
         decoration: BoxDecoration(color: AppColors.okBg, borderRadius: BorderRadius.circular(99)),
         child: Row(mainAxisSize: MainAxisSize.min, spacing: 3, children: [
-          const AppIcon(AppIcons.check, size: 12, color: AppColors.okText, stroke: 2.6),
+          AppIcon(AppIcons.check, size: 12, color: AppColors.okText, stroke: 2.6),
           Text('Link works', style: AppText.s(11.5, W.w7, color: AppColors.okText)),
         ]),
       );
@@ -514,7 +514,7 @@ class _LoginLinkScreenState extends State<LoginLinkScreen> {
               lead: const CaIconTile(icon: AppIcons.edit),
               title: 'Fix my name or email',
               sub: 'You can change these yourself after you log in',
-              trailing: const AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.muted),
+              trailing: AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.muted),
               onTap: () {
                 Navigator.of(ctx).pop();
                 showToast(context, 'No problem', sub: 'You can edit them in More › My account', kind: ToastKind.info);
@@ -524,7 +524,7 @@ class _LoginLinkScreenState extends State<LoginLinkScreen> {
               lead: const CaIconTile(icon: AppIcons.user),
               title: 'This is not me',
               sub: 'We tell $_coachFirst and close this link',
-              trailing: const AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.muted),
+              trailing: AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.muted),
               onTap: () async {
                 Navigator.of(ctx).pop();
                 try {

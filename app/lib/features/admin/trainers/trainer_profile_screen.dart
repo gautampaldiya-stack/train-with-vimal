@@ -191,7 +191,7 @@ class _TrainerProfileScreenState extends State<TrainerProfileScreen> {
           onTap: () => context.go('/trainers'),
           builder: (_, h, _) => Text('Trainers', style: AppText.s(13, W.w5, color: h ? AppColors.text : AppColors.muted)),
         ),
-        const AppIcon(AppIcons.chevronRight, size: 13, color: AppColors.chevron),
+        AppIcon(AppIcons.chevronRight, size: 13, color: AppColors.chevron),
         Flexible(child: CutText(c.name.isEmpty ? 'Trainer' : c.name, overflow: TextOverflow.ellipsis, style: AppText.s(13, W.w6))),
       ]);
 
@@ -344,7 +344,7 @@ class _TrainerProfileScreenState extends State<TrainerProfileScreen> {
                   behavior: HitTestBehavior.opaque,
                   child: Container(
                     padding: const EdgeInsets.fromLTRB(8, 8, 8, 9),
-                    decoration: BoxDecoration(border: i == 0 ? null : const Border(left: BorderSide(color: AppColors.line))),
+                    decoration: BoxDecoration(border: i == 0 ? null : Border(left: BorderSide(color: AppColors.line))),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
                       CutText(s.$3, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(16, W.w8, h: 1.2, tabular: true)),
                       CutText(s.$2, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.s(10.5, W.w6, color: AppColors.muted, h: 1.25)),

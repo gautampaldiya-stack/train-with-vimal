@@ -234,7 +234,7 @@ class _TrainerCalendarScreenState extends State<TrainerCalendarScreen> {
               Expanded(
                 child: Container(
                   padding: const EdgeInsets.fromLTRB(8, 8, 8, 9),
-                  decoration: BoxDecoration(border: i == 0 ? null : const Border(left: BorderSide(color: AppColors.line))),
+                  decoration: BoxDecoration(border: i == 0 ? null : Border(left: BorderSide(color: AppColors.line))),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
                     CutText(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(16, W.w8, h: 1.2)),
                     Text(label, maxLines: 2, style: AppText.s(10.5, W.w6, color: AppColors.muted, h: 1.25)),
@@ -258,7 +258,7 @@ class _TrainerCalendarScreenState extends State<TrainerCalendarScreen> {
           child: CutText(range, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(phone ? 14.5 : 16, W.w7, ls: -0.16)),
         ),
       ),
-      if (c.loading) const Padding(padding: EdgeInsets.only(left: 6), child: SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent))),
+      if (c.loading) Padding(padding: EdgeInsets.only(left: 6), child: SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent))),
     ]);
     final tabs = CalTabs<String>(items: const [('week', 'Week'), ('day', 'Day')], value: c.view, onChanged: c.setView);
     if (widget.admin) {
@@ -315,7 +315,7 @@ class _TrainerCalendarScreenState extends State<TrainerCalendarScreen> {
                     height: 30,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(color: on ? AppColors.accent : null, shape: BoxShape.circle),
-                    child: Text('${c.dateOf(i).day}', style: AppText.s(15, W.w7, color: on ? AppColors.white : (today ? AppColors.accentText : AppColors.text))),
+                    child: Text('${c.dateOf(i).day}', style: AppText.s(15, W.w7, color: on ? AppColors.onAccent : (today ? AppColors.accentText : AppColors.text))),
                   ),
                   Container(
                     width: 5,

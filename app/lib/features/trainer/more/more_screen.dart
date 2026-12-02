@@ -14,7 +14,7 @@ import '../../../core/widgets/tooltip.dart';
 class TrainerMoreScreen extends StatelessWidget {
   const TrainerMoreScreen({super.key});
 
-  static const _library = [
+  static final _library = [
     ('Programs', 'Workout plans you assign', '/programs', AppIcons.dumbbell, AppColors.mbGreenBg, AppColors.mbGreenFg),
     ('Exercises', 'Moves, videos and form cues', '/exercises', AppIcons.exercisesAlt, AppColors.mbAmberBg, AppColors.mbAmberFg),
     ('Nutrition & foods', 'Meal plans and the food library', '/nutrition', AppIcons.apple, AppColors.mbPinkBg, AppColors.mbPinkFg),
@@ -68,7 +68,7 @@ class MoreMeCard extends StatelessWidget {
           builder: (_, h, _) => Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, stops: [0, .7], colors: [AppColors.mbMeFrom, AppColors.white]),
+              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, stops: [0, .7], colors: [AppColors.mbMeFrom, AppColors.white]),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: AppColors.mbMeLine),
             ),
@@ -77,12 +77,12 @@ class MoreMeCard extends StatelessWidget {
                 width: 50,
                 height: 50,
                 alignment: Alignment.center,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: LinearGradient(begin: Alignment(-.5, -1), end: Alignment(.5, 1), colors: [AppColors.sky, AppColors.accent]),
                   boxShadow: [BoxShadow(color: AppColors.white, spreadRadius: 3), BoxShadow(color: AppColors.mbMeRing, spreadRadius: 4)],
                 ),
-                child: Text(initials, style: AppText.s(16, W.w8, color: AppColors.white)),
+                child: Text(initials, style: AppText.s(16, W.w8, color: AppColors.onAccent)),
               ),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
@@ -90,7 +90,7 @@ class MoreMeCard extends StatelessWidget {
                   CutText(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12.5, W.w4, color: AppColors.muted)),
                 ]),
               ),
-              const AppIcon(AppIcons.chevronRight, size: 18, color: AppColors.muted),
+              AppIcon(AppIcons.chevronRight, size: 18, color: AppColors.muted),
             ]),
           ),
         ),
@@ -116,7 +116,7 @@ class MoreGroup extends StatelessWidget {
           decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.line)),
           child: Column(children: [
             for (var i = 0; i < rows.length; i++) ...[
-              if (i > 0) const Divider(height: 1, thickness: 1, color: AppColors.line),
+              if (i > 0) Divider(height: 1, thickness: 1, color: AppColors.line),
               rows[i],
             ],
           ]),
@@ -126,13 +126,16 @@ class MoreGroup extends StatelessWidget {
 
 /// `.mb-row` — 46 px row: coloured icon tile, title, chevron (no chevron on the red Log out row).
 class MoreRow extends StatelessWidget {
-  const MoreRow(this.title, {super.key, this.sub, required this.icon, this.bg = AppColors.accentSoft, this.fg = AppColors.accent, this.red = false, required this.onTap});
+  const MoreRow(this.title, {super.key, this.sub, required this.icon, this.bg, this.fg, this.red = false, required this.onTap});
   final String title;
 
   /// Grey line under the title (the row grows to 58).
   final String? sub;
   final AppIconData icon;
-  final Color bg, fg;
+  final Color? bg;
+  Color get _bg => bg ?? AppColors.accentSoft;
+  final Color? fg;
+  Color get _fg => fg ?? AppColors.accent;
   final bool red;
   final VoidCallback onTap;
 
@@ -151,8 +154,8 @@ class MoreRow extends StatelessWidget {
                 width: 32,
                 height: 32,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(color: red ? AppColors.badBg : bg, borderRadius: BorderRadius.circular(9)),
-                child: AppIcon(icon, size: 18, color: red ? AppColors.mbRed : fg),
+                decoration: BoxDecoration(color: red ? AppColors.badBg : _bg, borderRadius: BorderRadius.circular(9)),
+                child: AppIcon(icon, size: 18, color: red ? AppColors.mbRed : _fg),
               ),
               Expanded(
                 child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
@@ -160,7 +163,7 @@ class MoreRow extends StatelessWidget {
                   if (sub != null) CutText(sub!, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12, W.w5, color: AppColors.muted)),
                 ]),
               ),
-              if (!red) const AppIcon(AppIcons.chevronRight, size: 18, color: AppColors.muted),
+              if (!red) AppIcon(AppIcons.chevronRight, size: 18, color: AppColors.muted),
             ]),
           ),
         ),

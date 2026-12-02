@@ -78,8 +78,8 @@ class _TypeNumberState extends State<TypeNumber> {
             contentPadding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
             filled: true,
             fillColor: AppColors.white,
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: AppColors.accent)),
-            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: AppColors.accent, width: 1.5)),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide(color: AppColors.accent)),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide(color: AppColors.accent, width: 1.5)),
           ),
         ),
       );

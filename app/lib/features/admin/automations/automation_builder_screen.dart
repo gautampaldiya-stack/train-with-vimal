@@ -181,7 +181,7 @@ class _AutomationBuilderScreenState extends State<AutomationBuilderScreen> {
       return StaffPage(children: [
         _crumb(),
         if (loading)
-          const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)))
+          Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)))
         else
           AppCard(
             child: EmptyState(gone ? 'This automation is gone' : 'Could not open this automation',
@@ -211,7 +211,7 @@ class _AutomationBuilderScreenState extends State<AutomationBuilderScreen> {
           onTap: _cancel,
           builder: (_, h, _) => Text('Automations', style: AppText.s(13, W.w5, color: h ? AppColors.text : AppColors.muted)),
         ),
-        const AppIcon(AppIcons.chevronRight, size: 13, color: AppColors.chevron),
+        AppIcon(AppIcons.chevronRight, size: 13, color: AppColors.chevron),
         Flexible(child: CutText(isNew ? 'New automation' : 'Edit automation', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13, W.w6))),
       ]);
 
@@ -253,8 +253,8 @@ class _AutomationBuilderScreenState extends State<AutomationBuilderScreen> {
             width: 24,
             height: 24,
             alignment: Alignment.center,
-            decoration: const BoxDecoration(color: AppColors.text, shape: BoxShape.circle),
-            child: Text('$n', style: AppText.s(12, W.w8, color: AppColors.white)),
+            decoration: BoxDecoration(color: AppColors.text, shape: BoxShape.circle),
+            child: Text('$n', style: AppText.s(12, W.w8, color: AppColors.onInk)),
           ),
           Expanded(child: Text(title, style: AppText.s(15, W.w8))),
         ]),
@@ -330,7 +330,7 @@ class _AutomationBuilderScreenState extends State<AutomationBuilderScreen> {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(spacing: 10, children: [
-            const AppIcon(AppIcons.bolt, size: 16, color: AppColors.muted),
+            AppIcon(AppIcons.bolt, size: 16, color: AppColors.muted),
             Expanded(child: Text('Pick what starts this automation. You can change it later.', style: AppText.s(13, W.w5, color: AppColors.muted))),
           ]),
         ),
@@ -382,7 +382,7 @@ class _AutomationBuilderScreenState extends State<AutomationBuilderScreen> {
                           borderRadius: AppRadius.all(8),
                           border: Border.all(color: on ? AppColors.accent : (h ? AppColors.lineHover : AppColors.line2)),
                         ),
-                        child: Text(d, style: AppText.s(phone ? 12 : 12.5, W.w6, color: on ? AppColors.white : AppColors.text2)),
+                        child: Text(d, style: AppText.s(phone ? 12 : 12.5, W.w6, color: on ? AppColors.onAccent : AppColors.text2)),
                       );
                     },
                   ),
@@ -470,7 +470,7 @@ class _AutomationBuilderScreenState extends State<AutomationBuilderScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           decoration: BoxDecoration(color: AppColors.accentSoft, borderRadius: AppRadius.all(8)),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
-            const Padding(padding: EdgeInsets.only(top: 1), child: AppIcon(AppIcons.bolt, size: 15, color: AppColors.accentText)),
+            Padding(padding: EdgeInsets.only(top: 1), child: AppIcon(AppIcons.bolt, size: 15, color: AppColors.accentText)),
             Expanded(
               child: Text.rich(
                 TextSpan(children: [
@@ -669,7 +669,7 @@ class _AutomationBuilderScreenState extends State<AutomationBuilderScreen> {
             border: Border.all(color: on ? AppColors.accent : (h ? AppColors.lineHover : AppColors.line2)),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, spacing: 5, children: [
-            if (on) const AppIcon(AppIcons.check, size: 13, color: AppColors.accentText),
+            if (on) AppIcon(AppIcons.check, size: 13, color: AppColors.accentText),
             Text(label, style: AppText.s(12.5, W.w6, color: on ? AppColors.accentText : AppColors.text2)),
           ]),
         ),
@@ -791,7 +791,7 @@ class _AutomationBuilderScreenState extends State<AutomationBuilderScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           decoration: BoxDecoration(color: AppColors.sub, borderRadius: AppRadius.all(8)),
           child: Row(spacing: 8, children: [
-            const AppIcon(AppIcons.checkCircle, size: 16, color: AppColors.muted),
+            AppIcon(AppIcons.checkCircle, size: 16, color: AppColors.muted),
             Expanded(child: Text('Stops when the client responds.', style: AppText.s(12.5, W.w5, color: AppColors.text2))),
           ]),
         ),
@@ -800,7 +800,7 @@ class _AutomationBuilderScreenState extends State<AutomationBuilderScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(color: AppColors.warnBg, borderRadius: AppRadius.all(8)),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
-            const Padding(padding: EdgeInsets.only(top: 1), child: AppIcon(AppIcons.flag, size: 16, color: AppColors.warnText)),
+            Padding(padding: EdgeInsets.only(top: 1), child: AppIcon(AppIcons.flag, size: 16, color: AppColors.warnText)),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
                 Text('Not ready to turn on', style: AppText.s(12.5, W.w7, color: AppColors.warnText)),
@@ -827,7 +827,7 @@ class _AutomationBuilderScreenState extends State<AutomationBuilderScreen> {
               Expanded(
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  decoration: BoxDecoration(border: i == 0 ? null : const Border(left: BorderSide(color: AppColors.line))),
+                  decoration: BoxDecoration(border: i == 0 ? null : Border(left: BorderSide(color: AppColors.line))),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
                     Text(c.$1, style: AppText.s(18, W.w8, tabular: true)),
                     Text(c.$2, style: AppText.s(11.5, W.w6, color: AppColors.muted)),
@@ -859,7 +859,7 @@ class _AutomationBuilderScreenState extends State<AutomationBuilderScreen> {
       onTap: c['id'] == null ? null : () => context.go('/clients/${c['id']}'),
       builder: (_, h, _) => Container(
         padding: const EdgeInsets.symmetric(vertical: 8),
-        decoration: BoxDecoration(border: first ? null : const Border(top: BorderSide(color: AppColors.line))),
+        decoration: BoxDecoration(border: first ? null : Border(top: BorderSide(color: AppColors.line))),
         child: Row(spacing: 10, children: [
           AppAvatar('${c['full_name']}', size: 26, colors: AppColors.avatarCode('${c['avatar_color'] ?? 'c1'}'), initials: '${c['initials'] ?? ''}'),
           Expanded(

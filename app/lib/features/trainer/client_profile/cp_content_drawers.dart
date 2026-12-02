@@ -65,7 +65,7 @@ class DrSec extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(vertical: 16),
-        decoration: BoxDecoration(border: last ? null : const Border(bottom: BorderSide(color: AppColors.line))),
+        decoration: BoxDecoration(border: last ? null : Border(bottom: BorderSide(color: AppColors.line))),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(
@@ -93,7 +93,7 @@ class DrOpts extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         for (final (i, w) in children.indexed)
-          Container(decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line))), child: w),
+          Container(decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: AppColors.line))), child: w),
       ]);
 }
 
@@ -121,7 +121,7 @@ class _DrScrollListState extends State<DrScrollList> {
   @override
   Widget build(BuildContext context) => Container(
         constraints: BoxConstraints(maxHeight: widget.rows * widget.rowHeight),
-        decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line), bottom: BorderSide(color: AppColors.line))),
+        decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line), bottom: BorderSide(color: AppColors.line))),
         child: Scrollbar(
           controller: _scroll,
           thumbVisibility: widget.children.length > widget.rows,
@@ -240,7 +240,7 @@ class DrDateBox extends StatelessWidget {
               child: Text(value == null ? placeholder : DateFormat('EEE, d MMM').format(value!),
                   style: AppText.s(13.5, W.w6, color: value == null ? AppColors.muted : AppColors.text)),
             ),
-            const AppIcon(AppIcons.chevronDown, size: 16, color: AppColors.muted),
+            AppIcon(AppIcons.chevronDown, size: 16, color: AppColors.muted),
           ]),
         ),
       );
@@ -471,7 +471,7 @@ Future<String?> showContentPreview(BuildContext context, CpController c, Map r) 
   final assigned = r['why'] == 'assigned';
   Widget qa(String k, String v) => Container(
         padding: const EdgeInsets.symmetric(vertical: 8),
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(child: Text(k, style: AppText.s(13, W.w5, color: AppColors.text2))),
           Expanded(child: Text(v, style: AppText.s(13, W.w6))),
@@ -504,7 +504,7 @@ Future<String?> showContentPreview(BuildContext context, CpController c, Map r) 
                     width: 56,
                     height: 56,
                     decoration: BoxDecoration(color: AppColors.text.withValues(alpha: .72), shape: BoxShape.circle),
-                    child: const Icon(Icons.play_arrow_rounded, color: AppColors.white, size: 30),
+                    child: const Icon(Icons.play_arrow_rounded, color: AppColors.onAccent, size: 30),
                   ),
                 ),
               Positioned(
@@ -513,7 +513,7 @@ Future<String?> showContentPreview(BuildContext context, CpController c, Map r) 
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(color: AppColors.text.withValues(alpha: .72), borderRadius: AppRadius.all(5)),
-                  child: Text('${r['length']}', style: AppText.s(12, W.w7, color: AppColors.white)),
+                  child: Text('${r['length']}', style: AppText.s(12, W.w7, color: AppColors.onAccent)),
                 ),
               ),
             ]),
@@ -525,14 +525,14 @@ Future<String?> showContentPreview(BuildContext context, CpController c, Map r) 
         ]),
         Container(
           padding: const EdgeInsets.only(bottom: 10),
-          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
           child: IntrinsicHeight(
             child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               for (final (i, (k, v)) in kpis.indexed)
                 Expanded(
                   child: Container(
                     padding: EdgeInsets.only(left: i == 0 ? 0 : 12),
-                    decoration: BoxDecoration(border: i == 0 ? null : const Border(left: BorderSide(color: AppColors.line))),
+                    decoration: BoxDecoration(border: i == 0 ? null : Border(left: BorderSide(color: AppColors.line))),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
                       Text(k, style: AppText.s(11.5, W.w6, color: AppColors.muted)),
                       CutText(v, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(14, W.w8)),

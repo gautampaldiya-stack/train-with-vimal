@@ -103,7 +103,7 @@ Future<void> showLogFoodSheet(BuildContext context, HomeController c, void Funct
               padding: const EdgeInsets.symmetric(horizontal: 12),
               decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: h ? AppColors.line2 : AppColors.line)),
               child: Row(spacing: 8, children: [
-                const AppIcon(AppIcons.search, color: AppColors.muted),
+                AppIcon(AppIcons.search, color: AppColors.muted),
                 Expanded(child: CutText('Search foods, e.g. dal, roti, paneer', overflow: TextOverflow.ellipsis, style: AppText.s(13.5, W.w4, color: AppColors.muted))),
               ]),
             ),

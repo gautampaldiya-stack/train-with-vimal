@@ -70,8 +70,7 @@ Widget _lbl(String t) => Text(t, style: AppText.s(12, W.w7, color: AppColors.tex
 
 Future<void> showCoachSheet(BuildContext context, MoreController c) {
   final d = c.data!;
-  final p = d.program, s = d.session, m = d.meal;
-  final days = [for (final i in (p?['training_days'] as List? ?? const [])) DateFormat('EEE').format(DateTime(2024, 1, 1 + (i as int)))];
+  final s = d.session;
   DateTime? start = s == null ? null : DateTime.parse('${s['start']}').toLocal();
   String sessionLine() {
     if (s == null || start == null) return 'No session booked';
@@ -81,13 +80,7 @@ Future<void> showCoachSheet(BuildContext context, MoreController c) {
     return '$day, ${clock(start)} · $where · ${s['minutes']} min';
   }
 
-  // check-in times live on the Check-ins page now (Probid 30 Nov); the session has its own card
-  final rows = [
-    if (days.isNotEmpty) ('Training days', days.join(', ')),
-    if (p != null) ('Program', '${p['name']} · week ${p['week']} of ${p['weeks']}'),
-    if (m != null) ('Meal plan', '${NumberFormat.decimalPattern('en_IN').format(m['kcal'])} kcal · ${m['diet']}'),
-    if (p != null) ('Plan ends', dayShort(DateTime.parse('${p['end']}'))),
-  ];
+  // No plan rows here (Probid 2 Dec): the plan is on My package and Your plan; this sheet is about the coach.
   final co = d.coach ?? const {};
   final photo = '${co['avatar'] ?? ''}';
   final specs = [for (final x in (co['speciality'] as List? ?? const [])) '$x'];
@@ -199,22 +192,21 @@ Future<void> showCoachSheet(BuildContext context, MoreController c) {
           if (best.isNotEmpty)
             Container(
               padding: const EdgeInsets.symmetric(vertical: 8),
-              decoration: BoxDecoration(border: about.isEmpty ? null : const Border(top: BorderSide(color: AppColors.line))),
+              decoration: BoxDecoration(border: about.isEmpty ? null : Border(top: BorderSide(color: AppColors.line))),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
                 Text('Works best with', style: AppText.s(12.5, W.w6, color: AppColors.muted)),
                 Text(best, style: AppText.s(13.5, W.w7)),
               ]),
             ),
         ]),
-      if (rows.isNotEmpty) box('Your plan', [moKvs(rows, pad: 9)]),
       if (certs.isNotEmpty)
         box('Certificates', [
           for (final (i, t) in certs.indexed)
             Container(
               padding: const EdgeInsets.symmetric(vertical: 9),
-              decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line))),
+              decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: AppColors.line))),
               child: Row(spacing: 8, children: [
-                const AppIcon(AppIcons.checkCircle, size: 16, color: AppColors.okSolid),
+                AppIcon(AppIcons.checkCircle, size: 16, color: AppColors.okSolid),
                 Expanded(child: Text(t, style: AppText.s(13, W.w7))),
               ]),
             ),
@@ -495,14 +487,15 @@ class _RoundStep extends StatelessWidget {
 
 Future<void> showUnitsSheet(BuildContext context, MoreController c) {
   final me = Services.session.me!;
-  // Week starts on is gone: plans and packages run Monday to Sunday (D-101, Probid 2 Dec). Theme comes back with
-  // the dark theme.
-  final was = {'unit_weight': me.unitWeight, 'unit_length': me.unitLength, 'unit_water': me.unitWater};
+  // Week starts on is gone: plans and packages run Monday to Sunday (D-101, Probid 2 Dec). Appearance is the dark
+  // theme (D-107): light, dark or like the phone.
+  final was = {'unit_weight': me.unitWeight, 'unit_length': me.unitLength, 'unit_water': me.unitWater, 'theme': me.theme};
   final draft = ValueNotifier(Map<String, String>.of(was));
   const groups = [
     ('Weight', 'unit_weight', [('kg', 'kg'), ('lb', 'lb')]),
     ('Height and measurements', 'unit_length', [('cm', 'cm'), ('in', 'in')]),
     ('Water', 'unit_water', [('l', 'litres'), ('oz', 'fl oz')]),
+    ('Appearance', 'theme', [('light', 'Light'), ('dark', 'Dark'), ('system', 'Like my phone')]),
   ];
   final d = c.data!;
   final kg = (d.goal?['now_kg'] as num?)?.toDouble();
@@ -510,7 +503,7 @@ Future<void> showUnitsSheet(BuildContext context, MoreController c) {
   return showAppSheet(
     context,
     title: 'Units & preferences',
-    sub: 'How weights, sizes and water show everywhere in the app',
+    sub: 'How weights, sizes, water and the app’s colours show',
     listen: draft,
     footerStretch: true,
     builder: (_) {
@@ -555,6 +548,7 @@ Future<void> showUnitsSheet(BuildContext context, MoreController c) {
           if (kg != null) moKg(kg, v['unit_weight']!),
           moHeight(d.heightCm, v['unit_length']!),
           moWater(water, v['unit_water']!),
+          switch (v['theme']) { 'dark' => 'dark', 'system' => 'like my phone', _ => 'light' },
         ];
         showToast(context, 'Preferences saved', sub: bits.join(' · '), kind: ToastKind.ok, action: 'Undo',
             onAction: () => c.setPrefs({for (final k in ch.keys) k: was[k]}));
@@ -584,8 +578,8 @@ Future<void> showDeleteSheet(BuildContext context, MoreController c) {
             width: 20,
             height: 20,
             alignment: Alignment.center,
-            decoration: const BoxDecoration(color: AppColors.badBg, shape: BoxShape.circle),
-            child: const AppIcon(AppIcons.close, size: 11, color: AppColors.badText, stroke: 2.8),
+            decoration: BoxDecoration(color: AppColors.badBg, shape: BoxShape.circle),
+            child: AppIcon(AppIcons.close, size: 11, color: AppColors.badText, stroke: 2.8),
           ),
           Expanded(child: Text(p, style: AppText.s(13.5, W.w4, h: 1.4))),
         ]),
@@ -636,8 +630,8 @@ class _DangerSolid extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(color: h ? AppColors.badText : AppColors.red, borderRadius: BorderRadius.circular(12)),
             child: loading
-                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.white))
-                : Text(label, style: AppText.s(14.5, W.w7, color: AppColors.white)),
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onAccent))
+                : Text(label, style: AppText.s(14.5, W.w7, color: AppColors.onAccent)),
           ),
         ),
       );

@@ -143,7 +143,7 @@ Future<bool> showPublishModal(BuildContext context, MealBuilderModel m) async {
     content: (ctx) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
       for (final l in lines)
         Row(spacing: 8, children: [
-          const AppIcon(AppIcons.check, size: 15, color: AppColors.okText),
+          AppIcon(AppIcons.check, size: 15, color: AppColors.okText),
           Expanded(child: Text(l, style: AppText.s(13, W.w5, color: AppColors.text2))),
         ]),
     ]),
@@ -178,7 +178,7 @@ Future<(int, int, List<String>)?> showMealAssignModal(BuildContext context, Meal
       future: data,
       builder: (ctx, s) {
         if (s.hasError) return const EmptyState('Could not load your clients');
-        if (!s.hasData) return const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)));
+        if (!s.hasData) return Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)));
         final all = [for (final x in s.data!) x as Map];
         return ListenableBuilder(
           listenable: Listenable.merge([picked, q]),
@@ -340,7 +340,7 @@ Future<bool?> showMealClientsDrawer(BuildContext context, MealBuilderModel m, {r
     builder: (ctx) => ValueListenableBuilder(
       valueListenable: rows,
       builder: (ctx, list, _) {
-        if (list == null) return const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)));
+        if (list == null) return Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)));
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const SizedBox(height: 6),
           if (list.isEmpty)
@@ -348,7 +348,7 @@ Future<bool?> showMealClientsDrawer(BuildContext context, MealBuilderModel m, {r
           for (final (i, c) in list.indexed)
             Container(
               padding: const EdgeInsets.symmetric(vertical: 12),
-              decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line))),
+              decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: AppColors.line))),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
                 Row(spacing: 10, children: [
                   AppAvatar('${c['full_name']}', size: 32, initials: '${c['initials'] ?? ''}', colors: AppColors.avatarCode('${c['avatar_color'] ?? 'c1'}')),
@@ -367,7 +367,7 @@ Future<bool?> showMealClientsDrawer(BuildContext context, MealBuilderModel m, {r
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                     decoration: BoxDecoration(color: AppColors.warnBg, borderRadius: AppRadius.all(8)),
                     child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
-                      const Padding(padding: EdgeInsets.only(top: 1), child: AppIcon(AppIcons.docLines, size: 14, color: AppColors.warnText)),
+                      Padding(padding: EdgeInsets.only(top: 1), child: AppIcon(AppIcons.docLines, size: 14, color: AppColors.warnText)),
                       Expanded(child: Text('${c['version_note']}', style: AppText.s(12.5, W.w6, color: AppColors.warnText, h: 1.45))),
                     ]),
                   ),
@@ -378,7 +378,7 @@ Future<bool?> showMealClientsDrawer(BuildContext context, MealBuilderModel m, {r
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
             decoration: BoxDecoration(color: AppColors.sub, borderRadius: AppRadius.all(AppRadius.item)),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
-              const Padding(padding: EdgeInsets.only(top: 2), child: AppIcon(AppIcons.info, size: 15, color: AppColors.muted)),
+              Padding(padding: EdgeInsets.only(top: 2), child: AppIcon(AppIcons.info, size: 15, color: AppColors.muted)),
               Expanded(
                 child: Text.rich(
                   const TextSpan(children: [

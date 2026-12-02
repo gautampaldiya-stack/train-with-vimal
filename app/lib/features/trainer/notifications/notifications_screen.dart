@@ -268,7 +268,7 @@ class _StaffNotificationsScreenState extends State<StaffNotificationsScreen> {
             if (error != null && rows.isEmpty)
               EmptyState('Could not load notifications', sub: error!.message, action: AppButton('Try again', onPressed: _load))
             else if (loading && rows.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.all(40),
                 child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))),
               )
@@ -290,7 +290,7 @@ class _StaffNotificationsScreenState extends State<StaffNotificationsScreen> {
     return Container(
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-      decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+      decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
       child: Row(children: [
         Expanded(child: Text('Showing ${rows.length} of ${all < rows.length ? rows.length : all}', style: AppText.cap)),
         if (cursor != null) AppButton('Show more', loading: more, onPressed: _more),
@@ -367,8 +367,8 @@ class _NoticeRow extends StatelessWidget {
                 width: 32,
                 height: 32,
                 alignment: Alignment.center,
-                decoration: const BoxDecoration(color: AppColors.accentSoft, shape: BoxShape.circle),
-                child: const AppIcon(AppIcons.bell, size: 15, color: AppColors.accent),
+                decoration: BoxDecoration(color: AppColors.accentSoft, shape: BoxShape.circle),
+                child: AppIcon(AppIcons.bell, size: 15, color: AppColors.accent),
               ),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [

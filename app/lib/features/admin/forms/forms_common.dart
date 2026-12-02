@@ -216,7 +216,7 @@ class FmCheck extends StatelessWidget {
           borderRadius: square ? AppRadius.all(6) : null,
           border: Border.all(color: on ? AppColors.accent : AppColors.line2, width: 1.5),
         ),
-        child: on ? const Center(child: AppIcon(AppIcons.check, size: 12, color: AppColors.white)) : null,
+        child: on ? const Center(child: AppIcon(AppIcons.check, size: 12, color: AppColors.onAccent)) : null,
       );
 }
 
@@ -265,7 +265,7 @@ Future<Map?> showCreateForm(BuildContext context) {
                 }),
                 builder: (_, h, _) => Container(
                   padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 9),
-                  decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line))),
+                  decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: AppColors.line))),
                   child: Row(spacing: 10, children: [
                     FmCheck(on: kind == k.$1),
                     KindTile(k.$1),
@@ -397,7 +397,7 @@ class _PreviewState extends State<_Preview> {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(color: AppColors.sub, borderRadius: AppRadius.all(8)),
           child: Row(spacing: 8, children: [
-            const AppIcon(AppIcons.eye, size: 16, color: AppColors.muted),
+            AppIcon(AppIcons.eye, size: 16, color: AppColors.muted),
             Expanded(child: Text('This is how the client sees it. Answers typed here are not saved; follow-ups show as you answer.', style: AppText.s(12.5, W.w6, color: AppColors.muted))),
           ]),
         ),
@@ -423,7 +423,7 @@ class _PreviewState extends State<_Preview> {
                 margin: const EdgeInsets.only(bottom: 4),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(color: AppColors.white, shape: BoxShape.circle, border: Border.all(color: AppColors.line)),
-                child: const AppIcon(AppIcons.camera, size: 17, color: AppColors.text2),
+                child: AppIcon(AppIcons.camera, size: 17, color: AppColors.text2),
               ),
               Text(name, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13, W.w8)),
               Text('Tap to add', textAlign: TextAlign.center, style: AppText.s(10.5, W.w6, color: AppColors.muted)),
@@ -968,7 +968,7 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
                       child: Row(spacing: 8, children: [
                         Text(countryOf('${w.settings['cc']}').$3, style: const TextStyle(fontSize: 16)),
                         Expanded(child: Text('${w.settings['cc']}  ${countryOf('${w.settings['cc']}').$2}', style: AppText.s(14, W.w6))),
-                        const AppIcon(AppIcons.chevronDown, size: 16, color: AppColors.muted),
+                        AppIcon(AppIcons.chevronDown, size: 16, color: AppColors.muted),
                       ]),
                     ),
                   ),
@@ -1082,7 +1082,7 @@ class _Pick extends StatelessWidget {
               border: Border.all(color: on ? AppColors.accent : (h ? AppColors.hbIcoHover : AppColors.line2)),
             ),
             child: Row(mainAxisSize: MainAxisSize.min, spacing: 5, children: [
-              if (on) const AppIcon(AppIcons.check, size: 12, color: AppColors.accentText),
+              if (on) AppIcon(AppIcons.check, size: 12, color: AppColors.accentText),
               Text(label, style: AppText.s(12.5, W.w6, color: on ? AppColors.accentText : AppColors.text2)),
             ]),
           ),

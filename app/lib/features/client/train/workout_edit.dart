@@ -379,7 +379,7 @@ class _EditPageState extends State<_EditPage> {
           alignment: Alignment.center,
           decoration: BoxDecoration(color: x == null ? AppColors.okBg : AppColors.accentSoft, borderRadius: BorderRadius.circular(10)),
           child: x == null
-              ? const AppIcon(AppIcons.check, size: 18, color: AppColors.okSolid, stroke: 2.6)
+              ? AppIcon(AppIcons.check, size: 18, color: AppColors.okSolid, stroke: 2.6)
               : Text('${i + 1}', style: AppText.s(16, W.w8, color: AppColors.accentText)),
         ),
         Expanded(
@@ -653,14 +653,14 @@ class _EditPageState extends State<_EditPage> {
         padding: const EdgeInsets.symmetric(horizontal: 4),
         decoration: BoxDecoration(color: AppColors.white, boxShadow: _scrolled ? AppShadows.topBar : null),
         child: Row(children: [
-          CaBarIcon(icon: const AppIcon(AppIcons.close, size: 22, color: AppColors.text, stroke: 2), tooltip: 'Close', onTap: _close),
+          CaBarIcon(icon: AppIcon(AppIcons.close, size: 22, color: AppColors.text, stroke: 2), tooltip: 'Close', onTap: _close),
           const SizedBox(width: 8),
           Expanded(child: Text(_title, style: AppText.s(18, W.w6))),
           CaBarIcon(
             tooltip: _past ? 'Save workout' : 'Save changes',
             onTap: _ready && !_saving ? _save : null,
             icon: _saving
-                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))
+                ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))
                 : AppIcon(AppIcons.check, size: 24, stroke: 2.4, color: _ready ? AppColors.accent : AppColors.muted),
           ),
         ]),
@@ -678,7 +678,7 @@ class _EditPageState extends State<_EditPage> {
                   }),
                 ]),
               )
-            : const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent)),
+            : SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent)),
       );
 
   Widget _body() {
@@ -722,7 +722,7 @@ class _EditPageState extends State<_EditPage> {
             ),
           ),
         for (final (i, e) in _ex.indexed) ...[
-          if (i > 0) const Padding(padding: EdgeInsets.only(top: 18), child: Divider(height: 1, thickness: 1, color: AppColors.line)),
+          if (i > 0) Padding(padding: EdgeInsets.only(top: 18), child: Divider(height: 1, thickness: 1, color: AppColors.line)),
           e.skip != null ? _skippedEx(e) : _exercise(e),
         ],
         if (_ex.isEmpty)
@@ -731,7 +731,7 @@ class _EditPageState extends State<_EditPage> {
             child: Text('No sets left in this workout. Save to keep only the time.', textAlign: TextAlign.center, style: AppText.s(13, W.w5, color: AppColors.muted)),
           ),
         // the last exercise has its line too, then ADD EXERCISES at the very end (Probid 30 Nov)
-        if (_ex.isNotEmpty) const Padding(padding: EdgeInsets.only(top: 18), child: Divider(height: 1, thickness: 1, color: AppColors.line)),
+        if (_ex.isNotEmpty) Padding(padding: EdgeInsets.only(top: 18), child: Divider(height: 1, thickness: 1, color: AppColors.line)),
         const SizedBox(height: 8),
         Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: addExercisesBtn(_addExercises)),
       ],
@@ -748,7 +748,7 @@ class _EditPageState extends State<_EditPage> {
             height: 30,
             alignment: Alignment.center,
             decoration: BoxDecoration(color: h ? AppColors.accentSoft : null, borderRadius: BorderRadius.circular(8)),
-            child: const AppIcon(AppIcons.dots, size: 20, color: AppColors.accent),
+            child: AppIcon(AppIcons.dots, size: 20, color: AppColors.accent),
           ),
         ),
       );
@@ -820,7 +820,7 @@ class _EditPageState extends State<_EditPage> {
               padding: const EdgeInsets.symmetric(horizontal: 10),
               decoration: BoxDecoration(color: h ? AppColors.hover : null, borderRadius: BorderRadius.circular(8)),
               child: Row(spacing: 8, children: [
-                SizedBox(width: 18, child: e.focus == f ? const AppIcon(AppIcons.check, size: 16, color: AppColors.accent, stroke: 2.4) : null),
+                SizedBox(width: 18, child: e.focus == f ? AppIcon(AppIcons.check, size: 16, color: AppColors.accent, stroke: 2.4) : null),
                 Expanded(child: Text(f.label, style: AppText.s(13.5, W.w6))),
                 Text(_focusText(e, f), style: AppText.s(13, W.w7, color: AppColors.text2, tabular: true)),
               ]),
@@ -856,7 +856,7 @@ class _EditPageState extends State<_EditPage> {
                     height: 36,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(color: hh ? AppColors.pressed : null, shape: BoxShape.circle),
-                    child: const AppIcon(AppIcons.help, size: 16, color: AppColors.muted),
+                    child: AppIcon(AppIcons.help, size: 16, color: AppColors.muted),
                   ),
                 ),
               ),
@@ -874,7 +874,7 @@ class _EditPageState extends State<_EditPage> {
           kind(SetKind.warmup, AppColors.amberText),
           kind(SetKind.drop, AppColors.purpleText),
           kind(SetKind.failure, AppColors.badText),
-          const Divider(height: 10, color: AppColors.line),
+          Divider(height: 10, color: AppColors.line),
           // like the logger: a weight set can be body weight + any added kg (Probid 20 Nov)
           if (e.logType == 'weight_reps' && !e.body)
             loggerMi(s.bw ? 'Use a weight' : 'Bodyweight', icon: AppIcons.person, sub: s.bw ? 'Type the ${U.w} again' : 'Body weight + any added ${U.w}', onTap: () {
@@ -1087,7 +1087,7 @@ class _EditPageState extends State<_EditPage> {
             _th('SET'),
             _th('PREVIOUS'),
             for (final c in e.cols) _th(c),
-            const Center(child: AppIcon(AppIcons.check, size: 16, color: AppColors.text2, stroke: 2.4)),
+            Center(child: AppIcon(AppIcons.check, size: 16, color: AppColors.text2, stroke: 2.4)),
           ]),
         ),
         const SizedBox(height: 4),
@@ -1233,7 +1233,7 @@ class _EditPageState extends State<_EditPage> {
                 color: s.done ? AppColors.logDoneTick : (h ? AppColors.logFieldHover : AppColors.logField),
                 borderRadius: BorderRadius.circular(6),
               ),
-              child: AppIcon(AppIcons.check, size: 18, stroke: 2.4, color: s.done ? AppColors.white : (h ? AppColors.logDoneTick : AppColors.valPh)),
+              child: AppIcon(AppIcons.check, size: 18, stroke: 2.4, color: s.done ? AppColors.onAccent : (h ? AppColors.logDoneTick : AppColors.valPh)),
             ), 'tick:${s.key}'),
           ),
         ),
@@ -1247,7 +1247,7 @@ class _EditPageState extends State<_EditPage> {
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
         color: AppColors.red,
-        child: const AppIcon(AppIcons.trash, size: 20, color: AppColors.white),
+        child: const AppIcon(AppIcons.trash, size: 20, color: AppColors.onAccent),
       ),
       onDismissed: (_) => _deleteSet(e, s),
       child: row,
@@ -1270,7 +1270,7 @@ class _EditPageState extends State<_EditPage> {
                 Text(label.toUpperCase(), style: AppText.s(11, W.w7, color: AppColors.muted, ls: .6)),
                 Row(spacing: 6, children: [
                   Expanded(child: Text(DateFormat('h:mm a').format(t), style: AppText.s(20, W.w7, tabular: true))),
-                  const AppIcon(AppIcons.edit, size: 15, color: AppColors.accent),
+                  AppIcon(AppIcons.edit, size: 15, color: AppColors.accent),
                 ]),
               ]),
             ),

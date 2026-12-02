@@ -98,7 +98,7 @@ class ActivityDetailBody extends StatelessWidget {
                       '${change['from']}'.isEmpty ? '—' : '${change['from']}',
                       style: AppText.s(14, W.w5, color: AppColors.muted).copyWith(decoration: TextDecoration.lineThrough, decorationColor: AppColors.muted),
                     ),
-                    const AppIcon(AppIcons.arrowRight, size: 14, color: AppColors.muted),
+                    AppIcon(AppIcons.arrowRight, size: 14, color: AppColors.muted),
                     Text('${change['to']}'.isEmpty ? '—' : '${change['to']}', style: AppText.s(14, W.w7, color: AppColors.accentText)),
                   ],
                 ),

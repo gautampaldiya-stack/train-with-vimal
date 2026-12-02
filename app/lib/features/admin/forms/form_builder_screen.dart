@@ -173,7 +173,7 @@ class _FormBuilderScreenState extends State<FormBuilderScreen> {
     if (loading) {
       return StaffPage(children: [
         _crumb(''),
-        const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5))),
+        Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5))),
       ]);
     }
     if (error != null) {
@@ -252,7 +252,7 @@ class _FormBuilderScreenState extends State<FormBuilderScreen> {
           onTap: () => context.go('/forms'),
           builder: (_, h, _) => Text('Forms & check-ins', style: AppText.s(13, W.w5, color: h ? AppColors.text : AppColors.muted)),
         ),
-        const AppIcon(AppIcons.chevronRight, size: 13, color: AppColors.chevron),
+        AppIcon(AppIcons.chevronRight, size: 13, color: AppColors.chevron),
         Flexible(child: fmCut(cur, AppText.s(13, W.w6))),
       ]);
 
@@ -284,7 +284,7 @@ class _FormBuilderScreenState extends State<FormBuilderScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
         decoration: BoxDecoration(color: AppColors.badBg, borderRadius: AppRadius.all(8)),
         child: Row(spacing: 8, children: [
-          const AppIcon(AppIcons.alert, size: 16, color: AppColors.badText),
+          AppIcon(AppIcons.alert, size: 16, color: AppColors.badText),
           Expanded(child: Text('Your last change was not saved. ${saveError!.message}', style: AppText.s(12.5, W.w6, color: AppColors.badText))),
           AppButton('Try again', size: BtnSize.sm, onPressed: _save),
         ]),
@@ -307,7 +307,7 @@ class _FormBuilderScreenState extends State<FormBuilderScreen> {
                 child: Row(spacing: 10, children: [
                   QTypeIcon(k),
                   Expanded(child: fmCut(l, AppText.s(13, W.w6))),
-                  Opacity(opacity: h ? 1 : 0, child: const AppIcon(AppIcons.plus, size: 15, color: AppColors.muted)),
+                  Opacity(opacity: h ? 1 : 0, child: AppIcon(AppIcons.plus, size: 15, color: AppColors.muted)),
                 ]),
               ),
             ),
@@ -390,7 +390,7 @@ class _FormBuilderScreenState extends State<FormBuilderScreen> {
         child: Row(spacing: phone ? 8 : 10, children: [
           ReorderableDragStartListener(
             index: i,
-            child: const AppTooltip(
+            child: AppTooltip(
               message: 'Drag to reorder',
               child: MouseRegion(cursor: SystemMouseCursors.grab, child: Padding(padding: EdgeInsets.all(2), child: AppIcon(AppIcons.dragDots, size: 16, color: AppColors.fmDrag))),
             ),
@@ -535,9 +535,9 @@ class _FormBuilderScreenState extends State<FormBuilderScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           decoration: BoxDecoration(borderRadius: AppRadius.all(8), border: Border.all(color: h && onTap != null ? AppColors.line2 : AppColors.line)),
           child: Row(spacing: 8, children: [
-            const AppIcon(AppIcons.bolt, size: 15, color: AppColors.fmBolt),
+            AppIcon(AppIcons.bolt, size: 15, color: AppColors.fmBolt),
             Expanded(child: Text(line, style: AppText.s(13, W.w6, color: h && onTap != null ? AppColors.accentText : AppColors.text))),
-            if (onTap != null) const AppIcon(AppIcons.chevronRight, size: 15, color: AppColors.muted),
+            if (onTap != null) AppIcon(AppIcons.chevronRight, size: 15, color: AppColors.muted),
           ]),
         ),
       );
@@ -558,7 +558,7 @@ class _FormBuilderScreenState extends State<FormBuilderScreen> {
               Expanded(
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  decoration: BoxDecoration(border: i == 0 ? null : const Border(left: BorderSide(color: AppColors.line))),
+                  decoration: BoxDecoration(border: i == 0 ? null : Border(left: BorderSide(color: AppColors.line))),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
                     fmCut(c.$1, AppText.s(18, W.w8, tabular: true)),
                     Text(c.$2, style: AppText.s(11.5, W.w6, color: AppColors.muted)),

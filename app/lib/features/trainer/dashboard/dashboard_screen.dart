@@ -56,7 +56,7 @@ class _TrainerDashboardScreenState extends State<TrainerDashboardScreen> {
             final e = c.error;
             return Center(
               child: e == null
-                  ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))
+                  ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))
                   : EmptyState(e.offline ? 'You are offline' : 'Could not load your dashboard',
                       sub: e.offline ? 'Connect to the internet and try again.' : e.message, action: AppButton('Try again', onPressed: c.load)),
             );
@@ -121,7 +121,7 @@ class _TrainerDashboardScreenState extends State<TrainerDashboardScreen> {
     final top = MediaQuery.paddingOf(context).top;
     return Container(
       padding: EdgeInsets.fromLTRB(18, top, 18, 50),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(begin: Alignment(-0.35, -1), end: Alignment(0.35, 1), colors: AppColors.homeHero, stops: [0, .55, 1]),
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
       ),
@@ -143,7 +143,7 @@ class _TrainerDashboardScreenState extends State<TrainerDashboardScreen> {
                   width: 36,
                   height: 36,
                   alignment: Alignment.center,
-                  decoration: const BoxDecoration(color: AppColors.white, shape: BoxShape.circle),
+                  decoration: BoxDecoration(color: AppColors.white, shape: BoxShape.circle),
                   child: Text(Services.session.me?.initials ?? '', style: AppText.s(12.5, W.w8, color: AppColors.accent)),
                 ),
               ),
@@ -155,7 +155,7 @@ class _TrainerDashboardScreenState extends State<TrainerDashboardScreen> {
           child: Row(crossAxisAlignment: CrossAxisAlignment.end, spacing: 8, children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(d.greeting, style: AppText.s(24, W.w8, ls: -0.48, color: AppColors.white, h: 1.25)),
+                Text(d.greeting, style: AppText.s(24, W.w8, ls: -0.48, color: AppColors.onAccent, h: 1.25)),
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(d.subline, style: AppText.s(12.5, W.w4, color: AppColors.homeHeroSub, h: 1.45)),
@@ -222,7 +222,7 @@ class _TrainerDashboardScreenState extends State<TrainerDashboardScreen> {
           color: AppColors.card,
           borderRadius: AppRadius.all(AppRadius.card),
           border: Border.all(color: AppColors.line),
-          boxShadow: const [BoxShadow(color: AppColors.weekShadow, blurRadius: 18, offset: Offset(0, 6))],
+          boxShadow: [BoxShadow(color: AppColors.weekShadow, blurRadius: 18, offset: Offset(0, 6))],
         ),
         child: IntrinsicHeight(
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -230,7 +230,7 @@ class _TrainerDashboardScreenState extends State<TrainerDashboardScreen> {
               Expanded(
                 child: Container(
                   padding: const EdgeInsets.fromLTRB(8, 8, 8, 9),
-                  decoration: BoxDecoration(border: i == 0 ? null : const Border(left: BorderSide(color: AppColors.line))),
+                  decoration: BoxDecoration(border: i == 0 ? null : Border(left: BorderSide(color: AppColors.line))),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
                     CutText(s.value, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(16, W.w8, h: 1.2, tabular: true)),
                     Text(s.label, style: AppText.s(10.5, W.w6, color: AppColors.muted, h: 1.25)),
@@ -384,7 +384,7 @@ class _TrainerDashboardScreenState extends State<TrainerDashboardScreen> {
       'remind' when n.reminded => Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6),
           child: Row(mainAxisSize: MainAxisSize.min, spacing: 4, children: [
-            const AppIcon(AppIcons.check, size: 14, color: AppColors.muted),
+            AppIcon(AppIcons.check, size: 14, color: AppColors.muted),
             Text('Reminded', style: AppText.s(12.5, W.w7, color: AppColors.muted)),
           ]),
         ),
@@ -427,7 +427,7 @@ class _TrainerDashboardScreenState extends State<TrainerDashboardScreen> {
                 ? Padding(
                     padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
                     child: Row(spacing: 12, children: [
-                      const AppIcon(AppIcons.checkCircle, size: 22, color: AppColors.tdOkIcon),
+                      AppIcon(AppIcons.checkCircle, size: 22, color: AppColors.tdOkIcon),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
                           Text('All check-ins reviewed', style: AppText.s(13.5, W.w7)),
@@ -461,7 +461,7 @@ class _TrainerDashboardScreenState extends State<TrainerDashboardScreen> {
               ]),
             ),
             AppBadge(r.age, tone: switch (r.tone) { 'bad' => Tone.bad, 'warn' => Tone.warn, _ => Tone.neutral }, plain: true),
-            const AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.muted),
+            AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.muted),
           ]),
         ),
       );
@@ -495,7 +495,7 @@ class _TrainerDashboardScreenState extends State<TrainerDashboardScreen> {
                   Container(
                     width: w,
                     padding: const EdgeInsets.symmetric(vertical: 9),
-                    decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+                    decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 3, children: [
                       Text(k, style: AppText.s(12, W.w6, color: AppColors.muted)),
                       CutText(v, style: AppText.s(13.5, W.w7), maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -571,7 +571,7 @@ class _ActRow extends StatelessWidget {
   final bool last;
   final VoidCallback? onClient;
 
-  static const _tones = {
+  static final _tones = {
     'ci': (AppColors.tlCiBg, AppColors.tlCiFg),
     'pl': (AppColors.tlPlBg, AppColors.tlPlFg),
     'cl': (AppColors.tlClBg, AppColors.tlClFg),
@@ -675,7 +675,7 @@ class _HeroButton extends StatelessWidget {
             height: 36,
             decoration: BoxDecoration(color: h ? AppColors.homeHeroSub.withValues(alpha: .3) : AppColors.homeHeroBtn, borderRadius: BorderRadius.circular(12)),
             child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
-              AppIcon(icon, size: 18, color: AppColors.white),
+              AppIcon(icon, size: 18, color: AppColors.onAccent),
               if (count > 0) Positioned(top: -2, right: -2, child: BellCount(count, ring: AppColors.homeHeroDotRing)),
             ]),
           ),

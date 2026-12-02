@@ -174,7 +174,7 @@ class _CpContentTabState extends State<CpContentTab> {
         _tools(context),
         if (rows.isEmpty)
           Container(
-            decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+            decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
             child: why == 'all'
                 ? EmptyState('Nothing in ${c.first}’s Library yet',
                     sub: 'Assign videos, guides and PDFs from the library. They show in the Library of $her app.',
@@ -241,7 +241,7 @@ class _CpContentTabState extends State<CpContentTab> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Container(
               height: 34,
-              decoration: const BoxDecoration(color: AppColors.tableHeadDt, border: Border.symmetric(horizontal: BorderSide(color: AppColors.line))),
+              decoration: BoxDecoration(color: AppColors.tableHeadDt, border: Border.symmetric(horizontal: BorderSide(color: AppColors.line))),
               child: Row(children: [
                 for (final (i, l) in head.indexed)
                   Container(
@@ -276,7 +276,7 @@ class _CpContentTabState extends State<CpContentTab> {
       onTap: () => _preview(r),
       builder: (_, h, _) => Container(
         height: 45,
-        decoration: BoxDecoration(color: h ? AppColors.hover : null, border: last ? null : const Border(bottom: BorderSide(color: AppColors.line))),
+        decoration: BoxDecoration(color: h ? AppColors.hover : null, border: last ? null : Border(bottom: BorderSide(color: AppColors.line))),
         child: Row(children: [
           cell(
             0,

@@ -381,7 +381,7 @@ class _AboutState extends State<_About> {
       padding: const EdgeInsets.only(bottom: 32),
       children: [
         _Media(ex: ex),
-        const Divider(height: 1, color: AppColors.line),
+        Divider(height: 1, color: AppColors.line),
         Padding(
           padding: const EdgeInsets.fromLTRB(18, 16, 18, 0),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -407,7 +407,7 @@ class _AboutState extends State<_About> {
                         width: 24,
                         height: 24,
                         alignment: Alignment.center,
-                        decoration: const BoxDecoration(color: AppColors.accentSoft, shape: BoxShape.circle),
+                        decoration: BoxDecoration(color: AppColors.accentSoft, shape: BoxShape.circle),
                         child: Text('${i + 1}', style: AppText.s(12.5, W.w8, color: AppColors.accentText)),
                       ),
                       Expanded(child: Padding(padding: const EdgeInsets.only(top: 2), child: Text(t, style: AppText.s(14.5, W.w5, h: 1.45)))),
@@ -425,7 +425,7 @@ class _AboutState extends State<_About> {
                         AnimatedRotation(
                           turns: _all ? .5 : 0,
                           duration: const Duration(milliseconds: 200),
-                          child: const AppIcon(AppIcons.chevronDown, size: 16, color: AppColors.accent, stroke: 2.4),
+                          child: AppIcon(AppIcons.chevronDown, size: 16, color: AppColors.accent, stroke: 2.4),
                         ),
                         Text(_all ? 'LESS' : 'MORE', style: AppText.s(13.5, W.w7, color: h ? AppColors.accentText : AppColors.accent, ls: .6)),
                       ]),
@@ -456,7 +456,7 @@ class _AboutState extends State<_About> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
-                    const Padding(padding: EdgeInsets.only(top: 3), child: AppIcon(AppIcons.check, size: 14, color: AppColors.okSolid, stroke: 2.6)),
+                    Padding(padding: EdgeInsets.only(top: 3), child: AppIcon(AppIcons.check, size: 14, color: AppColors.okSolid, stroke: 2.6)),
                     Expanded(child: Text(t, style: AppText.s(14.5, W.w5, h: 1.4))),
                   ]),
                 ),
@@ -548,7 +548,7 @@ class _MediaState extends State<_Media> {
     if (_yt.isNotEmpty) {
       face = YoutubeBox(url: _yt, openLink: false);
     } else if (v != null && !v.failed) {
-      face = VideoBox(ctl: v, label: () => '', bg: AppColors.videoDark.first, fg: AppColors.white, height: h, radius: 0, poster: cover.isEmpty ? null : cover);
+      face = VideoBox(ctl: v, label: () => '', bg: AppColors.videoDark.first, fg: AppColors.onAccent, height: h, radius: 0, poster: cover.isEmpty ? null : cover);
     } else if (pic.isNotEmpty) {
       // the cover while the clip loads (or when it can't play), or the picture / GIF itself
       face = SizedBox(height: h, width: double.infinity, child: NetImage(pic, fit: BoxFit.contain, height: h));
@@ -620,7 +620,7 @@ class _History extends StatelessWidget {
                   child: Text(_kgs(r['volume']), style: AppText.s(12.5, W.w7, color: AppColors.accentText, tabular: true)),
                 ),
             ]),
-            const Divider(height: 1, color: AppColors.line),
+            Divider(height: 1, color: AppColors.line),
             for (final (k, s) in (r['sets'] as List? ?? const []).indexed) _setRow(k, s as Map, body),
           ]);
         },
@@ -839,7 +839,7 @@ class _Records extends StatelessWidget {
         for (var n = 1; n <= 12; n++)
           Container(
             padding: const EdgeInsets.symmetric(vertical: 10),
-            decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+            decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
             child: Row(children: [
               SizedBox(width: 56, child: Text('$n', style: AppText.s(16, W.w6, tabular: true))),
               Expanded(

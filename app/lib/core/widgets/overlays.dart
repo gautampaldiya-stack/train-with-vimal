@@ -370,11 +370,11 @@ Future<T?> showAppDrawer<T>(
           width: width ?? (wide ? 640 : 520),
           height: double.infinity,
           // `.drawer` as the boards draw it: square edge, header 10/12/10/16 with a 32 icon tile, body 0 16 16.
-          decoration: const BoxDecoration(color: AppColors.card, boxShadow: AppShadows.modal),
+          decoration: BoxDecoration(color: AppColors.card, boxShadow: AppShadows.modal),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Container(
               padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
-              decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+              decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
               child: Row(spacing: 10, children: [
                 if (leading != null) leading else if (icon != null) IconTile(icon, size: 32, radius: 8, iconSize: 17),
                 Expanded(
@@ -398,7 +398,7 @@ Future<T?> showAppDrawer<T>(
             if (footer != null)
               Container(
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-                decoration: footerLine ? const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))) : null,
+                decoration: footerLine ? BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))) : null,
                 child: Row(mainAxisAlignment: MainAxisAlignment.end, spacing: 8, children: footer(ctx)),
               ),
           ]),
@@ -1012,7 +1012,7 @@ class _FilterMenuState extends State<_FilterMenu> {
                       constraints: const BoxConstraints(maxWidth: 120),
                       child: CutText(g.value, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12, W.w6, color: AppColors.muted)),
                     ),
-                    const AppIcon(AppIcons.chevronRight, size: 14, color: AppColors.muted),
+                    AppIcon(AppIcons.chevronRight, size: 14, color: AppColors.muted),
                   ]),
                 ),
               Container(height: 1, color: AppColors.line, margin: const EdgeInsets.symmetric(vertical: 3)),
@@ -1048,7 +1048,7 @@ class _FilterMenuState extends State<_FilterMenu> {
                     },
                     child: Row(children: [
                       Expanded(child: CutText(o.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13, o.selected ? W.w7 : W.w5))),
-                      if (o.selected) const AppIcon(AppIcons.check, size: 15, color: AppColors.accent, stroke: 2.2),
+                      if (o.selected) AppIcon(AppIcons.check, size: 15, color: AppColors.accent, stroke: 2.2),
                     ]),
                   ),
               ]),

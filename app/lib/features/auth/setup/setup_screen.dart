@@ -253,7 +253,7 @@ class _SetupScreenState extends State<SetupScreen> {
         // the steps by name (Probid 30 Nov: "tabs kahi dikhte nahi"): done ones ticked, tap to go back to one
         if (!authSplit(context)) _StepTabs(current: step, onTap: _goStep),
         if (!st.loaded)
-          const Padding(
+          Padding(
             padding: EdgeInsets.all(40),
             child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))),
           )
@@ -311,7 +311,7 @@ class _SetupScreenState extends State<SetupScreen> {
     return Pull(
       top: 8,
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 6, children: [
-        const Padding(padding: EdgeInsets.only(top: 2), child: AppIcon(AppIcons.alert, size: 14, color: AppColors.badText)),
+        Padding(padding: EdgeInsets.only(top: 2), child: AppIcon(AppIcons.alert, size: 14, color: AppColors.badText)),
         Expanded(child: Text(e, style: AppText.s(12.5, W.w6, color: AppColors.badText, h: 1.4))),
       ]),
     );
@@ -479,7 +479,7 @@ class _SetupScreenState extends State<SetupScreen> {
                   margin: const EdgeInsets.only(bottom: 6),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(color: on ? AppColors.accent : AppColors.sub, borderRadius: BorderRadius.circular(9)),
-                  child: AppIcon(goals[i].$5, size: 17, color: on ? AppColors.white : AppColors.text2),
+                  child: AppIcon(goals[i].$5, size: 17, color: on ? AppColors.onAccent : AppColors.text2),
                 );
               }),
               Text(goals[i].$2, style: AppText.s(14, W.w8)),
@@ -834,9 +834,9 @@ class _InputState extends State<_Input> {
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: border),
             boxShadow: bad
-                ? const [BoxShadow(color: AppColors.badBg, spreadRadius: 3)]
+                ? [BoxShadow(color: AppColors.badBg, spreadRadius: 3)]
                 : focused
-                    ? const [BoxShadow(color: AppColors.accentSoft, spreadRadius: 3)]
+                    ? [BoxShadow(color: AppColors.accentSoft, spreadRadius: 3)]
                     : null,
           ),
           child: Row(crossAxisAlignment: multi ? CrossAxisAlignment.start : CrossAxisAlignment.center, spacing: 8, children: [
@@ -866,7 +866,7 @@ class _InputState extends State<_Input> {
       ),
       if (bad)
         Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 6, children: [
-          const Padding(padding: EdgeInsets.only(top: 2), child: AppIcon(AppIcons.alert, size: 14, color: AppColors.badText)),
+          Padding(padding: EdgeInsets.only(top: 2), child: AppIcon(AppIcons.alert, size: 14, color: AppColors.badText)),
           Expanded(child: Text(widget.error!, style: AppText.s(12.5, W.w6, color: AppColors.badText, h: 1.4))),
         ]),
     ]);
@@ -910,20 +910,20 @@ class _DateInput extends StatelessWidget {
             color: AppColors.white,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: bad ? AppColors.badText : (h ? AppColors.accent : AppColors.line2)),
-            boxShadow: bad ? const [BoxShadow(color: AppColors.badBg, spreadRadius: 3)] : null,
+            boxShadow: bad ? [BoxShadow(color: AppColors.badBg, spreadRadius: 3)] : null,
           ),
           child: Row(spacing: 8, children: [
             Expanded(
               child: Text(d == null ? 'Pick your date of birth' : SetupState.dobLine(value),
                   style: AppText.s(14.5, d == null ? W.w5 : W.w6, color: d == null ? AppColors.muted : AppColors.text)),
             ),
-            const AppIcon(AppIcons.calendar, size: 17, color: AppColors.muted),
+            AppIcon(AppIcons.calendar, size: 17, color: AppColors.muted),
           ]),
         ),
       ),
       if (bad)
         Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 6, children: [
-          const Padding(padding: EdgeInsets.only(top: 2), child: AppIcon(AppIcons.alert, size: 14, color: AppColors.badText)),
+          Padding(padding: EdgeInsets.only(top: 2), child: AppIcon(AppIcons.alert, size: 14, color: AppColors.badText)),
           Expanded(child: Text(error!, style: AppText.s(12.5, W.w6, color: AppColors.badText, h: 1.4))),
         ]),
     ]);
@@ -985,7 +985,7 @@ class _PhotoSlot extends StatelessWidget {
                 : saved != null
                     ? NetImage(saved!, fit: BoxFit.cover)
                     : Column(mainAxisAlignment: MainAxisAlignment.center, spacing: 6, children: [
-                        const AppIcon(AppIcons.camera, size: 22, color: AppColors.muted),
+                        AppIcon(AppIcons.camera, size: 22, color: AppColors.muted),
                         Text('Add', style: AppText.s(12.5, W.w7, color: AppColors.text2)),
                       ]),
           ),
@@ -1038,7 +1038,7 @@ class _PickCard extends StatelessWidget {
               color: on ? AppColors.pickBg : AppColors.white,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: on ? AppColors.accent : (h ? AppColors.line2 : AppColors.line)),
-              boxShadow: on ? const [BoxShadow(color: AppColors.accentSoft, spreadRadius: 3)] : null,
+              boxShadow: on ? [BoxShadow(color: AppColors.accentSoft, spreadRadius: 3)] : null,
             ),
             child: Stack(clipBehavior: Clip.none, children: [
               child,
@@ -1055,7 +1055,7 @@ class _PickCard extends StatelessWidget {
                       color: on ? AppColors.accent : null,
                       border: Border.all(color: on ? AppColors.accent : AppColors.line2, width: 1.5),
                     ),
-                    child: on ? const AppIcon(AppIcons.check, size: 12, color: AppColors.white, stroke: 3) : null,
+                    child: on ? const AppIcon(AppIcons.check, size: 12, color: AppColors.onAccent, stroke: 3) : null,
                   ),
                 ),
             ]),
@@ -1193,7 +1193,7 @@ class _Options extends StatelessWidget {
                               borderRadius: BorderRadius.circular(5),
                               border: Border.all(color: on ? AppColors.accent : AppColors.line2, width: 1.4),
                             ),
-                            child: on ? const AppIcon(AppIcons.check, size: 12, color: AppColors.white, stroke: 3) : null,
+                            child: on ? const AppIcon(AppIcons.check, size: 12, color: AppColors.onAccent, stroke: 3) : null,
                           )
                         : Container(
                             width: 18,
@@ -1227,7 +1227,7 @@ class _Options extends StatelessWidget {
                               Padding(
                                 padding: const EdgeInsets.only(top: 4),
                                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 5, children: [
-                                  const Padding(padding: EdgeInsets.only(top: 2), child: AppIcon(AppIcons.info, size: 13, color: AppColors.accentText)),
+                                  Padding(padding: EdgeInsets.only(top: 2), child: AppIcon(AppIcons.info, size: 13, color: AppColors.accentText)),
                                   Expanded(child: Text(hints![i]!, style: AppText.s(12, W.w5, color: AppColors.accentText, h: 1.4))),
                                 ]),
                               ),
@@ -1296,7 +1296,7 @@ class _StepTabsState extends State<_StepTabs> {
                   ),
                   child: Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
                     if (done && !on)
-                      const AppIcon(AppIcons.checkCircle, size: 14, color: AppColors.okText)
+                      AppIcon(AppIcons.checkCircle, size: 14, color: AppColors.okText)
                     else
                       Text('${i + 1}', style: AppText.s(12, W.w8, color: on ? AppColors.accentText : AppColors.muted)),
                     Text(SetupState.shorts[i], style: AppText.s(12.5, on ? W.w8 : W.w6, color: on ? AppColors.accentText : AppColors.text2)),
@@ -1326,10 +1326,10 @@ class _CountryCode extends StatelessWidget {
           builder: (_, h, _) => Container(
             height: 44,
             padding: const EdgeInsets.only(right: 8),
-            decoration: const BoxDecoration(border: Border(right: BorderSide(color: AppColors.line))),
+            decoration: BoxDecoration(border: Border(right: BorderSide(color: AppColors.line))),
             child: Row(mainAxisSize: MainAxisSize.min, spacing: 3, children: [
               Text(value, style: AppText.s(14.5, W.w7, color: h ? AppColors.accentText : AppColors.text)),
-              const AppIcon(AppIcons.chevronDown, size: 14, color: AppColors.muted),
+              AppIcon(AppIcons.chevronDown, size: 14, color: AppColors.muted),
             ]),
           ),
         ),

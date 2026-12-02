@@ -136,7 +136,7 @@ class _TrainerClientProfileScreenState extends State<TrainerClientProfileScreen>
           onTap: () => context.go('/clients'),
           builder: (_, h, _) => Text(widget.admin ? 'Clients' : 'My clients', style: AppText.s(13, W.w5, color: h ? AppColors.text : AppColors.muted)),
         ),
-        const AppIcon(AppIcons.chevronRight, size: 13, color: AppColors.chevron),
+        AppIcon(AppIcons.chevronRight, size: 13, color: AppColors.chevron),
         Flexible(child: CutText(c.name.isEmpty ? 'Client' : c.name, overflow: TextOverflow.ellipsis, style: AppText.s(13, W.w6))),
       ]);
 
@@ -345,7 +345,7 @@ class _TrainerClientProfileScreenState extends State<TrainerClientProfileScreen>
       child: IntrinsicHeight(
         child: Row(children: [
           for (final (i, (_, l, v, _, _, _)) in rows.indexed) ...[
-            if (i > 0) const VerticalDivider(width: 1, thickness: 1, color: AppColors.line),
+            if (i > 0) VerticalDivider(width: 1, thickness: 1, color: AppColors.line),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(8, 9, 6, 9),

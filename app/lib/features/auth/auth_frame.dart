@@ -3,13 +3,13 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:twv/core/widgets/twv_logo.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/icons/app_icons.dart';
 import '../../core/theme/theme.dart';
 import '../../core/widgets/balanced_text.dart';
 import '../../core/widgets/client.dart';
 import '../../core/widgets/hover.dart';
+import '../../core/widgets/ill.dart';
 import '../../core/widgets/overlays.dart';
 import 'sheets.dart';
 
@@ -153,7 +153,7 @@ class AuthFrame extends StatelessWidget {
           padding: EdgeInsets.fromLTRB(18, 12, 18, 22 + pad.bottom),
           decoration: BoxDecoration(
             color: loginBackground ? Colors.transparent : AppColors.white,
-            border: footBorder ? const Border(top: BorderSide(color: AppColors.line)) : null,
+            border: footBorder ? Border(top: BorderSide(color: AppColors.line)) : null,
           ),
           child: Center(
             child: ConstrainedBox(
@@ -172,7 +172,7 @@ class AuthFrame extends StatelessWidget {
                 Positioned.fill(
                   child: Column(children: [
                     Container(height: pad.top, color: AppColors.sky),
-                    const Expanded(
+                    Expanded(
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
@@ -239,14 +239,14 @@ class AuthFrame extends StatelessWidget {
                                   color: AppColors.card,
                                   borderRadius: BorderRadius.circular(20),
                                   border: Border.all(color: AppColors.line),
-                                  boxShadow: const [BoxShadow(color: AppColors.shadowSoft, offset: Offset(0, 8), blurRadius: 24)],
+                                  boxShadow: [BoxShadow(color: AppColors.shadowSoft, offset: Offset(0, 8), blurRadius: 24)],
                                 ),
                           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 18, children: [
                             Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: children),
                             if (foot.isNotEmpty)
                               Container(
                                 padding: EdgeInsets.only(top: _webFootLine ? 16 : 0),
-                                decoration: BoxDecoration(border: _webFootLine ? const Border(top: BorderSide(color: AppColors.line)) : null),
+                                decoration: BoxDecoration(border: _webFootLine ? Border(top: BorderSide(color: AppColors.line)) : null),
                                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: foot),
                               ),
                           ]),
@@ -333,7 +333,7 @@ class _SoftPanel extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
                 Padding(
                   padding: const EdgeInsets.only(bottom: 18),
-                  child: SvgPicture.asset('assets/welcome.svg', width: 400, height: _illH(context, 640), alignment: Alignment.center),
+                  child: Ill('assets/welcome.svg', width: 400, height: _illH(context, 640)),
                 ),
                 BalancedText('Your coach. Your plan. One app.', style: AppText.s(32, W.w8, ls: -0.64, h: 1.12)),
                 ConstrainedBox(
@@ -503,7 +503,7 @@ class _StepButton extends StatelessWidget {
                 border: Border.all(color: done || cur ? AppColors.accent : AppColors.line2, width: 2),
               ),
               child: done
-                  ? const AppIcon(AppIcons.check, size: 14, color: AppColors.white, stroke: 3)
+                  ? const AppIcon(AppIcons.check, size: 14, color: AppColors.onAccent, stroke: 3)
                   : Text('$n', style: AppText.s(12.5, W.w8, color: cur ? AppColors.accent : AppColors.muted)),
             ),
             Expanded(
@@ -527,7 +527,7 @@ class _PlainPanel extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
           Padding(
             padding: const EdgeInsets.only(bottom: 18),
-            child: SvgPicture.asset('assets/ill/${p.ill}.svg', width: 400, height: _illH(context, 420), alignment: Alignment.center),
+            child: Ill('assets/ill/${p.ill}.svg', width: 400, height: _illH(context, 420)),
           ),
           BalancedText(p.title, style: AppText.s(32, W.w8, ls: -0.64, h: 1.12)),
           ConstrainedBox(
@@ -587,7 +587,7 @@ class _ListRow extends StatelessWidget {
                   border: Border.all(color: r.done || r.current ? AppColors.accent : AppColors.line2, width: 2),
                 ),
                 child: r.done
-                    ? const AppIcon(AppIcons.check, size: 14, color: AppColors.white, stroke: 3)
+                    ? const AppIcon(AppIcons.check, size: 14, color: AppColors.onAccent, stroke: 3)
                     : Text('$n', style: AppText.s(12.5, W.w8, color: r.current ? AppColors.accent : AppColors.muted)),
               ),
             Expanded(
@@ -661,7 +661,7 @@ class AppLogo extends StatelessWidget {
         width: size,
         height: size,
         padding: EdgeInsets.all(ring ? 2 : 0),
-        decoration: ring ? const BoxDecoration(color: AppColors.white, shape: BoxShape.circle) : null,
+        decoration: ring ? BoxDecoration(color: AppColors.white, shape: BoxShape.circle) : null,
         child: const TwvLogo(),
       );
 }

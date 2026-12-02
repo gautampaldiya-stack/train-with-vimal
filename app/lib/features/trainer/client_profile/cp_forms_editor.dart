@@ -231,7 +231,7 @@ class _CpFormEditorState extends State<CpFormEditor> {
       Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
         Row(spacing: 6, children: [
           Flexible(child: Text(widget.dup ? 'New form for $first: copy of $master' : 'Edit ${widget.name} for $first', style: AppText.h3)),
-          AppTooltip(message: tip, side: TipSide.below, child: const AppIcon(AppIcons.info, size: 16, color: AppColors.muted)),
+          AppTooltip(message: tip, side: TipSide.below, child: AppIcon(AppIcons.info, size: 16, color: AppColors.muted)),
         ]),
         Text(widget.dup ? 'Change the questions and schedule, then send.' : 'From master "$master" · ${changes.isEmpty ? 'no changes yet' : changes}', style: AppText.cap),
       ]),
@@ -244,7 +244,7 @@ class _CpFormEditorState extends State<CpFormEditor> {
           if (listError != null) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 6), child: Text(listError!, style: AppText.s(12, W.w6, color: AppColors.badText))),
           Container(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-            decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+            decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
             child: Align(
               alignment: Alignment.centerLeft,
               child: AppButton('Add question', kind: BtnKind.text, icon: AppIcons.plus, onPressed: () => setState(() => qs.add(_Q(const {'type': 'short', 'required': false})))),
@@ -323,7 +323,7 @@ class _CpFormEditorState extends State<CpFormEditor> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Container(
               height: 34,
-              decoration: const BoxDecoration(color: AppColors.tableHeadDt, border: Border.symmetric(horizontal: BorderSide(color: AppColors.line))),
+              decoration: BoxDecoration(color: AppColors.tableHeadDt, border: Border.symmetric(horizontal: BorderSide(color: AppColors.line))),
               child: Row(children: [for (final (i, x) in _cols.indexed) cell(i, Text(x.$1.toUpperCase(), style: AppText.s(11.5, W.w7, color: AppColors.muted, ls: .58)))]),
             ),
             ReorderableListView(
@@ -341,7 +341,7 @@ class _CpFormEditorState extends State<CpFormEditor> {
                     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       cell(0, ReorderableDragStartListener(
                           index: i,
-                          child: const MouseRegion(cursor: SystemMouseCursors.grab, child: Padding(padding: EdgeInsets.only(top: 8), child: AppIcon(AppIcons.drag, size: 16, color: AppColors.muted))))),
+                          child: MouseRegion(cursor: SystemMouseCursors.grab, child: Padding(padding: EdgeInsets.only(top: 8), child: AppIcon(AppIcons.drag, size: 16, color: AppColors.muted))))),
                       cell(
                         1,
                         Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 3, children: [

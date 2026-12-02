@@ -2,13 +2,13 @@ import 'package:twv/core/safe_notifier.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/icons/app_icons.dart';
 import '../../core/theme/theme.dart';
 import '../../core/widgets/client.dart';
 import '../../core/widgets/hover.dart';
+import '../../core/widgets/ill.dart';
 import '../../core/widgets/overlays.dart';
 import 'auth_frame.dart';
 import 'sheets.dart';
@@ -54,7 +54,7 @@ class UrlChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(color: AppColors.sub, borderRadius: BorderRadius.circular(99)),
         child: Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
-          const AppIcon(AppIcons.link, size: 13, color: AppColors.text2),
+          AppIcon(AppIcons.link, size: 13, color: AppColors.text2),
           Flexible(child: CutText(url, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(11.5, W.w7, color: AppColors.text2))),
         ]),
       );
@@ -83,7 +83,7 @@ class IllBox extends StatelessWidget {
       alignment: Alignment.center,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(color: AppColors.accentSoft, borderRadius: BorderRadius.circular(20)),
-      child: FractionallySizedBox(widthFactor: .92, child: SvgPicture.asset(ill(name), height: 196, fit: BoxFit.contain)),
+      child: FractionallySizedBox(widthFactor: .92, child: Ill(ill(name), height: 196)),
     );
   }
 }
@@ -210,7 +210,7 @@ class PasswordRules extends StatelessWidget {
                   color: ok ? AppColors.okSolid : AppColors.white,
                   border: Border.all(color: ok ? AppColors.okSolid : (tried ? AppColors.badText : AppColors.line2), width: 1.5),
                 ),
-                child: ok ? const AppIcon(AppIcons.check, size: 11, color: AppColors.white, stroke: 3) : null,
+                child: ok ? const AppIcon(AppIcons.check, size: 11, color: AppColors.onAccent, stroke: 3) : null,
               ),
               Expanded(child: Text(t, style: AppText.s(13, W.w6, color: ok ? AppColors.okText : (tried ? AppColors.badText : AppColors.text2)))),
             ]),
@@ -247,9 +247,9 @@ class _TimelineItem extends StatelessWidget {
                   shape: BoxShape.circle,
                   color: done ? AppColors.okSolid : AppColors.white,
                   border: Border.all(color: done ? AppColors.okSolid : (current ? AppColors.accent : AppColors.line2), width: 2),
-                  boxShadow: current ? const [BoxShadow(color: AppColors.accentSoft, spreadRadius: 3)] : null,
+                  boxShadow: current ? [BoxShadow(color: AppColors.accentSoft, spreadRadius: 3)] : null,
                 ),
-                child: done ? const AppIcon(AppIcons.check, size: 12, color: AppColors.white, stroke: 3) : null,
+                child: done ? const AppIcon(AppIcons.check, size: 12, color: AppColors.onAccent, stroke: 3) : null,
               ),
               if (!last) Expanded(child: Container(width: 2, color: done ? AppColors.okSolid : AppColors.line)),
             ]),
@@ -294,7 +294,7 @@ class GetAppCard extends StatelessWidget {
               height: 40,
               alignment: Alignment.center,
               decoration: BoxDecoration(color: AppColors.accentSoft, borderRadius: BorderRadius.circular(12)),
-              child: const AppIcon(AppIcons.phone, size: 20, color: AppColors.accent),
+              child: AppIcon(AppIcons.phone, size: 20, color: AppColors.accent),
             ),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
@@ -452,7 +452,7 @@ class LinkChecking extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: EdgeInsets.only(top: authSplit(context) ? 40 : 106, bottom: 40),
         child: Column(spacing: 6, children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(bottom: 10),
             child: SizedBox(width: 34, height: 34, child: CircularProgressIndicator(strokeWidth: 3, color: AppColors.accent, backgroundColor: AppColors.accentSoft)),
           ),

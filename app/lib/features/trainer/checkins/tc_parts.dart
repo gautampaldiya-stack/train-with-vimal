@@ -107,7 +107,7 @@ class _TcPanelState extends State<TcPanel> {
         if (!snap.hasData) {
           return Column(children: [
             head,
-            const Padding(padding: EdgeInsets.all(40), child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))),
+            Padding(padding: EdgeInsets.all(40), child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))),
           ]);
         }
         final d = snap.data!;
@@ -149,7 +149,7 @@ class _TcPanelState extends State<TcPanel> {
     ];
     return Container(
       padding: EdgeInsets.fromLTRB(phone ? 8 : 20, phone ? 8 : 16, phone ? 12 : 20, phone ? 10 : 16),
-      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
       child: Row(spacing: phone ? 8 : 12, children: [
         if (widget.onBack != null) AppIconButton(AppIcons.chevronLeft, tooltip: 'Back', ghost: true, onPressed: widget.onBack),
         AppAvatar(r.name, size: 40, colors: AppColors.avatarCode(r.color), initials: r.initials),
@@ -190,7 +190,7 @@ class _TcPanelState extends State<TcPanel> {
         for (final (i, q) in rows.indexed)
           Container(
             padding: const EdgeInsets.symmetric(vertical: 9),
-            decoration: BoxDecoration(border: i == rows.length - 1 ? null : const Border(bottom: BorderSide(color: AppColors.line))),
+            decoration: BoxDecoration(border: i == rows.length - 1 ? null : Border(bottom: BorderSide(color: AppColors.line))),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
               SizedBox(width: phone ? 92 : 120, child: Text('${q['label']}', style: AppText.s(13.5, W.w5, color: AppColors.text2))),
               Expanded(child: Text('${q['value']}', style: AppText.s(13.5, W.w6))),
@@ -233,7 +233,7 @@ class _TcPanelState extends State<TcPanel> {
                       height: 112,
                       color: AppColors.sub,
                       child: Stack(fit: StackFit.expand, children: [
-                        Image.network(loadingBuilder: imgLoading, '${p['image']}', fit: BoxFit.cover, errorBuilder: (_, _, _) => const Center(child: AppIcon(AppIcons.photo, size: 22, color: AppColors.muted))),
+                        Image.network(loadingBuilder: imgLoading, '${p['image']}', fit: BoxFit.cover, errorBuilder: (_, _, _) => Center(child: AppIcon(AppIcons.photo, size: 22, color: AppColors.muted))),
                         Positioned(
                           left: 6,
                           bottom: 6,
@@ -254,7 +254,7 @@ class _TcPanelState extends State<TcPanel> {
       const SizedBox(height: 20),
       Row(children: [
         Expanded(child: Text('Your reply', style: AppText.s(14, W.w8))),
-        const AppTooltip(
+        AppTooltip(
           message: 'The client gets your reply in the app with their check-in. You can change their plan from their profile.',
           child: AppIcon(AppIcons.infoAlt, size: 16, color: AppColors.muted),
         ),
@@ -267,7 +267,7 @@ class _TcPanelState extends State<TcPanel> {
   Widget _kpis(List<Map> kpis, bool phone, Color Function(Object?, Color) trend) {
     Widget cell(Map k, {bool line = true, double left = 14}) => Container(
           padding: EdgeInsets.fromLTRB(left, 2, 10, 2),
-          decoration: BoxDecoration(border: line ? const Border(left: BorderSide(color: AppColors.line)) : null),
+          decoration: BoxDecoration(border: line ? Border(left: BorderSide(color: AppColors.line)) : null),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 3, children: [
             CutText('${k['label']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12, W.w5, color: AppColors.muted)),
             CutText('${k['value']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(15, W.w8, color: trend(k['trend'], AppColors.text))),
@@ -275,14 +275,14 @@ class _TcPanelState extends State<TcPanel> {
         );
     return Container(
       padding: const EdgeInsets.only(bottom: 14),
-      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
       child: phone
           ? IntrinsicHeight(
               child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 for (final col in [0, 1])
                   Expanded(
                     child: Container(
-                      decoration: BoxDecoration(border: col == 1 ? const Border(left: BorderSide(color: AppColors.line)) : null),
+                      decoration: BoxDecoration(border: col == 1 ? Border(left: BorderSide(color: AppColors.line)) : null),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
                         for (var i = col; i < kpis.length; i += 2) cell(kpis[i], line: false, left: col == 0 ? 0 : 12),
                       ]),
@@ -344,7 +344,7 @@ class _TcPanelState extends State<TcPanel> {
         padding: const EdgeInsets.fromLTRB(14, 12, 16, 12),
         decoration: BoxDecoration(color: AppColors.okBg, borderRadius: AppRadius.all(AppRadius.card), border: Border.all(color: AppColors.doneValLine)),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
-          const Padding(padding: EdgeInsets.only(top: 1), child: AppIcon(AppIcons.checkCircle, size: 18, color: AppColors.okText)),
+          Padding(padding: EdgeInsets.only(top: 1), child: AppIcon(AppIcons.checkCircle, size: 18, color: AppColors.okText)),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 3, children: [
               Text.rich(TextSpan(children: [
@@ -367,7 +367,7 @@ class _TcPanelState extends State<TcPanel> {
     final btn = AppButton.primary(reply.text.trim().isEmpty ? 'Mark reviewed' : 'Send and mark reviewed', icon: AppIcons.check, loading: busy, expand: phone, onPressed: _mark);
     return Container(
       padding: EdgeInsets.fromLTRB(phone ? 16 : 20, 12, phone ? 16 : 20, phone ? 14 : 12),
-      decoration: const BoxDecoration(color: AppColors.white, border: Border(top: BorderSide(color: AppColors.line))),
+      decoration: BoxDecoration(color: AppColors.white, border: Border(top: BorderSide(color: AppColors.line))),
       child: phone
           ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [Center(child: note), btn])
           : Row(children: [Expanded(child: note), btn]),

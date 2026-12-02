@@ -181,7 +181,7 @@ Future<Map?> showEditForProgram(BuildContext context, Map e, {required String pr
               width: 22,
               height: 22,
               alignment: Alignment.center,
-              decoration: const BoxDecoration(color: AppColors.accentSoft, shape: BoxShape.circle),
+              decoration: BoxDecoration(color: AppColors.accentSoft, shape: BoxShape.circle),
               child: Text('${i + 1}', style: AppText.s(11, W.w8, color: AppColors.accentText)),
             ),
             Expanded(child: AppTextField(controller: c, placeholder: ph)),
@@ -244,7 +244,7 @@ Future<Map?> showEditForProgram(BuildContext context, Map e, {required String pr
         meField('Form cues', lines(set, cues, 'Write the cue', 'Add cue')),
         Container(
           padding: const EdgeInsets.only(top: 12),
-          decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+          decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
             Text('Muscles', style: AppText.s(13, W.w6)),
             Expanded(child: Text(exMuscles(e, library: false), style: AppText.s(13, W.w6, color: AppColors.text2))),
@@ -289,7 +289,7 @@ Widget _note(InlineSpan text) => Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(color: AppColors.sub, borderRadius: AppRadius.all(AppRadius.item)),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
-        const Padding(padding: EdgeInsets.only(top: 2), child: AppIcon(AppIcons.info, size: 15, color: AppColors.muted)),
+        Padding(padding: EdgeInsets.only(top: 2), child: AppIcon(AppIcons.info, size: 15, color: AppColors.muted)),
         Expanded(child: Text.rich(text, style: AppText.s(12.5, W.w5, color: AppColors.text2, h: 1.5))),
       ]),
     );
@@ -313,7 +313,7 @@ Future<(int, int)?> showAssignModal(BuildContext context, BuilderModel m) async 
       future: data,
       builder: (ctx, s) {
         if (s.hasError) return const EmptyState('Could not load your clients');
-        if (!s.hasData) return const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)));
+        if (!s.hasData) return Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)));
         final all = [for (final x in s.data![0]) x as Map];
         final on = {for (final x in s.data![1]) '${((x as Map)['client'] as Map?)?['id'] ?? x['client']}'};
         picked.value ??= on;
@@ -397,7 +397,7 @@ Future<bool?> showClientsDrawer(BuildContext context, BuilderModel m) {
       future: rows,
       builder: (ctx, s) {
         if (s.hasError) return const EmptyState('Could not load the clients');
-        if (!s.hasData) return const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)));
+        if (!s.hasData) return Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)));
         final list = [for (final x in s.data!) x as Map];
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (list.isEmpty)
@@ -413,7 +413,7 @@ Future<bool?> showClientsDrawer(BuildContext context, BuilderModel m) {
                 },
                 builder: (_, h, _) => Container(
                   padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
-                  decoration: BoxDecoration(color: h ? AppColors.hover : null, border: const Border(bottom: BorderSide(color: AppColors.line))),
+                  decoration: BoxDecoration(color: h ? AppColors.hover : null, border: Border(bottom: BorderSide(color: AppColors.line))),
                   child: Row(spacing: 12, children: [
                     AppAvatar('${c['full_name']}', size: 32, initials: '${c['initials'] ?? ''}', colors: AppColors.avatarCode('${c['avatar_color'] ?? 'c1'}')),
                     Expanded(
@@ -423,7 +423,7 @@ Future<bool?> showClientsDrawer(BuildContext context, BuilderModel m) {
                       ]),
                     ),
                     AppBadge(custom ? 'Custom' : 'Master', tone: custom ? Tone.warn : Tone.info, plain: true),
-                    const AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.muted),
+                    AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.muted),
                   ]),
                 ),
               );
@@ -602,7 +602,7 @@ class _ImportState extends ChangeNotifier {
       ];
 
   Widget build(BuildContext ctx) {
-    if (loading) return const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)));
+    if (loading) return Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)));
     if (error != null) return EmptyState('Could not load the plans', sub: error);
     if (plans.isEmpty) return Text('No plans yet.', style: AppText.s(13, W.w5, color: AppColors.muted));
     final p = plans.where((x) => x.$1 == plan).firstOrNull;
@@ -612,7 +612,7 @@ class _ImportState extends ChangeNotifier {
       meField('Plan', AppSelect(p == null ? 'Pick a plan' : p.$2, entries: [
         for (final (k, n, s) in plans) MenuEntry(n, sub: s, selected: k == plan, onTap: () => pickPlan(k)),
       ])),
-      if (loadingTree) const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5))),
+      if (loadingTree) Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5))),
       if (tree != null && !loadingTree) ...[
         Row(spacing: 10, children: [
           Expanded(
@@ -690,7 +690,7 @@ Future<List<Map>?> showAlternativesModal(BuildContext context, Map e) async {
             padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
             decoration: BoxDecoration(color: AppColors.sub, borderRadius: AppRadius.all(10)),
             child: Row(spacing: 8, children: [
-              const AppIcon(AppIcons.swap, size: 15, color: AppColors.muted),
+              AppIcon(AppIcons.swap, size: 15, color: AppColors.muted),
               Expanded(child: Text('${a['name'] ?? ''}', style: AppText.s(14, W.w6))),
               AppIconButton(AppIcons.close, tooltip: 'Remove', small: true, ghost: true, onPressed: () => set(() => list.remove(a))),
             ]),

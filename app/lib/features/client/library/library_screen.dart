@@ -150,7 +150,7 @@ class _ClientLibraryScreenState extends State<ClientLibraryScreen> {
           padding: const EdgeInsets.only(left: 12, right: 6),
           decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.line)),
           child: Row(spacing: 8, children: [
-            const AppIcon(AppIcons.search, size: 17, color: AppColors.muted),
+            AppIcon(AppIcons.search, size: 17, color: AppColors.muted),
             Expanded(
               child: TextField(
                 controller: _q,
@@ -190,7 +190,7 @@ class _ClientLibraryScreenState extends State<ClientLibraryScreen> {
               border: Border.all(color: on ? AppColors.text : (h ? AppColors.line2 : AppColors.line)),
             ),
             child: Row(mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, spacing: 5, children: [
-              Flexible(child: Text(f.$2, maxLines: 1, overflow: TextOverflow.fade, softWrap: false, style: AppText.s(phone ? 12 : 12.5, W.w6, color: on ? AppColors.white : AppColors.text2))),
+              Flexible(child: Text(f.$2, maxLines: 1, overflow: TextOverflow.fade, softWrap: false, style: AppText.s(phone ? 12 : 12.5, W.w6, color: on ? AppColors.onInk : AppColors.text2))),
               if (!phone) Text('${c.counts[f.$1] ?? 0}', style: AppText.s(11, W.w7, color: on ? AppColors.daySubOn : AppColors.muted)),
             ]),
           ),
@@ -241,7 +241,7 @@ class _ClientLibraryScreenState extends State<ClientLibraryScreen> {
     return CaBleed(
       child: Container(
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
-        decoration: const BoxDecoration(color: AppColors.white, border: Border.symmetric(horizontal: BorderSide(color: AppColors.line))),
+        decoration: BoxDecoration(color: AppColors.white, border: Border.symmetric(horizontal: BorderSide(color: AppColors.line))),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows),
       ),
     );
@@ -254,7 +254,7 @@ class _ClientLibraryScreenState extends State<ClientLibraryScreen> {
           onTap: () => _open(x.id),
           builder: (_, h, _) => Container(
             padding: const EdgeInsets.symmetric(vertical: 8),
-            decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+            decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
             child: Row(spacing: 11, children: [
               LbThumb(x),
               Expanded(
@@ -263,7 +263,7 @@ class _ClientLibraryScreenState extends State<ClientLibraryScreen> {
                     TextSpan(children: [
                       TextSpan(text: x.title),
                       if (x.isNew)
-                        const WidgetSpan(
+                        WidgetSpan(
                           alignment: PlaceholderAlignment.middle,
                           child: Padding(padding: EdgeInsets.only(left: 6), child: SizedBox(width: 7, height: 7, child: DecoratedBox(decoration: BoxDecoration(color: AppColors.accent, shape: BoxShape.circle)))),
                         ),
@@ -370,7 +370,7 @@ class _ClientLibraryScreenState extends State<ClientLibraryScreen> {
             builder: (_, h, _) => Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 9),
-              decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+              decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
                 Text('${n['title']}', style: AppText.s(13, W.w7, color: h ? AppColors.accentText : AppColors.text)),
                 Text('${n['note']}', style: AppText.s(12.5, W.w4, color: AppColors.text2, h: 1.45)),

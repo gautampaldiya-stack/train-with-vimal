@@ -91,7 +91,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
       return StaffPage(children: [
         _crumb(''),
         if (error == null)
-          const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)))
+          Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)))
         else
           AppCard(
             child: EmptyState(error!.status == 404 ? 'This exercise is gone' : 'Could not open this exercise',
@@ -139,7 +139,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
           onTap: () => context.go('/exercises'),
           builder: (_, h, _) => Text('Exercises', style: AppText.s(13, W.w5, color: h ? AppColors.text : AppColors.muted)),
         ),
-        const AppIcon(AppIcons.chevronRight, size: 13, color: AppColors.chevron),
+        AppIcon(AppIcons.chevronRight, size: 13, color: AppColors.chevron),
         Flexible(child: CutText(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13, W.w6))),
       ]);
 
@@ -180,7 +180,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
     ];
     Widget tile((String, String, String?) t, {required bool first, required bool top}) => Container(
           padding: EdgeInsets.fromLTRB(first ? 0 : (phone ? 10 : 16), top ? 0 : 10, 8, 0),
-          decoration: BoxDecoration(border: Border(left: first ? BorderSide.none : const BorderSide(color: AppColors.line))),
+          decoration: BoxDecoration(border: Border(left: first ? BorderSide.none : BorderSide(color: AppColors.line))),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
             Text(t.$1, style: AppText.s(12, W.w6, color: AppColors.muted)),
             CutText.rich(
@@ -262,7 +262,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
           cues.isEmpty
               ? _none('No form cues yet.')
               : Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
-                  for (final s in cues) _stepRow(const AppIcon(AppIcons.check, size: 14, color: AppColors.text, stroke: 2.2), s, phone),
+                  for (final s in cues) _stepRow(AppIcon(AppIcons.check, size: 14, color: AppColors.text, stroke: 2.2), s, phone),
                 ])),
       card('Muscles', 1 + also.length, _muscles(x, also, phone, narrow: narrow)),
     ];
@@ -299,7 +299,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(color: AppColors.exPriBg, borderRadius: AppRadius.all(10), border: Border.all(color: AppColors.exPriLine)),
         child: Row(spacing: 12, children: [
-          Container(width: 34, height: 34, alignment: Alignment.center, decoration: BoxDecoration(color: AppColors.white, borderRadius: AppRadius.all(8)), child: const AppIcon(AppIcons.dumbbell, size: 16, color: AppColors.accent)),
+          Container(width: 34, height: 34, alignment: Alignment.center, decoration: BoxDecoration(color: AppColors.white, borderRadius: AppRadius.all(8)), child: AppIcon(AppIcons.dumbbell, size: 16, color: AppColors.accent)),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
               Text('PRIMARY MUSCLE', style: AppText.over.copyWith(color: AppColors.accentText)),
@@ -374,7 +374,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerRight,
                 child: Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
-                  const AppIcon(AppIcons.video, size: 15, color: AppColors.muted),
+                  AppIcon(AppIcons.video, size: 15, color: AppColors.muted),
                   Text('YouTube link', style: AppText.s(12.5, W.w7)),
                   const SizedBox(width: 4),
                   OpenInYoutube(yt),
@@ -411,7 +411,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
   Widget _details(Map x, bool phone) {
     Widget cell(String k, String v, {bool top = false}) => Container(
           padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(border: top ? null : const Border(bottom: BorderSide(color: AppColors.line))),
+          decoration: BoxDecoration(border: top ? null : Border(bottom: BorderSide(color: AppColors.line))),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4, children: [
             Text(k, style: AppText.s(12.5, W.w5, color: AppColors.muted)),
             Text(v, style: AppText.s(14, W.w7)),
@@ -457,7 +457,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                       ),
                     ]),
                   ),
-                  const AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.muted),
+                  AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.muted),
                 ]),
               ),
             ),

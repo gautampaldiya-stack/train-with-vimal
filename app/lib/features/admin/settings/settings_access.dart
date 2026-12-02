@@ -183,7 +183,7 @@ class _RolesTabState extends State<RolesTab> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
             Text('What each role can do', style: AppText.s(15, W.w8)),
             Text(dirty ? 'Not saved yet' : 'Tick a box to give a role that permission.', style: AppText.s(12.5, W.w5, color: AppColors.muted)),
@@ -202,7 +202,7 @@ class _RolesTabState extends State<RolesTab> {
         for (final p in perms)
           Container(
             padding: EdgeInsets.fromLTRB(phone ? 14 : 12, 10, phone ? 4 : 0, 10),
-            decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+            decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
             child: Row(children: [
               Expanded(child: Text('${p['label']}', style: AppText.s(13, W.w6, h: 1.35))),
               for (final role in ['admin', 'trainer', 'client']) SizedBox(width: cell, child: Center(child: box(role, '${p['key']}'))),
@@ -210,7 +210,7 @@ class _RolesTabState extends State<RolesTab> {
           ),
         Container(
           padding: EdgeInsets.symmetric(horizontal: phone ? 14 : 18, vertical: 12),
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: AppColors.hbSaveBg,
             border: Border(top: BorderSide(color: AppColors.line)),
             borderRadius: BorderRadius.vertical(bottom: Radius.circular(AppRadius.card)),
@@ -406,7 +406,7 @@ class _IntegrationsTabState extends State<IntegrationsTab> {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       decoration: BoxDecoration(color: AppColors.sub, borderRadius: AppRadius.all(8)),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
-        const Padding(padding: EdgeInsets.only(top: 1), child: AppIcon(AppIcons.mail, size: 16, color: AppColors.muted)),
+        Padding(padding: EdgeInsets.only(top: 1), child: AppIcon(AppIcons.mail, size: 16, color: AppColors.muted)),
         Expanded(
           child: Wrap(children: [
             Text('Which alerts go out, and the sender name clients see, are set in ', style: AppText.s(12.5, W.w5, color: AppColors.text2, h: 1.45)),
@@ -461,14 +461,14 @@ class _IntCard extends StatelessWidget {
         Text(_intText[kind] ?? '', style: AppText.s(13, W.w5, color: AppColors.text2, h: 1.5)),
         Container(
           padding: const EdgeInsets.only(top: 10),
-          decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+          decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 6, children: [
             Text('USED IN', style: AppText.over),
             for (final u in used)
               Hover(
                 onTap: () => context.go('${u['path']}'),
                 builder: (_, h, _) => Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
-                  const AppIcon(AppIcons.link, size: 14, color: AppColors.accentText),
+                  AppIcon(AppIcons.link, size: 14, color: AppColors.accentText),
                   Flexible(
                     child: Text('${u['label']}',
                         style: AppText.s(13, W.w6, color: AppColors.accentText).copyWith(decoration: h ? TextDecoration.underline : null, decorationColor: AppColors.accentText)),
@@ -615,7 +615,7 @@ Future<Object?> showIntegrationModal(BuildContext context, Map x, {required Futu
               for (final (i, d) in [('SPF', '@'), ('DKIM', 'twv._domainkey'), ('DMARC', '_dmarc')].indexed)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                  decoration: i == 0 ? null : const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+                  decoration: i == 0 ? null : BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
                   child: Row(spacing: 10, children: [
                     SizedBox(width: 56, child: Text(d.$1, style: AppText.s(13, W.w7))),
                     Expanded(child: CutText('TXT · ${d.$2}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.mono(12.5, color: AppColors.muted))),

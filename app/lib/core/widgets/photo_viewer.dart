@@ -53,14 +53,14 @@ class PhotoThumb extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(radius),
                 border: Border.all(color: h ? AppColors.accent : AppColors.line),
-                gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: AppColors.figBg),
+                gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: AppColors.figBg),
               ),
               child: img == null
-                  ? const Center(child: AppIcon(AppIcons.photo, size: 18, color: AppColors.figText))
+                  ? Center(child: AppIcon(AppIcons.photo, size: 18, color: AppColors.figText))
                   : Image(
                       image: img,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => const Center(child: AppIcon(AppIcons.photo, size: 18, color: AppColors.figText)),
+                      errorBuilder: (_, _, _) => Center(child: AppIcon(AppIcons.photo, size: 18, color: AppColors.figText)),
                     ),
             ),
             if (label)
@@ -134,7 +134,7 @@ class _ViewerState extends State<_Viewer> {
         height: 40,
         alignment: Alignment.center,
         decoration: BoxDecoration(color: h ? AppColors.viewerBtnHover : AppColors.viewerBtn, shape: BoxShape.circle),
-        child: AppIcon(icon, size: 20, color: AppColors.white),
+        child: AppIcon(icon, size: 20, color: AppColors.onAccent),
       ),
     ),
   );
@@ -167,11 +167,11 @@ class _ViewerState extends State<_Viewer> {
                         maxScale: 4,
                         child: Center(
                           child: img == null
-                              ? Text('This photo could not be opened', style: AppText.s(14, W.w6, color: AppColors.white))
+                              ? Text('This photo could not be opened', style: AppText.s(14, W.w6, color: AppColors.onAccent))
                               : Image(
                                   image: img,
                                   fit: BoxFit.contain,
-                                  errorBuilder: (_, _, _) => Text('This photo could not be opened', style: AppText.s(14, W.w6, color: AppColors.white)),
+                                  errorBuilder: (_, _, _) => Text('This photo could not be opened', style: AppText.s(14, W.w6, color: AppColors.onAccent)),
                                 ),
                         ),
                       ),
@@ -187,7 +187,7 @@ class _ViewerState extends State<_Viewer> {
                       Expanded(
                         child: Text(
                           n > 1 ? '${widget.photos[_at].$1} · ${_at + 1} of $n' : widget.photos[_at].$1,
-                          style: AppText.s(15, W.w7, color: AppColors.white),
+                          style: AppText.s(15, W.w7, color: AppColors.onAccent),
                         ),
                       ),
                       _btn(AppIcons.close, 'Close', () => Navigator.of(context).pop()),

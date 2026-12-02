@@ -57,7 +57,7 @@ Future<void> showAddToProgram(BuildContext context, Map e) async {
       future: data,
       builder: (ctx, s) {
         if (s.hasError) return const EmptyState('Could not load your programs');
-        if (!s.hasData) return const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)));
+        if (!s.hasData) return Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)));
         final list = s.data![0] as List<Map>;
         final used = s.data![1] as Map<String, Set<int>>;
         if (list.isEmpty) {
@@ -82,7 +82,7 @@ Future<void> showAddToProgram(BuildContext context, Map e) async {
               if ((used['${prog.value!['id']}'] ?? const {}).isNotEmpty)
                 Text('Days marked Added already have this exercise.', style: AppText.s(12.5, W.w5, color: AppColors.muted)),
               if (days.value == null)
-                const Padding(padding: EdgeInsets.all(12), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)))
+                Padding(padding: EdgeInsets.all(12), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)))
               else if (days.value!.isEmpty)
                 Text('This program has no workout days.', style: AppText.s(13, W.w5, color: AppColors.muted))
               else
@@ -194,7 +194,7 @@ class ChoiceChipX extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(color: AppColors.sub, borderRadius: AppRadius.all(AppRadius.chip), border: Border.all(color: AppColors.line)),
           child: Row(mainAxisSize: MainAxisSize.min, spacing: 5, children: [
-            const AppIcon(AppIcons.check, size: 13, color: AppColors.okText, stroke: 2.2),
+            AppIcon(AppIcons.check, size: 13, color: AppColors.okText, stroke: 2.2),
             Text(label, style: AppText.s(13, W.w6, color: AppColors.muted)),
           ]),
         )
@@ -211,8 +211,8 @@ class ChoiceChipX extends StatelessWidget {
               border: Border.all(color: on ? AppColors.accent : AppColors.line2),
             ),
             child: Row(mainAxisSize: MainAxisSize.min, spacing: 5, children: [
-              if (on && tick) const AppIcon(AppIcons.check, size: 13, color: AppColors.accentText, stroke: 2.2),
-              Text(label, style: AppText.s(13, W.w6, color: on ? (tick ? AppColors.accentText : AppColors.white) : AppColors.text)),
+              if (on && tick) AppIcon(AppIcons.check, size: 13, color: AppColors.accentText, stroke: 2.2),
+              Text(label, style: AppText.s(13, W.w6, color: on ? (tick ? AppColors.accentText : AppColors.onAccent) : AppColors.text)),
             ]),
           ),
         ),

@@ -147,7 +147,7 @@ class _CpActivityTabState extends State<CpActivityTab> {
             Container(
               margin: const EdgeInsets.only(top: 6),
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
-              decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+              decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
               child: Row(children: [
                 Expanded(child: Text('Showing ${rows.length} of ${total < rows.length ? rows.length : total}', style: AppText.cap)),
                 if (cursor != null) CpBtn32('Show more', loading: more, onTap: _more),
@@ -286,7 +286,7 @@ class _ActRow extends StatelessWidget {
                 if (from.isNotEmpty || to.isNotEmpty)
                   Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, children: [
                     Text(from, style: AppText.s(12.5, W.w4, color: AppColors.muted).copyWith(decoration: TextDecoration.lineThrough, decorationColor: AppColors.muted)),
-                    const AppIcon(AppIcons.arrowRight, size: 13, color: AppColors.muted),
+                    AppIcon(AppIcons.arrowRight, size: 13, color: AppColors.muted),
                     Text(to, style: AppText.s(12.5, W.w6, color: AppColors.accentText)),
                   ])
                 else if (note.isNotEmpty)
@@ -323,7 +323,7 @@ class CpBtn32 extends StatelessWidget {
           ),
           child: Row(mainAxisSize: MainAxisSize.min, spacing: 7, children: [
             if (loading)
-              const SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.text))
+              SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.text))
             else if (icon != null)
               AppIcon(icon!, size: 16, color: AppColors.text),
             Text(label, style: AppText.button),

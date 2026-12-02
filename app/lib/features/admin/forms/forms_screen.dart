@@ -100,7 +100,7 @@ class _FormsScreenState extends State<FormsScreen> {
               if (error != null && rows.isEmpty)
                 EmptyState('Could not load forms', sub: error!.message, action: AppButton('Try again', onPressed: load))
               else if (loading && rows.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.all(40),
                   child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))),
                 )
@@ -171,7 +171,7 @@ class _FormsScreenState extends State<FormsScreen> {
           for (final o in opts)
             MenuEntry(o.$2,
                 lead: o.$1.isEmpty
-                    ? const AppIcon(AppIcons.clipboard, size: 15, color: AppColors.okText)
+                    ? AppIcon(AppIcons.clipboard, size: 15, color: AppColors.okText)
                     : AppIcon(kindIcon(o.$1), size: 15, color: kindTone(o.$1).$2),
                 end: '${o.$3}',
                 selected: o.$1 == kind,
@@ -189,7 +189,7 @@ class _FormsScreenState extends State<FormsScreen> {
             if (kind.isNotEmpty) AppIcon(kindIcon(kind), size: 15, color: AppColors.muted),
             Expanded(child: fmCut(cur.$2, AppText.s(13.5, W.w6))),
             Text('${cur.$3}', style: AppText.s(11.5, W.w7, color: AppColors.muted)),
-            const AppIcon(AppIcons.chevronDown, size: 16, color: AppColors.muted),
+            AppIcon(AppIcons.chevronDown, size: 16, color: AppColors.muted),
           ]),
         ),
       ),
@@ -225,7 +225,7 @@ class _FormsScreenState extends State<FormsScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Container(
               height: 32,
-              decoration: const BoxDecoration(color: AppColors.tableHead, border: Border.symmetric(horizontal: BorderSide(color: AppColors.line))),
+              decoration: BoxDecoration(color: AppColors.tableHead, border: Border.symmetric(horizontal: BorderSide(color: AppColors.line))),
               child: Row(children: [
                 for (final (i, x) in _cols.indexed)
                   Container(
@@ -273,7 +273,7 @@ class _FormsScreenState extends State<FormsScreen> {
     }
     final line = autos.isNotEmpty ? autos.first : builtIn;
     return Row(spacing: 6, children: [
-      const AppIcon(AppIcons.bolt, size: 15, color: AppColors.fmBolt),
+      AppIcon(AppIcons.bolt, size: 15, color: AppColors.fmBolt),
       Flexible(child: fmCut(line, AppText.s(size, W.w5))),
       if (autos.length > 1)
         AppTooltip(message: autos.skip(1).join('\n'), child: Text('+${autos.length - 1} more', style: AppText.s(12, W.w6, color: AppColors.muted))),
@@ -286,7 +286,7 @@ class _FormsScreenState extends State<FormsScreen> {
         onTap: () => context.go('/forms/${f['id']}'),
         builder: (_, h, _) => Container(
           height: 48,
-          decoration: BoxDecoration(color: h ? AppColors.hover : null, border: last ? null : const Border(bottom: BorderSide(color: AppColors.line))),
+          decoration: BoxDecoration(color: h ? AppColors.hover : null, border: last ? null : Border(bottom: BorderSide(color: AppColors.line))),
           child: Row(children: [
             _cell(w, 0, _name(f)),
             _cell(w, 1, Text(questionsLabel((f['question_count'] as num?)?.toInt() ?? 0), maxLines: 1, style: AppText.s(13, W.w5))),
@@ -306,7 +306,7 @@ class _FormsScreenState extends State<FormsScreen> {
             onTap: () => context.go('/forms/${f['id']}'),
             builder: (_, h, _) => Container(
               padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-              decoration: BoxDecoration(color: h ? AppColors.hover : null, border: const Border(top: BorderSide(color: AppColors.line))),
+              decoration: BoxDecoration(color: h ? AppColors.hover : null, border: Border(top: BorderSide(color: AppColors.line))),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 4, children: [
                 Row(spacing: 8, children: [Expanded(child: _name(f, phone: true)), formBadge(f), _dots(f)]),
                 Padding(

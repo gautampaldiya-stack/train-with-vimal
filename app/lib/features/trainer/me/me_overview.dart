@@ -152,7 +152,7 @@ Widget _row({required bool first, required Widget lead, required String title, S
       onTap: onTap,
       builder: (_, h, _) => Container(
         padding: EdgeInsets.symmetric(vertical: small ? 8 : 10),
-        decoration: BoxDecoration(border: first ? null : const Border(top: BorderSide(color: AppColors.line))),
+        decoration: BoxDecoration(border: first ? null : Border(top: BorderSide(color: AppColors.line))),
         child: Row(spacing: 10, children: [
           lead,
           Expanded(

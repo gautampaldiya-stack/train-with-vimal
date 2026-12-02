@@ -149,9 +149,9 @@ class _VideoFace extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = ctl.player;
     final dark = p != null;
-    final ink = dark ? AppColors.white : fg;
+    final ink = dark ? AppColors.onAccent : fg;
     return Container(
-      color: dark ? AppColors.black : bg,
+      color: dark ? AppColors.shade : bg,
       child: Stack(children: [
         if (p == null && (poster ?? '').isNotEmpty) Positioned.fill(child: NetImage(poster!, fit: BoxFit.cover)),
         if (p != null)
@@ -163,7 +163,7 @@ class _VideoFace extends StatelessWidget {
           ),
         // Soft dark band at the bottom so the times and bar read on any video.
         if (p != null)
-          const Positioned(
+          Positioned(
             left: 0,
             right: 0,
             bottom: 0,
@@ -231,9 +231,9 @@ class _VideoFace extends StatelessWidget {
                       width: 58,
                       height: 58,
                       alignment: Alignment.center,
-                      decoration: const BoxDecoration(color: AppColors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: AppColors.lbPlayShadow, blurRadius: 16, offset: Offset(0, 4))]),
+                      decoration: BoxDecoration(color: AppColors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: AppColors.lbPlayShadow, blurRadius: 16, offset: Offset(0, 4))]),
                       child: ctl.hasFile && !ctl.ready && !ctl.failed
-                          ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.text))
+                          ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.text))
                           : AppIcon(ctl.playing ? AppIcons.pause : AppIcons.play, size: 24, color: AppColors.text, fill: !ctl.playing),
                     ),
                   ),
@@ -314,7 +314,7 @@ Future<void> showVideoFull(BuildContext context, VideoCtl ctl, {required String 
           body: SafeArea(
             child: ListenableBuilder(
               listenable: ctl,
-              builder: (ctx, _) => _VideoFace(ctl: ctl, label: label, bg: AppColors.black, fg: AppColors.white, full: true),
+              builder: (ctx, _) => _VideoFace(ctl: ctl, label: label, bg: AppColors.black, fg: AppColors.onAccent, full: true),
             ),
           ),
         ),
@@ -491,7 +491,7 @@ class _PdfViewerState extends State<_PdfViewer> {
               child: Row(spacing: 10, children: [
                 Expanded(
                   child: CutText([if (widget.title != null) widget.title!, if (pages > 0) 'Page $page of $pages'].join(' · '),
-                      maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13.5, W.w7, color: AppColors.white)),
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13.5, W.w7, color: AppColors.onAccent)),
                 ),
                 if (pages > 1) ...[
                   _RoundBtn(icon: AppIcons.chevronLeft, label: 'Previous page', onTap: () => _goto(page - 1)),
@@ -504,7 +504,7 @@ class _PdfViewerState extends State<_PdfViewer> {
               child: failed
                   ? Center(
                       child: Column(mainAxisSize: MainAxisSize.min, spacing: 12, children: [
-                        Text('This PDF could not be shown here.', style: AppText.s(14, W.w6, color: AppColors.white)),
+                        Text('This PDF could not be shown here.', style: AppText.s(14, W.w6, color: AppColors.onAccent)),
                         if (widget.onFallback != null)
                           GestureDetector(onTap: widget.onFallback, child: Text('Download it', style: AppText.s(13.5, W.w7, color: AppColors.sky))),
                       ]),
@@ -524,7 +524,7 @@ class _PdfViewerState extends State<_PdfViewer> {
                             if (n != null && mounted) setState(() => page = n);
                           },
                           loadingBannerBuilder: (_, _, _) =>
-                              const Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.white))),
+                              const Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onAccent))),
                           errorBannerBuilder: (_, _, _, _) {
                             WidgetsBinding.instance.addPostFrameCallback((_) {
                               if (mounted && !failed) setState(() => failed = true);
@@ -600,7 +600,7 @@ class _ImageViewerState extends State<_ImageViewer> {
                   [if (widget.title != null) widget.title!, if (n > 1) '${i + 1} / $n'].join(' · '),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppText.s(13.5, W.w7, color: AppColors.white),
+                  style: AppText.s(13.5, W.w7, color: AppColors.onAccent),
                 ),
               ),
               _RoundBtn(icon: AppIcons.close, label: 'Close', onTap: () => Navigator.of(context).pop()),
@@ -624,7 +624,7 @@ Widget imgLoading(BuildContext context, Widget child, ImageChunkEvent? p) => p =
         color: AppColors.sub,
         alignment: Alignment.center,
         constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
-        child: const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent)),
+        child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent)),
       );
 
 /// A network picture with a spinner while it loads and a quiet placeholder if it fails.
@@ -643,11 +643,11 @@ class NetImage extends StatelessWidget {
             ? child
             : SizedBox(
                 height: height ?? 160,
-                child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: dark ? AppColors.white : AppColors.accent))),
+                child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: dark ? AppColors.onAccent : AppColors.accent))),
               ),
         errorBuilder: (_, _, _) => SizedBox(
           height: height ?? 160,
-          child: Center(child: AppIcon(AppIcons.photo, size: 28, color: dark ? AppColors.white : AppColors.muted)),
+          child: Center(child: AppIcon(AppIcons.photo, size: 28, color: dark ? AppColors.onAccent : AppColors.muted)),
         ),
       );
 }
@@ -672,7 +672,7 @@ class PdfFirstPage extends StatelessWidget {
                     document: doc,
                     pageNumber: 1,
                     maximumDpi: 150,
-                    decoration: const BoxDecoration(color: AppColors.white, boxShadow: [BoxShadow(color: AppColors.shadowSoft, blurRadius: 8, offset: Offset(0, 2))]),
+                    decoration: BoxDecoration(color: AppColors.white, boxShadow: [BoxShadow(color: AppColors.shadowSoft, blurRadius: 8, offset: Offset(0, 2))]),
                   ),
                 ),
               ),

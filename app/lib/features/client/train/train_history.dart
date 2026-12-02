@@ -67,12 +67,12 @@ Widget _stats(int seconds, double volume, int prs) => Wrap(spacing: 8, runSpacin
     ]);
 
 /// A round coloured tile with an icon, at the start of a history card.
-Widget histTile(AppIconData icon, {Color bg = AppColors.tnBlueBg, Color fg = AppColors.accent, double size = 40}) => Container(
+Widget histTile(AppIconData icon, {Color? bg, Color? fg, double size = 40}) => Container(
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(size * .3)),
-      child: AppIcon(icon, size: size * .45, color: fg),
+      decoration: BoxDecoration(color: bg ?? AppColors.tnBlueBg, borderRadius: BorderRadius.circular(size * .3)),
+      child: AppIcon(icon, size: size * .45, color: fg ?? AppColors.accent),
     );
 
 /// A phone page with the Strong bar (Back, moving title) or, wider, a plain column with a back link.
@@ -300,7 +300,7 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
                   Text(_when(r.startedAt, r.date), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12.5, W.w5, color: AppColors.muted)),
                 ]),
               ),
-              const AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.chevron),
+              AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.chevron),
             ]),
             if (shown.isNotEmpty) ...[
               const SizedBox(height: 12),
@@ -493,7 +493,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(color: AppColors.infoBg, borderRadius: BorderRadius.circular(12)),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
-              const AppIcon(AppIcons.chatBubble, size: 16, color: AppColors.infoText),
+              AppIcon(AppIcons.chatBubble, size: 16, color: AppColors.infoText),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
                   Text('Your note', style: AppText.s(11.5, W.w7, color: AppColors.infoText)),
@@ -577,7 +577,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
                         padding: const EdgeInsets.fromLTRB(6, 2, 8, 2),
                         decoration: BoxDecoration(color: AppColors.amberBg, borderRadius: BorderRadius.circular(10)),
                         child: Row(mainAxisSize: MainAxisSize.min, spacing: 3, children: [
-                          const AppIcon(AppIcons.award, size: 12, color: AppColors.amberText),
+                          AppIcon(AppIcons.award, size: 12, color: AppColors.amberText),
                           Text('PR', style: AppText.s(11.5, W.w7, color: AppColors.amberText)),
                         ]),
                       ),
@@ -593,7 +593,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
               Padding(
                 padding: const EdgeInsets.only(left: 34, top: 1, bottom: 3),
                 child: Row(spacing: 6, children: [
-                  const AppIcon(AppIcons.clock, size: 12, color: AppColors.accent),
+                  AppIcon(AppIcons.clock, size: 12, color: AppColors.accent),
                   Text('${clockText(rest)} rest$plan', style: AppText.s(12, W.w6, color: AppColors.accentText, tabular: true)),
                   Expanded(child: Container(height: 1, color: AppColors.accentSoft)),
                 ]),
@@ -685,13 +685,13 @@ class HistStats extends StatelessWidget {
       decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.line)),
       child: Column(children: [
         for (final (r, row) in rows.indexed) ...[
-          if (r > 0) const Divider(height: 1, thickness: 1, color: AppColors.line),
+          if (r > 0) Divider(height: 1, thickness: 1, color: AppColors.line),
           Padding(
             padding: EdgeInsets.symmetric(vertical: grid ? 10 : 12),
             child: IntrinsicHeight(
               child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 for (final (i, s) in row.indexed) ...[
-                  if (i > 0) const Padding(padding: EdgeInsets.symmetric(horizontal: 14), child: VerticalDivider(width: 1, thickness: 1, color: AppColors.line)),
+                  if (i > 0) Padding(padding: EdgeInsets.symmetric(horizontal: 14), child: VerticalDivider(width: 1, thickness: 1, color: AppColors.line)),
                   Expanded(child: cell(s)),
                 ],
               ]),

@@ -99,7 +99,7 @@ class _MeClientsSeeTabState extends State<MeClientsSeeTab> {
     final p = c.preview;
     Widget r(String l, String v) => Container(
           padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+          decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
             Text(l, style: AppText.s(12.5, W.w4, color: AppColors.muted)),
             Expanded(child: Text(v, textAlign: TextAlign.right, style: AppText.s(12.5, W.w6))),
@@ -136,7 +136,7 @@ class _MeClientsSeeTabState extends State<MeClientsSeeTab> {
           if (certs.isEmpty) Text('None verified yet', style: AppText.s(12, W.w4, color: AppColors.muted)),
           for (final x in certs)
             Row(spacing: 8, children: [
-              const AppIcon(AppIcons.award, size: 16, color: AppColors.tlChFg),
+              AppIcon(AppIcons.award, size: 16, color: AppColors.tlChFg),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('${x['name']}', style: AppText.s(12.5, W.w6)),
@@ -231,7 +231,7 @@ class MeAccessTab extends StatelessWidget {
     ]);
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-      decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+      decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
       child: LayoutBuilder(builder: (context, b) {
         if (b.maxWidth < 560) return Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [head, chips]);
         return Row(crossAxisAlignment: CrossAxisAlignment.center, spacing: 12, children: [SizedBox(width: 130, child: head), Expanded(child: chips)]);
@@ -262,7 +262,7 @@ class _AccessCard extends StatelessWidget {
           Text('YOUR ACCESS', style: AppText.s(phone ? 11 : 11.5, W.w7, color: AppColors.muted, ls: .5)),
           Row(spacing: 6, children: [
             Flexible(child: Text(c.accessLevel, style: AppText.s(phone ? 17 : 19, W.w8, ls: -0.3))),
-            AppTooltip(message: tip, child: const AppIcon(AppIcons.infoAlt, size: 15, color: AppColors.muted)),
+            AppTooltip(message: tip, child: AppIcon(AppIcons.infoAlt, size: 15, color: AppColors.muted)),
           ]),
           Text(tip.replaceFirst(' Set by Vimal.', ''), style: AppText.s(phone ? 12.5 : 13, W.w5, color: AppColors.text2, h: 1.4)),
         ]),
@@ -302,12 +302,12 @@ class _AccessCard extends StatelessWidget {
       label('Asked for'),
       if (a == null)
         Row(spacing: 8, children: [
-          const IconTile(AppIcons.check, size: 26, radius: 7, iconSize: 14, bg: AppColors.sub, fg: AppColors.muted),
+          IconTile(AppIcons.check, size: 26, radius: 7, iconSize: 14, bg: AppColors.sub, fg: AppColors.muted),
           Flexible(child: Text('Nothing', style: AppText.s(14, W.w7, color: AppColors.text2))),
         ])
       else
         Row(spacing: 8, children: [
-          const IconTile(AppIcons.clock, size: 26, radius: 7, iconSize: 14, bg: AppColors.warnBg, fg: AppColors.warnText),
+          IconTile(AppIcons.clock, size: 26, radius: 7, iconSize: 14, bg: AppColors.warnBg, fg: AppColors.warnText),
           Flexible(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
               CutText((a['labels'] as List).join(', '), maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.s(13.5, W.w7, h: 1.25)),
@@ -316,7 +316,7 @@ class _AccessCard extends StatelessWidget {
           ),
         ]),
     ]);
-    const vline = SizedBox(height: 52, child: VerticalDivider(width: 1, thickness: 1, color: AppColors.line));
+    final vline = SizedBox(height: 52, child: VerticalDivider(width: 1, thickness: 1, color: AppColors.line));
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(color: AppColors.card, borderRadius: AppRadius.all(AppRadius.card), border: Border.all(color: AppColors.line)),
@@ -330,7 +330,7 @@ class _AccessCard extends StatelessWidget {
         );
         final strip = Container(
           padding: phone ? const EdgeInsets.fromLTRB(16, 14, 16, 14) : const EdgeInsets.fromLTRB(20, 14, 20, 16),
-          decoration: const BoxDecoration(color: AppColors.tableHead, border: Border(top: BorderSide(color: AppColors.line))),
+          decoration: BoxDecoration(color: AppColors.tableHead, border: Border(top: BorderSide(color: AppColors.line))),
           child: mid
               ? Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
                   Expanded(flex: 5, child: Padding(padding: const EdgeInsets.only(right: 20), child: switched)),
@@ -354,7 +354,7 @@ class _AccessCard extends StatelessWidget {
           if (!wide)
             Container(
               padding: phone ? const EdgeInsets.fromLTRB(16, 12, 16, 14) : const EdgeInsets.fromLTRB(20, 12, 20, 14),
-              decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+              decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
               child: ask,
             ),
         ]);
@@ -396,7 +396,7 @@ Future<void> showAskAccess(BuildContext context, MeController c) async {
                     padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
                     decoration: BoxDecoration(
                       color: pick == k ? AppColors.hover : (h ? AppColors.sub : null),
-                      border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line)),
+                      border: i == 0 ? null : Border(top: BorderSide(color: AppColors.line)),
                     ),
                     child: Row(spacing: 10, children: [
                       AppRadio(selected: pick == k),
@@ -539,7 +539,7 @@ class _MeActivityTabState extends State<MeActivityTab> {
             Container(
               margin: const EdgeInsets.only(top: 6),
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
-              decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+              decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
               child: Row(children: [
                 Expanded(child: Text('Showing ${rows.length} of ${total < rows.length ? rows.length : total}', style: AppText.cap)),
                 if (hasMore) AppButton('Show more', size: BtnSize.sm, loading: more, onPressed: _more),
@@ -623,7 +623,7 @@ class _ActRow extends StatelessWidget {
                 if (from.isNotEmpty || to.isNotEmpty)
                   Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, children: [
                     Text(from, style: AppText.s(12.5, W.w4, color: AppColors.muted).copyWith(decoration: TextDecoration.lineThrough, decorationColor: AppColors.muted)),
-                    const AppIcon(AppIcons.arrowRightAlt, size: 13, color: AppColors.muted),
+                    AppIcon(AppIcons.arrowRightAlt, size: 13, color: AppColors.muted),
                     Text(to, style: AppText.s(12.5, W.w6, color: AppColors.accentText)),
                   ])
                 else if (note.isNotEmpty)

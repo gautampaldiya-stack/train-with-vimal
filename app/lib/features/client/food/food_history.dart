@@ -223,7 +223,7 @@ class _FoodHistoryScreenState extends State<FoodHistoryScreen> {
                   Text(d.empty ? 'Nothing logged' : title, style: AppText.s(12.5, W.w6, color: allLogged ? AppColors.okText : AppColors.muted)),
                 ]),
               ),
-              const AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.chevron),
+              AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.chevron),
             ]),
             if (!d.empty) ...[
               foodKcalBar(d.kcal, _target),
@@ -383,7 +383,7 @@ class _FoodDayHistoryScreenState extends State<FoodDayHistoryScreen> {
       );
 
   Widget _food(String name, String amount, int kcal) => Row(spacing: 10, children: [
-        Container(width: 6, height: 6, decoration: const BoxDecoration(color: AppColors.okSolid, shape: BoxShape.circle)),
+        Container(width: 6, height: 6, decoration: BoxDecoration(color: AppColors.okSolid, shape: BoxShape.circle)),
         Expanded(
           child: Text.rich(
             TextSpan(children: [

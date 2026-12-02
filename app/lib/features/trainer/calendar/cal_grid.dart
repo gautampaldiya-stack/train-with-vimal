@@ -57,7 +57,7 @@ class CalGrid extends StatelessWidget {
         // `.cal-dh` wraps: a narrow column puts "2 sessions" on its own line.
         final narrow = (box.maxWidth - _gutter) / days.length - 20 < 125;
         return Container(
-          decoration: const BoxDecoration(color: AppColors.card, border: Border(bottom: BorderSide(color: AppColors.line))),
+          decoration: BoxDecoration(color: AppColors.card, border: Border(bottom: BorderSide(color: AppColors.line))),
           child: IntrinsicHeight(
             child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               SizedBox(width: _gutter),
@@ -79,7 +79,7 @@ class CalGrid extends StatelessWidget {
             height: 28,
             alignment: Alignment.center,
             decoration: BoxDecoration(color: AppColors.accent, borderRadius: AppRadius.all(999)),
-            child: Text('${d.day}', style: AppText.s(15, W.w7, color: AppColors.white)),
+            child: Text('${d.day}', style: AppText.s(15, W.w7, color: AppColors.onAccent)),
           )
         : Text('${d.day}', style: AppText.s(phone ? 15 : 18, W.w7, ls: -0.36));
     final wdText = Text(wd, style: AppText.s(12, W.w6, color: today ? AppColors.accentText : AppColors.muted));
@@ -90,7 +90,7 @@ class CalGrid extends StatelessWidget {
         padding: phone ? const EdgeInsets.fromLTRB(8, 8, 8, 6) : const EdgeInsets.fromLTRB(10, 10, 10, 8),
         decoration: BoxDecoration(
           color: h && c.view == 'week' ? AppColors.hover : tint,
-          border: const Border(left: BorderSide(color: AppColors.line)),
+          border: Border(left: BorderSide(color: AppColors.line)),
         ),
         child: Builder(builder: (context) {
           if (stacked) {
@@ -141,7 +141,7 @@ class CalGrid extends StatelessWidget {
       final w = box.maxWidth;
       return Container(
         height: (calH1 - calH0) * calHourPx,
-        decoration: BoxDecoration(color: bg, border: const Border(left: BorderSide(color: AppColors.line))),
+        decoration: BoxDecoration(color: bg, border: Border(left: BorderSide(color: AppColors.line))),
         child: Stack(clipBehavior: Clip.none, children: [
           Positioned.fill(child: CustomPaint(painter: _Lines(line))),
           if (av != null && av.open && av.from > top0) Positioned(top: 0, left: 0, right: 0, height: _px(av.from), child: const _Off()),
@@ -342,7 +342,7 @@ class _Empty extends StatelessWidget {
         padding: phone ? const EdgeInsets.all(16) : const EdgeInsets.symmetric(horizontal: 28, vertical: 20),
         decoration: BoxDecoration(color: AppColors.card, border: Border.all(color: AppColors.line), borderRadius: AppRadius.all(AppRadius.card)),
         child: Column(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
-          const AppIcon(AppIcons.calStat, size: 22, color: AppColors.muted),
+          AppIcon(AppIcons.calStat, size: 22, color: AppColors.muted),
           Text('No sessions this week', textAlign: TextAlign.center, style: AppText.s(14, W.w7)),
           Text('Use New session to book one.', textAlign: TextAlign.center, style: AppText.s(13, W.w5, color: AppColors.muted)),
         ]),

@@ -198,7 +198,7 @@ Widget _chip(String t, bool ok) => Container(
 
 Widget _exRow(int i, String name, Tone tone, Widget sets, String sum, {bool last = false, String? exerciseId, CpController? c}) => Container(
       padding: const EdgeInsets.symmetric(vertical: 11),
-      decoration: BoxDecoration(border: last ? null : const Border(bottom: BorderSide(color: AppColors.line))),
+      decoration: BoxDecoration(border: last ? null : Border(bottom: BorderSide(color: AppColors.line))),
       child: Row(spacing: 12, children: [
         _num(i, tone),
         Expanded(
@@ -525,7 +525,7 @@ Widget _meals(BuildContext context, CpController c, Map r, Map d) {
     if (!phone)
       Container(
         padding: const EdgeInsets.fromLTRB(70, 10, 10, 6),
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
         child: _foodRow(['Food', 'Amount', 'kcal', 'Protein', 'Carbs', 'Fat'], head: true),
       ),
     if (blocks.isEmpty) const EmptyState('Nothing logged this day'),
@@ -596,7 +596,7 @@ Widget _mealBlock(
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                         decoration: BoxDecoration(color: AppColors.text.withValues(alpha: .75), borderRadius: AppRadius.all(6)),
-                        child: Text('+${photos.length - 1}', style: AppText.s(10.5, W.w7, color: AppColors.white)),
+                        child: Text('+${photos.length - 1}', style: AppText.s(10.5, W.w7, color: AppColors.onAccent)),
                       ),
                     ),
                   ),
@@ -611,7 +611,7 @@ Widget _mealBlock(
             );
   return Container(
     padding: const EdgeInsets.symmetric(vertical: 14),
-    decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+    decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
       Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
         ?thumb,
@@ -658,7 +658,7 @@ Widget _mealBlock(
         ),
       if (was != null)
         Row(spacing: 6, children: [
-          const AppIcon(AppIcons.swap, size: 14, color: AppColors.muted),
+          AppIcon(AppIcons.swap, size: 14, color: AppColors.muted),
           Expanded(
             child: Text.rich(TextSpan(children: [
               TextSpan(text: 'Plan had ', style: AppText.s(12.5, W.w7, color: AppColors.text2)),
@@ -785,7 +785,7 @@ Widget _ticks(Map r) {
     for (final (i, t) in items.indexed)
       Container(
         padding: const EdgeInsets.symmetric(vertical: 11),
-        decoration: BoxDecoration(border: i == items.length - 1 ? null : const Border(bottom: BorderSide(color: AppColors.line))),
+        decoration: BoxDecoration(border: i == items.length - 1 ? null : Border(bottom: BorderSide(color: AppColors.line))),
         child: Row(spacing: 12, children: [
           cpTick(t['done'] == true),
           Expanded(
@@ -821,8 +821,8 @@ class _FormVideoRow extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(color: AppColors.black, borderRadius: AppRadius.all(8)),
           child: Row(mainAxisSize: MainAxisSize.min, spacing: 3, children: [
-            const AppIcon(AppIcons.play, size: 11, color: AppColors.white),
-            Text(secs == null ? 'Video' : mediaClock(secs), style: AppText.s(11.5, W.w7, color: AppColors.white)),
+            const AppIcon(AppIcons.play, size: 11, color: AppColors.onAccent),
+            Text(secs == null ? 'Video' : mediaClock(secs), style: AppText.s(11.5, W.w7, color: AppColors.onAccent)),
           ]),
         ),
         Expanded(

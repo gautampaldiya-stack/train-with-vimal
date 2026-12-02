@@ -108,8 +108,8 @@ class _NumStepperState extends State<NumStepper> {
                 contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
                 filled: true,
                 fillColor: AppColors.white,
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: AppColors.accent)),
-                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: AppColors.accent, width: 1.5)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: AppColors.accent)),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: AppColors.accent, width: 1.5)),
               ),
             ),
           )
@@ -204,7 +204,7 @@ Widget fdKv(List<(String, String)> rows) => Column(
       Container(
         padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
-          border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line)),
+          border: i == 0 ? null : Border(top: BorderSide(color: AppColors.line)),
         ),
         child: Row(
           spacing: 12,
@@ -237,7 +237,7 @@ class FdMenuItem extends StatelessWidget {
       builder: (_, h, _) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 10),
         decoration: BoxDecoration(
-          border: first ? null : const Border(top: BorderSide(color: AppColors.line)),
+          border: first ? null : Border(top: BorderSide(color: AppColors.line)),
         ),
         child: Row(
           spacing: 12,
@@ -259,7 +259,7 @@ class FdMenuItem extends StatelessWidget {
                 ],
               ),
             ),
-            if (chevron && !danger) const AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.muted),
+            if (chevron && !danger) AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.muted),
           ],
         ),
       ),
@@ -335,7 +335,7 @@ class FdChip extends StatelessWidget {
       onTap: onTap,
       builder: (_, h, _) {
         final (bg, line, fg) = on
-            ? (amber ? (AppColors.amberBg, AppColors.amberLine, AppColors.amberDeep) : (AppColors.text, AppColors.text, AppColors.white))
+            ? (amber ? (AppColors.amberBg, AppColors.amberLine, AppColors.amberDeep) : (AppColors.text, AppColors.text, AppColors.onInk))
             : (AppColors.white, h ? AppColors.accent : AppColors.line, h ? AppColors.accentText : AppColors.text2);
         return Container(
           height: height,
@@ -353,12 +353,12 @@ class FdChip extends StatelessWidget {
 /// sheet). Probid 2026-10-30: plain, no boxes.
 Widget fdMacroBoxes(List<double> m) => Container(
   padding: const EdgeInsets.symmetric(vertical: 10),
-  decoration: const BoxDecoration(border: Border.symmetric(horizontal: BorderSide(color: AppColors.line))),
+  decoration: BoxDecoration(border: Border.symmetric(horizontal: BorderSide(color: AppColors.line))),
   child: Row(children: [
     for (final (i, (l, v)) in [('kcal', inNum(m[0])), ('Protein', '${m[1].round()} g'), ('Carbs', '${m[2].round()} g'), ('Fat', '${m[3].round()} g')].indexed)
       Expanded(
         child: Container(
-          decoration: BoxDecoration(border: i == 0 ? null : const Border(left: BorderSide(color: AppColors.line))),
+          decoration: BoxDecoration(border: i == 0 ? null : Border(left: BorderSide(color: AppColors.line))),
           child: Column(children: [
             Text(v, style: AppText.s(15, W.w7)),
             Text(l, style: AppText.s(11.5, W.w5, color: AppColors.muted)),
@@ -372,7 +372,7 @@ Widget fdMacroBoxes(List<double> m) => Container(
 /// simple, no coloured box).
 Widget fdTotal(String left, String right) => Container(
   padding: const EdgeInsets.only(top: 10),
-  decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+  decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
   child: Row(
     spacing: 8,
     children: [
@@ -482,7 +482,7 @@ class _FdTimeInputState extends State<FdTimeInput> {
               color: AppColors.white,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: _err != null ? AppColors.badText : (f.hasFocus ? AppColors.accent : AppColors.line2)),
-              boxShadow: f.hasFocus ? const [BoxShadow(color: AppColors.accentSoft, spreadRadius: 3)] : null,
+              boxShadow: f.hasFocus ? [BoxShadow(color: AppColors.accentSoft, spreadRadius: 3)] : null,
             ),
             child: Semantics(
               label: label,
@@ -526,9 +526,9 @@ class _FdTimeInputState extends State<FdTimeInput> {
                   height: 20,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: _pm == pm ? AppColors.white : null,
+                    color: _pm == pm ? AppColors.segOn : null,
                     borderRadius: BorderRadius.circular(8),
-                    boxShadow: _pm == pm ? const [BoxShadow(color: AppColors.line, spreadRadius: 1)] : null,
+                    boxShadow: _pm == pm ? [BoxShadow(color: AppColors.line, spreadRadius: 1)] : null,
                   ),
                   child: Text(pm ? 'PM' : 'AM', style: AppText.s(12, W.w8, color: _pm == pm ? AppColors.accentText : AppColors.muted)),
                 ),

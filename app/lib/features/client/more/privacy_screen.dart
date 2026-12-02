@@ -195,7 +195,7 @@ class _ClientPrivacyScreenState extends State<ClientPrivacyScreen> {
           for (final (i, s) in list.indexed)
             Container(
               padding: const EdgeInsets.symmetric(vertical: 10),
-              decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line))),
+              decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: AppColors.line))),
               child: Row(spacing: 10, children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [

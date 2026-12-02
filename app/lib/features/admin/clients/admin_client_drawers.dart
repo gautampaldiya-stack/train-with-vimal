@@ -289,7 +289,7 @@ Future<Map?> showAddClientDrawer(BuildContext context) {
                 error: e['phone'] ?? (s.phoneCheck == 'taken' ? 'A client or sign-up already uses this number.' : null),
                 below: s.phoneCheck == 'ok' && e['phone'] == null
                     ? Row(spacing: 5, children: [
-                        const AppIcon(AppIcons.check, size: 13, color: AppColors.okText),
+                        AppIcon(AppIcons.check, size: 13, color: AppColors.okText),
                         Flexible(child: Text('No client or sign-up with this number', style: AppText.s(12, W.w6, color: AppColors.okText))),
                       ])
                     : null,
@@ -470,7 +470,7 @@ Future<bool?> showChangeTrainerDrawer(BuildContext context, {required String id,
       listenable: s,
       builder: (ctx, _) {
         if (s.data == null && s.error == null) {
-          return const Padding(
+          return Padding(
             padding: EdgeInsets.all(40),
             child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))),
           );

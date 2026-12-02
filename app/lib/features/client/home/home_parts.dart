@@ -107,7 +107,7 @@ class ChOk extends StatelessWidget {
   final bool icon;
   @override
   Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, spacing: 3, children: [
-        if (icon) const AppIcon(AppIcons.check, size: 13, color: AppColors.okText, stroke: 2.6),
+        if (icon) AppIcon(AppIcons.check, size: 13, color: AppColors.okText, stroke: 2.6),
         Text(label, style: AppText.s(12, W.w7, color: AppColors.okText)),
       ]);
 }
@@ -142,7 +142,7 @@ class ChRow extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget row(bool h) => Container(
           padding: EdgeInsets.symmetric(vertical: vertical),
-          decoration: BoxDecoration(border: first ? null : const Border(top: BorderSide(color: AppColors.line))),
+          decoration: BoxDecoration(border: first ? null : Border(top: BorderSide(color: AppColors.line))),
           child: Row(crossAxisAlignment: top ? CrossAxisAlignment.start : CrossAxisAlignment.center, spacing: gap, children: children),
         );
     return onTap == null ? row(false) : Hover(onTap: onTap, builder: (_, h, _) => row(h));
@@ -163,7 +163,7 @@ class ChTwoLine extends StatelessWidget {
             if (dot)
               WidgetSpan(
                 alignment: PlaceholderAlignment.middle,
-                child: Container(width: 7, height: 7, margin: const EdgeInsets.only(left: 6), decoration: const BoxDecoration(color: AppColors.accent, shape: BoxShape.circle)),
+                child: Container(width: 7, height: 7, margin: const EdgeInsets.only(left: 6), decoration: BoxDecoration(color: AppColors.accent, shape: BoxShape.circle)),
               ),
           ]),
           style: titleStyle ?? AppText.s(size, W.w7),
@@ -195,7 +195,7 @@ class ChBell extends StatelessWidget {
           tooltip: 'Notifications',
           onTap: onTap,
           icon: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
-            const AppIcon(AppIcons.bell, size: 21, color: AppColors.text2),
+            AppIcon(AppIcons.bell, size: 21, color: AppColors.text2),
             if (count > 0) Positioned(top: -6, right: -8, child: BellCount(count)),
           ]),
         )
@@ -209,7 +209,7 @@ class ChBell extends StatelessWidget {
             height: 38,
             decoration: BoxDecoration(color: h ? AppColors.outlineHover : AppColors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.line)),
             child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
-              const AppIcon(AppIcons.bell, size: 19, color: AppColors.text2),
+              AppIcon(AppIcons.bell, size: 19, color: AppColors.text2),
               if (count > 0) Positioned(top: -2, right: -2, child: BellCount(count)),
             ]),
           ),
@@ -237,14 +237,15 @@ class ChAvatar extends StatelessWidget {
 
 /// `ch-ring`: kcal ring, black arc on a grey track.
 class ChRing extends StatelessWidget {
-  const ChRing({super.key, required this.ratio, required this.value, required this.label, this.color = AppColors.text, this.valueColor, this.size = 92, this.valueSize = 18, this.parts = const []});
+  const ChRing({super.key, required this.ratio, required this.value, required this.label, this.color, this.valueColor, this.size = 92, this.valueSize = 18, this.parts = const []});
   final double ratio;
 
   /// Coloured parts of the arc, one after another (the Food ring: plan food, then food outside the plan). Their
   /// ratios add up to [ratio]; empty = one arc in [color].
   final List<(double, Color)> parts;
   final String value, label;
-  final Color color;
+  final Color? color;
+  Color get _color => color ?? AppColors.text;
   final Color? valueColor;
   final double size, valueSize;
   @override
@@ -256,7 +257,7 @@ class ChRing extends StatelessWidget {
             child: TweenAnimationBuilder<double>(
               tween: Tween(end: ratio.clamp(0.0, 1.0)),
               duration: const Duration(milliseconds: 300),
-              builder: (_, v, _) => CustomPaint(painter: _RingPainter(v, color, parts)),
+              builder: (_, v, _) => CustomPaint(painter: _RingPainter(v, _color, parts)),
             ),
           ),
           Column(mainAxisSize: MainAxisSize.min, children: [
@@ -421,8 +422,8 @@ class _ChBigStepperState extends State<ChBigStepper> {
                 contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                 filled: true,
                 fillColor: AppColors.white,
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: AppColors.accent)),
-                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: AppColors.accent, width: 1.5)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: AppColors.accent)),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: AppColors.accent, width: 1.5)),
               ),
             ),
           )
@@ -508,7 +509,7 @@ class ChQuick extends StatelessWidget {
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(color: on ? AppColors.text : AppColors.line),
                         ),
-                        child: Text(t, style: AppText.s(13.5, W.w7, color: on ? AppColors.white : AppColors.text)),
+                        child: Text(t, style: AppText.s(13.5, W.w7, color: on ? AppColors.onInk : AppColors.text)),
                       );
                     },
                   ),

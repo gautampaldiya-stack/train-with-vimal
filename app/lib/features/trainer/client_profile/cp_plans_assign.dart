@@ -97,7 +97,7 @@ Future<void> showAssignPlan(BuildContext context, CpController c, String slot, {
 
 Widget _sec(String title, {Widget? action, required List<Widget> children, bool last = false}) => Container(
       padding: const EdgeInsets.symmetric(vertical: 16),
-      decoration: BoxDecoration(border: last ? null : const Border(bottom: BorderSide(color: AppColors.line))),
+      decoration: BoxDecoration(border: last ? null : Border(bottom: BorderSide(color: AppColors.line))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
         Row(children: [Expanded(child: Text(title, style: AppText.s(13.5, W.w8))), ?action]),
         ...children,
@@ -193,7 +193,7 @@ class _PickListState extends State<PickList> {
   Widget build(BuildContext context) {
     final rows = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       for (final (i, w) in widget.children.indexed)
-        Container(decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line))), child: w),
+        Container(decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: AppColors.line))), child: w),
     ]);
     if (widget.children.length <= 6) return rows;
     return ConstrainedBox(
@@ -289,7 +289,7 @@ Widget _preview(BuildContext dctx, _Assign s) => FutureBuilder<_Pv>(
                   ]),
                   Container(
                     padding: const EdgeInsets.only(bottom: 10),
-                    decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+                    decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
                     child: LayoutBuilder(builder: (context, b) {
                       final n = pv.kpis.length;
                       final w = (b.maxWidth / (n == 4 && b.maxWidth < 420 ? 2 : n)).floorToDouble();
@@ -298,7 +298,7 @@ Widget _preview(BuildContext dctx, _Assign s) => FutureBuilder<_Pv>(
                           Container(
                             width: w,
                             padding: EdgeInsets.only(left: i == 0 ? 0 : 12),
-                            decoration: BoxDecoration(border: i == 0 ? null : const Border(left: BorderSide(color: AppColors.line))),
+                            decoration: BoxDecoration(border: i == 0 ? null : Border(left: BorderSide(color: AppColors.line))),
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
                               Text(k, style: AppText.s(12, W.w5, color: AppColors.muted)),
                               CutText(v, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(14, W.w8)),
@@ -312,7 +312,7 @@ Widget _preview(BuildContext dctx, _Assign s) => FutureBuilder<_Pv>(
                     for (final (i, (k, v, m, rest)) in pv.rows.indexed)
                       Container(
                         padding: const EdgeInsets.symmetric(vertical: 8),
-                        decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line))),
+                        decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: AppColors.line))),
                         child: Row(spacing: 12, children: [
                           SizedBox(width: 64, child: Text(k, style: AppText.s(12.5, W.w5, color: AppColors.muted))),
                           Expanded(child: Text(v, style: AppText.s(13.5, rest ? W.w5 : W.w7, color: rest ? AppColors.text2 : AppColors.text))),
@@ -325,7 +325,7 @@ Widget _preview(BuildContext dctx, _Assign s) => FutureBuilder<_Pv>(
                     Text('COMPARED TO ${pronoun(s.c).toUpperCase()} CURRENT PLAN', style: AppText.over),
                     for (final t in pv.diff)
                       Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
-                        const Padding(padding: EdgeInsets.only(top: 2), child: AppIcon(AppIcons.swap, size: 14, color: AppColors.accent)),
+                        Padding(padding: EdgeInsets.only(top: 2), child: AppIcon(AppIcons.swap, size: 14, color: AppColors.accent)),
                         Expanded(child: Text(t, style: AppText.s(13, W.w5, color: AppColors.text2))),
                       ]),
                   ],

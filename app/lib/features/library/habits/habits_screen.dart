@@ -551,7 +551,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
           ),
         ),
         if (c.loading)
-          const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)))
+          Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)))
         else if (c.error != null)
           AppCard(child: EmptyState('Could not load this page', sub: c.error!.message, action: AppButton('Try again', onPressed: c.load)))
         else

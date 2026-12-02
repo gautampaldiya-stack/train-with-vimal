@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/icons/app_icons.dart';
 import '../../core/theme/theme.dart';
 import '../../core/widgets/balanced_text.dart';
 import '../../core/widgets/client.dart';
 import '../../core/widgets/hover.dart';
+import '../../core/widgets/ill.dart';
 import 'account_widgets.dart';
 import 'auth_frame.dart';
 
@@ -51,7 +51,7 @@ class _IntroViewState extends State<IntroView> {
       web: false,
       child: Scaffold(
         body: DecoratedBox(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
@@ -144,12 +144,12 @@ class _Slide extends StatelessWidget {
           decoration: BoxDecoration(
             color: AppColors.white,
             borderRadius: BorderRadius.circular(24),
-            boxShadow: const [
+            boxShadow: [
               BoxShadow(color: AppColors.shadowSoft, blurRadius: 2, offset: Offset(0, 1)),
               BoxShadow(color: AppColors.shadowBlue, blurRadius: 24, offset: Offset(0, 8)),
             ],
           ),
-          child: FractionallySizedBox(widthFactor: .86, child: SvgPicture.asset(ill(s.$1), height: 230, fit: BoxFit.contain)),
+          child: FractionallySizedBox(widthFactor: .86, child: Ill(ill(s.$1), height: 230)),
         ),
         const SizedBox(height: 22),
         Text(s.$2, style: AppText.s(11, W.w8, color: AppColors.accent, ls: 1.32)),

@@ -266,7 +266,7 @@ class _ProgressHistoryScreenState extends State<ProgressHistoryScreen> {
               height: 34,
               alignment: Alignment.center,
               decoration: BoxDecoration(color: AppColors.sub, borderRadius: BorderRadius.circular(10)),
-              child: const AppIcon(AppIcons.clock, size: 17, color: AppColors.muted),
+              child: AppIcon(AppIcons.clock, size: 17, color: AppColors.muted),
             ),
           ),
           Text('No ${h.type == null ? 'logs' : tName} in this range', textAlign: TextAlign.center, style: AppText.s(15, W.w7)),
@@ -509,7 +509,7 @@ class _ProgressPhotosScreenState extends State<ProgressPhotosScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
             decoration: BoxDecoration(color: AppColors.infoBg, borderRadius: BorderRadius.circular(10)),
             child: Row(spacing: 8, children: [
-              const AppIcon(AppIcons.lock, size: 15, color: AppColors.infoText),
+              AppIcon(AppIcons.lock, size: 15, color: AppColors.infoText),
               Expanded(child: Text('Only you and Coach ${d.coach} can see these. Tap two sets to compare.', style: AppText.s(12.5, W.w6, color: AppColors.infoText))),
             ]),
           ),
@@ -528,7 +528,7 @@ class _ProgressPhotosScreenState extends State<ProgressPhotosScreen> {
                 height: 34,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(color: AppColors.icAmberBg, borderRadius: BorderRadius.circular(10)),
-                child: const AppIcon(AppIcons.camera, size: 17, color: AppColors.icAmberText),
+                child: AppIcon(AppIcons.camera, size: 17, color: AppColors.icAmberText),
               ),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
@@ -790,7 +790,7 @@ class _ProgressMeasuresScreenState extends State<ProgressMeasuresScreen> {
               ),
               builder: (_, h, _) => Container(
                 padding: const EdgeInsets.symmetric(vertical: 11),
-                decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+                decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
                 child: Row(children: [
                   Expanded(child: Text(m.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13.5, W.w7, color: h ? AppColors.accentText : AppColors.text))),
                   cell(m.amt(last.$2), bold: true),
@@ -812,7 +812,7 @@ class _ProgressMeasuresScreenState extends State<ProgressMeasuresScreen> {
               for (final (i, x) in entries.indexed)
                 Container(
                   padding: const EdgeInsets.symmetric(vertical: 10),
-                  decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line))),
+                  decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: AppColors.line))),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 4, children: [
                     Text(pxWdm(x.date), style: AppText.s(13.5, W.w8)),
                     // plain "Waist 82 cm · Hips 96 cm" lines, no chips

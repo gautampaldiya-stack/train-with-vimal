@@ -355,7 +355,7 @@ class _CpPlansTabState extends State<CpPlansTab> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
             child: Row(spacing: 6, children: [
-              const AppIcon(AppIcons.swap, size: 14, color: AppColors.accentText),
+              AppIcon(AppIcons.swap, size: 14, color: AppColors.accentText),
               Expanded(
                 child: Text('Swapped this week only: ${d.swaps.join(', ')}. The days above show the plan.',
                     style: AppText.s(12.5, W.w6, color: AppColors.accentText)),

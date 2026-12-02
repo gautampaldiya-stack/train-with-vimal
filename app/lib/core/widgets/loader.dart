@@ -101,6 +101,6 @@ class LoaderState<T> extends State<Loader<T>> {
         ),
       );
     }
-    return widget.loading ?? const Center(child: Padding(padding: EdgeInsets.all(32), child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))));
+    return widget.loading ?? Center(child: Padding(padding: EdgeInsets.all(32), child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))));
   }
 }

@@ -206,7 +206,7 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
       children: [
         _tools(phone),
         if (loading)
-          const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)))
+          Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)))
         else if (error != null)
           AppCard(child: EmptyState('Could not load programs', sub: error!.message, action: AppButton('Try again', onPressed: _load)))
         else if (rows.isEmpty)
@@ -281,7 +281,7 @@ class _PlusButton extends StatelessWidget {
             height: 36,
             alignment: Alignment.center,
             decoration: BoxDecoration(color: h ? AppColors.accentText : AppColors.accent, borderRadius: AppRadius.all(AppRadius.btn)),
-            child: const AppIcon(AppIcons.plus, size: 18, color: AppColors.white),
+            child: const AppIcon(AppIcons.plus, size: 18, color: AppColors.onAccent),
           ),
         ),
       );
@@ -373,7 +373,7 @@ class _ProgramCard extends StatelessWidget {
                   width: 22,
                   height: 22,
                   alignment: Alignment.center,
-                  decoration: const BoxDecoration(color: AppColors.sub, shape: BoxShape.circle),
+                  decoration: BoxDecoration(color: AppColors.sub, shape: BoxShape.circle),
                   child: Text('+${n - avs.length}', style: AppText.s(9.5, W.w8, color: AppColors.text2)),
                 )),
               ),
@@ -381,7 +381,7 @@ class _ProgramCard extends StatelessWidget {
         ),
         Text(plural(n, 'client'), style: AppText.s(12.5, W.w7, color: AppColors.text2)),
       ] else ...[
-        const AppIcon(AppIcons.clientsAlt, size: 15, color: AppColors.muted),
+        AppIcon(AppIcons.clientsAlt, size: 15, color: AppColors.muted),
         Text('Not assigned', style: AppText.s(12.5, W.w6, color: AppColors.muted)),
       ],
       Expanded(child: CutText(editedOn(p['updated_at']), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.right, style: muted)),
@@ -390,7 +390,7 @@ class _ProgramCard extends StatelessWidget {
 
   Widget _ring(Widget av) => Container(
         padding: const EdgeInsets.all(2),
-        decoration: const BoxDecoration(color: AppColors.card, shape: BoxShape.circle),
+        decoration: BoxDecoration(color: AppColors.card, shape: BoxShape.circle),
         child: av,
       );
 }

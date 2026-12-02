@@ -106,7 +106,7 @@ class _ApprovalsScreenState extends State<ApprovalsScreen> {
                     else if (!c.loading && c.rows.isEmpty)
                       _none()
                     else if (c.rows.isEmpty)
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.all(40),
                         child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))),
                       )
@@ -199,7 +199,7 @@ class _ApprovalsScreenState extends State<ApprovalsScreen> {
     final showing = c.activeFilters > 0 || c.search.isNotEmpty ? 'Showing ${c.count} of $total. ' : '';
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+      decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
       child: Text(
         _hist
             ? 'Rejected people cannot log in. Rejected by mistake? Move them back to Waiting. To stop an approved client, pause them from Clients.'
@@ -303,7 +303,7 @@ class _ApprovalsScreenState extends State<ApprovalsScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Container(
               height: 34,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: AppColors.tableHeadDt,
                 border: Border.symmetric(horizontal: BorderSide(color: AppColors.line)),
               ),
@@ -364,7 +364,7 @@ class _ApprovalsScreenState extends State<ApprovalsScreen> {
           height: 49,
           decoration: BoxDecoration(
             color: h ? AppColors.hover : null,
-            border: last ? null : const Border(bottom: BorderSide(color: AppColors.line)),
+            border: last ? null : Border(bottom: BorderSide(color: AppColors.line)),
           ),
           child: Row(children: [
             _cell(widths, 0, _who(r, r.email.isEmpty ? '—' : r.email)),
@@ -384,7 +384,7 @@ class _ApprovalsScreenState extends State<ApprovalsScreen> {
           height: 49,
           decoration: BoxDecoration(
             color: h ? AppColors.hover : null,
-            border: last ? null : const Border(bottom: BorderSide(color: AppColors.line)),
+            border: last ? null : Border(bottom: BorderSide(color: AppColors.line)),
           ),
           child: Row(children: [
             _cell(widths, 0, _who(r, r.signedUp)),
@@ -411,7 +411,7 @@ class _ApprovalsScreenState extends State<ApprovalsScreen> {
               padding: const EdgeInsets.fromLTRB(14, 11, 12, 11),
               decoration: BoxDecoration(
                 color: h && !_hist ? AppColors.hover : null,
-                border: Border(top: const BorderSide(color: AppColors.line)),
+                border: Border(top: BorderSide(color: AppColors.line)),
               ),
               child: Row(spacing: 10, children: [
                 apAvatar(r.client),
@@ -477,8 +477,8 @@ class _Chip extends StatelessWidget {
               borderRadius: AppRadius.all(AppRadius.chip),
             ),
             child: Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
-              Text(label, style: AppText.s(12.5, W.w6, color: AppColors.white)),
-              const AppIcon(AppIcons.close, size: 12, color: AppColors.white),
+              Text(label, style: AppText.s(12.5, W.w6, color: AppColors.onAccent)),
+              const AppIcon(AppIcons.close, size: 12, color: AppColors.onAccent),
             ]),
           ),
         ),

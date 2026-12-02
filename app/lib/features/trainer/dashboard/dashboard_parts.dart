@@ -110,7 +110,7 @@ Future<void> showNotesDropdown(BuildContext anchor, NoticesSource c, {required v
                   Container(
                     margin: const EdgeInsets.only(top: 6),
                     padding: const EdgeInsets.only(top: 4),
-                    decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+                    decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
                     child: Hover(
                       onTap: () {
                         Navigator.of(ctx).pop();
@@ -189,7 +189,7 @@ Future<ReviewResult?> showReviewDrawer(BuildContext context, TrainerHomeControll
           return EmptyState('Could not open this check-in', sub: snap.error is ApiError ? (snap.error as ApiError).message : null);
         }
         if (!snap.hasData) {
-          return const Padding(
+          return Padding(
             padding: EdgeInsets.all(40),
             child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))),
           );
@@ -208,7 +208,7 @@ Future<ReviewResult?> showReviewDrawer(BuildContext context, TrainerHomeControll
                 for (final (i, (k, v, m)) in rows.indexed)
                   Container(
                     padding: const EdgeInsets.symmetric(vertical: 9),
-                    decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line))),
+                    decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: AppColors.line))),
                     child: Row(spacing: 12, children: [
                       SizedBox(width: 72, child: Text(k, style: AppText.s(13, W.w6, color: AppColors.muted))),
                       Expanded(child: Text(v, style: AppText.s(13, W.w6))),
@@ -248,7 +248,7 @@ Future<ReviewResult?> showReviewDrawer(BuildContext context, TrainerHomeControll
                       height: 112,
                       color: AppColors.sub,
                       child: Stack(fit: StackFit.expand, children: [
-                        Image.network(loadingBuilder: imgLoading, '${p['image']}', fit: BoxFit.cover, errorBuilder: (_, _, _) => const Center(child: AppIcon(AppIcons.photo, size: 22, color: AppColors.muted))),
+                        Image.network(loadingBuilder: imgLoading, '${p['image']}', fit: BoxFit.cover, errorBuilder: (_, _, _) => Center(child: AppIcon(AppIcons.photo, size: 22, color: AppColors.muted))),
                         Positioned(
                           left: 6,
                           bottom: 6,
@@ -267,7 +267,7 @@ Future<ReviewResult?> showReviewDrawer(BuildContext context, TrainerHomeControll
               ]),
           ]),
           _Sec(last: true, children: [
-            const _SecHead('Reply',
+            _SecHead('Reply',
                 trailing: AppTooltip(
                   message: 'The client gets your reply in the app with their check-in. You can edit their plan from their profile.',
                   child: AppIcon(AppIcons.infoAlt, size: 16, color: AppColors.muted),
@@ -330,7 +330,7 @@ class _Sec extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(vertical: 16),
-        decoration: BoxDecoration(border: last ? null : const Border(bottom: BorderSide(color: AppColors.line))),
+        decoration: BoxDecoration(border: last ? null : Border(bottom: BorderSide(color: AppColors.line))),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: children),
       );
 }
@@ -354,7 +354,7 @@ class _Kpis extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget cell((String, String) k, int i, {bool divide = true}) => Container(
           padding: EdgeInsets.fromLTRB(i == 0 || !divide ? 0 : 12, 2, 12, 2),
-          decoration: BoxDecoration(border: divide && i > 0 ? const Border(left: BorderSide(color: AppColors.line)) : null),
+          decoration: BoxDecoration(border: divide && i > 0 ? Border(left: BorderSide(color: AppColors.line)) : null),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
             CutText(k.$1, style: AppText.s(11.5, W.w6, color: AppColors.muted), maxLines: 1, overflow: TextOverflow.ellipsis),
             CutText(k.$2, style: AppText.s(14, W.w8), maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -363,7 +363,7 @@ class _Kpis extends StatelessWidget {
     final phone = context.isPhone;
     return Container(
       padding: const EdgeInsets.only(bottom: 10),
-      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
       child: phone
           ? Column(spacing: 10, children: [
               for (var r = 0; r < items.length; r += 2)

@@ -97,13 +97,13 @@ class CkScale extends StatelessWidget {
                     child: Column(
                       spacing: lg ? 3 : 1,
                       children: [
-                        Text('${from + i}', style: AppText.s(wide ? 14 : (lg ? 20 : 15), W.w8, color: on ? AppColors.white : AppColors.text, h: 1.2)),
+                        Text('${from + i}', style: AppText.s(wide ? 14 : (lg ? 20 : 15), W.w8, color: on ? AppColors.onAccent : AppColors.text, h: 1.2)),
                         if (!wide)
                           CutText(
                             labels[i],
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: AppText.s(lg ? 10.5 : (web ? 11 : 10), W.w6, color: on ? AppColors.white.withValues(alpha: .85) : AppColors.muted),
+                            style: AppText.s(lg ? 10.5 : (web ? 11 : 10), W.w6, color: on ? AppColors.onAccent.withValues(alpha: .85) : AppColors.muted),
                           ),
                       ],
                     ),
@@ -219,7 +219,7 @@ class CkChoiceGrid extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(10),
                                   border: Border.all(color: on ? AppColors.text : AppColors.line),
                                 ),
-                                child: Text(r[i], maxLines: 1, style: AppText.s(13, W.w7, color: on ? AppColors.white : AppColors.text)),
+                                child: Text(r[i], maxLines: 1, style: AppText.s(13, W.w7, color: on ? AppColors.onInk : AppColors.text)),
                               );
                             },
                           ),
@@ -423,7 +423,7 @@ class CkInput extends StatelessWidget {
                     height: 26,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(color: h ? AppColors.line : AppColors.sub, borderRadius: BorderRadius.circular(10)),
-                    child: const AppIcon(AppIcons.close, size: 14, color: AppColors.text2),
+                    child: AppIcon(AppIcons.close, size: 14, color: AppColors.text2),
                   ),
                 ),
               ),
@@ -573,8 +573,8 @@ class CkDone extends StatelessWidget {
                 width: 40,
                 height: 40,
                 alignment: Alignment.center,
-                decoration: const BoxDecoration(color: AppColors.okSolid, shape: BoxShape.circle),
-                child: const AppIcon(AppIcons.check, size: 20, color: AppColors.white, stroke: 2.6),
+                decoration: BoxDecoration(color: AppColors.okSolid, shape: BoxShape.circle),
+                child: const AppIcon(AppIcons.check, size: 20, color: AppColors.onAccent, stroke: 2.6),
               ),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
@@ -594,7 +594,7 @@ class CkDone extends StatelessWidget {
               for (final (i, (k, v)) in rows.indexed)
                 Container(
                   padding: const EdgeInsets.symmetric(vertical: 11),
-                  decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line))),
+                  decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: AppColors.line))),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: 10,
@@ -643,12 +643,13 @@ Uint8List? dataBytes(String? url) {
 
 /// Dashed rounded border (`ck-slot`).
 class DashedBox extends StatelessWidget {
-  const DashedBox({super.key, required this.child, this.color = AppColors.tickRing, this.radius = 12});
+  const DashedBox({super.key, required this.child, this.color, this.radius = 12});
   final Widget child;
-  final Color color;
+  final Color? color;
+  Color get _color => color ?? AppColors.tickRing;
   final double radius;
   @override
-  Widget build(BuildContext context) => CustomPaint(foregroundPainter: _Dash(color, radius), child: child);
+  Widget build(BuildContext context) => CustomPaint(foregroundPainter: _Dash(_color, radius), child: child);
 }
 
 class _Dash extends CustomPainter {
@@ -801,7 +802,7 @@ class CkOpt extends StatelessWidget {
           color: on ? AppColors.pickBg : AppColors.white,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: on ? AppColors.accent : (h ? AppColors.lineHover : AppColors.line2)),
-          boxShadow: on ? const [BoxShadow(color: AppColors.accentSoft, spreadRadius: 3)] : null,
+          boxShadow: on ? [BoxShadow(color: AppColors.accentSoft, spreadRadius: 3)] : null,
         ),
         child: Row(
           spacing: 12,
@@ -816,7 +817,7 @@ class CkOpt extends StatelessWidget {
                       borderRadius: BorderRadius.circular(6),
                       border: Border.all(color: on ? AppColors.accent : AppColors.line2, width: 1.5),
                     ),
-                    child: on ? const AppIcon(AppIcons.check, size: 13, color: AppColors.white) : null,
+                    child: on ? const AppIcon(AppIcons.check, size: 13, color: AppColors.onAccent) : null,
                   )
                 : Container(
                     width: 18,
@@ -843,7 +844,7 @@ class CkOpt extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
                     child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 5, children: [
-                      const Padding(padding: EdgeInsets.only(top: 2), child: AppIcon(AppIcons.info, size: 13, color: AppColors.accentText)),
+                      Padding(padding: EdgeInsets.only(top: 2), child: AppIcon(AppIcons.info, size: 13, color: AppColors.accentText)),
                       Expanded(child: Text(hint!, style: AppText.s(12, W.w5, color: AppColors.accentText, h: 1.4))),
                     ]),
                   ),
@@ -985,7 +986,7 @@ class _DateBox extends StatelessWidget {
               border: Border.all(color: h ? AppColors.lineHover : AppColors.line),
             ),
             child: Row(spacing: 10, children: [
-              const AppIcon(AppIcons.calendar, size: 16, color: AppColors.muted),
+              AppIcon(AppIcons.calendar, size: 16, color: AppColors.muted),
               Expanded(
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                   if (label != null) Text(label!, style: AppText.s(10.5, W.w6, color: AppColors.muted)),
@@ -995,7 +996,7 @@ class _DateBox extends StatelessWidget {
                       style: AppText.s(14, date == null ? W.w5 : W.w7, color: date == null ? AppColors.muted : AppColors.text)),
                 ]),
               ),
-              const AppIcon(AppIcons.chevronDown, size: 16, color: AppColors.muted),
+              AppIcon(AppIcons.chevronDown, size: 16, color: AppColors.muted),
             ]),
           ),
         ),

@@ -103,7 +103,7 @@ class MoPackageCard extends StatelessWidget {
         for (final (i, (ic, tone, l, v)) in rows.indexed)
           Container(
             padding: const EdgeInsets.symmetric(vertical: 9),
-            decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line))),
+            decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: AppColors.line))),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
               MoIc(ic, tone: tone, size: 32),
               Expanded(

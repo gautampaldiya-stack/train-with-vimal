@@ -53,7 +53,7 @@ Future<void> showHelpSheet(BuildContext context) async {
           lead: const CaIconTile(icon: AppIcons.phone),
           title: 'Call the gym',
           sub: 'Front desk · 9 am – 9 pm',
-          trailing: const AppIcon(AppIcons.arrowRight, size: 16, color: AppColors.muted),
+          trailing: AppIcon(AppIcons.arrowRight, size: 16, color: AppColors.muted),
           onTap: () => open(ctx, () async {
             final phone = await phoneOf();
             return phone.isEmpty ? null : Uri(scheme: 'tel', path: phone);
@@ -64,7 +64,7 @@ Future<void> showHelpSheet(BuildContext context) async {
           lead: const CaIconTile(icon: AppIcons.send),
           title: 'WhatsApp support',
           sub: 'Usually replies in 10 minutes',
-          trailing: const AppIcon(AppIcons.arrowRight, size: 16, color: AppColors.muted),
+          trailing: AppIcon(AppIcons.arrowRight, size: 16, color: AppColors.muted),
           onTap: () => open(ctx, () async {
             final phone = await phoneOf();
             return phone.isEmpty ? null : Uri.parse('https://wa.me/${phone.replaceAll('+', '')}');
@@ -75,7 +75,7 @@ Future<void> showHelpSheet(BuildContext context) async {
           lead: const CaIconTile(icon: AppIcons.mail),
           title: 'Email support',
           sub: 'They usually reply within an hour',
-          trailing: const AppIcon(AppIcons.arrowRight, size: 16, color: AppColors.muted),
+          trailing: AppIcon(AppIcons.arrowRight, size: 16, color: AppColors.muted),
           onTap: () => open(ctx, () async {
             final email = await emailOf();
             return email.isEmpty ? null : Uri(scheme: 'mailto', path: email);
@@ -147,7 +147,7 @@ Future<void> showSupportSheet(BuildContext context) async {
         lead: CaIconTile(icon: icon),
         title: t,
         sub: s,
-        trailing: const AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.muted),
+        trailing: AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.muted),
         onTap: ready ? () => open(ctx, uri, toast) : null,
       );
 

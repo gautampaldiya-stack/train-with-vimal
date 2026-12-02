@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 
 import 'app/app.dart';
+import 'app/app_theme.dart';
 import 'app/router.dart';
 import 'app/services.dart';
 import 'core/live/live_notice.dart';
@@ -17,6 +18,7 @@ Future<void> main() async {
   Services.push.onOpen = (route) => appRouter.go(route); // tapped push → its page
   LiveNotice.onRoute = (route) => route.startsWith('/') ? appRouter.go(route) : null; // push shown while open
   await Services.session.restore();
+  await AppTheme.instance.init(); // light / dark and the brand colour before the first frame (D-107)
   runApp(const TwvApp());
 }
 

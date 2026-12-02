@@ -64,7 +64,7 @@ class CpPlansChart extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 5),
                   decoration: BoxDecoration(color: AppColors.hgToday, borderRadius: AppRadius.all(4)),
-                  child: Text('Today', style: AppText.s(10, W.w7, color: AppColors.white, h: 1.4)),
+                  child: Text('Today', style: AppText.s(10, W.w7, color: AppColors.onAccent, h: 1.4)),
                 ),
               ),
           ]),
@@ -121,7 +121,7 @@ class CpPlansChart extends StatelessWidget {
       decoration: BoxDecoration(color: bg, borderRadius: AppRadius.all(6)),
       child: CutText('${b['label']}', maxLines: 1, overflow: TextOverflow.ellipsis, softWrap: false, style: AppText.s(11.5, W.w7, color: fg, h: 1)),
     );
-    if (status == 'next') box = CustomPaint(foregroundPainter: const CpDashedBox(AppColors.accent, radius: 6), child: box);
+    if (status == 'next') box = CustomPaint(foregroundPainter: CpDashedBox(AppColors.accent, radius: 6), child: box);
     return Positioned(left: left, top: top, child: AppTooltip(message: '${b['tip'] ?? b['label']}', child: box));
   }
 }
@@ -140,7 +140,7 @@ class CpPlansKey extends StatelessWidget {
         sw(fill(AppColors.accent), 'Now'),
         sw(fill(AppColors.hgDone), 'Completed'),
         sw(fill(AppColors.hgOld), 'Replaced'),
-        sw(const CustomPaint(painter: CpDashedBox(AppColors.accent, radius: 3), size: Size(14, 8)), 'Up next'),
+        sw(CustomPaint(painter: CpDashedBox(AppColors.accent, radius: 3), size: Size(14, 8)), 'Up next'),
         sw(Container(width: 2, height: 12, color: AppColors.hgToday), 'Today'),
       ]),
     );

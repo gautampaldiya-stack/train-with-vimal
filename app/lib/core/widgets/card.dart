@@ -82,10 +82,13 @@ class AppRow extends StatelessWidget {
 
 /// 26–36px rounded icon tile (accent-soft by default).
 class IconTile extends StatelessWidget {
-  const IconTile(this.icon, {super.key, this.size = 26, this.bg = AppColors.accentSoft, this.fg = AppColors.accent, this.radius, this.iconSize});
+  const IconTile(this.icon, {super.key, this.size = 26, this.bg, this.fg, this.radius, this.iconSize});
   final AppIconData icon;
   final double size;
-  final Color bg, fg;
+  final Color? bg;
+  Color get _bg => bg ?? AppColors.accentSoft;
+  final Color? fg;
+  Color get _fg => fg ?? AppColors.accent;
   final double? radius, iconSize;
 
   @override
@@ -93,8 +96,8 @@ class IconTile extends StatelessWidget {
         width: size,
         height: size,
         alignment: Alignment.center,
-        decoration: BoxDecoration(color: bg, borderRadius: AppRadius.all(radius ?? size * 0.3)),
-        child: AppIcon(icon, size: iconSize ?? size * 0.58, color: fg),
+        decoration: BoxDecoration(color: _bg, borderRadius: AppRadius.all(radius ?? size * 0.3)),
+        child: AppIcon(icon, size: iconSize ?? size * 0.58, color: _fg),
       );
 }
 
@@ -127,11 +130,14 @@ class EmptyState extends StatelessWidget {
 
 /// Simple progress bar `.bar` (track sub, fill accent).
 class ProgressBar extends StatelessWidget {
-  const ProgressBar({super.key, required this.value, this.width, this.height = 6, this.color = AppColors.accent, this.track = AppColors.sub});
+  const ProgressBar({super.key, required this.value, this.width, this.height = 6, this.color, this.track});
   final double value;
   final double? width;
   final double height;
-  final Color color, track;
+  final Color? color;
+  Color get _color => color ?? AppColors.accent;
+  final Color? track;
+  Color get _track => track ?? AppColors.sub;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -140,8 +146,8 @@ class ProgressBar extends StatelessWidget {
         child: ClipRRect(
           borderRadius: AppRadius.all(height),
           child: Stack(children: [
-            Positioned.fill(child: ColoredBox(color: track)),
-            FractionallySizedBox(widthFactor: value.clamp(0, 1).toDouble(), child: ColoredBox(color: color, child: SizedBox(height: height))),
+            Positioned.fill(child: ColoredBox(color: _track)),
+            FractionallySizedBox(widthFactor: value.clamp(0, 1).toDouble(), child: ColoredBox(color: _color, child: SizedBox(height: height))),
           ]),
         ),
       );

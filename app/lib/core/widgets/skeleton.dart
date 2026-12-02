@@ -99,7 +99,7 @@ class SkelRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-        decoration: BoxDecoration(border: first ? null : const Border(top: BorderSide(color: AppColors.line))),
+        decoration: BoxDecoration(border: first ? null : Border(top: BorderSide(color: AppColors.line))),
         child: const Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 11, children: [
           SkelBox(height: 32, circle: true),
           Expanded(

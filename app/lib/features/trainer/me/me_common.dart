@@ -65,7 +65,7 @@ class MeKv extends StatelessWidget {
               for (final (l, v) in items)
                 Container(
                   padding: const EdgeInsets.symmetric(vertical: 10),
-                  decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+                  decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
                     SizedBox(
                       width: (b.maxWidth * .36).clamp(96.0, 140.0),
@@ -83,7 +83,7 @@ class MeKv extends StatelessWidget {
               Container(
                 width: w,
                 padding: const EdgeInsets.symmetric(vertical: 9),
-                decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+                decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 3, children: [
                   Text(l, style: AppText.s(12, W.w6, color: AppColors.muted)),
                   v,
@@ -160,7 +160,7 @@ class MeToggleRow extends StatelessWidget {
             ),
             if (locked)
               Row(mainAxisSize: MainAxisSize.min, spacing: 4, children: [
-                const AppIcon(AppIcons.lock, size: 12, color: AppColors.muted),
+                AppIcon(AppIcons.lock, size: 12, color: AppColors.muted),
                 Text('Always', style: AppText.s(11.5, W.w5, color: AppColors.muted)),
               ])
             else
@@ -195,7 +195,7 @@ class MeSec extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(vertical: 18),
-        decoration: BoxDecoration(border: last ? null : const Border(bottom: BorderSide(color: AppColors.line))),
+        decoration: BoxDecoration(border: last ? null : Border(bottom: BorderSide(color: AppColors.line))),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
           Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
             Text(title, style: AppText.s(13.5, W.w8)),
@@ -279,7 +279,7 @@ class MeDateBox extends StatelessWidget {
             if (value != null && onClear != null)
               AppIconButton(AppIcons.close, tooltip: 'Clear', ghost: true, small: true, onPressed: onClear)
             else
-              const AppIcon(AppIcons.calendar, size: 16, color: AppColors.muted),
+              AppIcon(AppIcons.calendar, size: 16, color: AppColors.muted),
           ]),
         ),
       );
@@ -289,7 +289,7 @@ class MeDateBox extends StatelessWidget {
 class MeLoading extends StatelessWidget {
   const MeLoading({super.key});
   @override
-  Widget build(BuildContext context) => const Padding(
+  Widget build(BuildContext context) => Padding(
         padding: EdgeInsets.all(40),
         child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))),
       );

@@ -133,7 +133,7 @@ class _CpPackagePanelState extends State<CpPackagePanel> {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(color: AppColors.badBg, borderRadius: AppRadius.all(10)),
           child: Row(spacing: 10, children: [
-            const AppIcon(AppIcons.alert, size: 16, color: AppColors.badText),
+            AppIcon(AppIcons.alert, size: 16, color: AppColors.badText),
             Expanded(child: Text('At risk · $risk. Set the next package.', style: AppText.s(13, W.w6, color: AppColors.badText))),
           ]),
         ),
@@ -268,7 +268,7 @@ class _Current extends StatelessWidget {
             stat('Paid on', p['paid_on'] == null ? '–' : _date(p['paid_on'])),
             if ('${p['assigned_by_name'] ?? ''}'.isNotEmpty) stat('Set by', '${p['assigned_by_name']}'),
           ]),
-          const Divider(height: 1, color: AppColors.line),
+          Divider(height: 1, color: AppColors.line),
           Text('WHAT $first GETS'.toUpperCase(), style: AppText.s(11.5, W.w8, color: AppColors.muted, ls: .6)),
           for (final (ic, l, v) in gives)
             Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
@@ -277,7 +277,7 @@ class _Current extends StatelessWidget {
               Expanded(child: Text(v, style: AppText.s(13, W.w6, color: v == 'None' ? AppColors.muted : AppColors.text))),
             ]),
           if (pending != null) ...[
-            const Divider(height: 1, color: AppColors.line),
+            Divider(height: 1, color: AppColors.line),
             Text('FROM ${_wdm(pending['on']).toUpperCase()}', style: AppText.s(11.5, W.w8, color: AppColors.accentText, ls: .6)),
             for (final ch in [for (final x in (pending['items'] as List? ?? const [])) x as Map])
               Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
@@ -292,7 +292,7 @@ class _Current extends StatelessWidget {
               ]),
           ],
           if (changes.isNotEmpty) ...[
-            const Divider(height: 1, color: AppColors.line),
+            Divider(height: 1, color: AppColors.line),
             Text('PLAN CHANGES', style: AppText.s(11.5, W.w8, color: AppColors.muted, ls: .6)),
             for (final ch in changes.reversed.take(5))
               Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
@@ -811,11 +811,11 @@ class _PlanListState extends State<PlanList> {
             controller: q,
             placeholder: widget.search,
             height: 36,
-            prefix: const Padding(padding: EdgeInsets.only(left: 10), child: AppIcon(AppIcons.search, size: 15, color: AppColors.muted)),
+            prefix: Padding(padding: EdgeInsets.only(left: 10), child: AppIcon(AppIcons.search, size: 15, color: AppColors.muted)),
             onChanged: (_) => setState(() {}),
           ),
         ),
-        const Divider(height: 1, color: AppColors.line),
+        Divider(height: 1, color: AppColors.line),
         SizedBox(
           height: 236,
           child: ListView(padding: const EdgeInsets.all(6), children: [

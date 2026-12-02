@@ -55,8 +55,8 @@ class ExThumb extends StatelessWidget {
             width: 18,
             height: 18,
             alignment: Alignment.center,
-            decoration: BoxDecoration(color: AppColors.text.withValues(alpha: .7), shape: BoxShape.circle, border: Border.all(color: AppColors.white, width: 1.5)),
-            child: const AppIcon(AppIcons.play, size: 9, color: AppColors.white, fill: true),
+            decoration: BoxDecoration(color: AppColors.shade.withValues(alpha: .7), shape: BoxShape.circle, border: Border.all(color: AppColors.white, width: 1.5)),
+            child: const AppIcon(AppIcons.play, size: 9, color: AppColors.onAccent, fill: true),
           ),
         ),
       ]);
@@ -74,8 +74,8 @@ class ExThumb extends StatelessWidget {
                 width: 18,
                 height: 18,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(color: AppColors.text.withValues(alpha: .55), shape: BoxShape.circle),
-                child: const AppIcon(AppIcons.play, size: 10, color: AppColors.white),
+                decoration: BoxDecoration(color: AppColors.shade.withValues(alpha: .55), shape: BoxShape.circle),
+                child: const AppIcon(AppIcons.play, size: 10, color: AppColors.onAccent),
               ),
             ),
         ]),
@@ -228,7 +228,7 @@ class _GuidePage extends StatelessWidget {
     void close() => Navigator.of(context).pop();
     final top = Container(
       padding: web ? const EdgeInsets.symmetric(horizontal: 20, vertical: 14) : const EdgeInsets.fromLTRB(16, 8, 16, 10),
-      decoration: web ? const BoxDecoration(color: AppColors.white, border: Border(bottom: BorderSide(color: AppColors.line))) : null,
+      decoration: web ? BoxDecoration(color: AppColors.white, border: Border(bottom: BorderSide(color: AppColors.line))) : null,
       child: Row(spacing: 10, children: [
         if (!web) CaBackBtn(onTap: close, tooltip: 'Back'),
         Expanded(
@@ -334,13 +334,13 @@ class _GuidePage extends StatelessWidget {
       if (e.extra.trim().isNotEmpty) Text(e.extra, style: AppText.s(13, W.w5, color: AppColors.text2)),
       if (e.lastTime.isNotEmpty)
         Row(spacing: 6, children: [
-          const AppIcon(AppIcons.clock, size: 13, color: AppColors.muted),
+          AppIcon(AppIcons.clock, size: 13, color: AppColors.muted),
           Expanded(child: Text('Last time: ${e.lastText}${e.prText.isEmpty ? '' : ' · PR ${e.prText}'}', style: AppText.s(12.5, W.w5, color: AppColors.muted))),
         ]),
       if (facts.isNotEmpty)
         Container(
           padding: const EdgeInsets.only(top: 4),
-          decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+          decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
           child: Column(children: [
             for (final (k, v) in facts)
               Padding(
@@ -365,7 +365,7 @@ class _GuidePage extends StatelessWidget {
                 width: 26,
                 height: 26,
                 alignment: Alignment.center,
-                decoration: const BoxDecoration(color: AppColors.sub, shape: BoxShape.circle),
+                decoration: BoxDecoration(color: AppColors.sub, shape: BoxShape.circle),
                 child: Text('${i + 1}', style: AppText.s(12, W.w8, color: AppColors.text2)),
               ),
               Expanded(child: Text(t, style: AppText.s(13.5, W.w4, h: 1.45))),
@@ -381,15 +381,15 @@ class _GuidePage extends StatelessWidget {
               width: 26,
               height: 26,
               alignment: Alignment.center,
-              decoration: const BoxDecoration(color: AppColors.accentSoft, shape: BoxShape.circle),
-              child: const AppIcon(AppIcons.check, size: 13, color: AppColors.accent, stroke: 2.6),
+              decoration: BoxDecoration(color: AppColors.accentSoft, shape: BoxShape.circle),
+              child: AppIcon(AppIcons.check, size: 13, color: AppColors.accent, stroke: 2.6),
             ),
             Expanded(child: Text(t, style: AppText.s(13.5, W.w4, h: 1.45))),
           ]),
       ]);
 
   Widget _muscles() {
-    Widget over(String t, {Color color = AppColors.muted}) => Text(t.toUpperCase(), style: AppText.s(11, W.w8, color: color, ls: .55));
+    Widget over(String t, {Color? color}) => Text(t.toUpperCase(), style: AppText.s(11, W.w8, color: color ?? AppColors.muted, ls: .55));
     final list = Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -481,7 +481,7 @@ class _ExHistorySheetState extends State<_ExHistorySheet> {
     final sub = !_loaded ? 'Loading…' : '$_count ${_count == 1 ? 'workout' : 'workouts'} with this exercise';
     Widget body;
     if (!_loaded) {
-      body = const Padding(padding: EdgeInsets.all(24), child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))));
+      body = Padding(padding: EdgeInsets.all(24), child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))));
     } else if (_rows.isEmpty) {
       body = Padding(
         padding: const EdgeInsets.symmetric(vertical: 16),
@@ -526,7 +526,7 @@ class _ExHistorySheetState extends State<_ExHistorySheet> {
     final from = i == 0 ? 'last time' : DateFormat('d MMM').format(date);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: i == 0 ? null : const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+      decoration: i == 0 ? null : BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
         Row(spacing: 12, children: [
           Container(
@@ -561,11 +561,11 @@ class _ExHistorySheetState extends State<_ExHistorySheet> {
                   width: 16,
                   height: 16,
                   alignment: Alignment.center,
-                  decoration: const BoxDecoration(color: AppColors.white, shape: BoxShape.circle),
+                  decoration: BoxDecoration(color: AppColors.white, shape: BoxShape.circle),
                   child: Text(s['is_warmup'] == true ? 'W' : '${k + 1}', style: AppText.s(10, W.w7, color: AppColors.muted)),
                 ),
                 Text(e.setText(s), style: AppText.s(12.5, W.w6)),
-                if (s['is_pr'] == true) const AppIcon(AppIcons.star, size: 11, color: AppColors.warnText),
+                if (s['is_pr'] == true) AppIcon(AppIcons.star, size: 11, color: AppColors.warnText),
               ]),
             ),
         ]),
@@ -627,7 +627,7 @@ class PrFlag extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
         decoration: BoxDecoration(color: AppColors.warnBg, borderRadius: BorderRadius.circular(999)),
         child: Row(mainAxisSize: MainAxisSize.min, spacing: 3, children: [
-          const AppIcon(AppIcons.star, size: 11, color: AppColors.warnText),
+          AppIcon(AppIcons.star, size: 11, color: AppColors.warnText),
           Text(text, style: AppText.s(11, W.w7, color: AppColors.warnText)),
         ]),
       );
@@ -653,12 +653,12 @@ class TwoTabs extends StatelessWidget {
             alignment: Alignment.center,
             padding: EdgeInsets.symmetric(horizontal: fit ? 16 : 14),
             decoration: BoxDecoration(
-              color: i == index ? (solid ? AppColors.accent : AppColors.white) : null,
+              color: i == index ? (solid ? AppColors.accent : AppColors.segOn) : null,
               borderRadius: BorderRadius.circular(6),
-              boxShadow: i == index && !solid ? const [BoxShadow(color: AppColors.shadowSoft, blurRadius: 2, offset: Offset(0, 1)), BoxShadow(color: AppColors.line, spreadRadius: 1)] : null,
+              boxShadow: i == index && !solid ? [BoxShadow(color: AppColors.shadowSoft, blurRadius: 2, offset: Offset(0, 1)), BoxShadow(color: AppColors.line, spreadRadius: 1)] : null,
             ),
             child: CutText(l, maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: AppText.s(fit ? 12.5 : 13, W.w6, color: i == index ? (solid ? AppColors.white : AppColors.text) : (h ? AppColors.text : AppColors.text2))),
+                style: AppText.s(fit ? 12.5 : 13, W.w6, color: i == index ? (solid ? AppColors.onAccent : AppColors.text) : (h ? AppColors.text : AppColors.text2))),
           ),
         );
     final track = Container(
@@ -712,7 +712,7 @@ class _GuideMediaState extends State<_GuideMedia> {
           ctl: v!,
           label: _label,
           bg: AppColors.videoDark.first,
-          fg: AppColors.white,
+          fg: AppColors.onAccent,
           height: h,
           radius: 0,
           onTapEmpty: () => launchUrl(Uri.parse(e.mediaUrl), mode: LaunchMode.externalApplication),

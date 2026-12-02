@@ -203,8 +203,8 @@ class _ImportState extends State<_Import> {
                     border: i + 1 == s || i + 1 < s ? null : Border.all(color: AppColors.line2),
                   ),
                   child: i + 1 < s
-                      ? const AppIcon(AppIcons.check, size: 12, color: AppColors.okText)
-                      : Text('${i + 1}', style: AppText.s(11.5, W.w7, color: i + 1 == s ? AppColors.white : AppColors.text2)),
+                      ? AppIcon(AppIcons.check, size: 12, color: AppColors.okText)
+                      : Text('${i + 1}', style: AppText.s(11.5, W.w7, color: i + 1 == s ? AppColors.onAccent : AppColors.text2)),
                 ),
                 Flexible(child: CutText(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12.5, W.w7, color: i + 1 == s ? AppColors.accentText : (i + 1 < s ? AppColors.text2 : AppColors.muted)))),
               ]),
@@ -225,7 +225,7 @@ class _ImportState extends State<_Import> {
           border: Border.all(color: h || over ? AppColors.accent : AppColors.line2, width: 1.5),
         ),
         child: Column(spacing: 6, children: [
-          const AppIcon(AppIcons.importFile, size: 26, color: AppColors.accent),
+          AppIcon(AppIcons.importFile, size: 26, color: AppColors.accent),
           Text(over ? 'Drop it here' : 'Drop an Excel or CSV file here', textAlign: TextAlign.center, style: AppText.s(14, W.w7)),
           Text('or click to choose · .xlsx, .xls, .csv · up to 5,000 rows', textAlign: TextAlign.center, style: AppText.s(12.5, W.w5, color: AppColors.muted)),
         ]),
@@ -284,7 +284,7 @@ class _ImportState extends State<_Import> {
             for (final (i, n) in need.indexed)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line))),
+                decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: AppColors.line))),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
                   SizedBox(width: phone ? 120 : 188, child: Text(n.$1, style: AppText.s(13.5, W.w7))),
                   Expanded(child: Text(n.$2, style: AppText.s(13, W.w5, color: AppColors.text2))),
@@ -299,7 +299,7 @@ class _ImportState extends State<_Import> {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
         decoration: BoxDecoration(color: AppColors.sub, borderRadius: AppRadius.all(8)),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
-          const Padding(padding: EdgeInsets.only(top: 1), child: AppIcon(AppIcons.info, size: 15, color: AppColors.muted)),
+          Padding(padding: EdgeInsets.only(top: 1), child: AppIcon(AppIcons.info, size: 15, color: AppColors.muted)),
           Expanded(
             child: Text('Write nutrition for the serving in Portion_g, like your sheet does. We turn it into per 100 g, so any unit works later.',
                 style: AppText.s(12.5, W.w5, color: AppColors.text2)),
@@ -448,7 +448,7 @@ class _ImportState extends State<_Import> {
   }
 
   Widget _know(String t) => Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
-        const Padding(padding: EdgeInsets.only(top: 1), child: AppIcon(AppIcons.checkCircle, size: 16, color: AppColors.okText)),
+        Padding(padding: EdgeInsets.only(top: 1), child: AppIcon(AppIcons.checkCircle, size: 16, color: AppColors.okText)),
         Expanded(child: Text(t, style: AppText.s(13, W.w5, color: AppColors.text2))),
       ]);
 
@@ -494,7 +494,7 @@ class _ImportState extends State<_Import> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Container(
             height: 32,
-            decoration: const BoxDecoration(color: AppColors.tableHead, border: Border(bottom: BorderSide(color: AppColors.line))),
+            decoration: BoxDecoration(color: AppColors.tableHead, border: Border(bottom: BorderSide(color: AppColors.line))),
             child: Row(children: [for (final (i, c) in cols.indexed) cell(i, Text(c.$1, style: AppText.s(12, W.w7, color: AppColors.muted)))]),
           ),
           if (list.isEmpty)
@@ -502,7 +502,7 @@ class _ImportState extends State<_Import> {
           for (final (j, r) in list.indexed)
             Container(
               height: 37,
-              decoration: BoxDecoration(border: j == list.length - 1 ? null : const Border(bottom: BorderSide(color: AppColors.line))),
+              decoration: BoxDecoration(border: j == list.length - 1 ? null : Border(bottom: BorderSide(color: AppColors.line))),
               child: Row(children: () {
                 final p = (r['per100'] as Map?) ?? const {};
                 final u = r['unit'] as Map?;

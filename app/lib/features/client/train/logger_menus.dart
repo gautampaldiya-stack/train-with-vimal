@@ -85,7 +85,7 @@ void loggerTip(BuildContext anchor, String title, String text) {
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
                   Expanded(child: Text(title, style: AppText.s(17, W.w7))),
-                  CaBarIcon(tooltip: 'Close', onTap: () => Navigator.of(ctx).pop(), icon: const AppIcon(AppIcons.close, size: 20, color: AppColors.text)),
+                  CaBarIcon(tooltip: 'Close', onTap: () => Navigator.of(ctx).pop(), icon: AppIcon(AppIcons.close, size: 20, color: AppColors.text)),
                 ]),
                 Padding(
                   padding: const EdgeInsets.only(right: 12),
@@ -184,7 +184,7 @@ class RestStepper extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: value == q ? AppColors.accent : AppColors.line),
               ),
-              child: Center(widthFactor: 1, child: Text(q == 0 ? 'Off' : clockText(q), style: AppText.s(12.5, W.w7, color: value == q ? AppColors.white : AppColors.text))),
+              child: Center(widthFactor: 1, child: Text(q == 0 ? 'Off' : clockText(q), style: AppText.s(12.5, W.w7, color: value == q ? AppColors.onAccent : AppColors.text))),
             ),
           ),
       ]),

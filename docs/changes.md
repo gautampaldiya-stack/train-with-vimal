@@ -18,6 +18,23 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+## 2026-12-02 (36) · Client dark theme + brand colour (Theme part 1)
+- **Pehle:** App sirf light tha. Admin Branding ka colour aur Default theme save hote the par app use nahi karta tha.
+- **Ab:** Client: More → Units & preferences → Appearance (Light / Dark / Like my phone), Save par pura app turant
+  badalta hai. Log in / join / forgot / intro phone ki setting follow karte hain; dark me pictures ke white hisse
+  dark grey, logo white letters wala. Brand colour ek hi: admin Branding → Apply, client aur coach / admin dono me
+  (buttons, links, tabs, bars, Home hero). Coach / admin ka dark mode part 2 me.
+  Fix: dark par switch ke baad page title (Food, Progress …) nahi dikhta tha (style ek baar cache hota tha). More →
+  trainer Details sheet se "Your plan" (Training days, Program, Meal plan, Plan ends) hataya (Probid).
+  Part 2: coach / admin My profile → Account → Appearance (Light / Dark / Like my phone); sab coach / admin screens
+  dark me theek (week pills, chips, calendar, switches; QR black on white).
+- **Kyun:** Probid 2 Dec ("dono me ek hi color", "phone ki setting but ache se dikhe", "ok start kro").
+- **Updated:** app core/theme/colors.dart (light + dark palettes, Brand), app/app_theme.dart (new), app.dart, main.dart,
+  theme.dart, text.dart (getters), core/widgets/ill.dart (new), button / client / badge / tabs / media widgets,
+  client more_sheets + more_screen (Appearance), admin settings_screen (Apply / Reset set the colour), ~150 files
+  without `const` on colours; backend tests/test_theme_d107.py; docs CURRENT, status, WORK-TRACKER 20, memory ·
+  Decision D-107
+
 ## 2026-12-02 (35) · Book session on the client profile; client web pages same width
 - **Pehle:** Session sirf Calendar se ban sakta tha. Client ke web pages alag alag width me the: kuch 1080 left side,
   kuch 760 beech me, All history me side summary, Habits ka title beech me, Compare weeks ke cards me khali jagah.

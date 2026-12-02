@@ -143,7 +143,7 @@ class _TrainerClientsScreenState extends State<TrainerClientsScreen> {
                         action: c.activeFilters > 0 ? AppButton('Clear filters', onPressed: c.clearFilters) : null,
                       )
                     else if (c.rows.isEmpty)
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.all(40),
                         child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))),
                       )
@@ -170,7 +170,7 @@ class _TrainerClientsScreenState extends State<TrainerClientsScreen> {
     );
     return Container(
       padding: phone ? const EdgeInsets.all(12) : const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: phone ? const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))) : null,
+      decoration: phone ? BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))) : null,
       child: Row(spacing: 8, children: [
         phone ? Expanded(child: search) : SizedBox(width: 300, child: search),
         if (!phone) const Spacer(),
@@ -365,7 +365,7 @@ class _TrainerClientsScreenState extends State<TrainerClientsScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Container(
               height: 34,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: AppColors.tableHeadDt,
                 border: Border.symmetric(horizontal: BorderSide(color: AppColors.line)),
               ),
@@ -402,7 +402,7 @@ class _TrainerClientsScreenState extends State<TrainerClientsScreen> {
               padding: const EdgeInsets.fromLTRB(14, 11, 8, 11),
               decoration: BoxDecoration(
                 color: h ? AppColors.hover : null,
-                border: i == c.rows.length - 1 ? null : const Border(bottom: BorderSide(color: AppColors.line)),
+                border: i == c.rows.length - 1 ? null : Border(bottom: BorderSide(color: AppColors.line)),
               ),
               child: Row(children: [
                 SizedBox(width: 40, child: Align(alignment: Alignment.centerLeft, child: _av(r))),
@@ -461,7 +461,7 @@ class _TableRow extends StatelessWidget {
         height: 57,
         decoration: BoxDecoration(
           color: h ? AppColors.hover : null,
-          border: last ? null : const Border(bottom: BorderSide(color: AppColors.line)),
+          border: last ? null : Border(bottom: BorderSide(color: AppColors.line)),
         ),
         child: Row(children: [
           // cell(0, AppCheckbox(value: c.selected.contains(r.id), onChanged: (_) => c.toggle(r.id))), // select box: off for now

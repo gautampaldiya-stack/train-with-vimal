@@ -79,7 +79,7 @@ Future<ApOutcome?> showReviewDrawer(BuildContext context, ApRow r, {required boo
 
   Widget sec(List<Widget> children, {bool last = false}) => Container(
         padding: const EdgeInsets.symmetric(vertical: 14),
-        decoration: BoxDecoration(border: last ? null : const Border(bottom: BorderSide(color: AppColors.line))),
+        decoration: BoxDecoration(border: last ? null : Border(bottom: BorderSide(color: AppColors.line))),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: children),
       );
 
@@ -126,9 +126,9 @@ Future<ApOutcome?> showReviewDrawer(BuildContext context, ApRow r, {required boo
             child: IntrinsicHeight(
               child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 kpi('Profile setup', Text('${r.setupDone} of 5 done', style: AppText.s(13.5, W.w7))),
-                const VerticalDivider(width: 1, color: AppColors.line),
+                VerticalDivider(width: 1, color: AppColors.line),
                 kpi('Invited by', CutText('${r.invitedBy?['full_name'] ?? 'The team'}', maxLines: 1, style: AppText.s(13.5, W.w7))),
-                const VerticalDivider(width: 1, color: AppColors.line),
+                VerticalDivider(width: 1, color: AppColors.line),
                 kpi('Waiting', apWait(r, size: 13.5)),
               ]),
             ),
@@ -139,7 +139,7 @@ Future<ApOutcome?> showReviewDrawer(BuildContext context, ApRow r, {required boo
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                 decoration: BoxDecoration(color: AppColors.warnBg, borderRadius: AppRadius.all(AppRadius.item)),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
-                  const Padding(padding: EdgeInsets.only(top: 1), child: AppIcon(AppIcons.alert, size: 16, color: AppColors.warnText)),
+                  Padding(padding: EdgeInsets.only(top: 1), child: AppIcon(AppIcons.alert, size: 16, color: AppColors.warnText)),
                   Expanded(
                     child: Text.rich(TextSpan(children: [
                       TextSpan(text: 'Health note. ', style: AppText.s(13, W.w7, color: AppColors.warnText)),
@@ -159,7 +159,7 @@ Future<ApOutcome?> showReviewDrawer(BuildContext context, ApRow r, {required boo
           sec([
             sub('Profile setup', end: '${r.setupDone} of 5 done'),
             if (d == null)
-              const LinearProgressIndicator(minHeight: 2, color: AppColors.accent, backgroundColor: AppColors.sub)
+              LinearProgressIndicator(minHeight: 2, color: AppColors.accent, backgroundColor: AppColors.sub)
             else
               for (final x in steps)
                 Padding(
@@ -174,7 +174,7 @@ Future<ApOutcome?> showReviewDrawer(BuildContext context, ApRow r, {required boo
                         shape: BoxShape.circle,
                         border: x['done'] == true ? null : Border.all(color: AppColors.line2, width: 1.5),
                       ),
-                      child: x['done'] == true ? const AppIcon(AppIcons.check, size: 11, color: AppColors.white) : null,
+                      child: x['done'] == true ? const AppIcon(AppIcons.check, size: 11, color: AppColors.onAccent) : null,
                     ),
                     Expanded(child: Text('${x['label']}', style: x['done'] == true ? AppText.s(13, W.w6) : AppText.s(13, W.w5, color: AppColors.muted))),
                     Text(x['done'] == true ? '${x['hint']}' : 'Not done', style: AppText.cap),
@@ -213,7 +213,7 @@ Future<ApOutcome?> showReviewDrawer(BuildContext context, ApRow r, {required boo
               return sec([
                 sub('Trainer', end: t == null ? null : '${t['with_space']} of ${t['total']} have space'),
                 if (t == null)
-                  const LinearProgressIndicator(minHeight: 2, color: AppColors.accent, backgroundColor: AppColors.sub)
+                  LinearProgressIndicator(minHeight: 2, color: AppColors.accent, backgroundColor: AppColors.sub)
                 else if (rows.isEmpty)
                   Text('No trainers yet. Add one under Trainers first.', style: AppText.cap)
                 else

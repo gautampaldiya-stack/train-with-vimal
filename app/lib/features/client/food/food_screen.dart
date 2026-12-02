@@ -306,15 +306,15 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
         width: size,
         height: size,
         alignment: Alignment.center,
-        decoration: const BoxDecoration(color: AppColors.okSolid, shape: BoxShape.circle),
-        child: AppIcon(AppIcons.check, size: size == 18 ? 11 : 10, color: AppColors.white, stroke: 3),
+        decoration: BoxDecoration(color: AppColors.okSolid, shape: BoxShape.circle),
+        child: AppIcon(AppIcons.check, size: size == 18 ? 11 : 10, color: AppColors.onAccent, stroke: 3),
       );
     } else if (real) {
       mark = Container(width: size, height: size, decoration: BoxDecoration(color: AppColors.white, shape: BoxShape.circle, border: Border.all(color: AppColors.accent, width: 2)));
     } else if (future) {
       mark = DashedCircle(size: size);
     } else {
-      mark = Container(width: size, height: size, decoration: const BoxDecoration(color: AppColors.sub, shape: BoxShape.circle));
+      mark = Container(width: size, height: size, decoration: BoxDecoration(color: AppColors.sub, shape: BoxShape.circle));
     }
     final ink = on ? AppColors.sessText : AppColors.text;
     final wd = Text(real ? 'Today' : fdWd[day.weekday - 1], style: AppText.s(11, W.w6, color: on ? AppColors.sessText : AppColors.muted));
@@ -374,7 +374,7 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
             Row(spacing: 6, children: [
               Expanded(child: Text(calHead(d, c.today), style: AppText.s(15, W.w8))),
               Text('Target ${inNum(t[0])} kcal', style: AppText.s(12, W.w6, color: AppColors.muted)),
-              const AppIcon(AppIcons.chevronRight, size: 15, color: AppColors.muted),
+              AppIcon(AppIcons.chevronRight, size: 15, color: AppColors.muted),
             ]),
             Row(spacing: 16, children: [
               ChRing(
@@ -391,7 +391,7 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
               ),
               Expanded(
                 child: Column(spacing: 9, children: [
-                  for (final (i, (name, color)) in const [('Protein', AppColors.accent), ('Carbs', AppColors.nvCarbs), ('Fat', AppColors.nvFat)].indexed)
+                  for (final (i, (name, color)) in [('Protein', AppColors.accent), ('Carbs', AppColors.nvCarbs), ('Fat', AppColors.nvFat)].indexed)
                     Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       Row(spacing: 6, children: [
                         Container(width: 7, height: 7, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
@@ -556,7 +556,7 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
                             decoration: BoxDecoration(color: on ? AppColors.text : null, shape: BoxShape.circle),
                             child: Text(
                               fdWd[DateTime.parse('${wk[i]['date']}').weekday - 1][0],
-                              style: AppText.s(11.5, W.w7, color: on ? AppColors.white : (today ? AppColors.accentText : AppColors.muted)),
+                              style: AppText.s(11.5, W.w7, color: on ? AppColors.onInk : (today ? AppColors.accentText : AppColors.muted)),
                             ),
                           ),
                         ]),
@@ -581,7 +581,7 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
       // protein, carbs and fat against the plan's target, each with a thin bar
       Container(
         padding: const EdgeInsets.only(top: 12),
-        decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+        decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
           Row(spacing: 10, children: [
             Expanded(child: Text('${fdDay(sd)}${sel == todayAt ? ' · today' : last[sel] ? ' · last week' : ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13.5, W.w8))),
@@ -701,7 +701,7 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
         : m.skipped || (_past(d) && !m.logged)
             ? (AppIcons.close, AppColors.amberBg, AppColors.amberText)
             : next
-                ? (AppIcons.food, AppColors.accent, AppColors.white)
+                ? (AppIcons.food, AppColors.accent, AppColors.onAccent)
                 : (AppIcons.food, AppColors.tnBlueBg, AppColors.accent);
     final card = Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -709,7 +709,7 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
         color: AppColors.white,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: next ? AppColors.accentRing : AppColors.line),
-        boxShadow: next ? const [BoxShadow(color: AppColors.accentSoft, spreadRadius: 3)] : null,
+        boxShadow: next ? [BoxShadow(color: AppColors.accentSoft, spreadRadius: 3)] : null,
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
         // a coloured tile by state, the name, time · kcal, then the state pill and the menu (Probid 19 Nov: nicer
@@ -785,7 +785,7 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
     final eaten = it.state == 'eaten' || (m.logged && it.state.isEmpty);
     final row = Container(
       padding: const EdgeInsets.symmetric(vertical: 9),
-      decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+      decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
       child: Row(spacing: 10, children: [
         // a small dot: green eaten, amber skipped, grey still to log
         Container(
@@ -830,7 +830,7 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
     decoration: BoxDecoration(color: AppColors.sub, borderRadius: BorderRadius.circular(10)),
     child: Row(spacing: 8, children: [
-      const AppIcon(AppIcons.lock, size: 15, color: AppColors.muted),
+      AppIcon(AppIcons.lock, size: 15, color: AppColors.muted),
       Expanded(child: Text('${m.opensLine} · you can log it from then', style: AppText.s(12.5, W.w6, color: AppColors.text2))),
     ]),
   );
@@ -988,7 +988,7 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
         alignment: Alignment.center,
         decoration: BoxDecoration(color: h ? AppColors.outlineHover : AppColors.white, borderRadius: BorderRadius.circular(CaWeb.of(context) ? 8 : 10), border: Border.all(color: AppColors.line)),
         child: Row(mainAxisSize: MainAxisSize.min, spacing: 5, children: [
-          const AppIcon(AppIcons.check, size: 15, color: AppColors.okSolid),
+          AppIcon(AppIcons.check, size: 15, color: AppColors.okSolid),
           Text('Logged · Undo', style: AppText.s(13, W.w7, color: AppColors.okText, h: 1)),
         ]),
       ),
@@ -1066,7 +1066,7 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
             IntrinsicHeight(
               child: Row(children: [
                 for (final (i, (l, v, col)) in [('Protein', tot[1], AppColors.accent), ('Carbs', tot[2], AppColors.nvCarbs), ('Fat', tot[3], AppColors.nvFat)].indexed) ...[
-                  if (i > 0) const VerticalDivider(width: 17, thickness: 1, color: AppColors.line),
+                  if (i > 0) VerticalDivider(width: 17, thickness: 1, color: AppColors.line),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(spacing: 5, children: [
@@ -1213,7 +1213,7 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
                       height: 20,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(color: h ? AppColors.badText : AppColors.text, shape: BoxShape.circle, border: Border.all(color: AppColors.white, width: 1.5)),
-                      child: const AppIcon(AppIcons.close, size: 11, color: AppColors.white),
+                      child: AppIcon(AppIcons.close, size: 11, color: AppColors.onInk),
                     ),
                   ),
                 ),
@@ -1249,7 +1249,7 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
                 opacity: h ? .8 : 1,
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 7),
-                  decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line))),
+                  decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: AppColors.line))),
                   child: Row(spacing: 8, children: [
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1614,7 +1614,7 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
           : showEntrySheet(context, c, r, onEdit: () => showPortionsSheet(context, c, r.meal!), onUneat: () => _uneat(r.meal!)),
       builder: (_, h, _) => Container(
         padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: BoxDecoration(border: first ? null : const Border(top: BorderSide(color: AppColors.line))),
+        decoration: BoxDecoration(border: first ? null : Border(top: BorderSide(color: AppColors.line))),
         child: Row(spacing: 10, children: [
           SizedBox(width: 58, child: Text(fdClock(r.time), style: AppText.s(12, W.w7, color: AppColors.muted))),
           Expanded(

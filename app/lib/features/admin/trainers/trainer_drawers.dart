@@ -39,7 +39,7 @@ Widget _two(BuildContext ctx, Widget a, Widget b) => ctx.isPhone
     ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [a, b])
     : Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [Expanded(child: a), Expanded(child: b)]);
 
-Widget _spin() => const Padding(
+Widget _spin() => Padding(
       padding: EdgeInsets.all(40),
       child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))),
     );
@@ -159,7 +159,7 @@ Future<(Map, bool)?> showAddTrainerDrawer(BuildContext context) {
                 error: e['phone'] ?? (s.phoneCheck == 'taken' ? 'A trainer or client already uses this number.' : null),
                 below: s.phoneCheck == 'ok' && e['phone'] == null
                     ? Row(spacing: 5, children: [
-                        const AppIcon(AppIcons.check, size: 13, color: AppColors.okText),
+                        AppIcon(AppIcons.check, size: 13, color: AppColors.okText),
                         Flexible(child: Text('No trainer or client uses this number', style: AppText.s(12, W.w6, color: AppColors.okText))),
                       ])
                     : null,
@@ -288,7 +288,7 @@ Future<bool> showDeactivateTrainer(BuildContext context, {required String id, re
           Text('WHAT HAPPENS', style: AppText.s(11.5, W.w7, color: AppColors.muted, ls: .5)),
           for (final b in bullets)
             Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
-              Padding(padding: const EdgeInsets.only(top: 7), child: Container(width: 4, height: 4, decoration: const BoxDecoration(color: AppColors.muted, shape: BoxShape.circle))),
+              Padding(padding: const EdgeInsets.only(top: 7), child: Container(width: 4, height: 4, decoration: BoxDecoration(color: AppColors.muted, shape: BoxShape.circle))),
               Expanded(child: Text(b, style: AppText.s(13, W.w5, color: AppColors.text2, h: 1.45))),
             ]),
           const SizedBox(height: 6),

@@ -262,7 +262,7 @@ class _CpHistoryTabState extends State<CpHistoryTab> {
           ]));
     return Container(
       padding: const EdgeInsets.fromLTRB(0, 14, 0, 6),
-      decoration: BoxDecoration(border: first ? null : const Border(top: BorderSide(color: AppColors.line))),
+      decoration: BoxDecoration(border: first ? null : Border(top: BorderSide(color: AppColors.line))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Padding(padding: const EdgeInsets.only(bottom: 6), child: head),
         Stack(children: [
@@ -311,7 +311,7 @@ class _CpHistoryTabState extends State<CpHistoryTab> {
         color: _dot('${e['kind']}'),
         shape: BoxShape.circle,
         border: Border.all(color: AppColors.card, width: 2),
-        boxShadow: const [BoxShadow(color: AppColors.hsDotRing, spreadRadius: 1)],
+        boxShadow: [BoxShadow(color: AppColors.hsDotRing, spreadRadius: 1)],
       ),
     );
     if (phone) {
@@ -357,7 +357,7 @@ class _CpHistoryTabState extends State<CpHistoryTab> {
             for (final r in rows)
               Container(
                 padding: const EdgeInsets.symmetric(vertical: 9),
-                decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+                decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 3, children: [
                   Text('${r['label']}', style: AppText.s(12.5, W.w5, color: AppColors.muted)),
                   Text('${r['value']}', style: AppText.s(14, W.w7)),
@@ -380,7 +380,7 @@ class _CpHistoryTabState extends State<CpHistoryTab> {
             for (var i = 0; i < rows.length; i++)
               Container(
                 padding: const EdgeInsets.symmetric(vertical: 10),
-                decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line))),
+                decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: AppColors.line))),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
                   Container(
                     width: 12,
@@ -390,7 +390,7 @@ class _CpHistoryTabState extends State<CpHistoryTab> {
                       color: switch ('${rows[i]['tone']}') { 'warn' => AppColors.eggAmber, 'ok' => AppColors.vegGreen, _ => AppColors.pxNoneFig },
                       shape: BoxShape.circle,
                       border: Border.all(color: AppColors.card, width: 2),
-                      boxShadow: const [BoxShadow(color: AppColors.hsDotRing, spreadRadius: 1)],
+                      boxShadow: [BoxShadow(color: AppColors.hsDotRing, spreadRadius: 1)],
                     ),
                   ),
                   Expanded(

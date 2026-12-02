@@ -89,8 +89,8 @@ class CtMedia extends StatelessWidget {
               width: 54,
               height: 54,
               alignment: Alignment.center,
-              decoration: const BoxDecoration(color: AppColors.ctPlayBtn, shape: BoxShape.circle),
-              child: const Padding(padding: EdgeInsets.only(left: 3), child: AppIcon(AppIcons.play, size: 22, color: AppColors.white, fill: true)),
+              decoration: BoxDecoration(color: AppColors.ctPlayBtn, shape: BoxShape.circle),
+              child: const Padding(padding: EdgeInsets.only(left: 3), child: AppIcon(AppIcons.play, size: 22, color: AppColors.onAccent, fill: true)),
             ),
           )
         else if (bigPlay)
@@ -116,8 +116,8 @@ class CtMedia extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(4, 0, 6, 0),
               decoration: BoxDecoration(color: AppColors.playBadge, borderRadius: AppRadius.all(9)),
               child: Row(mainAxisSize: MainAxisSize.min, spacing: 2, children: [
-                const AppIcon(AppIcons.play, size: 10, color: AppColors.white, fill: true),
-                Text(len, style: AppText.s(10, W.w7, color: AppColors.white, h: 1)),
+                const AppIcon(AppIcons.play, size: 10, color: AppColors.onAccent, fill: true),
+                Text(len, style: AppText.s(10, W.w7, color: AppColors.onAccent, h: 1)),
               ]),
             ),
           ),

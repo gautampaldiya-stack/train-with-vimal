@@ -115,11 +115,11 @@ class HbListRow extends StatelessWidget {
           AppTooltip(
             message: count == 0 ? 'Not assigned' : plural(count, 'client'),
             child: Row(mainAxisSize: MainAxisSize.min, spacing: 3, children: [
-              const AppIcon(AppIcons.clients, size: 14, color: AppColors.muted),
+              AppIcon(AppIcons.clients, size: 14, color: AppColors.muted),
               Text('$count', style: AppText.s(12, count == 0 ? W.w6 : W.w7, color: count == 0 ? AppColors.muted : AppColors.text2)),
             ]),
           ),
-          if (phone) const AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.text2),
+          if (phone) AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.text2),
         ]),
       ),
     );
@@ -138,7 +138,7 @@ class HbEditorHead extends StatelessWidget {
     final phone = context.isPhone;
     return Container(
       padding: EdgeInsets.symmetric(horizontal: phone ? 14 : 18, vertical: phone ? 14 : 16),
-      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
       child: Row(spacing: 12, children: [
         HbIcon(icon, tone, size: 44),
         Expanded(
@@ -167,21 +167,21 @@ class HbSaveBar extends StatelessWidget {
     final style = AppText.s(12.5, W.w6, color: AppColors.muted);
     return Container(
       padding: EdgeInsets.symmetric(horizontal: phone ? 14 : 18, vertical: 10),
-      decoration: const BoxDecoration(color: AppColors.hbSaveBg, border: Border(top: BorderSide(color: AppColors.line))),
+      decoration: BoxDecoration(color: AppColors.hbSaveBg, border: Border(top: BorderSide(color: AppColors.line))),
       child: Row(spacing: 8, children: [
         if (!canEdit) ...[
-          const AppIcon(AppIcons.lock, size: 15, color: AppColors.muted),
+          AppIcon(AppIcons.lock, size: 15, color: AppColors.muted),
           Expanded(
             child: Text(canCopy ? 'Only Vimal can change this one. Duplicate it from ⋯ to make your own.' : 'You can look, not change. Ask Vimal for edit access.',
                 style: style),
           ),
         ] else if (dirty) ...[
-          Container(width: 8, height: 8, decoration: const BoxDecoration(color: AppColors.hbDot, shape: BoxShape.circle)),
+          Container(width: 8, height: 8, decoration: BoxDecoration(color: AppColors.hbDot, shape: BoxShape.circle)),
           Expanded(child: CutText('Unsaved changes', maxLines: 1, overflow: TextOverflow.ellipsis, style: style)),
           AppButton('Discard', size: BtnSize.sm, onPressed: saving ? null : onDiscard),
           AppButton.primary('Save changes', icon: AppIcons.checkCircle, size: BtnSize.sm, loading: saving, onPressed: onSave),
         ] else ...[
-          const AppIcon(AppIcons.checkCircle, size: 15, color: AppColors.okText),
+          AppIcon(AppIcons.checkCircle, size: 15, color: AppColors.okText),
           Expanded(child: CutText('All changes saved', maxLines: 1, overflow: TextOverflow.ellipsis, style: style)),
           Opacity(opacity: .5, child: AppButton.primary('Save changes', icon: AppIcons.checkCircle, size: BtnSize.sm)),
         ],
@@ -232,10 +232,10 @@ class HbAssignedCard extends StatelessWidget {
       action: onAssign == null ? null : AppButton('Assign', kind: BtnKind.text, size: BtnSize.sm, icon: AppIcons.plus, onPressed: onAssign),
       children: [
         if (list == null)
-          const Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent)))
+          Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent)))
         else if (list.isEmpty)
           Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
-            const Padding(padding: EdgeInsets.only(top: 2), child: AppIcon(AppIcons.clients, size: 16, color: AppColors.muted)),
+            Padding(padding: EdgeInsets.only(top: 2), child: AppIcon(AppIcons.clients, size: 16, color: AppColors.muted)),
             Expanded(child: Text(empty, style: AppText.s(13, W.w5, color: AppColors.muted, h: 1.5))),
           ])
         else
@@ -253,7 +253,7 @@ class HbAssignedCard extends StatelessWidget {
                       CutText(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12, W.w5, color: AppColors.muted)),
                     ]),
                   ),
-                  const AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.text2),
+                  AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.text2),
                 ]),
               ),
             ),
@@ -285,7 +285,7 @@ Future<List<Map>?> showHbAssign(BuildContext context, {required String url, requ
       future: data,
       builder: (ctx, s) {
         if (s.hasError) return const EmptyState('Could not load your clients');
-        if (!s.hasData) return const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)));
+        if (!s.hasData) return Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)));
         final all = s.data!;
         return ListenableBuilder(
           listenable: Listenable.merge([picked, q]),
@@ -379,7 +379,7 @@ class HbDays extends StatelessWidget {
                     shape: BoxShape.circle,
                     border: Border.all(color: on ? AppColors.accent : (h ? AppColors.hbIcoHover : AppColors.line2)),
                   ),
-                  child: Text(weekLetters[d], style: AppText.s(12.5, W.w7, color: on ? AppColors.white : AppColors.text2)),
+                  child: Text(weekLetters[d], style: AppText.s(12.5, W.w7, color: on ? AppColors.onAccent : AppColors.text2)),
                 );
               },
             ),

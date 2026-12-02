@@ -110,7 +110,7 @@ class DayStrip extends StatelessWidget {
                     Positioned(
                       top: 0,
                       right: -2,
-                      child: Container(width: 6, height: 6, decoration: const BoxDecoration(color: AppColors.accent, shape: BoxShape.circle)),
+                      child: Container(width: 6, height: 6, decoration: BoxDecoration(color: AppColors.accent, shape: BoxShape.circle)),
                     ),
                 ]),
               ),
@@ -138,7 +138,7 @@ class DayStrip extends StatelessWidget {
                     Positioned(
                       top: -2,
                       right: 4,
-                      child: Container(width: 6, height: 6, decoration: const BoxDecoration(color: AppColors.accent, shape: BoxShape.circle)),
+                      child: Container(width: 6, height: 6, decoration: BoxDecoration(color: AppColors.accent, shape: BoxShape.circle)),
                     ),
                 ]),
               ),
@@ -282,9 +282,9 @@ class CircuitHead extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: pad,
-        decoration: const BoxDecoration(color: AppColors.ciHead, border: Border(left: BorderSide(color: AppColors.ciBar, width: 3))),
+        decoration: BoxDecoration(color: AppColors.ciHead, border: Border(left: BorderSide(color: AppColors.ciBar, width: 3))),
         child: Row(spacing: 10, children: [
-          const AppIcon(AppIcons.repeat, size: 16, color: AppColors.ciText),
+          AppIcon(AppIcons.repeat, size: 16, color: AppColors.ciText),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
               Text.rich(TextSpan(children: [
@@ -353,7 +353,7 @@ class ExerciseRow extends StatelessWidget {
               if (note.isNotEmpty) Text(note, style: AppText.s(12, W.w5, color: AppColors.muted)),
             ]),
           ),
-          const AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.chevron),
+          AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.chevron),
         ]),
       ),
     );
@@ -431,7 +431,7 @@ class MealRow extends StatelessWidget {
             Text('${mealKcal(meal).round()} kcal', style: AppText.s(13, W.w7)),
             Text('P ${mealProtein(meal).round()} g', style: AppText.s(11.5, W.w6, color: AppColors.muted)),
           ]),
-          const AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.chevron),
+          AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.chevron),
         ]),
       ),
     );
@@ -452,7 +452,7 @@ Widget _kpis(List<(String, String)> k) {
     return Expanded(
       child: Container(
         padding: EdgeInsets.only(left: first ? 0 : 12, right: 6),
-        decoration: BoxDecoration(border: first ? null : const Border(left: BorderSide(color: AppColors.line))),
+        decoration: BoxDecoration(border: first ? null : Border(left: BorderSide(color: AppColors.line))),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
           Text(a, style: AppText.s(12, W.w5, color: AppColors.muted)),
           CutText(b, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(14, W.w8, tabular: true)),
@@ -463,7 +463,7 @@ Widget _kpis(List<(String, String)> k) {
 
   return Container(
     padding: const EdgeInsets.symmetric(vertical: 12),
-    decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+    decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
     child: Column(spacing: 12, children: [
       for (var r = 0; r < k.length; r += per)
         IntrinsicHeight(
@@ -677,7 +677,7 @@ class _ExMediaState extends State<ExMedia> {
     };
     final hint = switch (kind) { 'video' => 'Plays here', 'image' => 'Tap to open', _ => 'Opens in the browser' };
     final Widget face = switch (kind) {
-      'video' => VideoBox(ctl: v!, label: _label, bg: AppColors.videoDark.first, fg: AppColors.white, height: 220, radius: 0, onTapEmpty: _open),
+      'video' => VideoBox(ctl: v!, label: _label, bg: AppColors.videoDark.first, fg: AppColors.onAccent, height: 220, radius: 0, onTapEmpty: _open),
       'image' => Semantics(
           button: true,
           label: 'Open the picture full screen',
@@ -765,7 +765,7 @@ Future<void> showMealDrawer(BuildContext context,
           for (final it in items)
             Container(
               padding: const EdgeInsets.symmetric(vertical: 10),
-              decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+              decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 4, children: [
                 Row(spacing: 8, children: [
                   Expanded(child: Text('${(it['food_detail'] as Map?)?['name'] ?? ''}', style: AppText.s(13.5, W.w7))),

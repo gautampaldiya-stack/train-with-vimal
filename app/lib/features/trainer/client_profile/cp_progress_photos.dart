@@ -70,7 +70,7 @@ class _ViewerState extends State<_Viewer> {
   @override
   Widget build(BuildContext context) {
     final phone = context.isPhone;
-    final white = AppText.s(15, W.w8, color: AppColors.white);
+    final white = AppText.s(15, W.w8, color: AppColors.onAccent);
     final dim = AppText.s(12.5, W.w5, color: AppColors.homeHeroSub);
     final header = Padding(
       padding: EdgeInsets.fromLTRB(phone ? 12 : 0, 12, phone ? 12 : 0, 12),
@@ -92,7 +92,7 @@ class _ViewerState extends State<_Viewer> {
           child: Stack(fit: StackFit.expand, children: [
             _url(s).isEmpty
                 ? Center(child: Text('No $pose photo this date', style: AppText.s(13, W.w6, color: AppColors.muted)))
-                : InteractiveViewer(child: Image.network(loadingBuilder: imgLoading, _url(s), fit: BoxFit.contain, errorBuilder: (_, _, _) => const Center(child: AppIcon(AppIcons.photo, size: 28, color: AppColors.muted)))),
+                : InteractiveViewer(child: Image.network(loadingBuilder: imgLoading, _url(s), fit: BoxFit.contain, errorBuilder: (_, _, _) => Center(child: AppIcon(AppIcons.photo, size: 28, color: AppColors.muted)))),
             Positioned(left: 12, bottom: 12, child: _Tag(tag)),
           ]),
         );
@@ -106,8 +106,8 @@ class _ViewerState extends State<_Viewer> {
               padding: const EdgeInsets.symmetric(horizontal: 12),
               decoration: BoxDecoration(color: h ? AppColors.darkHover : AppColors.toastStaff, borderRadius: AppRadius.all(8)),
               child: Row(children: [
-                Expanded(child: Text(label(sets[value], value), style: AppText.s(13, W.w7, color: AppColors.white))),
-                const AppIcon(AppIcons.chevronDown, size: 16, color: AppColors.white),
+                Expanded(child: Text(label(sets[value], value), style: AppText.s(13, W.w7, color: AppColors.onAccent))),
+                const AppIcon(AppIcons.chevronDown, size: 16, color: AppColors.onAccent),
               ]),
             ),
           ),
@@ -146,7 +146,7 @@ class _ViewerState extends State<_Viewer> {
                     child: _url(s).isEmpty ? const SizedBox() : Image.network(_url(s), fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox()),
                   ),
                 ),
-                Text(s.dm, style: AppText.s(11.5, W.w6, color: j == i ? AppColors.white : AppColors.homeHeroSub)),
+                Text(s.dm, style: AppText.s(11.5, W.w6, color: j == i ? AppColors.onAccent : AppColors.homeHeroSub)),
               ]),
             ),
           ),
@@ -181,7 +181,7 @@ class _Tag extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(color: AppColors.truncTip.withValues(alpha: .8), borderRadius: AppRadius.all(6)),
-        child: Text(t, style: AppText.s(12, W.w7, color: AppColors.white)),
+        child: Text(t, style: AppText.s(12, W.w7, color: AppColors.onAccent)),
       );
 }
 
@@ -202,7 +202,7 @@ class _Nav extends StatelessWidget {
             margin: const EdgeInsets.symmetric(horizontal: 8),
             alignment: Alignment.center,
             decoration: BoxDecoration(color: h ? AppColors.darkHover : AppColors.homeHeroBtn, shape: BoxShape.circle),
-            child: AppIcon(icon, size: 18, color: AppColors.white),
+            child: AppIcon(icon, size: 18, color: AppColors.onAccent),
           ),
         ),
       );
@@ -231,8 +231,8 @@ class _DarkBtn extends StatelessWidget {
               border: Border.all(color: on ? AppColors.white : AppColors.goneGray),
             ),
             child: Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
-              AppIcon(icon, size: 15, color: on ? AppColors.text : AppColors.white),
-              if (label.isNotEmpty) Text(label, style: AppText.s(13, W.w7, color: on ? AppColors.text : AppColors.white)),
+              AppIcon(icon, size: 15, color: on ? AppColors.text : AppColors.onAccent),
+              if (label.isNotEmpty) Text(label, style: AppText.s(13, W.w7, color: on ? AppColors.text : AppColors.onAccent)),
             ]),
           ),
         ),

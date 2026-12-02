@@ -709,7 +709,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
           if (m.loading) {
             return StaffPage(children: [
               _crumb(),
-              const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5))),
+              Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5))),
             ]);
           }
           if (m.error != null || m.program == null) {
@@ -748,7 +748,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
           onTap: () => context.go('/programs'),
           builder: (_, h, _) => Text('Programs', style: AppText.s(13, W.w5, color: h ? AppColors.text : AppColors.muted)),
         ),
-        const AppIcon(AppIcons.chevronRight, size: 13, color: AppColors.chevron),
+        AppIcon(AppIcons.chevronRight, size: 13, color: AppColors.chevron),
         Text('Master plan', style: AppText.s(13, W.w6)),
       ]);
 
@@ -786,7 +786,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(color: AppColors.sub, borderRadius: AppRadius.all(AppRadius.card)),
         child: Wrap(spacing: 10, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-          const AppIcon(AppIcons.lock, size: 15, color: AppColors.muted),
+          AppIcon(AppIcons.lock, size: 15, color: AppColors.muted),
           Text('Only Vimal or a trainer with “Edit gym templates” can change this program.', style: AppText.s(13, W.w6, color: AppColors.text2)),
           if (m.canCreate) AppButton('Duplicate to edit', size: BtnSize.sm, icon: AppIcons.copy, onPressed: _duplicate),
         ]),
@@ -822,7 +822,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(color: on ? AppColors.text : (h ? AppColors.pbPillHover : AppColors.sub), borderRadius: AppRadius.all(8)),
-                child: Text('W$n', style: AppText.s(12.5, W.w7, color: on ? Colors.white : AppColors.text2)),
+                child: Text('W$n', style: AppText.s(12.5, W.w7, color: on ? AppColors.onInk : AppColors.text2)),
               ),
             ),
             );
@@ -882,7 +882,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 6),
           decoration: BoxDecoration(color: h ? AppColors.hover : null, borderRadius: AppRadius.all(AppRadius.btn)),
           child: Row(mainAxisSize: MainAxisSize.min, spacing: 4, children: [
-            const AppIcon(AppIcons.plus, size: 14, color: AppColors.accentText),
+            AppIcon(AppIcons.plus, size: 14, color: AppColors.accentText),
             Text('Add', style: AppText.s(12, W.w7, color: AppColors.accentText)),
           ]),
         ),
@@ -920,12 +920,12 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
           color: on ? AppColors.pbOnBg : (rest ? AppColors.pbRestBg : AppColors.card),
           borderRadius: AppRadius.all(10),
           border: Border.all(color: border),
-          boxShadow: on ? const [BoxShadow(color: AppColors.accentSoft, spreadRadius: 3)] : null,
+          boxShadow: on ? [BoxShadow(color: AppColors.accentSoft, spreadRadius: 3)] : null,
         );
         final title = CutText(dayTitle(d), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(compact ? 14 : 13.5, W.w7));
         final sum = CutText(daySummary(d), maxLines: compact ? 1 : 2, overflow: TextOverflow.ellipsis, style: AppText.s(compact ? 12 : 11.5, W.w5, color: AppColors.muted));
-        const moon = AppTooltip(message: 'Rest day', child: AppIcon(AppIcons.moon, size: 16, color: AppColors.muted));
-        const dumbbell = AppTooltip(message: 'Workout day', child: AppIcon(AppIcons.dumbbell, size: 16, color: AppColors.muted));
+        final moon = AppTooltip(message: 'Rest day', child: AppIcon(AppIcons.moon, size: 16, color: AppColors.muted));
+        final dumbbell = AppTooltip(message: 'Workout day', child: AppIcon(AppIcons.dumbbell, size: 16, color: AppColors.muted));
         final box = compact
             ? Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
@@ -1032,7 +1032,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
     final ck = circuitKey(xs[i] as Map);
     final n = xs.where((o) => circuitKey(o as Map) == ck).length;
     return Container(
-      decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+      decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
       child: CircuitHead(circuitOf(xs[i] as Map),
           count: n,
           pad: phone ? const EdgeInsets.fromLTRB(14, 9, 14, 9) : const EdgeInsets.fromLTRB(14, 9, 10, 9),
@@ -1061,7 +1061,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
         Padding(
           padding: const EdgeInsets.only(top: 4),
           child: Row(spacing: 5, children: [
-            const AppIcon(AppIcons.docLines, size: 13, color: AppColors.muted),
+            AppIcon(AppIcons.docLines, size: 13, color: AppColors.muted),
             Flexible(child: Text(note, style: AppText.s(12, W.w5, color: AppColors.text2))),
           ]),
         ),
@@ -1069,7 +1069,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
         Padding(
           padding: const EdgeInsets.only(top: 4),
           child: Row(spacing: 5, children: [
-            const AppIcon(AppIcons.swap, size: 13, color: AppColors.muted),
+            AppIcon(AppIcons.swap, size: 13, color: AppColors.muted),
             Flexible(child: Text('Or: ${alts.join(', ')}', style: AppText.s(12, W.w5, color: AppColors.text2))),
           ]),
         ),
@@ -1094,7 +1094,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
     String g(int i) => i < 0 || i >= xs.length ? '' : '${(xs[i] as Map)['superset_group'] ?? ''}';
     final head = Container(
       height: 34,
-      decoration: const BoxDecoration(color: AppColors.tableHead, border: Border(top: BorderSide(color: AppColors.line), bottom: BorderSide(color: AppColors.line))),
+      decoration: BoxDecoration(color: AppColors.tableHead, border: Border(top: BorderSide(color: AppColors.line), bottom: BorderSide(color: AppColors.line))),
       child: Row(children: [
         for (final (i, l) in ['', 'Exercise', 'Sets', 'Reps', 'RPE', 'Tempo', 'Rest', ''].indexed)
           _cell(i, Text(l, style: AppText.s(12, W.w7, color: AppColors.muted)), num: i == 2 || i == 4 || i == 6),
@@ -1190,7 +1190,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(color: AppColors.pbRestBg, borderRadius: AppRadius.all(AppRadius.card), border: Border.all(color: AppColors.line2)),
           child: Wrap(spacing: 14, runSpacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            const AppIcon(AppIcons.moon, size: 22, color: AppColors.muted),
+            AppIcon(AppIcons.moon, size: 22, color: AppColors.muted),
             ConstrainedBox(
               constraints: BoxConstraints(maxWidth: phone ? 260 : 520),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
@@ -1209,7 +1209,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
 
   Widget _noteBox(bool phone, bool rest) => Container(
         padding: phone ? const EdgeInsets.fromLTRB(14, 12, 14, 14) : const EdgeInsets.fromLTRB(20, 14, 20, 18),
-        decoration: rest ? null : const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+        decoration: rest ? null : BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
           Text('Coach note for the client', style: AppText.label),
           AppTextField(

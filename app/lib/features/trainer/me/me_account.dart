@@ -11,11 +11,12 @@ import '../../../core/widgets/card.dart';
 import '../../../core/widgets/input.dart';
 import '../../../core/widgets/overlays.dart';
 import '../../../core/widgets/responsive.dart';
+import '../../../core/widgets/tabs.dart';
 import 'me_common.dart';
 import 'me_model.dart';
 
 /// Account tab: Password (Change password), Where you are logged in (Log out, Log out of all others, 5 a page),
-/// Notifications (saved as you switch).
+/// Notifications (saved as you switch), Appearance (Light / Dark / Like my phone, D-107 part 2).
 class MeAccountTab extends StatefulWidget {
   const MeAccountTab(this.c, {super.key});
   final MeController c;
@@ -150,7 +151,7 @@ class _MeAccountTabState extends State<MeAccountTab> {
                 for (final (i, d) in devs.indexed)
                   Container(
                     padding: const EdgeInsets.symmetric(vertical: 10),
-                    decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line))),
+                    decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: AppColors.line))),
                     child: Row(spacing: 10, children: [
                       IconTile(d['phone'] == true ? AppIcons.mobile : AppIcons.web, size: 36, radius: 10, iconSize: 18, bg: AppColors.sub, fg: AppColors.text2),
                       Expanded(
@@ -189,7 +190,38 @@ class _MeAccountTabState extends State<MeAccountTab> {
               ]),
       ),
     );
-    return MeColumns(leftFlex: 16, rightFlex: 10, left: [pw, devices], right: [nts]);
+    final theme = Services.session.me?.theme ?? 'light';
+    final look = MeCard(
+      title: 'Appearance',
+      sub: 'Only on your own screens',
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: SegmentedTabs<String>(
+          expand: true,
+          items: const [TabItem('light', 'Light'), TabItem('dark', 'Dark'), TabItem('system', 'Like my phone')],
+          value: theme,
+          onChanged: _theme,
+        ),
+      ),
+    );
+    return MeColumns(leftFlex: 16, rightFlex: 10, left: [pw, devices], right: [nts, look]);
+  }
+
+  /// Saved at once; the whole app switches (AppTheme listens to the session).
+  Future<void> _theme(String v) async {
+    final was = Services.session.me?.theme ?? 'light';
+    if (v == was) return;
+    Services.session.patchMe({'theme': v});
+    setState(() {});
+    try {
+      await Services.api.patch<Map<String, dynamic>>('auth/me/', {'theme': v});
+    } on ApiError catch (e) {
+      Services.session.patchMe({'theme': was});
+      if (mounted) {
+        setState(() {});
+        showToast(context, 'Could not change it', sub: e.message, kind: ToastKind.err);
+      }
+    }
   }
 }
 

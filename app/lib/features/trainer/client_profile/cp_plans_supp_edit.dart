@@ -211,7 +211,7 @@ class _SupplementEditorState extends State<SupplementEditor> {
           Text('Edit ${a['plan_name']} for $first', style: AppText.s(17, W.w7, ls: -.2)),
           AppTooltip(
             message: 'Only $first’s copy changes. The master plan and other clients stay the same. Changed items get a blue dot.',
-            child: const Padding(padding: EdgeInsets.all(3), child: AppIcon(AppIcons.info, size: 16, color: AppColors.muted)),
+            child: Padding(padding: EdgeInsets.all(3), child: AppIcon(AppIcons.info, size: 16, color: AppColors.muted)),
           ),
         ]),
         Text('Since ${cpDm(a['start_date'])} · ${n == 0 ? 'same as the master' : '$n change${n == 1 ? '' : 's'} from the master'}', style: AppText.cap),
@@ -242,7 +242,7 @@ class _SupplementEditorState extends State<SupplementEditor> {
   Widget _name(Map r) {
     final dot = _changed(r);
     return Row(spacing: 6, children: [
-      if (dot) Container(width: 7, height: 7, decoration: const BoxDecoration(color: AppColors.accent, shape: BoxShape.circle)),
+      if (dot) Container(width: 7, height: 7, decoration: BoxDecoration(color: AppColors.accent, shape: BoxShape.circle)),
       Expanded(
         child: r['new'] == true
             ? _Cell(key: ValueKey('n${rows.indexOf(r)}$_gen'), value: '${r['name']}', placeholder: 'Supplement name', onChanged: (v) => _change(() => r['name'] = v))
@@ -264,7 +264,7 @@ class _SupplementEditorState extends State<SupplementEditor> {
     Widget head(String t) => Text(t, style: AppText.s(12, W.w7, color: AppColors.muted));
     Widget line(List<Widget> cells, {bool header = false}) => Container(
           padding: EdgeInsets.fromLTRB(16, header ? 10 : 6, 8, header ? 10 : 6),
-          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
           child: Row(spacing: 12, children: [
             Expanded(flex: 16, child: cells[0]),
             SizedBox(width: 150, child: cells[1]),
@@ -288,7 +288,7 @@ class _SupplementEditorState extends State<SupplementEditor> {
       for (final (i, r) in rows.indexed)
         Container(
           padding: const EdgeInsets.fromLTRB(14, 10, 8, 12),
-          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
             Row(children: [Expanded(child: _name(r)), _del(i)]),
             Padding(
@@ -356,7 +356,7 @@ class _AddBtn extends StatelessWidget {
             border: Border.all(color: h ? AppColors.changedLine : AppColors.line2),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
-            const AppIcon(AppIcons.plus, size: 14, color: AppColors.accentText),
+            AppIcon(AppIcons.plus, size: 14, color: AppColors.accentText),
             Text(label, style: AppText.s(12.5, W.w7, color: AppColors.accentText)),
           ]),
         ),

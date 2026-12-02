@@ -166,7 +166,7 @@ class _AutomationSimpleScreenState extends State<AutomationSimpleScreen> {
       return StaffPage(children: [
         _crumb(),
         if (loading)
-          const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)))
+          Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)))
         else
           AppCard(
             child: EmptyState(gone ? 'This automation is gone' : 'Could not open this automation',
@@ -195,7 +195,7 @@ class _AutomationSimpleScreenState extends State<AutomationSimpleScreen> {
           onTap: _cancel,
           builder: (_, h, _) => Text('Automations', style: AppText.s(13, W.w5, color: h ? AppColors.text : AppColors.muted)),
         ),
-        const AppIcon(AppIcons.chevronRight, size: 13, color: AppColors.chevron),
+        AppIcon(AppIcons.chevronRight, size: 13, color: AppColors.chevron),
         Flexible(child: CutText(isNew ? 'New automation' : 'Edit automation', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13, W.w6))),
       ]);
 
@@ -230,7 +230,7 @@ class _AutomationSimpleScreenState extends State<AutomationSimpleScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(color: AppColors.warnBg, borderRadius: AppRadius.all(10)),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
-          const Padding(padding: EdgeInsets.only(top: 1), child: AppIcon(AppIcons.alert, size: 16, color: AppColors.warnText)),
+          Padding(padding: EdgeInsets.only(top: 1), child: AppIcon(AppIcons.alert, size: 16, color: AppColors.warnText)),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 3, children: [
               Text('Not ready to turn on', style: AppText.s(13.5, W.w7, color: AppColors.warnText)),
@@ -296,7 +296,7 @@ class _AutomationSimpleScreenState extends State<AutomationSimpleScreen> {
                           borderRadius: AppRadius.all(8),
                           border: Border.all(color: on ? AppColors.accent : (h ? AppColors.lineHover : AppColors.line2)),
                         ),
-                        child: Text(d, style: AppText.s(phone ? 12 : 12.5, W.w6, color: on ? AppColors.white : AppColors.text2)),
+                        child: Text(d, style: AppText.s(phone ? 12 : 12.5, W.w6, color: on ? AppColors.onAccent : AppColors.text2)),
                       );
                     },
                   ),
@@ -386,7 +386,7 @@ class _AutomationSimpleScreenState extends State<AutomationSimpleScreen> {
             helpText: 'Send at',
             builder: (ctx, child) => Theme(
               data: Theme.of(ctx).copyWith(
-                timePickerTheme: const TimePickerThemeData(
+                timePickerTheme: TimePickerThemeData(
                   dayPeriodColor: AppColors.accentSoft,
                   dayPeriodTextColor: AppColors.accentText,
                   hourMinuteColor: AppColors.sub,
@@ -405,7 +405,7 @@ class _AutomationSimpleScreenState extends State<AutomationSimpleScreen> {
           decoration: BoxDecoration(color: AppColors.card, borderRadius: AppRadius.all(AppRadius.input), border: Border.all(color: h ? AppColors.lineHover : AppColors.line2)),
           child: Row(spacing: 8, children: [
             Expanded(child: Text(auClock(cfg['time']), style: AppText.s(13.5, W.w6))),
-            const AppIcon(AppIcons.clock, size: 15, color: AppColors.muted),
+            AppIcon(AppIcons.clock, size: 15, color: AppColors.muted),
           ]),
         ),
       );
@@ -591,7 +591,7 @@ class _AutomationSimpleScreenState extends State<AutomationSimpleScreen> {
             height: 28,
             alignment: Alignment.center,
             decoration: BoxDecoration(color: AppColors.accent, borderRadius: AppRadius.all(7)),
-            child: const AppIcon(AppIcons.bell, size: 15, color: AppColors.white),
+            child: const AppIcon(AppIcons.bell, size: 15, color: AppColors.onAccent),
           ),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 3, children: [
@@ -703,7 +703,7 @@ class _AutomationOpenState extends State<AutomationOpen> {
     if (widget.id == 'new') return widget.starter != null ? widget.oldBuilder() : const AutomationSimpleScreen(id: 'new');
     if (error != null) return widget.oldBuilder(); // it shows the same "gone / try again" card
     if (data == null) {
-      return const StaffPage(children: [Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)))]);
+      return StaffPage(children: [Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)))]);
     }
     return data!['simple'] == true ? AutomationSimpleScreen(id: widget.id, data: data) : widget.oldBuilder();
   }

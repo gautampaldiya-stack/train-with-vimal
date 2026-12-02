@@ -177,6 +177,9 @@ Updated with every push, so anyone (another Claude session, local Claude Code, a
   program (no field yet, D-16).
 
 ## Doing now
+- 2 Dec (D-107): Theme part 1 done: client dark theme (More → Units & preferences → Appearance), log-in pages follow
+  the phone, one brand colour from admin Branding on client and staff screens. Part 2 done too: coach / admin
+  Appearance in My profile → Account.
 - 1 Dec (D-94): tracker 78 done: main invite link for every trainer and Vimal, links follow a leaving trainer.
 - 1 Dec later: Vimal deletes any link (main too), main links only made when a trainer is added (migration clients 0013); automation builder saves as new when the automation is gone (no "Not found"); Emails & alerts channel-tab debug assertion fixed (AppTextField keyed by one-line / multi-line). Tracker 80 parked by Probid (later). Now sections in order O → Q (+ exercise alternatives) → N (package) → P (circuit); automation + template redesign after these.
 - 1 Dec: O done (D-95): Send notification button + modal on client profile and Clients list (all / picked).

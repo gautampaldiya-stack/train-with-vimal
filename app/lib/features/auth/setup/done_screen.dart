@@ -86,8 +86,8 @@ class _DoneScreenState extends State<DoneScreen> {
             height: 72,
             margin: const EdgeInsets.only(top: 18),
             alignment: Alignment.center,
-            decoration: const BoxDecoration(color: AppColors.accentSoft, shape: BoxShape.circle),
-            child: const AppIcon(AppIcons.star, size: 30, color: AppColors.accent, stroke: 2.2),
+            decoration: BoxDecoration(color: AppColors.accentSoft, shape: BoxShape.circle),
+            child: AppIcon(AppIcons.star, size: 30, color: AppColors.accent, stroke: 2.2),
           ),
         ),
         Column(spacing: 4, children: [
@@ -113,7 +113,7 @@ class _DoneScreenState extends State<DoneScreen> {
                 labelFirst: true,
                 title: row.$2,
                 sub: row.$1,
-                trailing: const AppIcon(AppIcons.edit, size: 16, color: AppColors.muted),
+                trailing: AppIcon(AppIcons.edit, size: 16, color: AppColors.muted),
                 onTap: () => context.go('/setup?step=$i&edit=1'),
               ),
           ]),
@@ -125,7 +125,7 @@ class _DoneScreenState extends State<DoneScreen> {
                 width: 38,
                 height: 38,
                 alignment: Alignment.center,
-                decoration: const BoxDecoration(color: AppColors.caAvBg, shape: BoxShape.circle),
+                decoration: BoxDecoration(color: AppColors.caAvBg, shape: BoxShape.circle),
                 child: Text(_initials(me.coachFull), style: AppText.s(13, W.w8, color: AppColors.caAvText)),
               ),
               Expanded(

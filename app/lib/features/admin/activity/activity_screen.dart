@@ -204,7 +204,7 @@ class _AdminActivityScreenState extends State<AdminActivityScreen> {
             if (error != null && rows.isEmpty)
               EmptyState('Could not load the activity log', sub: error!.message, action: AppButton('Try again', onPressed: _load))
             else if (loading && rows.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.all(40),
                 child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))),
               )
@@ -293,7 +293,7 @@ class _AdminActivityScreenState extends State<AdminActivityScreen> {
     return Container(
       margin: const EdgeInsets.only(top: 8),
       padding: EdgeInsets.fromLTRB(phone ? 16 : 16, 12, 16, 12),
-      decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+      decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
       child: Row(children: [
         Expanded(child: Text('Showing ${rows.length} of ${total < rows.length ? rows.length : total}', style: AppText.cap)),
         if (cursor != null) AppButton('Show more', loading: more, onPressed: _more),
@@ -424,7 +424,7 @@ class ActivityLogRow extends StatelessWidget {
                 if (from.isNotEmpty || to.isNotEmpty)
                   Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, children: [
                     Text(from, style: AppText.s(12.5, W.w4, color: AppColors.muted).copyWith(decoration: TextDecoration.lineThrough, decorationColor: AppColors.muted)),
-                    const AppIcon(AppIcons.arrowRight, size: 13, color: AppColors.muted),
+                    AppIcon(AppIcons.arrowRight, size: 13, color: AppColors.muted),
                     Text(to, style: AppText.s(12.5, W.w6, color: AppColors.accentText)),
                   ])
                 else if (note.isNotEmpty)
@@ -456,8 +456,8 @@ class _FChip extends StatelessWidget {
             padding: const EdgeInsets.only(left: 10, right: 8),
             decoration: BoxDecoration(color: h ? AppColors.text2 : AppColors.text, borderRadius: AppRadius.all(AppRadius.chip)),
             child: Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
-              Text(label, style: AppText.s(12.5, W.w6, color: AppColors.white)),
-              const AppIcon(AppIcons.close, size: 12, color: AppColors.white),
+              Text(label, style: AppText.s(12.5, W.w6, color: AppColors.onInk)),
+              AppIcon(AppIcons.close, size: 12, color: AppColors.onInk),
             ]),
           ),
         ),

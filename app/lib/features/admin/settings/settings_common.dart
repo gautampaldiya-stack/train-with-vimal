@@ -32,7 +32,7 @@ class StEditCard extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Container(
           padding: EdgeInsets.symmetric(horizontal: p, vertical: cw < 600 ? 14 : 16),
-          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
           child: Row(spacing: 12, children: [
             IconTile(icon, size: 44, radius: 11, iconSize: 22, bg: bg, fg: fg),
             Expanded(
@@ -47,7 +47,7 @@ class StEditCard extends StatelessWidget {
         if (foot != null)
           Container(
             padding: EdgeInsets.symmetric(horizontal: p, vertical: 12),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColors.hbSaveBg,
               border: Border(top: BorderSide(color: AppColors.line)),
               borderRadius: BorderRadius.vertical(bottom: Radius.circular(AppRadius.card)),
@@ -80,7 +80,7 @@ class StRow extends StatelessWidget {
     ]);
     return Container(
       padding: EdgeInsets.only(top: first ? 0 : 14),
-      decoration: first ? null : const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+      decoration: first ? null : BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
       child: phone
           ? Column(crossAxisAlignment: stretch ? CrossAxisAlignment.stretch : CrossAxisAlignment.start, spacing: 8, children: [words, control])
           : Row(spacing: 16, children: [Expanded(child: words), control]),
@@ -108,7 +108,7 @@ class StLinkRow extends StatelessWidget {
                 CutText(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(11.5, W.w6, color: AppColors.muted)),
               ]),
             ),
-            const AppIcon(AppIcons.chevronRight, size: 15, color: AppColors.muted),
+            AppIcon(AppIcons.chevronRight, size: 15, color: AppColors.muted),
           ]),
         ),
       );
@@ -129,7 +129,7 @@ class StBox extends StatelessWidget {
             borderRadius: AppRadius.all(6),
             border: Border.all(color: on ? AppColors.accent : AppColors.line2, width: 1.5),
           ),
-          child: on ? const Center(child: AppIcon(AppIcons.check, size: 13, color: AppColors.white)) : null,
+          child: on ? const Center(child: AppIcon(AppIcons.check, size: 13, color: AppColors.onAccent)) : null,
         ),
       );
 }

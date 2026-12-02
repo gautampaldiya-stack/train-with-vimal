@@ -384,7 +384,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
     return [
       if (phone) ...[search, SingleChildScrollView(scrollDirection: Axis.horizontal, child: tabs)] else SearchTabsRow(search: search, tabs: tabs),
       if (loading)
-        const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)))
+        Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)))
       else if (error != null)
         AppCard(child: EmptyState('Could not load meal plans', sub: error!.message, action: AppButton('Try again', onPressed: _load)))
       else if (plans.isEmpty)
@@ -473,13 +473,13 @@ class _NutritionScreenState extends State<NutritionScreen> {
           ),
           Container(
             padding: EdgeInsets.fromLTRB(phone ? 0 : 16, 0, phone ? 0 : 16, 14),
-            decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+            decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
             // One line that scrolls sideways at every width (Gautam, 22 Oct: chip rows never wrap)
             child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal, padding: EdgeInsets.symmetric(horizontal: phone ? 12 : 0), child: Row(spacing: 6, children: chips)),
           ),
           if (fLoading)
-            const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)))
+            Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)))
           else if (fError != null)
             EmptyState('Could not load foods', sub: fError!.message, action: AppButton('Try again', onPressed: _loadFoods))
           else if (foods.isEmpty)
@@ -527,7 +527,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Container(
               height: 32,
-              decoration: const BoxDecoration(color: AppColors.tableHead, border: Border(bottom: BorderSide(color: AppColors.line))),
+              decoration: BoxDecoration(color: AppColors.tableHead, border: Border(bottom: BorderSide(color: AppColors.line))),
               child: Row(children: [
                 for (final (i, x) in _cols.indexed)
                   Container(
@@ -582,7 +582,7 @@ class _PlanCard extends StatelessWidget {
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
-              const IconTile(AppIcons.apple, size: 40, radius: 10, iconSize: 18, bg: AppColors.okBg, fg: AppColors.okText),
+              IconTile(AppIcons.apple, size: 40, radius: 10, iconSize: 18, bg: AppColors.okBg, fg: AppColors.okText),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
                   CutText('${p['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(15, W.w8, color: h ? AppColors.accentText : AppColors.text)),
@@ -635,7 +635,7 @@ class _PlanCard extends StatelessWidget {
                     message: '${c['full_name']}',
                     child: Container(
                       padding: const EdgeInsets.all(2),
-                      decoration: const BoxDecoration(color: AppColors.card, shape: BoxShape.circle),
+                      decoration: BoxDecoration(color: AppColors.card, shape: BoxShape.circle),
                       child: AppAvatar('${c['full_name']}', size: 22, initials: '${c['initials']}', colors: AppColors.avatarCode('${c['avatar_color'] ?? 'c1'}')),
                     ),
                   ),
@@ -644,7 +644,7 @@ class _PlanCard extends StatelessWidget {
           ),
           Text('${plural(n, 'client')}${cu > 0 ? ' · $cu custom' : ''}', style: AppText.s(12.5, W.w7, color: AppColors.text2)),
         ] else ...[
-          const AppIcon(AppIcons.clientsAlt, size: 15, color: AppColors.muted),
+          AppIcon(AppIcons.clientsAlt, size: 15, color: AppColors.muted),
           Text('Not assigned yet', style: AppText.s(12.5, W.w6, color: AppColors.muted)),
         ],
         Expanded(
@@ -721,7 +721,7 @@ class _GroupChip extends StatelessWidget {
               border: Border.all(color: on ? AppColors.text : (h ? AppColors.line2 : AppColors.line)),
             ),
             child: Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
-              Text(label, style: AppText.s(12.5, W.w6, color: on ? AppColors.white : (h ? AppColors.text : AppColors.text2))),
+              Text(label, style: AppText.s(12.5, W.w6, color: on ? AppColors.onInk : (h ? AppColors.text : AppColors.text2))),
               Text('$count', style: AppText.s(11, W.w7, color: on ? AppColors.nuGroupOnN : AppColors.muted)),
             ]),
           ),
@@ -798,7 +798,7 @@ class _FoodRow extends StatelessWidget {
         height: 49,
         decoration: BoxDecoration(
           color: h ? AppColors.hover : null,
-          border: last ? null : const Border(bottom: BorderSide(color: AppColors.line)),
+          border: last ? null : Border(bottom: BorderSide(color: AppColors.line)),
         ),
         child: Row(children: [
           cell(
@@ -850,7 +850,7 @@ class _FoodItem extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
         decoration: BoxDecoration(
           color: h ? AppColors.hover : null,
-          border: last ? null : const Border(bottom: BorderSide(color: AppColors.line)),
+          border: last ? null : Border(bottom: BorderSide(color: AppColors.line)),
         ),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
           FoodTile(tone: groupTone('${f['group']}'), size: 34),

@@ -92,7 +92,7 @@ class CpKvGrid extends StatelessWidget {
             Container(
               width: w,
               padding: const EdgeInsets.symmetric(vertical: 9),
-              decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+              decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 3, children: [
                 Text(it.$1, style: AppText.s(12.5, W.w5, color: AppColors.muted)),
                 Text(it.$2, style: AppText.s(14, W.w7, color: it.warn ? AppColors.amberText : AppColors.text)),
@@ -103,8 +103,8 @@ class CpKvGrid extends StatelessWidget {
 }
 
 /// Small round icon tile used on rows (`.cp-ic`): sub background, muted icon.
-Widget cpIcon(AppIconData icon, {Color bg = AppColors.sub, Color fg = AppColors.text2, double size = 32}) =>
-    IconTile(icon, size: size, bg: bg, fg: fg, radius: 8, iconSize: 16);
+Widget cpIcon(AppIconData icon, {Color? bg, Color? fg, double size = 32}) =>
+    IconTile(icon, size: size, bg: bg ?? AppColors.sub, fg: fg ?? AppColors.text2, radius: 8, iconSize: 16);
 
 /// The range picker on every chart and log (`.cp-range`): Last 7 / 30 / 90 days, Last 6 months, Since start,
 /// one row per plan, Custom dates…. [value] is the API's `range` (7d, 30d, 90d, 6m, start, `plan:<id>`, custom).
@@ -153,9 +153,9 @@ class CpRangePicker extends StatelessWidget {
                 border: Border.all(color: h ? AppColors.lineHover : AppColors.line2),
               ),
               child: Row(spacing: 8, children: [
-                const AppIcon(AppIcons.calendar, size: 15, color: AppColors.text2),
+                AppIcon(AppIcons.calendar, size: 15, color: AppColors.text2),
                 Expanded(child: CutText(value.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13.5, W.w6))),
-                const AppIcon(AppIcons.chevronDown, size: 16, color: AppColors.muted),
+                AppIcon(AppIcons.chevronDown, size: 16, color: AppColors.muted),
               ]),
             ),
           ),
@@ -367,7 +367,7 @@ class _CpRangeCalendarState extends State<_CpRangeCalendar> {
                     ),
                     child: Text('$i',
                         style: AppText.s(13, isEdge ? W.w7 : W.w5,
-                            color: isEdge ? AppColors.white : (off ? AppColors.line2 : (inside ? AppColors.accentText : AppColors.text)), tabular: true)),
+                            color: isEdge ? AppColors.onAccent : (off ? AppColors.line2 : (inside ? AppColors.accentText : AppColors.text)), tabular: true)),
                   ),
                 );
               }(),
@@ -390,7 +390,7 @@ Tone cpTone(String s) => switch (s.toLowerCase()) {
 class CpLoading extends StatelessWidget {
   const CpLoading({super.key});
   @override
-  Widget build(BuildContext context) => const Padding(
+  Widget build(BuildContext context) => Padding(
         padding: EdgeInsets.all(40),
         child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))),
       );

@@ -195,7 +195,7 @@ class _EmailsScreenState extends State<EmailsScreen> {
         if (error != null && tpls.isEmpty)
           AppCard(child: EmptyState('Could not load Emails & alerts', sub: error!.message, action: AppButton('Try again', onPressed: load)))
         else if (loading && tpls.isEmpty)
-          const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)))
+          Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)))
         else
           LayoutBuilder(
             builder: (context, box) => switch (tab) {
@@ -267,7 +267,7 @@ class _EmailsScreenState extends State<EmailsScreen> {
       onTap: () => _edit(t),
       builder: (_, h, _) => Container(
         padding: EdgeInsets.symmetric(horizontal: 16, vertical: phone ? 12 : 10),
-        decoration: BoxDecoration(color: h ? AppColors.hover : null, border: const Border(top: BorderSide(color: AppColors.line))),
+        decoration: BoxDecoration(color: h ? AppColors.hover : null, border: Border(top: BorderSide(color: AppColors.line))),
         child: phone
             ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
                 Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [Expanded(child: words), toggle]),
@@ -305,7 +305,7 @@ class _EmailsScreenState extends State<EmailsScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
           child: Builder(builder: (_) {
             final words = Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
               Text('Who gets notified, where', style: AppText.s(15, W.w8)),
@@ -328,7 +328,7 @@ class _EmailsScreenState extends State<EmailsScreen> {
         for (final a in alerts)
           Container(
             padding: EdgeInsets.fromLTRB(phone ? 14 : 12, 8, phone ? 6 : 0, 8),
-            decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+            decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
             child: Row(children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
@@ -457,7 +457,7 @@ class _EmailsScreenState extends State<EmailsScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Container(
           padding: EdgeInsets.symmetric(horizontal: cw < 600 ? 14 : 18, vertical: cw < 600 ? 14 : 16),
-          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
           child: Row(spacing: 12, children: [
             IconTile(AppIcons.send, size: 44, radius: 11, iconSize: 22, bg: AppColors.hbTones[0].$1, fg: AppColors.hbTones[0].$2),
             Expanded(
@@ -478,7 +478,7 @@ class _EmailsScreenState extends State<EmailsScreen> {
         ),
         Container(
           padding: EdgeInsets.symmetric(horizontal: cw < 600 ? 14 : 18, vertical: 12),
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: AppColors.hbSaveBg,
             border: Border(top: BorderSide(color: AppColors.line)),
             borderRadius: BorderRadius.vertical(bottom: Radius.circular(AppRadius.card)),

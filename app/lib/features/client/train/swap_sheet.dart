@@ -127,7 +127,7 @@ class _SwapState extends ChangeNotifier {
   }
 
   Widget body(BuildContext ctx) {
-    if (loading) return const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)));
+    if (loading) return Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)));
     if (error != null) return EmptyState('Could not load this week', sub: error);
     final t = today;
     final swapped = [for (final d in days) if (d['swap'] != null && '${d['date']}'.compareTo('${(d['swap'] as Map)['with']}') < 0) d];
@@ -148,7 +148,7 @@ class _SwapState extends ChangeNotifier {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(color: AppColors.accentSoft, borderRadius: AppRadius.all(10)),
               child: Row(spacing: 10, children: [
-                const AppIcon(AppIcons.swap, size: 16, color: AppColors.accentText),
+                AppIcon(AppIcons.swap, size: 16, color: AppColors.accentText),
                 Expanded(
                   child: Text('${d['weekday']} (now ${d['name']}) ↔ ${(d['swap'] as Map)['with_weekday']} (now ${_day('${(d['swap'] as Map)['with']}')?['name'] ?? ''})',
                       style: AppText.s(13, W.w6, color: AppColors.accentText)),

@@ -437,7 +437,7 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
     final phone = context.isPhone;
     final title = widget.id == null ? 'New exercise' : 'Edit exercise';
     if (!ready) {
-      return StaffPage(children: [_crumb(title), const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)))]);
+      return StaffPage(children: [_crumb(title), Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)))]);
     }
     if (loadErr != null || !allowed) {
       final gone = loadErr?.status == 404;
@@ -504,7 +504,7 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
           onTap: () => context.go('/exercises'),
           builder: (_, h, _) => Text('Exercises', style: AppText.s(13, W.w5, color: h ? AppColors.text : AppColors.muted)),
         ),
-        const AppIcon(AppIcons.chevronRight, size: 13, color: AppColors.chevron),
+        AppIcon(AppIcons.chevronRight, size: 13, color: AppColors.chevron),
         Flexible(child: CutText(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13, W.w6))),
       ]);
 
@@ -701,7 +701,7 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
           keyboard: TextInputType.url,
           error: ytErr,
           onChanged: _ytChanged,
-          suffix: ytLoading ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent)) : null,
+          suffix: ytLoading ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent)) : null,
         ),
         if (ytInfo != null)
           _vrow(
@@ -760,8 +760,8 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [a, b])),
                 child: framesLoading
-                    ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.mediaFg))
-                    : const AppIcon(AppIcons.dumbbell, size: 20, color: AppColors.mediaFg, stroke: 1.6),
+                    ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.mediaFg))
+                    : AppIcon(AppIcons.dumbbell, size: 20, color: AppColors.mediaFg, stroke: 1.6),
               );
               final url = f['url'] as String?;
               return Column(mainAxisSize: MainAxisSize.min, spacing: 4, children: [
@@ -818,7 +818,7 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
     final tile = Container(
       alignment: Alignment.center,
       decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [a, b])),
-      child: const AppIcon(AppIcons.dumbbell, size: 22, color: AppColors.mediaFg, stroke: 1.6),
+      child: AppIcon(AppIcons.dumbbell, size: 22, color: AppColors.mediaFg, stroke: 1.6),
     );
     return ClipRRect(
       borderRadius: AppRadius.all(8),
@@ -837,8 +837,8 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
                 padding: const EdgeInsets.fromLTRB(3, 0, 5, 0),
                 decoration: BoxDecoration(color: yt ? AppColors.ytRed : AppColors.playBadge, borderRadius: AppRadius.all(8)),
                 child: Row(mainAxisSize: MainAxisSize.min, spacing: 2, children: [
-                  const AppIcon(AppIcons.play, size: 9, color: AppColors.white, fill: true),
-                  Text(badge, style: AppText.s(9.5, W.w7, color: AppColors.white)),
+                  const AppIcon(AppIcons.play, size: 9, color: AppColors.onAccent, fill: true),
+                  Text(badge, style: AppText.s(9.5, W.w7, color: AppColors.onAccent)),
                 ]),
               ),
             ),
@@ -874,7 +874,7 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
                 height: 36,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(color: AppColors.accentSoft, borderRadius: AppRadius.all(10)),
-                child: const AppIcon(AppIcons.upload, size: 18, color: AppColors.accent),
+                child: AppIcon(AppIcons.upload, size: 18, color: AppColors.accent),
               ),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
@@ -923,7 +923,7 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
         Container(
           key: ValueKey(m),
           padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line))),
+          decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: AppColors.line))),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
             Row(spacing: 8, children: [
               Expanded(child: CutText(m, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13.5, W.w7))),
@@ -977,8 +977,8 @@ class _Chip extends StatelessWidget {
             border: Border.all(color: on ? AppColors.accent : (h ? AppColors.lineHover : AppColors.line2)),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, spacing: 4, children: [
-            if (on && !strong) const AppIcon(AppIcons.check, size: 12, color: AppColors.accentText, stroke: 2.4),
-            Text(label, style: AppText.s(12.5, W.w6, color: on ? (strong ? AppColors.white : AppColors.accentText) : AppColors.text2)),
+            if (on && !strong) AppIcon(AppIcons.check, size: 12, color: AppColors.accentText, stroke: 2.4),
+            Text(label, style: AppText.s(12.5, W.w6, color: on ? (strong ? AppColors.onAccent : AppColors.accentText) : AppColors.text2)),
           ]),
         ),
       );
@@ -1074,7 +1074,7 @@ class _VideoListState extends State<_VideoList> {
       if (err != null)
         EmptyState('Could not load your videos', sub: err)
       else if (list == null)
-        const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)))
+        Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)))
       else if (list.isEmpty)
         const EmptyState('No videos yet', icon: AppIcons.play, sub: 'Upload one to the Content library first.')
       else
@@ -1105,7 +1105,7 @@ class _VideoListState extends State<_VideoList> {
                           height: 20,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(shape: BoxShape.circle, color: on ? AppColors.accent : AppColors.card, border: Border.all(color: on ? AppColors.accent : AppColors.line2, width: 1.5)),
-                          child: on ? const AppIcon(AppIcons.check, size: 12, color: AppColors.white, stroke: 3) : null,
+                          child: on ? const AppIcon(AppIcons.check, size: 12, color: AppColors.onAccent, stroke: 3) : null,
                         ),
                         ClipRRect(
                           borderRadius: AppRadius.all(8),
@@ -1123,8 +1123,8 @@ class _VideoListState extends State<_VideoList> {
                                   padding: const EdgeInsets.fromLTRB(3, 0, 5, 0),
                                   decoration: BoxDecoration(color: AppColors.playBadge, borderRadius: AppRadius.all(8)),
                                   child: Row(mainAxisSize: MainAxisSize.min, spacing: 2, children: [
-                                    const AppIcon(AppIcons.play, size: 8, color: AppColors.white, fill: true),
-                                    Text(clock(v['duration_seconds']), style: AppText.s(9, W.w7, color: AppColors.white)),
+                                    const AppIcon(AppIcons.play, size: 8, color: AppColors.onAccent, fill: true),
+                                    Text(clock(v['duration_seconds']), style: AppText.s(9, W.w7, color: AppColors.onAccent)),
                                   ]),
                                 ),
                               ),

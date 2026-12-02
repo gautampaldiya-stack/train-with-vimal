@@ -286,15 +286,15 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
         width: size,
         height: size,
         alignment: Alignment.center,
-        decoration: const BoxDecoration(color: AppColors.okSolid, shape: BoxShape.circle),
-        child: AppIcon(AppIcons.check, size: size == 18 ? 11 : 10, color: AppColors.white, stroke: 3),
+        decoration: BoxDecoration(color: AppColors.okSolid, shape: BoxShape.circle),
+        child: AppIcon(AppIcons.check, size: size == 18 ? 11 : 10, color: AppColors.onAccent, stroke: 3),
       );
     } else if (real) {
       mark = Container(width: size, height: size, decoration: BoxDecoration(color: AppColors.white, shape: BoxShape.circle, border: Border.all(color: AppColors.accent, width: 2)));
     } else if (rest) {
       mark = DashedCircle(size: size);
     } else {
-      mark = Container(width: size, height: size, decoration: const BoxDecoration(color: AppColors.sub, shape: BoxShape.circle));
+      mark = Container(width: size, height: size, decoration: BoxDecoration(color: AppColors.sub, shape: BoxShape.circle));
     }
     final wdText = Text(real ? 'Today' : wd, style: AppText.s(11, W.w6, color: today ? AppColors.sessText : AppColors.muted));
     // Weekday and date only (D-87): no workout names in the strip; the mark shows rest / done.
@@ -348,7 +348,7 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: d.rest ? AppColors.heroGray : AppColors.heroBlue),
-        border: const Border(bottom: BorderSide(color: AppColors.line)),
+        border: Border(bottom: BorderSide(color: AppColors.line)),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 6, children: [
         Row(children: [
@@ -519,7 +519,7 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
             decoration: BoxDecoration(color: AppColors.amberBg, borderRadius: BorderRadius.circular(99)),
             child: Row(mainAxisSize: MainAxisSize.min, spacing: 5, children: [
-              const AppIcon(AppIcons.dumbbell, size: 13, color: AppColors.amberText),
+              AppIcon(AppIcons.dumbbell, size: 13, color: AppColors.amberText),
               Text('For this workout', style: AppText.s(11.5, W.w7, color: AppColors.amberText)),
             ]),
           ),
@@ -527,7 +527,7 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
         Container(
           margin: const EdgeInsets.only(left: 46),
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 11),
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: AppColors.accentSoft,
             borderRadius: BorderRadius.only(
               topLeft: Radius.circular(4),
@@ -561,7 +561,7 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
                 onTap: () => showExerciseDetails(context, exerciseId: e.exId, name: e.name),
                 builder: (_, h, _) => Container(
                   padding: const EdgeInsets.symmetric(vertical: 11),
-                  decoration: i == 0 ? null : const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+                  decoration: i == 0 ? null : BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
                   child: Row(spacing: 12, children: [
                     ExThumb(e.kind, thumb: e.thumb, video: e.hasVideo && e.mediaKind != 'image'),
                     Expanded(
@@ -571,7 +571,7 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
                       ]),
                     ),
                     if (e.done) const ChOk('Done', icon: true),
-                    const AppIcon(AppIcons.chevronRight, size: 17, color: AppColors.muted),
+                    AppIcon(AppIcons.chevronRight, size: 17, color: AppColors.muted),
                   ]),
                 ),
               ),
@@ -583,7 +583,7 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
       ? CaBleed(
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-            decoration: const BoxDecoration(color: AppColors.white, border: Border.symmetric(horizontal: BorderSide(color: AppColors.line))),
+            decoration: BoxDecoration(color: AppColors.white, border: Border.symmetric(horizontal: BorderSide(color: AppColors.line))),
             child: child,
           ),
         )
@@ -603,7 +603,7 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
           decoration: BoxDecoration(
             color: h ? AppColors.outlineHover : AppColors.white,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-            border: const Border(top: BorderSide(color: AppColors.line), left: BorderSide(color: AppColors.line), right: BorderSide(color: AppColors.line)),
+            border: Border(top: BorderSide(color: AppColors.line), left: BorderSide(color: AppColors.line), right: BorderSide(color: AppColors.line)),
             boxShadow: AppShadows.barUp,
           ),
           child: Row(spacing: 10, children: [
@@ -665,7 +665,7 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
                 borderRadius: BorderRadius.circular(10),
                 border: outline ? Border.all(color: AppColors.line) : null,
               ),
-              child: const AppIcon(AppIcons.dots, size: 18, fill: true, color: AppColors.text2),
+              child: AppIcon(AppIcons.dots, size: 18, fill: true, color: AppColors.text2),
             ),
           ),
         ),
@@ -723,7 +723,7 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
                     height: web ? 40 : 44,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(color: h ? AppColors.badText : AppColors.red, borderRadius: BorderRadius.circular(web ? 10 : 12)),
-                    child: CutText('Discard workout', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(web ? 14 : 14.5, W.w7, color: AppColors.white)),
+                    child: CutText('Discard workout', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(web ? 14 : 14.5, W.w7, color: AppColors.onAccent)),
                   );
                 },
               ),

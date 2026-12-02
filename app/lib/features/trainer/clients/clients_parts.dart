@@ -173,7 +173,7 @@ Future<bool?> showClientDetailsDrawer(BuildContext context,
 
   Widget sec(String title, String sub, List<Widget> children, {bool last = false}) => Container(
         padding: const EdgeInsets.symmetric(vertical: 16),
-        decoration: BoxDecoration(border: last ? null : const Border(bottom: BorderSide(color: AppColors.line))),
+        decoration: BoxDecoration(border: last ? null : Border(bottom: BorderSide(color: AppColors.line))),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
           Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
             Text(title, style: AppText.s(13.5, W.w8)),
@@ -257,7 +257,7 @@ Future<bool?> showClientDetailsDrawer(BuildContext context,
           return EmptyState('Could not open $first’s details', sub: snap.error is ApiError ? (snap.error as ApiError).message : null);
         }
         if (!snap.hasData) {
-          return const Padding(
+          return Padding(
             padding: EdgeInsets.all(40),
             child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))),
           );
@@ -297,7 +297,7 @@ Future<bool?> showClientDetailsDrawer(BuildContext context,
                   ),
                   Text('At least 8 characters.', style: AppText.s(12, W.w5, color: AppColors.muted)),
                   Row(spacing: 6, children: [
-                    const AppIcon(AppIcons.info, size: 15, color: AppColors.muted),
+                    AppIcon(AppIcons.info, size: 15, color: AppColors.muted),
                     Flexible(child: Text('Or let $first pick their own:', style: AppText.s(13, W.w5, color: AppColors.text2))),
                     AppButton('Send a reset link', kind: BtnKind.text, size: BtnSize.sm, onPressed: () async {
                       try {
@@ -458,7 +458,7 @@ class ClientDateBox extends StatelessWidget {
                           : '${DateFormat('d MMM yyyy').format(value!)} · ${_age(value!)} years',
                   style: AppText.s(14, value == null ? W.w5 : W.w6, color: value == null ? AppColors.muted : AppColors.text)),
             ),
-            const AppIcon(AppIcons.calendar, size: 16, color: AppColors.muted),
+            AppIcon(AppIcons.calendar, size: 16, color: AppColors.muted),
           ]),
         ),
       );

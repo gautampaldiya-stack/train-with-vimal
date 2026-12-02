@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/theme.dart';
+import 'app_theme.dart';
 import 'services.dart';
 import '../core/widgets/app_scroll_behavior.dart';
 import '../core/widgets/overlays.dart';
@@ -12,7 +13,9 @@ class TwvApp extends StatelessWidget {
   const TwvApp({super.key});
 
   @override
-  Widget build(BuildContext context) => MaterialApp.router(
+  Widget build(BuildContext context) => ValueListenableBuilder(
+        valueListenable: AppTheme.instance.version,
+        builder: (_, _, _) => MaterialApp.router(
         title: appName,
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
@@ -21,6 +24,7 @@ class TwvApp extends StatelessWidget {
         scrollBehavior: const AppScrollBehavior(),
         // The tab title follows the page ("My clients · Train With Vimal"); this Title sits under the app's own, so it wins.
         builder: (context, child) => _PageTitle(child: ToastHost(child: NotificationToasts(child: child ?? const SizedBox()))),
+      ),
       );
 }
 

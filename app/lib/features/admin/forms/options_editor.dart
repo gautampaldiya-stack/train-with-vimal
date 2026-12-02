@@ -178,7 +178,7 @@ class _OptionsEditorState extends State<OptionsEditor> {
                         borderRadius: AppRadius.all(5),
                         border: Border.all(color: r.none ? AppColors.accent : AppColors.line2, width: 1.5),
                       ),
-                      child: r.none ? const AppIcon(AppIcons.check, size: 12, color: AppColors.white) : null,
+                      child: r.none ? const AppIcon(AppIcons.check, size: 12, color: AppColors.onAccent) : null,
                     ),
                     Expanded(child: Text('"None" option: picking it clears the others', style: AppText.s(12.5, W.w6, color: AppColors.text2))),
                   ]),
@@ -204,7 +204,7 @@ class _Warn extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(color: AppColors.amberBg, borderRadius: AppRadius.all(8)),
         child: Row(spacing: 8, children: [
-          const AppIcon(AppIcons.alert, size: 14, color: AppColors.amberText),
+          AppIcon(AppIcons.alert, size: 14, color: AppColors.amberText),
           Expanded(child: Text(text, style: AppText.s(12, W.w6, color: AppColors.amberText, h: 1.4))),
           if (action != null) AppButton(action!, size: BtnSize.sm, onPressed: onAction),
         ]),

@@ -74,7 +74,7 @@ class _ClientCheckinsScreenState extends State<ClientCheckinsScreen> {
           final e = c.error;
           return Center(
             child: e == null
-                ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))
+                ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))
                 : Padding(
                     padding: const EdgeInsets.all(24),
                     child: Column(
@@ -383,14 +383,14 @@ class _ClientCheckinsScreenState extends State<ClientCheckinsScreen> {
                     width: 16,
                     height: 16,
                     alignment: Alignment.center,
-                    decoration: const BoxDecoration(color: AppColors.okSolid, shape: BoxShape.circle),
-                    child: const AppIcon(AppIcons.check, size: 10, color: AppColors.white, stroke: 3),
+                    decoration: BoxDecoration(color: AppColors.okSolid, shape: BoxShape.circle),
+                    child: const AppIcon(AppIcons.check, size: 10, color: AppColors.onAccent, stroke: 3),
                   )
                 : real
                     ? Container(width: 16, height: 16, decoration: BoxDecoration(color: AppColors.white, shape: BoxShape.circle, border: Border.all(color: AppColors.accent, width: 2)))
                     : off
                         ? const DashedCircle(size: 16)
-                        : Container(width: 16, height: 16, decoration: const BoxDecoration(color: AppColors.sub, shape: BoxShape.circle));
+                        : Container(width: 16, height: 16, decoration: BoxDecoration(color: AppColors.sub, shape: BoxShape.circle));
             return Padding(
               padding: const EdgeInsets.symmetric(horizontal: 2),
               child: Semantics(
@@ -425,7 +425,7 @@ class _ClientCheckinsScreenState extends State<ClientCheckinsScreen> {
   /// The coach's description of the form, from the builder.
   /// The check-in's schedule, a small line with a clock.
   Widget _when(String t) => Row(spacing: 6, children: [
-        const AppIcon(AppIcons.clock, size: 13, color: AppColors.muted),
+        AppIcon(AppIcons.clock, size: 13, color: AppColors.muted),
         Expanded(child: Text(t, style: AppText.s(12, W.w6, color: AppColors.muted))),
       ]);
 
@@ -808,7 +808,7 @@ class _PastBodyState extends State<_PastBody> {
       if (note.isNotEmpty) qa.add(('Note', note));
       if (_detail == null && r.id != null) {
         kids.add(
-          const Padding(
+          Padding(
             padding: EdgeInsets.all(12),
             child: Center(
               child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent)),
@@ -830,7 +830,7 @@ class _PastBodyState extends State<_PastBody> {
                 Container(
                   padding: const EdgeInsets.symmetric(vertical: 9),
                   decoration: BoxDecoration(
-                    border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line)),
+                    border: i == 0 ? null : Border(top: BorderSide(color: AppColors.line)),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -868,7 +868,7 @@ class _PastBodyState extends State<_PastBody> {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: h ? AppColors.accent : AppColors.line),
-                    gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: AppColors.figBg),
+                    gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: AppColors.figBg),
                   ),
                   child: Stack(
                     fit: StackFit.expand,
@@ -885,8 +885,8 @@ class _PastBodyState extends State<_PastBody> {
                             mainAxisSize: MainAxisSize.min,
                             spacing: 4,
                             children: [
-                              const AppIcon(AppIcons.eye, size: 12, color: AppColors.white),
-                              Text('Tap to open', style: AppText.s(11, W.w7, color: AppColors.white)),
+                              const AppIcon(AppIcons.eye, size: 12, color: AppColors.onAccent),
+                              Text('Tap to open', style: AppText.s(11, W.w7, color: AppColors.onAccent)),
                             ],
                           ),
                         ),
@@ -912,10 +912,10 @@ class _PastBodyState extends State<_PastBody> {
                           padding: const EdgeInsets.symmetric(horizontal: 10),
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: i == at ? AppColors.white : null,
+                            color: i == at ? AppColors.segOn : null,
                             borderRadius: BorderRadius.circular(6),
                             boxShadow: i == at
-                                ? const [
+                                ? [
                                     BoxShadow(color: AppColors.shadowSoft, blurRadius: 2, offset: Offset(0, 1)),
                                     BoxShadow(color: AppColors.line, spreadRadius: 1),
                                   ]
@@ -938,7 +938,7 @@ class _PastBodyState extends State<_PastBody> {
     mainAxisAlignment: MainAxisAlignment.center,
     spacing: 4,
     children: [
-      const AppIcon(AppIcons.user, size: 84, color: AppColors.figText, stroke: 1.2),
+      AppIcon(AppIcons.user, size: 84, color: AppColors.figText, stroke: 1.2),
       Text(
         '$pose · ${r.date.day} ${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][r.date.month - 1]}',
         style: AppText.s(11.5, W.w7, color: AppColors.figText),
@@ -953,7 +953,7 @@ class _PastBodyState extends State<_PastBody> {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 8,
       children: [
-        const Padding(
+        Padding(
           padding: EdgeInsets.only(top: 1),
           child: AppIcon(AppIcons.clock, size: 16, color: AppColors.infoText),
         ),

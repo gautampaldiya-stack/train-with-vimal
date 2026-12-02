@@ -116,13 +116,13 @@ class _CpTableState extends State<CpTable> {
               child: child,
             );
         Widget row(List<Widget> cells, {int? index, bool last = false}) {
-          final all = [...cells, if (widget.chevron) const AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.text2)];
+          final all = [...cells, if (widget.chevron) AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.text2)];
           Widget body(bool h) => Container(
                 constraints: const BoxConstraints(minHeight: 37),
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 decoration: BoxDecoration(
                   color: h ? AppColors.hover : null,
-                  border: last ? null : const Border(bottom: BorderSide(color: AppColors.line)),
+                  border: last ? null : Border(bottom: BorderSide(color: AppColors.line)),
                 ),
                 child: Row(children: [for (final (i, c) in all.indexed) cell(i, c)]),
               );
@@ -135,7 +135,7 @@ class _CpTableState extends State<CpTable> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Container(
               height: 32,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: AppColors.tableHeadDt,
                 border: Border.symmetric(horizontal: BorderSide(color: AppColors.line)),
               ),
@@ -182,12 +182,12 @@ class CpPhoneRows extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 12, 12, 14),
               decoration: BoxDecoration(
                 color: h && onTap != null ? AppColors.hover : null,
-                border: Border(top: const BorderSide(color: AppColors.line)),
+                border: Border(top: BorderSide(color: AppColors.line)),
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
                 Row(children: [
                   Expanded(child: Text(t, style: AppText.s(14, W.w8))),
-                  if (onTap != null) const AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.text2),
+                  if (onTap != null) AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.text2),
                 ]),
                 LayoutBuilder(builder: (_, b) {
                   final w = (b.maxWidth - 8 * (columns - 1)) / columns;
@@ -291,13 +291,13 @@ Future<T?> showCpLogDrawer<T>(
         child: Container(
           width: wide ? 640 : 520,
           height: double.infinity,
-          decoration: const BoxDecoration(color: AppColors.card, boxShadow: AppShadows.modal),
+          decoration: BoxDecoration(color: AppColors.card, boxShadow: AppShadows.modal),
           child: ListenableBuilder(
             listenable: listen,
             builder: (ctx, _) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Container(
                 padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
-                decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+                decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
                 child: Row(spacing: 10, children: [
                   const IconTile(AppIcons.clipboard, size: 32, radius: 8, iconSize: 17),
                   Expanded(
@@ -314,7 +314,7 @@ Future<T?> showCpLogDrawer<T>(
               Expanded(child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 16), child: body(ctx))),
               Container(
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-                decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+                decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
                 child: Row(spacing: 8, children: [
                   Expanded(child: CutText(note(), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12.5, W.w5, color: AppColors.muted))),
                   ...actions(ctx),
@@ -336,7 +336,7 @@ class CpKpis extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget cell((String, String) k, int i) => Container(
           padding: EdgeInsets.fromLTRB(i == 0 ? 0 : 12, 2, 12, 2),
-          decoration: BoxDecoration(border: i > 0 ? const Border(left: BorderSide(color: AppColors.line)) : null),
+          decoration: BoxDecoration(border: i > 0 ? Border(left: BorderSide(color: AppColors.line)) : null),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
             CutText(k.$1, style: AppText.s(12, W.w5, color: AppColors.muted), maxLines: 1, overflow: TextOverflow.ellipsis),
             CutText(k.$2, style: AppText.s(14.5, W.w8, tabular: true), maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -346,7 +346,7 @@ class CpKpis extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.only(bottom: 12),
       margin: const EdgeInsets.only(bottom: 4),
-      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
       child: Column(spacing: 10, children: [
         for (var r = 0; r < items.length; r += per)
           IntrinsicHeight(
@@ -368,7 +368,7 @@ class CpQa extends StatelessWidget {
         for (final (i, (q, a)) in items.indexed)
           Container(
             padding: const EdgeInsets.symmetric(vertical: 9),
-            decoration: BoxDecoration(border: i == items.length - 1 ? null : const Border(bottom: BorderSide(color: AppColors.line))),
+            decoration: BoxDecoration(border: i == items.length - 1 ? null : Border(bottom: BorderSide(color: AppColors.line))),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
               Expanded(child: Text(q, style: AppText.s(13.5, W.w5, color: AppColors.text2))),
               Expanded(child: Text(a.isEmpty ? '—' : a, style: AppText.s(13.5, W.w6))),
@@ -441,8 +441,8 @@ class CpPhoto extends StatelessWidget {
                 border: selected ? Border.all(color: AppColors.accent, width: 2) : null,
               ),
               child: url.isEmpty
-                  ? const Center(child: AppIcon(AppIcons.user, size: 22, color: AppColors.muted))
-                  : Image.network(loadingBuilder: imgLoading, url, fit: BoxFit.cover, width: double.infinity, errorBuilder: (_, _, _) => const Center(child: AppIcon(AppIcons.photo, size: 22, color: AppColors.muted))),
+                  ? Center(child: AppIcon(AppIcons.user, size: 22, color: AppColors.muted))
+                  : Image.network(loadingBuilder: imgLoading, url, fit: BoxFit.cover, width: double.infinity, errorBuilder: (_, _, _) => Center(child: AppIcon(AppIcons.photo, size: 22, color: AppColors.muted))),
             ),
           ),
         ),

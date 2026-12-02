@@ -597,7 +597,7 @@ class _MealPlanBuilderScreenState extends State<MealPlanBuilderScreen> {
             Container(
               padding: const EdgeInsets.fromLTRB(4, 2, 4, 8),
               margin: const EdgeInsets.only(bottom: 4),
-              decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+              decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
               child: Row(spacing: 8, children: [
                 if (drawer) const Spacer() else Expanded(child: Text('Pick an alternative', style: AppText.s(13, W.w7))),
                 SegmentedTabs(height: 28, items: const [TabItem('group', 'Same group'), TabItem('all', 'All foods')], value: s, onChanged: (v) => scope.value = v),
@@ -608,7 +608,7 @@ class _MealPlanBuilderScreenState extends State<MealPlanBuilderScreen> {
                 future: load(s),
                 builder: (_, snap) {
                   if (snap.hasError) return Padding(padding: const EdgeInsets.all(12), child: Text('Could not load the foods', style: AppText.s(12.5, W.w5, color: AppColors.muted)));
-                  if (!snap.hasData) return const Padding(padding: EdgeInsets.all(16), child: Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent))));
+                  if (!snap.hasData) return Padding(padding: EdgeInsets.all(16), child: Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent))));
                   final rows = snap.data!;
                   if (rows.isEmpty) return Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12), child: Text('No other foods in this group.', style: AppText.s(12.5, W.w5, color: AppColors.muted)));
                   return SingleChildScrollView(
@@ -648,7 +648,7 @@ class _MealPlanBuilderScreenState extends State<MealPlanBuilderScreen> {
             Container(
               margin: const EdgeInsets.only(top: 4),
               padding: const EdgeInsets.fromLTRB(8, 6, 8, 2),
-              decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+              decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
               child: Text('Amounts give the same calories as $por.', style: AppText.s(11.5, W.w6, color: AppColors.muted)),
             ),
           ]),
@@ -694,7 +694,7 @@ class _MealPlanBuilderScreenState extends State<MealPlanBuilderScreen> {
           if (m.loading) {
             return StaffPage(children: [
               _crumb(),
-              const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5))),
+              Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5))),
             ]);
           }
           if (m.error != null || m.plan == null) {
@@ -794,7 +794,7 @@ class _MealPlanBuilderScreenState extends State<MealPlanBuilderScreen> {
           onTap: () => context.go('/nutrition'),
           builder: (_, h, _) => Text('Nutrition & foods', style: AppText.s(13, W.w5, color: h ? AppColors.text : AppColors.muted)),
         ),
-        const AppIcon(AppIcons.chevronRight, size: 13, color: AppColors.chevron),
+        AppIcon(AppIcons.chevronRight, size: 13, color: AppColors.chevron),
         Text('Meal plan', style: AppText.s(13, W.w6)),
       ]);
 
@@ -847,7 +847,7 @@ class _MealPlanBuilderScreenState extends State<MealPlanBuilderScreen> {
   Widget _readOnly() => _banner(
         bg: AppColors.sub,
         child: Wrap(spacing: 10, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-          const AppIcon(AppIcons.lock, size: 15, color: AppColors.muted),
+          AppIcon(AppIcons.lock, size: 15, color: AppColors.muted),
           Text('Only Vimal or a trainer with “Edit gym templates” can change this plan.', style: AppText.s(13, W.w6, color: AppColors.text2)),
           if (m.canCreate) AppButton('Duplicate to edit', size: BtnSize.sm, icon: AppIcons.copy, onPressed: _duplicate),
         ]),
@@ -909,7 +909,7 @@ class _MealPlanBuilderScreenState extends State<MealPlanBuilderScreen> {
       CutText('${fq(water)} L', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(phone ? 15 : 20, W.w8, tabular: true)),
       CutText('Set per client on their profile', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(phone ? 10.5 : 11.5, W.w6, color: AppColors.muted)),
     ]);
-    const line = BorderSide(color: AppColors.line);
+    final line = BorderSide(color: AppColors.line);
     if (phone || grid) {
       Widget box(Widget c, {bool left = false}) => Container(
             padding: phone ? const EdgeInsets.fromLTRB(10, 8, 10, 8) : const EdgeInsets.fromLTRB(14, 12, 14, 12),
@@ -944,7 +944,7 @@ class _MealPlanBuilderScreenState extends State<MealPlanBuilderScreen> {
               flex: 10,
               child: Container(
                 padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
-                decoration: BoxDecoration(border: i == 0 ? null : const Border(left: line)),
+                decoration: BoxDecoration(border: i == 0 ? null : Border(left: line)),
                 child: cell(c),
               ),
             ),
@@ -952,7 +952,7 @@ class _MealPlanBuilderScreenState extends State<MealPlanBuilderScreen> {
             flex: 9,
             child: Container(
               padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
-              decoration: const BoxDecoration(border: Border(left: line)),
+              decoration: BoxDecoration(border: Border(left: line)),
               child: fw,
             ),
           ),
@@ -974,7 +974,7 @@ class _MealPlanBuilderScreenState extends State<MealPlanBuilderScreen> {
     final head = Padding(
       padding: phone ? const EdgeInsets.fromLTRB(12, 12, 12, 8) : const EdgeInsets.fromLTRB(16, 14, 16, 10),
       child: Row(spacing: phone ? 10 : 12, children: [
-        const IconTile(AppIcons.clock, size: 34, radius: 9, iconSize: 17, bg: AppColors.okBg, fg: AppColors.okText),
+        IconTile(AppIcons.clock, size: 34, radius: 9, iconSize: 17, bg: AppColors.okBg, fg: AppColors.okText),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
             CutText('${meal['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(15.5, W.w8)),
@@ -994,7 +994,7 @@ class _MealPlanBuilderScreenState extends State<MealPlanBuilderScreen> {
     );
     final optRow = Container(
       padding: phone ? const EdgeInsets.fromLTRB(12, 0, 12, 10) : const EdgeInsets.fromLTRB(16, 0, 16, 10),
-      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
       child: Row(crossAxisAlignment: CrossAxisAlignment.end, spacing: 4, children: [
         Expanded(child: tabs),
         if (!phone)
@@ -1031,7 +1031,7 @@ class _MealPlanBuilderScreenState extends State<MealPlanBuilderScreen> {
       padding: phone ? const EdgeInsets.fromLTRB(12, 8, 12, 8) : const EdgeInsets.fromLTRB(16, 10, 16, 10),
       decoration: BoxDecoration(
         color: AppColors.tableHead,
-        border: const Border(top: BorderSide(color: AppColors.line)),
+        border: Border(top: BorderSide(color: AppColors.line)),
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(AppRadius.card)),
       ),
       child: phone
@@ -1203,7 +1203,7 @@ class _MealPlanBuilderScreenState extends State<MealPlanBuilderScreen> {
 
   Widget _label(String t, String tip) => Row(spacing: 4, children: [
         Text(t, style: AppText.label),
-        AppTooltip(message: tip, child: const Padding(padding: EdgeInsets.all(2), child: AppIcon(AppIcons.info, size: 14, color: AppColors.muted))),
+        AppTooltip(message: tip, child: Padding(padding: EdgeInsets.all(2), child: AppIcon(AppIcons.info, size: 14, color: AppColors.muted))),
       ]);
 
   /// Portion and swaps for the picked food: amount (− n +) and unit, grams and macros, the swaps the client may
@@ -1215,7 +1215,7 @@ class _MealPlanBuilderScreenState extends State<MealPlanBuilderScreen> {
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
         ?title,
         Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
-          const Padding(padding: EdgeInsets.only(top: 2), child: AppIcon(AppIcons.swap, size: 16, color: AppColors.muted)),
+          Padding(padding: EdgeInsets.only(top: 2), child: AppIcon(AppIcons.swap, size: 16, color: AppColors.muted)),
           Expanded(child: Text('Pick a food in a meal to set its portion and the swaps the client may use.', style: AppText.s(13, W.w5, color: AppColors.muted, h: 1.5))),
         ]),
       ]);
@@ -1248,7 +1248,7 @@ class _MealPlanBuilderScreenState extends State<MealPlanBuilderScreen> {
           decoration: BoxDecoration(color: AppColors.card, borderRadius: AppRadius.all(AppRadius.input), border: Border.all(color: h ? AppColors.lineHover : AppColors.line2)),
           child: Row(spacing: 6, children: [
             Expanded(child: CutText(u == null ? 'Grams' : '${u['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13.5, W.w6))),
-            const AppIcon(AppIcons.chevronDown, size: 16, color: AppColors.muted),
+            AppIcon(AppIcons.chevronDown, size: 16, color: AppColors.muted),
           ]),
         ),
       ),
@@ -1306,7 +1306,7 @@ class _MealPlanBuilderScreenState extends State<MealPlanBuilderScreen> {
         for (final (i, s) in swaps.indexed)
           Container(
             padding: const EdgeInsets.symmetric(vertical: 7),
-            decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line))),
+            decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: AppColors.line))),
             child: Row(spacing: 8, children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
@@ -1349,7 +1349,7 @@ class _MealPlanBuilderScreenState extends State<MealPlanBuilderScreen> {
         AppButton('Manage', kind: BtnKind.text, size: BtnSize.sm, tooltip: 'Version notes, reset, remove', onPressed: _manage),
       ]),
       if (list == null)
-        const Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent)))
+        Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent)))
       else if (list.isEmpty)
         Text('Not assigned to anyone yet.', style: AppText.s(13, W.w5, color: AppColors.muted))
       else
@@ -1410,7 +1410,7 @@ class _MealPlanBuilderScreenState extends State<MealPlanBuilderScreen> {
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         decoration: BoxDecoration(color: AppColors.sub, borderRadius: AppRadius.all(10)),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
-          const Padding(padding: EdgeInsets.only(top: 2), child: AppIcon(AppIcons.docLines, size: 15, color: AppColors.muted)),
+          Padding(padding: EdgeInsets.only(top: 2), child: AppIcon(AppIcons.docLines, size: 15, color: AppColors.muted)),
           Expanded(
             child: Text.rich(
               const TextSpan(children: [

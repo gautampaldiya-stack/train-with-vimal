@@ -5,6 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router.dart' show confirmLogOut;
+import '../../../app/app_theme.dart';
 import '../../../app/services.dart';
 import '../../../app/shell/page.dart';
 import '../../../core/api/api_error.dart';
@@ -83,7 +84,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 }
 
 /// Loading and error states shared by the tabs.
-Widget stLoading() => const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)));
+Widget stLoading() => Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)));
 Widget stError(String what, ApiError e, VoidCallback retry) =>
     AppCard(child: EmptyState('Could not load $what', sub: e.message, action: AppButton('Try again', onPressed: retry)));
 
@@ -445,6 +446,7 @@ class _BrandingTabState extends State<_BrandingTab> {
         _take(r);
         applying = false;
       });
+      AppTheme.instance.setBrand('${r['accent_color'] ?? Brand.hex}');
       showToast(context, 'Branding applied', sub: 'Clients see it next time they open the app');
     } on ApiError catch (e) {
       if (!mounted) return;
@@ -458,6 +460,7 @@ class _BrandingTabState extends State<_BrandingTab> {
       final r = await Services.api.post<Map>('settings/branding/reset/');
       if (!mounted) return;
       setState(() => _take(r));
+      AppTheme.instance.setBrand(Brand.hex);
       showToast(context, 'Branding reset', sub: 'Blue and light theme');
     } on ApiError catch (e) {
       if (mounted) showToast(context, 'Could not reset', sub: e.message, kind: ToastKind.err);
@@ -503,7 +506,7 @@ class _BrandingTabState extends State<_BrandingTab> {
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(color: color, borderRadius: AppRadius.all(radius)),
-      child: Text(stInitials('${br['name'] ?? ''}'), style: AppText.s(font, W.w8, color: AppColors.white)),
+      child: Text(stInitials('${br['name'] ?? ''}'), style: AppText.s(font, W.w8, color: AppColors.onAccent)),
     );
     if (url == null || url.isEmpty) return initials;
     final img = url.toLowerCase().endsWith('.svg')
@@ -560,9 +563,9 @@ class _BrandingTabState extends State<_BrandingTab> {
                       decoration: BoxDecoration(
                         color: s,
                         shape: BoxShape.circle,
-                        boxShadow: on ? const [BoxShadow(color: AppColors.card, spreadRadius: 2), BoxShadow(color: AppColors.text, spreadRadius: 4)] : null,
+                        boxShadow: on ? [BoxShadow(color: AppColors.card, spreadRadius: 2), BoxShadow(color: AppColors.text, spreadRadius: 4)] : null,
                       ),
-                      child: on ? const AppIcon(AppIcons.check, size: 15, color: AppColors.white) : null,
+                      child: on ? const AppIcon(AppIcons.check, size: 15, color: AppColors.onAccent) : null,
                     );
                   },
                 ),
@@ -675,7 +678,7 @@ class _BrandingTabState extends State<_BrandingTab> {
                     margin: const EdgeInsets.only(top: 4),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(color: color, borderRadius: AppRadius.all(9)),
-                    child: Text('Start workout', style: AppText.s(13, W.w7, color: AppColors.white)),
+                    child: Text('Start workout', style: AppText.s(13, W.w7, color: AppColors.onAccent)),
                   ),
                 ]),
               ),

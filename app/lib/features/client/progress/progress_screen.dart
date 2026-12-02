@@ -169,7 +169,7 @@ class _ClientProgressScreenState extends State<ClientProgressScreen> {
     return ChCard(children: [
       Row(spacing: 4, children: [
         Text('Goal weight', style: AppText.s(15, W.w8)),
-        AppTooltip(message: tip, child: Semantics(label: 'About your goal', child: const AppIcon(AppIcons.info, size: 15, color: AppColors.muted))),
+        AppTooltip(message: tip, child: Semantics(label: 'About your goal', child: AppIcon(AppIcons.info, size: 15, color: AppColors.muted))),
         const Spacer(),
         if (goal != null && now != null)
           pxPill(reached ? 'Goal reached' : '${pxW1((now.kg - goal).abs())} ${U.w} to go', reached ? PxTone.green : PxTone.blue),
@@ -339,7 +339,7 @@ class _ClientProgressScreenState extends State<ClientProgressScreen> {
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: i == _range ? AppColors.text : AppColors.line),
                   ),
-                  child: Text(n, style: AppText.s(12.5, W.w7, color: i == _range ? AppColors.white : AppColors.text2)),
+                  child: Text(n, style: AppText.s(12.5, W.w7, color: i == _range ? AppColors.onInk : AppColors.text2)),
                 ),
               ),
             ),
@@ -362,7 +362,7 @@ class _ClientProgressScreenState extends State<ClientProgressScreen> {
             height: 32,
             alignment: Alignment.center,
             decoration: BoxDecoration(color: AppColors.icAmberBg, borderRadius: BorderRadius.circular(10)),
-            child: const AppIcon(pxScale, size: 16, color: AppColors.icAmberText),
+            child: AppIcon(pxScale, size: 16, color: AppColors.icAmberText),
           ),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
@@ -396,7 +396,7 @@ class _ClientProgressScreenState extends State<ClientProgressScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(color: AppColors.sub, borderRadius: BorderRadius.circular(10)),
       child: Row(spacing: 10, children: [
-        const AppIcon(AppIcons.calendarAlt, size: 16, color: AppColors.text2),
+        AppIcon(AppIcons.calendarAlt, size: 16, color: AppColors.text2),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
             Text('Next measurement · ${pxWdm(d.nextMeasure)}', style: AppText.s(13, W.w7)),
@@ -424,7 +424,7 @@ class _ClientProgressScreenState extends State<ClientProgressScreen> {
         onTap: () => context.go('/progress/measurements'),
         builder: (_, h, _) => Container(
           padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(border: rows.isEmpty ? null : const Border(top: BorderSide(color: AppColors.line))),
+          decoration: BoxDecoration(border: rows.isEmpty ? null : Border(top: BorderSide(color: AppColors.line))),
           child: Row(spacing: 10, children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
@@ -438,7 +438,7 @@ class _ClientProgressScreenState extends State<ClientProgressScreen> {
                 Text(m.chg(prev.$2, last.$2),
                     style: AppText.s(12, W.w7, tabular: true, color: diff < 0 ? AppColors.okText : (diff > 0 ? AppColors.amberText : AppColors.muted))),
             ]),
-            const AppIcon(AppIcons.chevronRight, size: 14, color: AppColors.muted),
+            AppIcon(AppIcons.chevronRight, size: 14, color: AppColors.muted),
           ]),
         ),
       ));
@@ -466,7 +466,7 @@ class _ClientProgressScreenState extends State<ClientProgressScreen> {
               onTap: () => showLiftSheet(context, l),
               builder: (_, h, _) => Container(
                 padding: EdgeInsets.only(top: i == 0 ? 2 : 10, bottom: 10),
-                decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line))),
+                decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: AppColors.line))),
                 child: Row(spacing: 10, children: [
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
@@ -483,7 +483,7 @@ class _ClientProgressScreenState extends State<ClientProgressScreen> {
                           style: AppText.s(11.5, W.w7, color: l.gain >= 0 ? AppColors.okText : AppColors.amberText)),
                     ]),
                   ),
-                  const AppIcon(AppIcons.chevronRight, size: 15, color: AppColors.muted),
+                  AppIcon(AppIcons.chevronRight, size: 15, color: AppColors.muted),
                 ]),
               ),
             ),
@@ -670,7 +670,7 @@ abstract final class DateFormatShort {
 /// Loading spinner, or the offline / error card with Try again.
 Widget pxLoading(Object? error, Future<void> Function() retry, String what) => Center(
   child: error == null
-      ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))
+      ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))
       : Padding(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, spacing: 10, children: [

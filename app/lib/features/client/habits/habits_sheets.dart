@@ -147,7 +147,7 @@ Widget hkKv(List<(String, String)> rows) => Column(crossAxisAlignment: CrossAxis
       for (final (i, (k, v)) in rows.indexed)
         Container(
           padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line))),
+          decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: AppColors.line))),
           child: Row(spacing: 12, children: [
             Text(k, style: AppText.s(13, W.w4, color: AppColors.muted)),
             Expanded(child: Text(v, textAlign: TextAlign.right, style: AppText.s(13, W.w7))),
@@ -199,13 +199,13 @@ class HkDots extends StatelessWidget {
 String letter(DateTime d) => const ['M', 'T', 'W', 'T', 'F', 'S', 'S'][d.weekday - 1];
 
 /// `fd-pill`: small rounded label (green / blue / red / amber / grey).
-Widget hkPill(String t, {Color bg = AppColors.sub, Color fg = AppColors.text2, double? width}) => Container(
+Widget hkPill(String t, {Color? bg, Color? fg, double? width}) => Container(
       height: 22,
       width: width,
       padding: const EdgeInsets.symmetric(horizontal: 8),
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(99)),
-      child: Text(t, maxLines: 1, style: AppText.s(11.5, W.w7, color: fg)),
+      decoration: BoxDecoration(color: bg ?? AppColors.sub, borderRadius: BorderRadius.circular(99)),
+      child: Text(t, maxLines: 1, style: AppText.s(11.5, W.w7, color: fg ?? AppColors.text2)),
     );
 
 // ─────────────────────────────── Habit details

@@ -143,7 +143,7 @@ class _SuppEditorCardState extends State<SuppEditorCard> {
       Container(
         height: 32,
         padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: const BoxDecoration(color: AppColors.tableHead, border: Border(bottom: BorderSide(color: AppColors.line))),
+        decoration: BoxDecoration(color: AppColors.tableHead, border: Border(bottom: BorderSide(color: AppColors.line))),
         child: Row(children: [Expanded(child: head('Supplement')), SizedBox(width: 110, child: head('Dose')), SizedBox(width: 130, child: head('When')), const SizedBox(width: 36)]),
       ),
       for (final (i, x) in _items.indexed)
@@ -153,7 +153,7 @@ class _SuppEditorCardState extends State<SuppEditorCard> {
             final it = x as Map;
             return Container(
               padding: const EdgeInsets.fromLTRB(12, 9, 6, 9),
-              decoration: BoxDecoration(color: h ? AppColors.tableHead : null, border: const Border(bottom: BorderSide(color: AppColors.line))),
+              decoration: BoxDecoration(color: h ? AppColors.tableHead : null, border: Border(bottom: BorderSide(color: AppColors.line))),
               child: Row(children: [
                 Expanded(
                   child: Row(spacing: 10, children: [
@@ -185,7 +185,7 @@ class _SuppEditorCardState extends State<SuppEditorCard> {
               final it = x as Map;
               return Container(
                 padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
-                decoration: BoxDecoration(color: h ? AppColors.tableHead : null, border: const Border(bottom: BorderSide(color: AppColors.line))),
+                decoration: BoxDecoration(color: h ? AppColors.tableHead : null, border: Border(bottom: BorderSide(color: AppColors.line))),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
                   HbIcon(AppIcons.pill, AppColors.hbTones[suppTone], size: 30),
                   Expanded(
@@ -421,7 +421,7 @@ class _DarkChip extends StatelessWidget {
             borderRadius: AppRadius.all(15),
             border: Border.all(color: on ? AppColors.text : AppColors.line2),
           ),
-          child: Center(widthFactor: 1, child: Text(label, style: AppText.s(13, W.w6, color: on ? AppColors.white : AppColors.text))),
+          child: Center(widthFactor: 1, child: Text(label, style: AppText.s(13, W.w6, color: on ? AppColors.onInk : AppColors.text))),
         ),
       );
 }

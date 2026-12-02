@@ -226,7 +226,7 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
     if (_f == null) {
       return Center(
         child: _error == null
-            ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))
+            ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))
             : Padding(
                 padding: const EdgeInsets.all(24),
                 child: Column(
@@ -380,19 +380,19 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
             shape: BoxShape.circle,
             border: Border.all(color: has ? AppColors.okSolid : AppColors.line),
           ),
-          child: AppIcon(has ? AppIcons.check : AppIcons.camera, size: 17, color: has ? AppColors.white : AppColors.text2, stroke: has ? 2.6 : 1.8),
+          child: AppIcon(has ? AppIcons.check : AppIcons.camera, size: 17, color: has ? AppColors.onAccent : AppColors.text2, stroke: has ? 2.6 : 1.8),
         ),
         CutText(
           name,
           textAlign: TextAlign.center,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: AppText.s(13, W.w8, color: has && bytes != null ? AppColors.white : AppColors.text),
+          style: AppText.s(13, W.w8, color: has && bytes != null ? AppColors.onAccent : AppColors.text),
         ),
         Text(
           has ? 'Added · tap to remove' : 'Tap to add',
           textAlign: TextAlign.center,
-          style: AppText.s(10.5, W.w6, color: has && bytes != null ? AppColors.white.withValues(alpha: .9) : AppColors.muted),
+          style: AppText.s(10.5, W.w6, color: has && bytes != null ? AppColors.onAccent.withValues(alpha: .9) : AppColors.muted),
         ),
       ],
     );
@@ -407,7 +407,7 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: AppColors.slotOnLine, width: 1.5),
-                  gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: AppColors.slotOn),
+                  gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: AppColors.slotOn),
                 ),
                 child: Stack(
                   fit: StackFit.expand,
@@ -484,7 +484,7 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
         Container(
           padding: const EdgeInsets.symmetric(vertical: 9),
           decoration: BoxDecoration(
-            border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line)),
+            border: i == 0 ? null : Border(top: BorderSide(color: AppColors.line)),
           ),
           child: Row(
             spacing: 10,

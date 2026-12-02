@@ -76,8 +76,8 @@ class ExCover extends StatelessWidget {
         padding: EdgeInsets.fromLTRB(mini ? 3 : 4, 0, label == null ? 3 : (mini ? 4 : 6), 0),
         decoration: BoxDecoration(color: yt ? AppColors.ytRed : AppColors.playBadge, borderRadius: AppRadius.all(9)),
         child: Row(mainAxisSize: MainAxisSize.min, spacing: 2, children: [
-          AppIcon(AppIcons.play, size: mini ? 8 : 10, color: AppColors.white, fill: true),
-          if (label != null) Text(label, style: AppText.s(mini ? 9 : 10, W.w7, color: AppColors.white)),
+          AppIcon(AppIcons.play, size: mini ? 8 : 10, color: AppColors.onAccent, fill: true),
+          if (label != null) Text(label, style: AppText.s(mini ? 9 : 10, W.w7, color: AppColors.onAccent)),
         ]),
       );
     } else if (badge && thumb != null && !mini) {

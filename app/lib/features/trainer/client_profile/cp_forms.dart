@@ -374,7 +374,7 @@ class _CpFormsTabState extends State<CpFormsTab> {
     final qs = AppText.s(13.5, W.w6, color: AppColors.muted), as = AppText.s(13.5, W.w7);
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 9),
-      decoration: BoxDecoration(border: last ? null : const Border(bottom: BorderSide(color: AppColors.line))),
+      decoration: BoxDecoration(border: last ? null : Border(bottom: BorderSide(color: AppColors.line))),
       child: context.isPhone
           ? Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [Text(q, style: qs), Text(a, style: as)])
           : Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 16, children: [
@@ -465,7 +465,7 @@ class _CpFormsTabState extends State<CpFormsTab> {
                   for (final (i, q) in qs.indexed)
                     Container(
                       padding: const EdgeInsets.symmetric(vertical: 9),
-                      decoration: BoxDecoration(border: i == qs.length - 1 ? null : const Border(bottom: BorderSide(color: AppColors.line))),
+                      decoration: BoxDecoration(border: i == qs.length - 1 ? null : Border(bottom: BorderSide(color: AppColors.line))),
                       child: Row(spacing: 10, children: [
                         cpChangeDot(q['changed'] == true),
                         Expanded(

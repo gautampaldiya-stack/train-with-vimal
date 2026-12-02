@@ -184,10 +184,10 @@ class _CpNotesTabState extends State<CpNotesTab> {
 
   String _author(Map n) => '${(n['author'] as Map?)?['full_name'] ?? 'Staff'}';
 
-  Widget _menu(Map n, {Color color = AppColors.muted}) => !_canChange(n)
+  Widget _menu(Map n, {Color? color}) => !_canChange(n)
       ? const SizedBox.shrink()
       : Builder(
-          builder: (b) => AppIconButton(AppIcons.dots, tooltip: 'More actions', small: true, ghost: true, fill: true, color: color, onPressed: () => showAppMenu(b, [
+          builder: (b) => AppIconButton(AppIcons.dots, tooltip: 'More actions', small: true, ghost: true, fill: true, color: color ?? AppColors.muted, onPressed: () => showAppMenu(b, [
                 MenuEntry('Edit', icon: AppIcons.edit, onTap: () => setState(() => editing = '${n['id']}')),
                 MenuEntry('Delete', icon: AppIcons.trash, danger: true, onTap: () => _delete(n)),
               ])),
@@ -200,7 +200,7 @@ class _CpNotesTabState extends State<CpNotesTab> {
       padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
       decoration: BoxDecoration(color: AppColors.warnBg, borderRadius: AppRadius.all(AppRadius.item)),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
-        const Padding(padding: EdgeInsets.only(top: 1), child: AppIcon(AppIcons.flag, size: 16, color: AppColors.warnText)),
+        Padding(padding: EdgeInsets.only(top: 1), child: AppIcon(AppIcons.flag, size: 16, color: AppColors.warnText)),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
             Text('${n['body']}', style: AppText.s(13, W.w6, color: AppColors.warnText, h: 1.4)),
@@ -217,7 +217,7 @@ class _CpNotesTabState extends State<CpNotesTab> {
     if (editing == '${n['id']}') return _NoteEditor(n, onCancel: () => setState(() => editing = null), onSave: (b, f) => _update(n, b, f));
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
-      decoration: BoxDecoration(border: first ? null : const Border(top: BorderSide(color: AppColors.line))),
+      decoration: BoxDecoration(border: first ? null : Border(top: BorderSide(color: AppColors.line))),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4, children: [

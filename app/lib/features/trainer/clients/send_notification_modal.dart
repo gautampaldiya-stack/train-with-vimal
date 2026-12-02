@@ -191,7 +191,7 @@ class _SendBody extends StatelessWidget {
 
   Widget _who(BuildContext context) {
     final me = Services.session.me?.role == Role.admin;
-    if (ctl.loading) return const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)));
+    if (ctl.loading) return Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)));
     if (ctl.error != null) return EmptyState('Could not load your clients', sub: ctl.error!.message, action: AppButton('Try again', onPressed: ctl.load));
     final n = ctl.clients.length;
     return meField(
@@ -265,7 +265,7 @@ class _SendBody extends StatelessWidget {
             shrinkWrap: true,
             padding: EdgeInsets.zero,
             itemCount: rows.length,
-            separatorBuilder: (_, _) => const Divider(height: 1, color: AppColors.line),
+            separatorBuilder: (_, _) => Divider(height: 1, color: AppColors.line),
             itemBuilder: (_, i) => _sent(rows[i]),
           ),
         ),

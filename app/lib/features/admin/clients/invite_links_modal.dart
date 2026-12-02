@@ -183,12 +183,12 @@ class _InviteLinksState extends State<_InviteLinks> {
 
   Future<void> _downloadQr(Map l) async {
     try {
-      final painter = QrPainter(data: '${l['url']}', version: QrVersions.auto, gapless: true, eyeStyle: const QrEyeStyle(color: AppColors.text), dataModuleStyle: const QrDataModuleStyle(color: AppColors.text));
+      final painter = QrPainter(data: '${l['url']}', version: QrVersions.auto, gapless: true, eyeStyle: QrEyeStyle(color: AppColors.black), dataModuleStyle: QrDataModuleStyle(color: AppColors.black));
       final img = await painter.toImage(720);
       // white background around the code so it scans when printed
       final rec = ui.PictureRecorder();
       final canvas = Canvas(rec);
-      canvas.drawRect(const Rect.fromLTWH(0, 0, 800, 800), Paint()..color = AppColors.white);
+      canvas.drawRect(const Rect.fromLTWH(0, 0, 800, 800), Paint()..color = AppColors.onAccent); // white in both themes
       canvas.drawImage(img, const Offset(40, 40), Paint());
       final out = await rec.endRecording().toImage(800, 800);
       final bytes = await out.toByteData(format: ui.ImageByteFormat.png);
@@ -283,7 +283,7 @@ class _InviteLinksState extends State<_InviteLinks> {
       Text(sub, style: AppText.s(13, W.w5, color: AppColors.muted, h: 1.5)),
       _tabs(),
       if (loading)
-        const Padding(padding: EdgeInsets.all(30), child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))))
+        Padding(padding: EdgeInsets.all(30), child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))))
       else if (error != null)
         EmptyState('Could not load the links', sub: error!.message, action: AppButton('Try again', onPressed: _load))
       else
@@ -292,7 +292,7 @@ class _InviteLinksState extends State<_InviteLinks> {
   }
 
   Widget _tabs() => Container(
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(spacing: 20, children: [
@@ -355,8 +355,8 @@ class _InviteLinksState extends State<_InviteLinks> {
       width: 96,
       height: 96,
       padding: const EdgeInsets.all(6),
-      decoration: BoxDecoration(color: AppColors.white, borderRadius: AppRadius.all(8)),
-      child: QrImageView(data: '${l['url']}', padding: EdgeInsets.zero, gapless: true, eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: AppColors.text), dataModuleStyle: const QrDataModuleStyle(color: AppColors.text)),
+      decoration: BoxDecoration(color: AppColors.onAccent, borderRadius: AppRadius.all(8)),
+      child: QrImageView(data: '${l['url']}', padding: EdgeInsets.zero, gapless: true, eyeStyle: QrEyeStyle(eyeShape: QrEyeShape.square, color: AppColors.black), dataModuleStyle: QrDataModuleStyle(color: AppColors.black)),
     );
     final info = Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 6, children: [
       Text.rich(TextSpan(children: [
@@ -385,7 +385,7 @@ class _InviteLinksState extends State<_InviteLinks> {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(color: AppColors.sub, borderRadius: AppRadius.all(10)),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
-            const Padding(padding: EdgeInsets.only(top: 1), child: AppIcon(AppIcons.link, size: 15, color: AppColors.text2)),
+            Padding(padding: EdgeInsets.only(top: 1), child: AppIcon(AppIcons.link, size: 15, color: AppColors.text2)),
             Expanded(
               child: Text(
                   app
@@ -425,7 +425,7 @@ class _InviteLinksState extends State<_InviteLinks> {
           style: AppText.s(12.5, W.w5, color: AppColors.ilExplainFg, h: 1.45),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
             Row(spacing: 6, children: [
-              const AppIcon(AppIcons.eye, size: 15, color: AppColors.ilExplainFg),
+              AppIcon(AppIcons.eye, size: 15, color: AppColors.ilExplainFg),
               Text('What they see when they open the link', style: AppText.s(13, W.w7, color: AppColors.ilExplainFg)),
             ]),
             _step(1, Text.rich(TextSpan(children: [
@@ -448,7 +448,7 @@ class _InviteLinksState extends State<_InviteLinks> {
           width: 18,
           height: 18,
           alignment: Alignment.center,
-          decoration: const BoxDecoration(color: AppColors.white, shape: BoxShape.circle),
+          decoration: BoxDecoration(color: AppColors.white, shape: BoxShape.circle),
           child: Text('$n', style: AppText.s(11, W.w7, color: AppColors.ilExplainFg)),
         ),
         Expanded(child: t),
@@ -503,7 +503,7 @@ class _InviteLinksState extends State<_InviteLinks> {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(color: AppColors.ilCard, borderRadius: AppRadius.all(8)),
         child: Row(spacing: 8, children: [
-          const AppIcon(AppIcons.link, size: 15, color: AppColors.muted),
+          AppIcon(AppIcons.link, size: 15, color: AppColors.muted),
           Expanded(
             child: Text.rich(TextSpan(children: [
               const TextSpan(text: 'The link will be '),
@@ -535,7 +535,7 @@ class _InviteLinksState extends State<_InviteLinks> {
               Expanded(
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  decoration: BoxDecoration(border: i == 0 ? null : const Border(left: BorderSide(color: AppColors.line))),
+                  decoration: BoxDecoration(border: i == 0 ? null : Border(left: BorderSide(color: AppColors.line))),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('$v', style: AppText.s(18, W.w8)),
                     CutText(k, maxLines: 1, style: AppText.s(12, W.w5, color: AppColors.muted)),

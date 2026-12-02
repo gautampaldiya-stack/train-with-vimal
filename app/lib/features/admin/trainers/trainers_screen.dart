@@ -92,7 +92,7 @@ class _TrainersScreenState extends State<TrainersScreen> {
                     else if (!c.loading && c.rows.isEmpty)
                       _none()
                     else if (c.rows.isEmpty)
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.all(40),
                         child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))),
                       )
@@ -164,7 +164,7 @@ class _TrainersScreenState extends State<TrainersScreen> {
               Expanded(
                 child: Container(
                   padding: const EdgeInsets.fromLTRB(8, 8, 8, 9),
-                  decoration: BoxDecoration(border: i == 0 ? null : const Border(left: BorderSide(color: AppColors.line))),
+                  decoration: BoxDecoration(border: i == 0 ? null : Border(left: BorderSide(color: AppColors.line))),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
                     CutText(s.$3, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(16, W.w8, h: 1.2, tabular: true)),
                     CutText(s.$2, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.s(10.5, W.w6, color: AppColors.muted, h: 1.25)),
@@ -244,7 +244,7 @@ class _TrainersScreenState extends State<TrainersScreen> {
     final showing = c.count < total && !c.loading ? 'Showing ${c.count} of $total. ' : '';
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+      decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
       child: Text('${showing}Adherence is the share of planned workouts and meals done in the last 7 days.', style: AppText.s(12, W.w5, color: AppColors.muted, h: 1.45)),
     );
   }
@@ -343,7 +343,7 @@ class _TrainersScreenState extends State<TrainersScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Container(
               height: 34,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: AppColors.tableHeadDt,
                 border: Border.symmetric(horizontal: BorderSide(color: AppColors.line)),
               ),
@@ -417,7 +417,7 @@ class _TrainersScreenState extends State<TrainersScreen> {
         height: 49,
         decoration: BoxDecoration(
           color: h ? AppColors.hover : null,
-          border: last ? null : const Border(bottom: BorderSide(color: AppColors.line)),
+          border: last ? null : Border(bottom: BorderSide(color: AppColors.line)),
         ),
         child: Row(children: [
           _cell(widths, 0, _who(r), dim: off),
@@ -444,7 +444,7 @@ class _TrainersScreenState extends State<TrainersScreen> {
               padding: const EdgeInsets.fromLTRB(14, 11, 12, 11),
               decoration: BoxDecoration(
                 color: h ? AppColors.hover : null,
-                border: const Border(top: BorderSide(color: AppColors.line)),
+                border: Border(top: BorderSide(color: AppColors.line)),
               ),
               child: Row(spacing: 10, children: [
                 Opacity(opacity: r.active ? 1 : .55, child: _avatar(r, size: 32)),
@@ -491,8 +491,8 @@ class _Chip extends StatelessWidget {
               borderRadius: AppRadius.all(AppRadius.chip),
             ),
             child: Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
-              Text(label, style: AppText.s(12.5, W.w6, color: AppColors.white)),
-              const AppIcon(AppIcons.close, size: 12, color: AppColors.white),
+              Text(label, style: AppText.s(12.5, W.w6, color: AppColors.onAccent)),
+              const AppIcon(AppIcons.close, size: 12, color: AppColors.onAccent),
             ]),
           ),
         ),

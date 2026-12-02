@@ -264,7 +264,7 @@ class _ContentScreenState extends State<ContentScreen> {
         Container(
           margin: const EdgeInsets.fromLTRB(8, 12, 8, 2),
           padding: const EdgeInsets.only(top: 12),
-          decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+          decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
             ProgressBar(value: frac == 0 ? 0 : frac.clamp(.02, 1), height: 5),
             Text(label, style: AppText.s(11.5, W.w6, color: AppColors.muted)),
@@ -310,7 +310,7 @@ class _ContentScreenState extends State<ContentScreen> {
             Align(alignment: Alignment.centerLeft, child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: tabs)),
           ],
           if (loading)
-            const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)))
+            Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)))
           else if (error != null)
             AppCard(child: EmptyState('Could not load the library', sub: error!.message, action: AppButton('Try again', onPressed: _load)))
           else if (rows.isEmpty)
@@ -397,7 +397,7 @@ class _CatChip extends StatelessWidget {
             border: Border.all(color: on ? AppColors.text : AppColors.line),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, spacing: 8, children: [
-            Text(label, style: AppText.s(13, W.w6, color: on ? AppColors.white : AppColors.text2)),
+            Text(label, style: AppText.s(13, W.w6, color: on ? AppColors.onInk : AppColors.text2)),
             Text('$n', style: AppText.s(11.5, W.w7, color: on ? AppColors.ctChipOnN : AppColors.muted)),
           ]),
         ),
@@ -469,7 +469,7 @@ class _UsedChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 7),
         decoration: BoxDecoration(color: none ? AppColors.sub : AppColors.accentSoft, borderRadius: AppRadius.all(6)),
         child: Row(mainAxisSize: MainAxisSize.min, spacing: 4, children: [
-          if (!none) const AppIcon(AppIcons.link, size: 12, color: AppColors.accentText),
+          if (!none) AppIcon(AppIcons.link, size: 12, color: AppColors.accentText),
           Flexible(child: CutText(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(11.5, W.w7, color: none ? AppColors.muted : AppColors.accentText, h: 1))),
         ]),
       );

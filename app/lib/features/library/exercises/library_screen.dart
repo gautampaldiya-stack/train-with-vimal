@@ -177,7 +177,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
           ),
         ]),
         if (loading)
-          const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)))
+          Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5)))
         else if (error != null)
           AppCard(child: EmptyState('Could not load exercises', sub: error!.message, action: AppButton('Try again', onPressed: _load)))
         else if (rows.isEmpty)
@@ -273,7 +273,7 @@ class _ExCard extends StatelessWidget {
                           shape: BoxShape.circle,
                           border: Border.all(color: AppColors.line),
                         ),
-                        child: const AppIcon(AppIcons.dots, size: 15, color: AppColors.text2, fill: true),
+                        child: AppIcon(AppIcons.dots, size: 15, color: AppColors.text2, fill: true),
                       ),
                     ),
                   ),

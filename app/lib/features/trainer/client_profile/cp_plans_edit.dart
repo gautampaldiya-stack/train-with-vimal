@@ -473,8 +473,8 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(color: on ? AppColors.text : (h ? AppColors.pbPillHover : AppColors.sub), borderRadius: AppRadius.all(8)),
                   child: Row(mainAxisSize: MainAxisSize.min, spacing: 5, children: [
-                    Text(now ? 'W$w · Now' : 'W$w', style: AppText.s(12.5, W.w7, color: on ? Colors.white : AppColors.text2)),
-                    if (changed) Container(width: 6, height: 6, decoration: BoxDecoration(color: on ? Colors.white : AppColors.accent, shape: BoxShape.circle)),
+                    Text(now ? 'W$w · Now' : 'W$w', style: AppText.s(12.5, W.w7, color: on ? AppColors.onInk : AppColors.text2)),
+                    if (changed) Container(width: 6, height: 6, decoration: BoxDecoration(color: on ? AppColors.onInk : AppColors.accent, shape: BoxShape.circle)),
                   ]),
                 ),
               ),
@@ -516,7 +516,7 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
               height: 30,
               alignment: Alignment.center,
               decoration: BoxDecoration(color: on ? AppColors.accent : AppColors.accentSoft, borderRadius: BorderRadius.circular(8)),
-              child: Text(weekdayShort[i], style: AppText.s(12, W.w8, color: on ? AppColors.white : AppColors.accentText)),
+              child: Text(weekdayShort[i], style: AppText.s(12, W.w8, color: on ? AppColors.onAccent : AppColors.accentText)),
             ),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
@@ -524,7 +524,7 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
                 Text(rest ? (exercisesOf(dd).isEmpty ? 'Rest day' : 'Rest · ${exercisesOf(dd).length} exercises') : '${exercisesOf(dd).length} exercises', style: AppText.rowSub),
               ]),
             ),
-            if (changed) Container(width: 7, height: 7, decoration: const BoxDecoration(color: AppColors.accent, shape: BoxShape.circle)),
+            if (changed) Container(width: 7, height: 7, decoration: BoxDecoration(color: AppColors.accent, shape: BoxShape.circle)),
           ]),
         ),
       );
@@ -620,7 +620,7 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
           ),
         if (!rest || ex.isNotEmpty) ...[
           Container(
-            decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+            decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
             child: ReorderableListView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
@@ -703,9 +703,9 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
         if (note.isNotEmpty)
           AppTooltip(
             message: note,
-            child: const Padding(padding: EdgeInsets.symmetric(horizontal: 1), child: AppIcon(AppIcons.info, size: 14, color: AppColors.muted)),
+            child: Padding(padding: EdgeInsets.symmetric(horizontal: 1), child: AppIcon(AppIcons.info, size: 14, color: AppColors.muted)),
           ),
-        if (was != null) Container(width: 7, height: 7, decoration: const BoxDecoration(color: AppColors.accent, shape: BoxShape.circle)),
+        if (was != null) Container(width: 7, height: 7, decoration: BoxDecoration(color: AppColors.accent, shape: BoxShape.circle)),
       ]),
       if (was != null) CutText(was, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.cap),
       if (e['edited'] == true && was == null) Text('Edited in the program', style: AppText.cap),
@@ -715,7 +715,7 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
     final ck = circuitKey(e);
     final head = ck.isNotEmpty && (i == 0 || circuitKey(_ex[i - 1] as Map) != ck)
         ? Container(
-            decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+            decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
             child: CircuitHead(circuitOf(e),
                 count: _ex.where((o) => circuitKey(o as Map) == ck).length,
                 trailing: Builder(
@@ -728,14 +728,14 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
         onTap: () => _editExercise(i),
         builder: (_, h, _) => Container(
           padding: const EdgeInsets.fromLTRB(10, 7, 8, 7),
-          decoration: BoxDecoration(color: h ? AppColors.outlineHover : null, border: const Border(bottom: BorderSide(color: AppColors.line))),
-          foregroundDecoration: ci ? const BoxDecoration(border: Border(left: BorderSide(color: AppColors.ciBar, width: 3))) : null,
+          decoration: BoxDecoration(color: h ? AppColors.outlineHover : null, border: Border(bottom: BorderSide(color: AppColors.line))),
+          foregroundDecoration: ci ? BoxDecoration(border: Border(left: BorderSide(color: AppColors.ciBar, width: 3))) : null,
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
             Padding(
               padding: const EdgeInsets.only(top: 3),
               child: ReorderableDragStartListener(
                 index: i,
-                child: const MouseRegion(cursor: SystemMouseCursors.grab, child: AppIcon(AppIcons.drag, size: 16, color: AppColors.chevron)),
+                child: MouseRegion(cursor: SystemMouseCursors.grab, child: AppIcon(AppIcons.drag, size: 16, color: AppColors.chevron)),
               ),
             ),
             numTag(tag, ci: inCircuit(e)),
@@ -849,7 +849,7 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
               errors: errors.putIfAbsent(n, ExerciseFormErrors.new),
             ),
             Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
-              const Padding(padding: EdgeInsets.only(top: 1), child: AppIcon(AppIcons.info, size: 15, color: AppColors.muted)),
+              Padding(padding: EdgeInsets.only(top: 1), child: AppIcon(AppIcons.info, size: 15, color: AppColors.muted)),
               Expanded(child: Text('Only $first’s plan changes. The changes carry to the later weeks when you save.', style: AppText.cap)),
             ]),
             const SizedBox(height: 4),
@@ -933,7 +933,7 @@ class _AddBtn extends StatelessWidget {
             border: Border.all(color: h ? AppColors.changedLine : AppColors.line2),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
-            const AppIcon(AppIcons.plus, size: 14, color: AppColors.accentText),
+            AppIcon(AppIcons.plus, size: 14, color: AppColors.accentText),
             Text(label, style: AppText.s(12.5, W.w7, color: AppColors.accentText)),
           ]),
         ),
@@ -944,7 +944,7 @@ class _Info extends StatelessWidget {
   const _Info(this.tip);
   final String tip;
   @override
-  Widget build(BuildContext context) => AppTooltip(message: tip, child: const Padding(padding: EdgeInsets.all(3), child: AppIcon(AppIcons.info, size: 16, color: AppColors.muted)));
+  Widget build(BuildContext context) => AppTooltip(message: tip, child: Padding(padding: EdgeInsets.all(3), child: AppIcon(AppIcons.info, size: 16, color: AppColors.muted)));
 }
 
 /// Exercise picker drawer (`cwk.pk`): search, muscle tabs, tick rows (or pick one to swap), `Add exercise(s)` /

@@ -35,7 +35,7 @@ Widget pxKvs(List<(String, String)> rows, {bool topLine = false}) => Column(cros
   for (final (i, (l, v)) in rows.indexed)
     Container(
       padding: const EdgeInsets.symmetric(vertical: 7),
-      decoration: BoxDecoration(border: i == 0 && !topLine ? null : const Border(top: BorderSide(color: AppColors.line))),
+      decoration: BoxDecoration(border: i == 0 && !topLine ? null : Border(top: BorderSide(color: AppColors.line))),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
         Text(l, style: AppText.s(13, W.w6, color: AppColors.muted)),
         Expanded(child: Text(v, textAlign: TextAlign.right, style: AppText.s(13, W.w7))),
@@ -75,7 +75,7 @@ class PxQuick extends StatelessWidget {
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: i == on ? AppColors.text : AppColors.line),
               ),
-              child: FittedBox(fit: BoxFit.scaleDown, child: Text(t, maxLines: 1, style: AppText.s(12.5, W.w7, color: i == on ? AppColors.white : AppColors.text))),
+              child: FittedBox(fit: BoxFit.scaleDown, child: Text(t, maxLines: 1, style: AppText.s(12.5, W.w7, color: i == on ? AppColors.onInk : AppColors.text))),
             ),
           ),
         ),
@@ -506,7 +506,7 @@ Future<void> showAddPhotos(BuildContext context, ProgressController c, {String? 
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(color: mine?.src == n ? AppColors.text : AppColors.line),
                           ),
-                          child: Text(n, style: AppText.s(13, W.w7, color: mine?.src == n ? AppColors.white : AppColors.text)),
+                          child: Text(n, style: AppText.s(13, W.w7, color: mine?.src == n ? AppColors.onInk : AppColors.text)),
                         ),
                       ),
                     ),
@@ -659,7 +659,7 @@ Future<void> showMeasureHistory(BuildContext context, String label, String unit,
             for (final (i, (day, v)) in rows.indexed)
               Container(
                 padding: const EdgeInsets.symmetric(vertical: 10),
-                decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line))),
+                decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: AppColors.line))),
                 child: Row(spacing: 10, children: [
                   Expanded(child: Text(pxWdm(day), style: AppText.s(13, W.w6, color: AppColors.text2))),
                   Text(pxAmt(v, unit), style: AppText.s(13.5, W.w8)),
@@ -767,7 +767,7 @@ Future<void> showLogMeasures(BuildContext context, ProgressController c) {
             }
             return Container(
               padding: const EdgeInsets.symmetric(vertical: 9),
-              decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line))),
+              decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: AppColors.line))),
               child: Row(spacing: 12, children: [
                 Expanded(
                   // tap the name: every past log of this one

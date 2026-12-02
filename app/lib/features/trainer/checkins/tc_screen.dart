@@ -73,7 +73,7 @@ class _TrainerCheckinsScreenState extends State<TrainerCheckinsScreen> {
                         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                           Container(
                             width: 360,
-                            decoration: const BoxDecoration(border: Border(right: BorderSide(color: AppColors.line))),
+                            decoration: BoxDecoration(border: Border(right: BorderSide(color: AppColors.line))),
                             child: _listPane(phone: false),
                           ),
                           Expanded(child: _detail()),
@@ -123,7 +123,7 @@ class _TrainerCheckinsScreenState extends State<TrainerCheckinsScreen> {
       return EmptyState('Could not load check-ins', sub: c.error!.message, action: AppButton('Try again', onPressed: c.load));
     }
     if (c.rows.isEmpty && c.loading) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.all(40),
         child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))),
       );
@@ -184,7 +184,7 @@ class _TrainerCheckinsScreenState extends State<TrainerCheckinsScreen> {
               sub: snap.error is ApiError ? (snap.error as ApiError).message : null, action: AppButton('Back to check-ins', onPressed: back));
         }
         if (!snap.hasData) {
-          return const Padding(
+          return Padding(
             padding: EdgeInsets.all(40),
             child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))),
           );
@@ -215,7 +215,7 @@ class _Row extends StatelessWidget {
           decoration: BoxDecoration(
             color: on || h ? AppColors.hover : null,
             borderRadius: divider ? null : BorderRadius.circular(8),
-            border: divider ? const Border(top: BorderSide(color: AppColors.line)) : null,
+            border: divider ? Border(top: BorderSide(color: AppColors.line)) : null,
           ),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
             AppAvatar(r.name, size: 32, colors: AppColors.avatarCode(r.color), initials: r.initials),
@@ -231,7 +231,7 @@ class _Row extends StatelessWidget {
                 Text(r.kind, style: AppText.s(12, W.w6, color: AppColors.text2)),
                 const SizedBox(height: 2),
                 Row(spacing: 4, children: [
-                  if (r.reviewed) const AppIcon(AppIcons.check, size: 13, color: AppColors.tdOkIcon),
+                  if (r.reviewed) AppIcon(AppIcons.check, size: 13, color: AppColors.tdOkIcon),
                   Expanded(child: CutText(line, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12.5, W.w5, color: AppColors.muted))),
                 ]),
               ]),

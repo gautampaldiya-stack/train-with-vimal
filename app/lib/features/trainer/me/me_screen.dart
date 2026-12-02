@@ -264,12 +264,12 @@ class _TrainerMeScreenState extends State<TrainerMeScreen> {
     Widget line(int a) => IntrinsicHeight(
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             cell(a),
-            const VerticalDivider(width: 1, thickness: 1, color: AppColors.line),
+            VerticalDivider(width: 1, thickness: 1, color: AppColors.line),
             cell(a + 1),
           ]),
         );
     return AppCard(
-      child: Column(children: [line(0), const Divider(height: 1, thickness: 1, color: AppColors.line), line(2)]),
+      child: Column(children: [line(0), Divider(height: 1, thickness: 1, color: AppColors.line), line(2)]),
     );
   }
 }

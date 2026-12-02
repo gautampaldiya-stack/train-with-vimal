@@ -115,7 +115,7 @@ class _DocCard extends StatelessWidget {
           ]),
           Container(
             padding: const EdgeInsets.only(top: 10),
-            decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+            decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
             child: Row(children: [
               for (final (l, v, wv) in [('Issued', _issued(d), false), ('Valid till', _validTill(d), warn)])
                 Expanded(
@@ -560,7 +560,7 @@ class _ViewerState extends State<_Viewer> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Container(
         padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
         child: Row(spacing: 8, children: [
           meDocIcon('${d['kind']}'),
           Expanded(
@@ -610,7 +610,7 @@ class _ViewerState extends State<_Viewer> {
       ),
       Container(
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-        decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+        decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
         // The side panel is narrow: the two buttons share the row, Delete is an icon (no overflow at any width).
         child: Row(spacing: 8, children: [
           Expanded(child: AppButton('Edit details', size: BtnSize.sm, expand: true, onPressed: () => _replace(d, edit: true))),
@@ -626,9 +626,9 @@ class _ViewerState extends State<_Viewer> {
 
 Widget _stageBar(List<Widget> children) => Padding(padding: const EdgeInsets.fromLTRB(14, 8, 8, 8), child: Row(spacing: 4, children: children));
 
-Widget _fname(String f) => CutText(f, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12.5, W.w6, color: AppColors.white));
+Widget _fname(String f) => CutText(f, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12.5, W.w6, color: AppColors.onAccent));
 
-Widget _pct(String t, {double w = 44}) => SizedBox(width: w, child: Text(t, textAlign: TextAlign.center, maxLines: 1, style: AppText.s(12, W.w6, color: AppColors.white, tabular: true)));
+Widget _pct(String t, {double w = 44}) => SizedBox(width: w, child: Text(t, textAlign: TextAlign.center, maxLines: 1, style: AppText.s(12, W.w6, color: AppColors.onAccent, tabular: true)));
 
 /// A white icon button on the dark viewer bar.
 Widget _dk(AppIconData ic, String tip, VoidCallback? onTap) => Hover(
@@ -640,7 +640,7 @@ Widget _dk(AppIconData ic, String tip, VoidCallback? onTap) => Hover(
           height: 30,
           alignment: Alignment.center,
           decoration: BoxDecoration(color: h && onTap != null ? AppColors.white.withValues(alpha: .12) : null, borderRadius: AppRadius.all(6)),
-          child: AppIcon(ic, size: 16, color: AppColors.white.withValues(alpha: onTap == null ? .35 : 1)),
+          child: AppIcon(ic, size: 16, color: AppColors.onAccent.withValues(alpha: onTap == null ? .35 : 1)),
         ),
       ),
     );
@@ -733,7 +733,7 @@ class _PdfStageState extends State<_PdfStage> {
                         if (n != null && mounted) setState(() => page = n);
                       },
                       loadingBannerBuilder: (_, _, _) => const Center(
-                        child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.white)),
+                        child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onAccent)),
                       ),
                       errorBannerBuilder: (_, _, _, _) {
                         WidgetsBinding.instance.addPostFrameCallback((_) {

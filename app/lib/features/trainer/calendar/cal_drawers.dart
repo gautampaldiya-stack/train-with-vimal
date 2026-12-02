@@ -91,7 +91,7 @@ class _Sec extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(vertical: 18),
-        decoration: BoxDecoration(border: last ? null : const Border(bottom: BorderSide(color: AppColors.line))),
+        decoration: BoxDecoration(border: last ? null : Border(bottom: BorderSide(color: AppColors.line))),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
           Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
             Text(title, style: AppText.s(13.5, W.w8)),
@@ -145,7 +145,7 @@ class _SmSelect extends StatelessWidget {
             ),
             child: Row(spacing: 6, children: [
               Expanded(child: CutText(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13, W.w6))),
-              const AppIcon(AppIcons.chevronDown, size: 16, color: AppColors.muted),
+              AppIcon(AppIcons.chevronDown, size: 16, color: AppColors.muted),
             ]),
           ),
         ),
@@ -200,9 +200,9 @@ Future<String?> showSessionPanel(BuildContext context, CalSession s, {bool admin
             columnWidths: const {0: FlexColumnWidth(), 1: FixedColumnWidth(20), 2: FlexColumnWidth()},
             children: [
               TableRow(children: [
-                Container(decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))), child: admin ? kv('Trainer', s.trainer.isEmpty ? '—' : s.trainer) : kv('Plan', s.plan.isEmpty ? 'No plan yet' : s.plan)),
+                Container(decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))), child: admin ? kv('Trainer', s.trainer.isEmpty ? '—' : s.trainer) : kv('Plan', s.plan.isEmpty ? 'No plan yet' : s.plan)),
                 const SizedBox(),
-                Container(decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))), child: kv('Length', '${s.minutes}  min')),
+                Container(decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))), child: kv('Length', '${s.minutes}  min')),
               ]),
               TableRow(children: [
                 kv(s.isCall ? 'Where' : 'Place', s.where, extra: s.isCall ? s.callLink : null),
@@ -217,7 +217,7 @@ Future<String?> showSessionPanel(BuildContext context, CalSession s, {bool admin
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(color: AppColors.sub, borderRadius: AppRadius.all(AppRadius.item)),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
-                const Padding(padding: EdgeInsets.only(top: 1), child: AppIcon(AppIcons.doc, size: 16, color: AppColors.muted)),
+                Padding(padding: EdgeInsets.only(top: 1), child: AppIcon(AppIcons.doc, size: 16, color: AppColors.muted)),
                 Expanded(child: Text(s.note, style: AppText.s(13, W.w5, color: AppColors.text2, h: 1.45))),
               ]),
             ),
@@ -233,7 +233,7 @@ Future<String?> showSessionPanel(BuildContext context, CalSession s, {bool admin
           padding: const EdgeInsets.symmetric(horizontal: 8),
           decoration: BoxDecoration(color: h ? AppColors.badBg : null, borderRadius: AppRadius.all(AppRadius.btn)),
           child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, spacing: 6, children: [
-            const AppIcon(AppIcons.trash, size: 16, color: AppColors.badText),
+            AppIcon(AppIcons.trash, size: 16, color: AppColors.badText),
             Text('Cancel session', style: AppText.button.copyWith(color: AppColors.badText)),
           ]),
         ),
@@ -640,7 +640,7 @@ Future<(CalSession, CalSession?)?> showSessionForm(BuildContext context, Calenda
                         color: AppColors.card,
                         borderRadius: AppRadius.all(AppRadius.chip),
                         border: Border.all(color: k == f.kind ? AppColors.accent : (h ? AppColors.lineHover : AppColors.line2)),
-                        boxShadow: k == f.kind ? const [BoxShadow(color: AppColors.accentSoft, spreadRadius: 2)] : null,
+                        boxShadow: k == f.kind ? [BoxShadow(color: AppColors.accentSoft, spreadRadius: 2)] : null,
                       ),
                       child: Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
                         Container(width: 8, height: 8, decoration: BoxDecoration(color: k.dot, borderRadius: AppRadius.all(2))),
@@ -673,8 +673,8 @@ Future<(CalSession, CalSession?)?> showSessionForm(BuildContext context, Calenda
                               border: Border.all(color: on ? AppColors.accent : (h ? AppColors.lineHover : AppColors.line)),
                             ),
                             child: Column(spacing: 1, children: [
-                              Text(calWd[i], style: AppText.s(11, W.w6, color: on ? AppColors.white.withValues(alpha: .8) : AppColors.muted)),
-                              Text('${d.day}', style: AppText.s(15, W.w7, color: on ? AppColors.white : AppColors.text)),
+                              Text(calWd[i], style: AppText.s(11, W.w6, color: on ? AppColors.onAccent.withValues(alpha: .8) : AppColors.muted)),
+                              Text('${d.day}', style: AppText.s(15, W.w7, color: on ? AppColors.onAccent : AppColors.text)),
                             ]),
                           ),
                         ),
@@ -697,7 +697,7 @@ Future<(CalSession, CalSession?)?> showSessionForm(BuildContext context, Calenda
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   decoration: BoxDecoration(color: AppColors.warnBg, borderRadius: AppRadius.all(AppRadius.item)),
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
-                    const AppIcon(AppIcons.alert, size: 16, color: AppColors.warnText),
+                    AppIcon(AppIcons.alert, size: 16, color: AppColors.warnText),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
                         Text(warn, style: AppText.s(13, W.w7, color: AppColors.warnText)),
@@ -711,7 +711,7 @@ Future<(CalSession, CalSession?)?> showSessionForm(BuildContext context, Calenda
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   decoration: BoxDecoration(color: AppColors.okBg, borderRadius: AppRadius.all(AppRadius.item)),
                   child: Row(spacing: 10, children: [
-                    const AppIcon(AppIcons.check, size: 16, color: AppColors.okText),
+                    AppIcon(AppIcons.check, size: 16, color: AppColors.okText),
                     Expanded(child: Text(f.admin ? '${f.trainerFirst} is free at this time' : 'You are free at this time', style: AppText.s(13, W.w6, color: AppColors.okText))),
                   ]),
                 ),
@@ -889,7 +889,7 @@ Future<bool> showWorkingHours(BuildContext context, CalendarController c) async 
         if (c.admin && loadingHours) {
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             pick,
-            const Padding(padding: EdgeInsets.all(32), child: Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent)))),
+            Padding(padding: EdgeInsets.all(32), child: Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent)))),
           ]);
         }
         final sec = _Sec('Working hours, week after week',
@@ -899,7 +899,7 @@ Future<bool> showWorkingHours(BuildContext context, CalendarController c) async 
               Container(
                 constraints: const BoxConstraints(minHeight: 50),
                 padding: const EdgeInsets.symmetric(vertical: 8),
-                decoration: BoxDecoration(border: d.weekday == 0 ? null : const Border(top: BorderSide(color: AppColors.line))),
+                decoration: BoxDecoration(border: d.weekday == 0 ? null : Border(top: BorderSide(color: AppColors.line))),
                 child: Row(spacing: phone ? 8 : 12, children: [
                   SizedBox(
                     width: phone ? 84 : 96,

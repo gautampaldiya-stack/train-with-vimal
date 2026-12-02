@@ -85,15 +85,15 @@ class FdPhoto extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(size > 40 ? 10 : 8),
             border: Border.all(color: h ? AppColors.accent : AppColors.line),
-            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: AppColors.figBg),
+            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: AppColors.figBg),
           ),
           child: img == null
-              ? const Center(child: AppIcon(AppIcons.photo, size: 15, color: AppColors.figText))
+              ? Center(child: AppIcon(AppIcons.photo, size: 15, color: AppColors.figText))
               : Image(
                   image: img,
                   fit: BoxFit.cover,
                   gaplessPlayback: true,
-                  errorBuilder: (_, _, _) => const Center(child: AppIcon(AppIcons.photo, size: 15, color: AppColors.figText)),
+                  errorBuilder: (_, _, _) => Center(child: AppIcon(AppIcons.photo, size: 15, color: AppColors.figText)),
                 ),
         ),
       ),
@@ -116,7 +116,7 @@ extension on Widget {
                 padding: const EdgeInsets.symmetric(horizontal: 5),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(color: AppColors.text, borderRadius: BorderRadius.circular(99), border: Border.all(color: AppColors.white, width: 1.5)),
-                child: Text('+$n', style: AppText.s(10, W.w8, color: AppColors.white, h: 1)),
+                child: Text('+$n', style: AppText.s(10, W.w8, color: AppColors.onInk, h: 1)),
               ),
             ),
           ),
@@ -150,7 +150,7 @@ Future<void> showCaloriesSheet(BuildContext context, FoodController c) {
         child: SizedBox(
           height: h,
           child: Stack(children: [
-            const Positioned.fill(child: ColoredBox(color: AppColors.barTrack)),
+            Positioned.fill(child: ColoredBox(color: AppColors.barTrack)),
             FractionallySizedBox(widthFactor: v, heightFactor: 1, child: ColoredBox(color: col)),
           ]),
         ),
@@ -202,8 +202,8 @@ Future<void> showCaloriesSheet(BuildContext context, FoodController c) {
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
         decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.line)),
         child: Column(children: [
-          for (final (i, (name, col)) in const [('Protein', AppColors.accent), ('Carbs', AppColors.nvCarbs), ('Fat', AppColors.nvFat)].indexed) ...[
-            if (i > 0) const Divider(height: 1, thickness: 1, color: AppColors.line),
+          for (final (i, (name, col)) in [('Protein', AppColors.accent), ('Carbs', AppColors.nvCarbs), ('Fat', AppColors.nvFat)].indexed) ...[
+            if (i > 0) Divider(height: 1, thickness: 1, color: AppColors.line),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 11),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 7, children: [
@@ -226,7 +226,7 @@ Future<void> showCaloriesSheet(BuildContext context, FoodController c) {
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
         decoration: BoxDecoration(color: AppColors.infoBg, borderRadius: BorderRadius.circular(12)),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
-          const Padding(padding: EdgeInsets.only(top: 1), child: AppIcon(AppIcons.info, size: 15, color: AppColors.infoText)),
+          Padding(padding: EdgeInsets.only(top: 1), child: AppIcon(AppIcons.info, size: 15, color: AppColors.infoText)),
           Expanded(
             child: Text(
               '${!future && d.isToday ? 'Still ahead is what your plan has left to eat today. ' : ''}'
@@ -359,9 +359,9 @@ Future<void> showSwapSheet(BuildContext context, FoodController c, FMeal m, FIte
               }),
           ]),
         Row(spacing: 6, children: [
-          const AppIcon(AppIcons.check, size: 14, color: AppColors.okText, stroke: 2.6),
+          AppIcon(AppIcons.check, size: 14, color: AppColors.okText, stroke: 2.6),
           Expanded(child: Text('Approved by $coach · portions matched to your plan', style: AppText.s(12.5, W.w6, color: AppColors.okText))),
-          const Tooltip(
+          Tooltip(
             message: 'Each option is portioned to match the planned food. Match % compares calories, protein and fat.',
             child: AppIcon(AppIcons.info, size: 15, color: AppColors.muted),
           ),
@@ -371,7 +371,7 @@ Future<void> showSwapSheet(BuildContext context, FoodController c, FMeal m, FIte
             padding: const EdgeInsets.symmetric(vertical: 18),
             child: Center(
               child: s.error == null
-                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent))
+                  ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent))
                   : Text(s.error!, style: AppText.s(13, W.w5, color: AppColors.muted)),
             ),
           )
@@ -447,7 +447,7 @@ class _SwapOpt extends StatelessWidget {
           color: on ? AppColors.pickBg : AppColors.white,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: on ? AppColors.accent : (h ? AppColors.lineHover : AppColors.line2)),
-          boxShadow: on ? const [BoxShadow(color: AppColors.accentSoft, spreadRadius: 3)] : null,
+          boxShadow: on ? [BoxShadow(color: AppColors.accentSoft, spreadRadius: 3)] : null,
         ),
         child: Row(spacing: 12, children: [
           Container(
@@ -511,7 +511,7 @@ Future<void> showPortionsSheet(BuildContext context, FoodController c, FMeal m, 
           for (final (k, it) in m.items.indexed)
             Container(
               padding: const EdgeInsets.symmetric(vertical: 10),
-              decoration: BoxDecoration(border: k == 0 ? null : const Border(top: BorderSide(color: AppColors.line))),
+              decoration: BoxDecoration(border: k == 0 ? null : Border(top: BorderSide(color: AppColors.line))),
               child: Row(spacing: 10, children: [
                 Expanded(
                   // Name with Edited beside it, kcal, then what the coach assigned and Set to default (Probid 2026-10-30).
@@ -644,7 +644,7 @@ Future<void> showEntrySheet(BuildContext context, FoodController c, FdLogRow r, 
       : 'Logged ${fdClock(r.time)} · ${e!.mealName} · $where';
   Widget food(String n, String amt, int k, bool first) => Container(
     padding: const EdgeInsets.symmetric(vertical: 7),
-    decoration: BoxDecoration(border: first ? null : const Border(top: BorderSide(color: AppColors.line))),
+    decoration: BoxDecoration(border: first ? null : Border(top: BorderSide(color: AppColors.line))),
     child: Row(spacing: 8, children: [
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

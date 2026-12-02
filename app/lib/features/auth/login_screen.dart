@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -10,6 +9,7 @@ import '../../core/theme/theme.dart';
 import '../../core/widgets/balanced_text.dart';
 import '../../core/widgets/client.dart';
 import '../../core/widgets/hover.dart';
+import '../../core/widgets/ill.dart';
 import '../../core/widgets/overlays.dart';
 import 'auth_frame.dart';
 import 'intro_screen.dart';
@@ -97,7 +97,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final split = authSplit(context);
-    if (!split && _intro == null) return const ColoredBox(color: AppColors.caBg);
+    if (!split && _intro == null) return ColoredBox(color: AppColors.caBg);
     if (!split && _intro == true) return IntroView(onDone: _introDone);
     if (_welcome && !split) return _welcomeView();
     return _loginView(split);
@@ -120,7 +120,7 @@ class _LoginScreenState extends State<LoginScreen> {
             height: (MediaQuery.sizeOf(context).height * .36).clamp(220.0, 320.0),
             alignment: Alignment.center,
             decoration: BoxDecoration(color: AppColors.accentSoft, borderRadius: BorderRadius.circular(20)),
-            child: FractionallySizedBox(heightFactor: .82, child: SvgPicture.asset('assets/welcome.svg', fit: BoxFit.contain)),
+            child: FractionallySizedBox(heightFactor: .82, child: const Ill('assets/welcome.svg')),
           ),
           const SizedBox(height: 6),
           Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 6, children: [
@@ -204,7 +204,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget _hero() => Container(
         margin: const EdgeInsets.only(bottom: 18),
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
           gradient: LinearGradient(
             begin: Alignment(-0.36, -1),
@@ -233,13 +233,13 @@ class _LoginScreenState extends State<LoginScreen> {
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
-                      child: Text('Train With Vimal', maxLines: 1, style: AppText.s(24, W.w8, color: AppColors.white, ls: -0.48, h: 1.1)),
+                      child: Text('Train With Vimal', maxLines: 1, style: AppText.s(24, W.w8, color: AppColors.onAccent, ls: -0.48, h: 1.1)),
                     ),
-                    Opacity(opacity: .9, child: Text('Your coach. Your plan.\nOne app.', style: AppText.s(13, W.w4, color: AppColors.white, h: 1.4))),
+                    Opacity(opacity: .9, child: Text('Your coach. Your plan.\nOne app.', style: AppText.s(13, W.w4, color: AppColors.onAccent, h: 1.4))),
                   ]),
                 ),
               ),
-              Transform.translate(offset: const Offset(6, 0), child: SvgPicture.asset('assets/welcome.svg', width: 150, height: 160, fit: BoxFit.contain)),
+              Transform.translate(offset: const Offset(6, 0), child: const Ill('assets/welcome.svg', width: 150, height: 160)),
             ]),
           ),
         ]),
@@ -263,7 +263,7 @@ class _HeroButton extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: text == null ? 0 : 12),
             alignment: Alignment.center,
             decoration: BoxDecoration(color: AppColors.white.withValues(alpha: h ? .3 : .2), borderRadius: BorderRadius.circular(10)),
-            child: icon != null ? AppIcon(icon!, size: 17, color: AppColors.white) : Text(text!, style: AppText.s(13, W.w7, color: AppColors.white)),
+            child: icon != null ? AppIcon(icon!, size: 17, color: AppColors.onAccent) : Text(text!, style: AppText.s(13, W.w7, color: AppColors.onAccent)),
           ),
         ),
       );

@@ -81,7 +81,7 @@ class EmPreview extends StatelessWidget {
             height: 32,
             alignment: Alignment.center,
             decoration: BoxDecoration(color: AppColors.text, borderRadius: AppRadius.all(8)),
-            child: Text('TV', style: AppText.s(11, W.w8, color: AppColors.white)),
+            child: Text('TV', style: AppText.s(11, W.w8, color: AppColors.onInk)),
           ),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 2, children: [
@@ -103,14 +103,14 @@ class EmPreview extends StatelessWidget {
             Container(
               color: AppColors.emWaHead,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              child: Text(sender, style: AppText.s(13, W.w7, color: AppColors.white)),
+              child: Text(sender, style: AppText.s(13, W.w7, color: AppColors.onAccent)),
             ),
             Align(
               alignment: Alignment.centerLeft,
               child: Container(
                 margin: const EdgeInsets.all(10),
                 padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: AppColors.white,
                   borderRadius: BorderRadius.only(topLeft: Radius.circular(8), topRight: Radius.circular(8), bottomRight: Radius.circular(8), bottomLeft: Radius.circular(2)),
                 ),
@@ -157,7 +157,7 @@ class EmMail extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
           Container(
             padding: const EdgeInsets.only(bottom: 8),
-            decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+            decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
             child: Row(spacing: 8, children: [
               AppAvatar(sender, size: 24, initials: 'TV', colors: AppColors.avatarCode('c1')),
               Expanded(
@@ -192,14 +192,14 @@ class EmUsedRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           decoration: BoxDecoration(borderRadius: AppRadius.all(8), border: Border.all(color: h ? AppColors.line2 : AppColors.line)),
           child: Row(spacing: 8, children: [
-            const AppIcon(AppIcons.bolt, size: 15, color: AppColors.fmBolt),
+            AppIcon(AppIcons.bolt, size: 15, color: AppColors.fmBolt),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
                 CutText(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13, W.w6, color: h ? AppColors.accentText : AppColors.text)),
                 CutText(line, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(11.5, W.w6, color: AppColors.muted)),
               ]),
             ),
-            const AppIcon(AppIcons.chevronRight, size: 15, color: AppColors.muted),
+            AppIcon(AppIcons.chevronRight, size: 15, color: AppColors.muted),
           ]),
         ),
       );
@@ -256,7 +256,7 @@ Future<Map?> showNewTemplate(BuildContext context) {
               onTap: () => set(() => picked.contains(c) ? picked.remove(c) : picked.add(c)),
               builder: (_, h, _) => Container(
                 padding: const EdgeInsets.symmetric(vertical: 9),
-                decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.line))),
+                decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: AppColors.line))),
                 child: Row(spacing: 12, children: [
                   FmCheck(on: picked.contains(c), square: true),
                   Expanded(

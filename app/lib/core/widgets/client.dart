@@ -214,13 +214,13 @@ class CaButton extends StatelessWidget {
         // a double tap acts once (Probid 2026-11-03)
         onTap: loading || onPressed == null ? null : () => OpenGuard.tap() ? onPressed!() : null,
         builder: (_, hov, _) {
-          final fg = pri ? AppColors.white : AppColors.text;
+          final fg = dark ? AppColors.onInk : (pri ? AppColors.onAccent : AppColors.text);
           return Container(
             height: h,
             padding: EdgeInsets.symmetric(horizontal: small ? 12 : 16),
             decoration: BoxDecoration(
               color: dark
-                  ? (hov ? AppColors.black : AppColors.text)
+                  ? (hov ? (AppColors.isDark ? AppColors.darkHover : AppColors.black) : AppColors.text)
                   : pri
                       ? (hov ? AppColors.accentHover : AppColors.accent)
                       : (hov ? AppColors.outlineHover : AppColors.white),
@@ -311,7 +311,7 @@ class CaEmpty extends StatelessWidget {
             width: 52,
             height: 52,
             alignment: Alignment.center,
-            decoration: const BoxDecoration(color: AppColors.sub, shape: BoxShape.circle),
+            decoration: BoxDecoration(color: AppColors.sub, shape: BoxShape.circle),
             child: AppIcon(icon, size: 24, color: AppColors.muted),
           ),
           const SizedBox(height: 12),
@@ -595,7 +595,7 @@ class CaPageTitle extends StatelessWidget {
 
   /// Size and weight like Strong's page titles: a bit bigger, less bold (Probid 18 Nov).
   static const size = 31.0, lineH = 1.15, barSize = 20.0; // a touch bigger again (Probid 30 Nov)
-  static final style = AppText.s(size, W.w6, ls: -0.4, h: lineH);
+  static TextStyle get style => AppText.s(size, W.w6, ls: -0.4, h: lineH);
   final String title;
   final String? sub;
   final Widget? trailing;
@@ -635,24 +635,25 @@ class CaBackBtn extends StatelessWidget {
   Widget build(BuildContext context) => CaBarIcon(
         tooltip: tooltip,
         onTap: onTap,
-        icon: Transform.flip(flipX: true, child: const AppIcon(AppIcons.arrowRightAlt, size: 22, color: AppColors.text, stroke: 2)),
+        icon: Transform.flip(flipX: true, child: AppIcon(AppIcons.arrowRightAlt, size: 22, color: AppColors.text, stroke: 2)),
       );
 }
 
 /// `wl-lnk`: blue bold text link.
 class CaLink extends StatelessWidget {
-  const CaLink(this.label, {super.key, required this.onTap, this.size = 13.5, this.color = AppColors.accentText, this.weight = W.w7});
+  const CaLink(this.label, {super.key, required this.onTap, this.size = 13.5, this.color, this.weight = W.w7});
   final String label;
   final VoidCallback? onTap;
   final double size;
-  final Color color;
+  final Color? color;
+  Color get _color => color ?? AppColors.accentText;
   final FontWeight weight;
 
   @override
   Widget build(BuildContext context) => Hover(
         onTap: onTap,
         builder: (_, h, _) => Text(label,
-            style: AppText.s(size, weight, color: color).copyWith(decoration: h ? TextDecoration.underline : null, decorationColor: color)),
+            style: AppText.s(size, weight, color: _color).copyWith(decoration: h ? TextDecoration.underline : null, decorationColor: _color)),
       );
 }
 
@@ -672,7 +673,7 @@ class CaCheckBox extends StatelessWidget {
           borderRadius: BorderRadius.circular(5),
           border: Border.all(color: on ? AppColors.accent : AppColors.line2, width: on ? 1 : 1.5),
         ),
-        child: on ? const AppIcon(AppIcons.check, size: 12, color: AppColors.white, stroke: 3) : null,
+        child: on ? const AppIcon(AppIcons.check, size: 12, color: AppColors.onAccent, stroke: 3) : null,
       );
 }
 
@@ -800,7 +801,7 @@ class CaMenuRow extends StatelessWidget {
         onTap: onTap,
         builder: (_, h, _) => Container(
           padding: EdgeInsets.symmetric(horizontal: padX, vertical: 10),
-          decoration: BoxDecoration(border: divider ? const Border(top: BorderSide(color: AppColors.line)) : null),
+          decoration: BoxDecoration(border: divider ? Border(top: BorderSide(color: AppColors.line)) : null),
           child: Row(spacing: 12, children: [
             ?lead,
             Expanded(
@@ -856,7 +857,7 @@ class CaChips<T> extends StatelessWidget {
             builder: (_, h, _) {
               final on = isOn(o);
               final (bg, fg, bd) = on
-                  ? (small ? (AppColors.accentSoft, AppColors.accentText, AppColors.accent) : (AppColors.text, AppColors.white, AppColors.text))
+                  ? (small ? (AppColors.accentSoft, AppColors.accentText, AppColors.accent) : (AppColors.text, AppColors.onInk, AppColors.text))
                   : (AppColors.white, AppColors.text2, h ? AppColors.line2 : AppColors.line);
               return Container(
                 height: small ? 28 : 34,
@@ -893,9 +894,9 @@ class CaSeg extends StatelessWidget {
                   curve: Motion.curve,
                   padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
                   decoration: BoxDecoration(
-                    color: i == index ? AppColors.white : null,
+                    color: i == index ? AppColors.segOn : null,
                     borderRadius: BorderRadius.circular(9),
-                    boxShadow: i == index ? const [BoxShadow(color: Color(0x14171717), blurRadius: 2, offset: Offset(0, 1)), BoxShadow(color: AppColors.line, spreadRadius: 1)] : null,
+                    boxShadow: i == index ? [BoxShadow(color: Color(0x14171717), blurRadius: 2, offset: Offset(0, 1)), BoxShadow(color: AppColors.line, spreadRadius: 1)] : null,
                   ),
                   // As the boards draw it: both lines 11 px grey, the title bold (twv.css `.wl-seg > button span`
                   // also hits the title's text), the picked one only stands out by its white tile.
@@ -933,7 +934,7 @@ class CaRadioCards extends StatelessWidget {
                     color: on ? AppColors.pickBg : AppColors.white,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: on ? AppColors.accent : (h ? AppColors.lineHover : AppColors.line2)),
-                    boxShadow: on ? const [BoxShadow(color: AppColors.accentSoft, spreadRadius: 3)] : null,
+                    boxShadow: on ? [BoxShadow(color: AppColors.accentSoft, spreadRadius: 3)] : null,
                   ),
                   child: Row(spacing: 12, children: [
                     Container(
@@ -1092,16 +1093,16 @@ class _CaFieldState extends State<CaField> {
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: border),
             boxShadow: bad
-                ? const [BoxShadow(color: AppColors.badBg, spreadRadius: 3)]
+                ? [BoxShadow(color: AppColors.badBg, spreadRadius: 3)]
                 : focused
-                    ? const [BoxShadow(color: AppColors.accentSoft, spreadRadius: 3)]
+                    ? [BoxShadow(color: AppColors.accentSoft, spreadRadius: 3)]
                     : null,
           ),
           child: Row(spacing: 8, children: [
             if (widget.leading != null)
               Container(
                 padding: const EdgeInsets.only(right: 6),
-                decoration: const BoxDecoration(border: Border(right: BorderSide(color: AppColors.line))),
+                decoration: BoxDecoration(border: Border(right: BorderSide(color: AppColors.line))),
                 child: Text(widget.leading!, style: AppText.s(14.5, W.w6, color: AppColors.muted)),
               ),
             Expanded(
@@ -1130,7 +1131,7 @@ class _CaFieldState extends State<CaField> {
       ),
       if (bad)
         Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 6, children: [
-          const Padding(padding: EdgeInsets.only(top: 2), child: AppIcon(AppIcons.alert, size: 14, color: AppColors.badText)),
+          Padding(padding: EdgeInsets.only(top: 2), child: AppIcon(AppIcons.alert, size: 14, color: AppColors.badText)),
           Expanded(child: Text(widget.error!, style: AppText.s(12.5, W.w6, color: AppColors.badText, h: 1.4))),
         ]),
     ]);

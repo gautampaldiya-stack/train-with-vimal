@@ -94,7 +94,7 @@ class _HabitEditorCardState extends State<HabitEditorCard> {
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                 decoration: BoxDecoration(color: AppColors.sub, borderRadius: AppRadius.all(8)),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
-                  const Padding(padding: EdgeInsets.only(top: 1), child: AppIcon(AppIcons.info, size: 16, color: AppColors.muted)),
+                  Padding(padding: EdgeInsets.only(top: 1), child: AppIcon(AppIcons.info, size: 16, color: AppColors.muted)),
                   Expanded(child: Text('The client gets a simple tick: "Done today?". Streaks are counted for you.', style: AppText.s(12.5, W.w5, color: AppColors.text2, h: 1.45))),
                 ]),
               ),
@@ -328,7 +328,7 @@ class _HabitPreviewCardState extends State<HabitPreviewCard> {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(color: AppColors.okBg, borderRadius: AppRadius.all(8)),
                 child: Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
-                  const AppIcon(AppIcons.checkCircle, size: 16, color: AppColors.okText),
+                  AppIcon(AppIcons.checkCircle, size: 16, color: AppColors.okText),
                   Text(tick ? 'Done today · streak 6 days' : 'Goal complete', style: AppText.s(13, W.w7, color: AppColors.okText)),
                 ]),
               )

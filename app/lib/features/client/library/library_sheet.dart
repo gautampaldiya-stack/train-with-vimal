@@ -19,7 +19,7 @@ import '../../../core/widgets/tooltip.dart';
 // ─────────────────────────────── Row parts shared by the list, the grid and the sheet.
 
 /// lb-t1..t4: four tones, picked from the id so an item keeps its colour.
-const _tones = [
+List<(Color, Color)> get _tones => [
   (AppColors.accentSoft, AppColors.accentText),
   (AppColors.okBg, AppColors.okText),
   (AppColors.icAmberBg, AppColors.icAmberText),
@@ -193,12 +193,15 @@ Future<void> showLibraryItem(BuildContext context, LibraryController c, String i
 // kept for Save for later, which is commented out above (Probid 18 Nov)
 // ignore_for_file: unused_element, unused_element_parameter
 class _SheetBtn extends StatelessWidget {
-  const _SheetBtn(this.label, {required this.icon, required this.onTap, this.bg, this.line, this.fg = AppColors.text, this.iconColor = AppColors.text, this.fill = false, this.stroke = 1.8});
+  const _SheetBtn(this.label, {required this.icon, required this.onTap, this.bg, this.line, this.fg, this.iconColor, this.fill = false, this.stroke = 1.8});
   final String label;
   final AppIconData icon;
   final VoidCallback onTap;
   final Color? bg, line;
-  final Color fg, iconColor;
+  final Color? fg;
+  Color get _fg => fg ?? AppColors.text;
+  final Color? iconColor;
+  Color get _iconColor => iconColor ?? AppColors.text;
   final bool fill;
   final double stroke;
   @override
@@ -215,8 +218,8 @@ class _SheetBtn extends StatelessWidget {
           border: Border.all(color: line ?? AppColors.line),
         ),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, spacing: 7, children: [
-          AppIcon(icon, size: 17, color: iconColor, fill: fill, stroke: stroke),
-          Flexible(child: CutText(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(web ? 14 : 14.5, W.w7, color: fg, h: 1))),
+          AppIcon(icon, size: 17, color: _iconColor, fill: fill, stroke: stroke),
+          Flexible(child: CutText(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(web ? 14 : 14.5, W.w7, color: _fg, h: 1))),
         ]),
       ),
     );
@@ -251,7 +254,7 @@ class _ItemView extends StatelessWidget {
               if (x.kind == 'article' && x.body.isNotEmpty)
                 Container(
                   padding: const EdgeInsets.only(top: 14),
-                  decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+                  decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
                   child: _ArticleBody(x.body),
                 ),
             ]),
@@ -282,8 +285,8 @@ class _ArticleBody extends StatelessWidget {
   const _ArticleBody(this.paras);
   final List<String> paras;
 
-  static final _p = AppText.s(15.5, W.w4, color: AppColors.text2, h: 1.65);
-  static final _lead = AppText.s(17, W.w5, color: AppColors.text, h: 1.55);
+  static TextStyle get _p => AppText.s(15.5, W.w4, color: AppColors.text2, h: 1.65);
+  static TextStyle get _lead => AppText.s(17, W.w5, color: AppColors.text, h: 1.55);
 
   /// **bold** and *italic* inside a line.
   static TextSpan _inline(String t, TextStyle base) {
@@ -293,7 +296,7 @@ class _ArticleBody extends StatelessWidget {
     for (final m in re.allMatches(t)) {
       if (m.start > at) out.add(TextSpan(text: t.substring(at, m.start)));
       out.add(m.group(1) != null
-          ? TextSpan(text: m.group(1), style: const TextStyle(fontWeight: W.w7, color: AppColors.text))
+          ? TextSpan(text: m.group(1), style: TextStyle(fontWeight: W.w7, color: AppColors.text))
           : TextSpan(text: m.group(2), style: const TextStyle(fontStyle: FontStyle.italic)));
       at = m.end;
     }
@@ -313,10 +316,10 @@ class _ArticleBody extends StatelessWidget {
                     height: 22,
                     margin: const EdgeInsets.only(top: 2),
                     alignment: Alignment.center,
-                    decoration: const BoxDecoration(color: AppColors.accentSoft, shape: BoxShape.circle),
+                    decoration: BoxDecoration(color: AppColors.accentSoft, shape: BoxShape.circle),
                     child: Text('${k + 1}', style: AppText.s(11.5, W.w8, color: AppColors.accentText)),
                   )
-                : Container(width: 6, height: 6, margin: const EdgeInsets.only(top: 10, left: 4, right: 2), decoration: const BoxDecoration(color: AppColors.accent, shape: BoxShape.circle)),
+                : Container(width: 6, height: 6, margin: const EdgeInsets.only(top: 10, left: 4, right: 2), decoration: BoxDecoration(color: AppColors.accent, shape: BoxShape.circle)),
             Expanded(child: Text.rich(_inline(numbered ? l.replaceFirst(_num, '') : l.substring(2), _p))),
           ]),
       ]);
@@ -342,7 +345,7 @@ class _ArticleBody extends StatelessWidget {
               else if (p.startsWith('> '))
                 Container(
                   padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: AppColors.accentSoft,
                     border: Border(left: BorderSide(color: AppColors.accent, width: 3)),
                     borderRadius: BorderRadius.horizontal(right: Radius.circular(8)),
@@ -455,7 +458,7 @@ class _VideoState extends State<_Video> {
           },
           builder: (_, h, _) => Container(
             padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 8),
-            decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+            decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
             child: Row(spacing: 10, children: [
               SizedBox(width: 40, child: Text(lbClock(ch[i].$1), style: AppText.s(12, W.w7, color: i == on ? AppColors.accent : AppColors.muted, tabular: true))),
               Expanded(
@@ -504,7 +507,7 @@ class _PdfState extends State<_Pdf> {
       // lb-pdf: grey box with the page; the pager under it is white (board: margin 0 -10, white).
       Container(
         padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
-        decoration: const BoxDecoration(color: AppColors.sub, borderRadius: BorderRadius.vertical(top: Radius.circular(12))),
+        decoration: BoxDecoration(color: AppColors.sub, borderRadius: BorderRadius.vertical(top: Radius.circular(12))),
         child: pics.isNotEmpty
             ? _pager(x, pics)
             : CaSwipe(index: i, count: count, onPick: _go, child: _outline(x, i)),
@@ -549,7 +552,7 @@ class _PdfState extends State<_Pdf> {
             await showImageViewer(context, pics, start: i, title: x.title);
           },
           child: Container(
-            decoration: BoxDecoration(color: AppColors.white, borderRadius: AppRadius.all(6), border: Border.all(color: AppColors.line), boxShadow: const [BoxShadow(color: AppColors.shadowSoft, blurRadius: 8, offset: Offset(0, 2))]),
+            decoration: BoxDecoration(color: AppColors.white, borderRadius: AppRadius.all(6), border: Border.all(color: AppColors.line), boxShadow: [BoxShadow(color: AppColors.shadowSoft, blurRadius: 8, offset: Offset(0, 2))]),
             clipBehavior: Clip.antiAlias,
             // A whole page, but never taller than the sheet can show next to the pager.
             child: ConstrainedBox(
@@ -568,7 +571,7 @@ class _PdfState extends State<_Pdf> {
     return Container(
       constraints: const BoxConstraints(minHeight: 132),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(color: AppColors.white, borderRadius: AppRadius.all(10), border: Border.all(color: AppColors.line), boxShadow: const [BoxShadow(color: AppColors.shadowSoft, blurRadius: 8, offset: Offset(0, 2))]),
+      decoration: BoxDecoration(color: AppColors.white, borderRadius: AppRadius.all(10), border: Border.all(color: AppColors.line), boxShadow: [BoxShadow(color: AppColors.shadowSoft, blurRadius: 8, offset: Offset(0, 2))]),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 6, children: [
         Text(x.fileName.isEmpty ? '${x.title}.pdf' : x.fileName, style: AppText.s(10.5, W.w7, color: AppColors.muted)),
         Text(t, style: AppText.s(15, W.w8)),

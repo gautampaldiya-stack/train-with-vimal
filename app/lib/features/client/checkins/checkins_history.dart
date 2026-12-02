@@ -203,7 +203,7 @@ class _CheckinHistoryScreenState extends State<CheckinHistoryScreen> {
                   Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.s(12.5, W.w5, color: AppColors.muted, h: 1.35)),
                 ]),
               ),
-              const Padding(padding: EdgeInsets.only(top: 12), child: AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.chevron)),
+              Padding(padding: EdgeInsets.only(top: 12), child: AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.chevron)),
             ]),
             if (pills.isNotEmpty) Wrap(spacing: 8, runSpacing: 6, children: pills),
             if (r.reply.isNotEmpty)
@@ -211,7 +211,7 @@ class _CheckinHistoryScreenState extends State<CheckinHistoryScreen> {
                 padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
                 decoration: BoxDecoration(color: AppColors.replyBg, borderRadius: BorderRadius.circular(10)),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
-                  const Padding(padding: EdgeInsets.only(top: 1), child: AppIcon(AppIcons.chatBubble, size: 15, color: AppColors.okText)),
+                  Padding(padding: EdgeInsets.only(top: 1), child: AppIcon(AppIcons.chatBubble, size: 15, color: AppColors.okText)),
                   Expanded(
                     child: Text.rich(
                       TextSpan(children: [
@@ -259,7 +259,7 @@ class CaSeg2 extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: AppColors.white,
                     borderRadius: BorderRadius.circular(9),
-                    boxShadow: const [BoxShadow(color: AppColors.shadowSoft, blurRadius: 2, offset: Offset(0, 1)), BoxShadow(color: AppColors.line, spreadRadius: 1)],
+                    boxShadow: [BoxShadow(color: AppColors.shadowSoft, blurRadius: 2, offset: Offset(0, 1)), BoxShadow(color: AppColors.line, spreadRadius: 1)],
                   ),
                 ),
               ),

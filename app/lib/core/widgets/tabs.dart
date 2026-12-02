@@ -36,7 +36,7 @@ class SegmentedTabs<T> extends StatelessWidget {
               padding: EdgeInsets.symmetric(horizontal: expand ? 8 : 12),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: on ? AppColors.white : (h ? AppColors.white.withValues(alpha: .7) : null),
+                color: on ? AppColors.segOn : (h ? AppColors.segOn.withValues(alpha: .7) : null),
                 borderRadius: AppRadius.all(AppRadius.tab),
                 border: on ? Border.all(color: AppColors.line) : null,
                 boxShadow: on ? AppShadows.tab : null,
@@ -123,7 +123,7 @@ class _UnderlineTabsState<T> extends State<UnderlineTabs<T>> {
 
   @override
   Widget build(BuildContext context) => Container(
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
         child: SingleChildScrollView(
           controller: _scroll,
           scrollDirection: Axis.horizontal,

@@ -233,7 +233,7 @@ class _WeeklyCheckinState extends State<WeeklyCheckin> {
       if (c.data == null || w.form == null) {
         return Center(
           child: c.error == null && c.data == null
-              ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))
+              ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.accent))
               : Text(c.error?.message ?? 'There is no weekly check-in to fill.', style: AppText.s(13, W.w5, color: AppColors.muted)),
         );
       }
@@ -431,7 +431,7 @@ class _WeeklyCheckinState extends State<WeeklyCheckin> {
         },
         builder: (_, h, _) => Container(
           padding: const EdgeInsets.only(top: 10),
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             border: Border(top: BorderSide(color: AppColors.line)),
           ),
           child: Row(
@@ -466,7 +466,7 @@ class _WeeklyCheckinState extends State<WeeklyCheckin> {
       borderRadius: BorderRadius.circular(5),
       border: Border.all(color: on ? AppColors.accent : AppColors.line2, width: 1.5),
     ),
-    child: on ? const AppIcon(AppIcons.check, size: 12, color: AppColors.white, stroke: 3) : null,
+    child: on ? const AppIcon(AppIcons.check, size: 12, color: AppColors.onAccent, stroke: 3) : null,
   );
 
   Widget _slot(int i, String pose) {
@@ -488,19 +488,19 @@ class _WeeklyCheckinState extends State<WeeklyCheckin> {
             shape: BoxShape.circle,
             border: Border.all(color: has ? AppColors.okSolid : AppColors.line),
           ),
-          child: AppIcon(has ? AppIcons.check : AppIcons.camera, size: 17, color: has ? AppColors.white : AppColors.text2, stroke: has ? 2.6 : 1.8),
+          child: AppIcon(has ? AppIcons.check : AppIcons.camera, size: 17, color: has ? AppColors.onAccent : AppColors.text2, stroke: has ? 2.6 : 1.8),
         ),
         CutText(
           name,
           textAlign: TextAlign.center,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: AppText.s(13, W.w8, color: has && bytes != null ? AppColors.white : AppColors.text),
+          style: AppText.s(13, W.w8, color: has && bytes != null ? AppColors.onAccent : AppColors.text),
         ),
         Text(
           has ? 'Added · tap to remove' : 'Tap to add',
           textAlign: TextAlign.center,
-          style: AppText.s(10.5, W.w6, color: has && bytes != null ? AppColors.white.withValues(alpha: .9) : AppColors.muted),
+          style: AppText.s(10.5, W.w6, color: has && bytes != null ? AppColors.onAccent.withValues(alpha: .9) : AppColors.muted),
         ),
       ],
     );
@@ -515,7 +515,7 @@ class _WeeklyCheckinState extends State<WeeklyCheckin> {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: AppColors.slotOnLine, width: 1.5),
-                  gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: AppColors.slotOn),
+                  gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: AppColors.slotOn),
                 ),
                 child: Stack(
                   fit: StackFit.expand,

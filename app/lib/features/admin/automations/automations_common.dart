@@ -182,7 +182,7 @@ class AuChip extends StatelessWidget {
 }
 
 /// `.au-ar`: the small chevron between chips.
-const auArrow = Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: AppIcon(AppIcons.chevronRight, size: 12, color: AppColors.fmDrag));
+final auArrow = Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: AppIcon(AppIcons.chevronRight, size: 12, color: AppColors.fmDrag));
 
 /// On (green) · Draft (amber) · Off (grey).
 Widget auBadge(String status) => switch (status) {
@@ -335,7 +335,7 @@ class AuSwitch extends StatelessWidget {
           child: AnimatedAlign(
             duration: const Duration(milliseconds: 150),
             alignment: on ? Alignment.centerRight : Alignment.centerLeft,
-            child: Container(width: 14, height: 14, decoration: const BoxDecoration(color: AppColors.white, shape: BoxShape.circle)),
+            child: Container(width: 14, height: 14, decoration: BoxDecoration(color: AppColors.onAccent, shape: BoxShape.circle)),
           ),
         ),
       );

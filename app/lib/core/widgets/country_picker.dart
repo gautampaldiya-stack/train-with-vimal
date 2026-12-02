@@ -79,7 +79,7 @@ class CountryCodeBox extends StatelessWidget {
           child: Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
             Text(countryOf(code).$3, style: const TextStyle(fontSize: 16)),
             Text(code, style: AppText.s(14, W.w7)),
-            if (onTap != null) const AppIcon(AppIcons.chevronDown, size: 14, color: AppColors.muted),
+            if (onTap != null) AppIcon(AppIcons.chevronDown, size: 14, color: AppColors.muted),
           ]),
         ),
       );
