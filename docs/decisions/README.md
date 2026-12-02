@@ -81,6 +81,7 @@ One file per decision. Add a new file for every new decision (next number), and 
 | [D-96](0096-weeks-swap-copy-alternatives.md) | Plan weeks in client edit, Copy week to…, Import from a plan, Swap days (client + coach), exercise alternatives | 2026-12-01 |
 | [D-94](0094-main-invite-links.md) | Every trainer and Vimal has a main invite link; links follow when a trainer leaves | 2026-12-01 |
 | [D-98](0098-meal-plan-week.md) | A meal plan is one week (Mon–Sun) that repeats: day strip, Apply to every day, Copy day / meal to… in the builder and the client copy; numbers = week average | 2026-12-01 |
+| [D-102](0102-exercise-page-and-progress-chart.md) | Exercise page: video on top, How to / Form cues / Muscles as sections (no tabs); client Progress chart has metric chips (Weight, Body fat, Waist …) | 2026-12-02 |
 | [D-101](0101-package-builder-only.md) | Packages start on a Monday; plans are added / changed only in the package builder (Edit package opens it, searchable plan lists, "was X → now Y"); Package row in History | 2026-12-02 |
 | [D-100](0100-circuit.md) | Circuit in a plan day: shared name / rounds / rests on its exercises, sets = rounds; Add / Edit circuit drawer; logger round by round with auto round, rests and round time; history and coach log by round | 2026-12-01 |
 | [D-99](0099-exercise-drawer.md) | The coach sees an exercise in a drawer (About · History · Charts · Records, same widget as the client's page); no Logs → Exercises tab; Edit exercise uses the program builder's form | 2026-12-01 |

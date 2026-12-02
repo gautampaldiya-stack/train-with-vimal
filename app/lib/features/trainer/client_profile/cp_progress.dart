@@ -45,6 +45,9 @@ class _CpProgressTabState extends State<CpProgressTab> {
   late CpRange range = cpRangeOf(c);
   List<CpPlan> plans = const [];
   bool allMeasures = false;
+
+  /// The chart shows this: `weight` or a measurement key of [_cols] (Probid 2 Dec: chips Weight / Body fat / …).
+  String metric = 'weight';
   int _version = 0;
 
   @override
@@ -214,13 +217,41 @@ class _CpProgressTabState extends State<CpProgressTab> {
 
   // ─────────────────────────────── Weight chart
 
+  /// The chart metrics with data: Weight first, then Body fat and the measurements in the table's order.
+  List<(String, String, List<String>)> get _metrics {
+    final ms = measures;
+    final order = ['body_fat', 'waist', 'hips', 'chest', 'arm', 'thigh', 'calf', 'abdomen', 'neck'];
+    final have = [for (final col in _cols) if (ms.any((m) => _mv(m, col.$3) != null)) col]
+      ..sort((a, b) => order.indexOf(a.$1).compareTo(order.indexOf(b.$1)));
+    return [('weight', 'Weight', const <String>[]), ...have];
+  }
+
   Widget _weight() {
-    final pts = _inRange(weights);
-    final g = goal;
+    final all = _metrics;
+    final m = all.where((x) => x.$1 == metric).firstOrNull ?? all.first;
+    final isW = m.$1 == 'weight';
+    final u = isW ? 'kg' : (m.$1 == 'body_fat' ? '%' : 'cm');
+    String v(double x) => isW ? cpKg(x, keep: true) : '${cpOne(x)}${u == '%' ? '%' : ' cm'}';
+    final pts = _inRange(isW
+        ? weights
+        : [
+            for (final r in measures)
+              if (cpParse(r['date']) != null && _mv(r, m.$3) != null) PxWeight(cpParse(r['date'])!, _mv(r, m.$3)!),
+          ]);
+    final g = isW ? goal : null;
     final head = range.label.startsWith('Last ') ? range.label.substring(5) : range.label;
+    final chips = all.length < 2
+        ? null
+        : SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(spacing: 6, children: [
+              for (final x in all) FilterChipX(x.$2, selected: x.$1 == m.$1, onTap: () => setState(() => metric = x.$1)),
+            ]),
+          );
+    final what = isW ? 'weigh-in' : 'measurement';
     return CpCard(
-      title: 'Weight',
-      sub: [head, if (g != null) 'goal ${cpKg(g)}'].join(' · '),
+      title: m.$2,
+      sub: [head, if (g != null) 'goal ${cpKg(g)}', if (!isW) u].join(' · '),
       action: CpRangePicker(
         value: range,
         plans: [for (final p in plans) (p.id, p.name)],
@@ -229,18 +260,22 @@ class _CpProgressTabState extends State<CpProgressTab> {
           cpSetRange(c, r);
         }),
       ),
-      child: pts.length < 2
-          ? EmptyState(pts.isEmpty ? 'No weigh-ins in this range' : 'One weigh-in in this range', sub: 'The line shows after two weigh-ins.')
-          : Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
-              PxWeightChart(points: pts, goal: g, selected: null, onPick: (_) {}, height: 200, dots: false),
-              Row(children: [
-                Text('${cpDm(pts.first.date)} · ${cpKg(pts.first.kg, keep: true)}', style: AppText.cap),
-                const Spacer(),
-                Text(cpDm(pts[pts.length ~/ 2].date), style: AppText.cap),
-                const Spacer(),
-                Text('${cpDm(pts.last.date)} · ${cpKg(pts.last.kg, keep: true)}', style: AppText.cap),
-              ]),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
+        ?chips,
+        if (pts.length < 2)
+          EmptyState(pts.isEmpty ? 'No ${what}s in this range' : 'One $what in this range', sub: 'The line shows after two ${what}s.')
+        else
+          Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
+            PxWeightChart(points: pts, goal: g, selected: null, onPick: (_) {}, height: 200, dots: false),
+            Row(children: [
+              Text('${cpDm(pts.first.date)} · ${v(pts.first.kg)}', style: AppText.cap),
+              const Spacer(),
+              Text(cpDm(pts[pts.length ~/ 2].date), style: AppText.cap),
+              const Spacer(),
+              Text('${cpDm(pts.last.date)} · ${v(pts.last.kg)}', style: AppText.cap),
             ]),
+          ]),
+      ]),
     );
   }
 

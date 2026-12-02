@@ -7,6 +7,9 @@ Updated with every push, so anyone (another Claude session, local Claude Code, a
 **Full list of done / remaining work: [../WORK-TRACKER.md](../WORK-TRACKER.md)** (update it with every push).
 
 ## Done
+- 2026-12-02 (latest): D-102 exercise page video on top with How to / Form cues / Muscles sections; client Progress
+  chart metric chips. No migration. **Next (Probid order):** logger reorder + groups, Help & support settings,
+  one-page automation + Emails & alerts, light / dark theme + brand colour.
 - 2026-12-02 (latest): D-101 packages start on a Monday; plans are added / changed only in the package builder
   (Edit package opens it; Change in package / Add to package from the plan tabs; searchable plan lists; running
   package: a plan change starts next Monday, card shows it, then "was X → now Y"); Package row + package items in

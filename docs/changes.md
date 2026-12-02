@@ -18,6 +18,15 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+## 2026-12-02 (31) · Exercise page video on top; Progress chart chips
+- **Pehle:** Exercise page par How to / Form cues / Muscles tabs me the, video right side me chhota. Client profile
+  Progress ka chart sirf Weight dikhata tha.
+- **Ab:** Exercise page: video upar, uske neeche How to, Form cues, Muscles ek ke neeche ek (tabs nahi); right me
+  Default sets, Details, Used in. Progress chart par chips: Weight, Body fat, Waist, Hips, Chest, Arm … (jo naapa
+  gaya ho), unit aur dates chip ke hisaab se.
+- **Kyun:** Probid 2 Dec (exercise page option b; Progress plan OK).
+- **Updated:** app library/exercises/detail_screen.dart, trainer/client_profile/cp_progress.dart · Decision D-102
+
 ## 2026-12-02 (30) · Package: Monday start, plans change only in the package builder
 - **Pehle:** Package kisi bhi din start ho sakta tha. Running package me plan badalne ke liye Workout / Meal plan tab
   ka "Replace with another plan" assign drawer khulta tha; "Edit details" ek modal tha (sirf naam / price / payment).

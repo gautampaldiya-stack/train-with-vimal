@@ -11,7 +11,7 @@ import '../../../core/widgets/card.dart';
 import '../../../core/widgets/hover.dart';
 import '../../../core/widgets/overlays.dart';
 import '../../../core/widgets/responsive.dart';
-import '../../../core/widgets/tabs.dart';
+import '../../../core/widgets/badge.dart' show AppCount;
 import '../../client/train/train_model.dart' show regionsOf;
 import '../../client/train/train_parts.dart' show BodyMap;
 import '../../../core/widgets/media.dart' show OpenInYoutube;
@@ -37,7 +37,6 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
   List<Map> used = [];
   bool canCreate = false;
   ApiError? error;
-  String tab = 'muscles';
 
   @override
   void initState() {
@@ -107,21 +106,27 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
       onRefresh: _load,
       children: [
         Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: phone ? 12 : 14, children: [_crumb('${x['name']}'), _head(x, phone)]),
-        _defaults(x, phone),
+        // Probid 2 Dec (option b): the video on top, then How to, Form cues and Muscles on one page (no tabs)
         LayoutBuilder(builder: (context, c) {
           if (c.maxWidth < 860) {
             return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: phone ? 14 : 20, children: [
               _video(x, phone),
-              _tabsCard(x, phone, narrow: true),
+              _defaults(x, phone),
+              ..._sections(x, phone, narrow: true),
               _details(x, phone),
               _used(phone),
             ]);
           }
           return Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 20, children: [
-            Expanded(child: _tabsCard(x, phone, narrow: c.maxWidth < 1080)),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 20, children: [
+                _video(x, phone),
+                ..._sections(x, phone, narrow: c.maxWidth < 1040),
+              ]),
+            ),
             SizedBox(
               width: 340,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 20, children: [_video(x, phone), _details(x, phone), _used(phone)]),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 20, children: [_defaults(x, phone), _details(x, phone), _used(phone)]),
             ),
           ]);
         }),
@@ -231,41 +236,36 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
 
   // ─────────────────────────────── How to · Form cues · Muscles
 
-  Widget _tabsCard(Map x, bool phone, {required bool narrow}) {
+  List<Widget> _sections(Map x, bool phone, {required bool narrow}) {
     final how = [for (final s in (x['how_to'] as List? ?? const [])) '$s'];
     final cues = [for (final s in (x['form_cues'] as List? ?? const [])) '$s'];
     final also = [for (final a in (x['also_works'] as List? ?? const [])) a as Map];
-    final body = switch (tab) {
-      'how' => how.isEmpty
-          ? _none('No steps yet.')
-          : Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
-              for (final (i, s) in how.indexed) _stepRow(Text('${i + 1}', style: AppText.s(12, W.w7)), s, phone),
-            ]),
-      'cues' => cues.isEmpty
-          ? _none('No form cues yet.')
-          : Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
-              for (final s in cues) _stepRow(const AppIcon(AppIcons.check, size: 14, color: AppColors.text, stroke: 2.2), s, phone),
-            ]),
-      _ => _muscles(x, also, phone, narrow: narrow),
-    };
-    return AppCard(
-      padding: EdgeInsets.all(phone ? 14 : 20),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: SegmentedTabs<String>(
-            items: [
-              TabItem('how', 'How to', count: how.length),
-              TabItem('cues', 'Form cues', count: cues.length),
-              TabItem('muscles', 'Muscles', count: 1 + also.length),
-            ],
-            value: tab,
-            onChanged: (v) => setState(() => tab = v),
-          ),
-        ),
-        body,
-      ]),
-    );
+    Widget card(String title, int n, Widget body) => AppCard(
+          padding: EdgeInsets.all(phone ? 14 : 20),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [
+            Row(spacing: 8, children: [Text(title, style: AppText.h3.copyWith(fontSize: 16)), AppCount(n)]),
+            body,
+          ]),
+        );
+    return [
+      card(
+          'How to',
+          how.length,
+          how.isEmpty
+              ? _none('No steps yet.')
+              : Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
+                  for (final (i, s) in how.indexed) _stepRow(Text('${i + 1}', style: AppText.s(12, W.w7)), s, phone),
+                ])),
+      card(
+          'Form cues',
+          cues.length,
+          cues.isEmpty
+              ? _none('No form cues yet.')
+              : Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
+                  for (final s in cues) _stepRow(const AppIcon(AppIcons.check, size: 14, color: AppColors.text, stroke: 2.2), s, phone),
+                ])),
+      card('Muscles', 1 + also.length, _muscles(x, also, phone, narrow: narrow)),
+    ];
   }
 
   Widget _none(String t) => Padding(

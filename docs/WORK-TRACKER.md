@@ -637,8 +637,12 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
 12. ✅ (Probid 2 Dec) "Made from past plans" info hatana; info sirf jahan zaroori. *(D-101)*
 13. ✅ (Probid 2 Dec) Builder me plan list search ke saath (dropdown nahi), list ki height theek. *(D-101)*
 14. ✅ (Probid 2 Dec) Client profile History me package: kaunsa package kab se kab tak. *(D-101)*
-15. ⬜ (Probid 2 Dec) Progress tab behtar (body fat etc.) — plan bheja, Probid ka OK baaki.
-16. ⬜ (Probid 2 Dec) Exercise view ka structure change — kaunsi screen, Probid se poochha.
+15. ✅ (Probid 2 Dec) Progress tab: chart par Weight / Body fat / Waist … chips. *(D-102)*
+16. ✅ (Probid 2 Dec) Exercise page: video upar, How to / Form cues / Muscles ek page par (option b). *(D-102)*
+17. ⬜ (Probid 2 Dec) Workout logger: client exercise order badle + save; Core / Superset / Pre-workout / Circuit groups, group ke andar reorder.
+18. ⬜ (Probid 2 Dec) Help & support: gym time / email / phone / WhatsApp admin Settings se edit.
+19. ⬜ (Probid 2 Dec) Automation ek-page builder (date + time picker, steps nahi) + Emails & alerts simple list.
+20. ⬜ (Probid 2 Dec) Light / Dark theme + brand colour (park se bahar).
 
 ### O. Custom Notification (client profile)
 
