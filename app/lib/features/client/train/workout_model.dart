@@ -740,6 +740,35 @@ class WorkoutController extends SafeNotifier {
     changed();
   }
 
+  /// The logger's groups (Probid 2 Dec), like Train's blocks: runs of exercises with the same block name (Cardio,
+  /// Core, Superset A, Circuit · Finisher, Strength), in the order on screen.
+  List<({String name, List<int> idx})> get blocks {
+    final out = <({String name, List<int> idx})>[];
+    for (var i = 0; i < ex.length; i++) {
+      final n = ex[i].blockName;
+      if (out.isNotEmpty && out.last.name == n) {
+        out.last.idx.add(i);
+      } else {
+        out.add((name: n, idx: [i]));
+      }
+    }
+    return out;
+  }
+
+  /// Logger → Reorder (Probid 2 Dec): the exercises in [ids] order. Their sets, rest timers and focus move with
+  /// them; a running rest or hold stays on its set. The order is saved with the workout.
+  void reorderTo(List<String> ids) {
+    final setsBy = {for (var i = 0; i < ex.length && i < sets.length; i++) ex[i].exId: sets[i]};
+    final restId = restAt.$1 >= 0 && restAt.$1 < ex.length ? ex[restAt.$1].exId : null;
+    final h = hold;
+    final holdId = h == null ? null : ex[h.$1].exId;
+    _reorder(ids);
+    sets = [for (final x in ex) setsBy[x.exId] ?? <WSet>[]];
+    if (restId != null) restAt = (ex.indexWhere((x) => x.exId == restId), restAt.$2);
+    if (h != null) hold = (ex.indexWhere((x) => x.exId == holdId), h.$2, h.$3);
+    changed();
+  }
+
   /// Puts the exercises in [ids] order (others keep theirs, after them). Sets are not built yet when this runs.
   void _reorder(List<String> ids) {
     focus.length;
@@ -800,6 +829,8 @@ class WorkoutController extends SafeNotifier {
     }
     _readSkips(j['skipped']);
     _placeReplacements();
+    // the order the client set (Reorder), saved with the workout: the same on another phone
+    if ((j['order'] as List?)?.isNotEmpty == true) _reorder([for (final x in j['order'] as List) '$x']);
     sets = [for (final _ in ex) <WSet>[]];
     for (final s in all) {
       var i = ex.indexWhere((x) => x.peId == s.peId);
@@ -911,6 +942,7 @@ class WorkoutController extends SafeNotifier {
         'paused_at': pausedAt?.toUtc().toIso8601String(),
         'sets': [for (final xs in sets) for (final s in xs) s.toApi()],
         'skipped': skipped.values.toList(),
+        'order': [for (final x in ex) x.exId],
       };
 
   Future<void> _push() async {

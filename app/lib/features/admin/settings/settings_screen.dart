@@ -117,7 +117,7 @@ class _GeneralTabState extends State<_GeneralTab> {
   ApiError? error;
   bool loading = true, saving = false, savedNow = false;
   Map<String, String?> errs = {};
-  final c = {for (final k in ['name', 'email', 'phone', 'address', 'website', 'instagram', 'youtube', 'facebook']) k: TextEditingController()};
+  final c = {for (final k in ['name', 'email', 'phone', 'whatsapp', 'support_hours', 'address', 'website', 'instagram', 'youtube', 'facebook']) k: TextEditingController()};
 
   @override
   void initState() {
@@ -206,12 +206,16 @@ class _GeneralTabState extends State<_GeneralTab> {
     }
   }
 
+  // gym phone / WhatsApp keep "+91 98200 12345" as typed (the app-wide phone rule allows 10 digits only)
+  static final _tel = [FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ]')), LengthLimitingTextInputFormatter(18)];
+
   Widget _field(String key, Widget label, {TextInputType? keyboard, int maxLines = 1, String? placeholder}) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
         label,
         AppTextField(
           controller: c[key],
           placeholder: placeholder,
           keyboard: keyboard,
+          formatters: keyboard == TextInputType.phone ? _tel : null,
           maxLines: maxLines,
           minLines: 1,
           error: errs[key],
@@ -236,11 +240,24 @@ class _GeneralTabState extends State<_GeneralTab> {
         _field('name', Text.rich(TextSpan(text: 'Gym / business name', style: AppText.label, children: [TextSpan(text: '*', style: AppText.label.copyWith(color: AppColors.badText))]))),
         if (phone) ...[
           _field('email', Text('Contact email', style: AppText.label), keyboard: TextInputType.emailAddress),
-          _field('phone', Text('Phone / WhatsApp', style: AppText.label), keyboard: TextInputType.phone),
+          _field('phone', Text('Phone', style: AppText.label), keyboard: TextInputType.phone),
         ] else
           Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
             Expanded(child: _field('email', Text('Contact email', style: AppText.label), keyboard: TextInputType.emailAddress)),
-            Expanded(child: _field('phone', Text('Phone / WhatsApp', style: AppText.label), keyboard: TextInputType.phone)),
+            Expanded(child: _field('phone', Text('Phone', style: AppText.label), keyboard: TextInputType.phone)),
+          ]),
+        // Help & support (Probid 2 Dec): what the client app's Help sheet and About page show.
+        Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
+          Text('Help & support', style: AppText.s(13.5, W.w7)),
+          Text('Clients see these in Help & support and About', style: AppText.descSm),
+        ]),
+        if (phone) ...[
+          _field('whatsapp', Text('WhatsApp', style: AppText.label), keyboard: TextInputType.phone, placeholder: 'Same as phone'),
+          _field('support_hours', Text('Gym hours', style: AppText.label), placeholder: 'Mon–Sat, 9 am – 9 pm'),
+        ] else
+          Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
+            Expanded(child: _field('whatsapp', Text('WhatsApp', style: AppText.label), keyboard: TextInputType.phone, placeholder: 'Same as phone')),
+            Expanded(child: _field('support_hours', Text('Gym hours', style: AppText.label), placeholder: 'Mon–Sat, 9 am – 9 pm')),
           ]),
         _field('address', Text('Address', style: AppText.label), maxLines: phone ? 2 : 1),
         // Social links (Gautam 2026-10-23): one field each instead of the board's single "Website / Instagram".

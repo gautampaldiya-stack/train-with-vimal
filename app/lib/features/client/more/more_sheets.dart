@@ -716,7 +716,7 @@ Future<void> showHelpAboutSheet(BuildContext context, MoreController c, {String?
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
         Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           row(AppIcons.flag, 'Report a problem', 'Something broken or wrong? Tell the gym team', () => s.set(() => s.report = true), first: true),
-          row(AppIcons.phone, 'Gym front desk', [if (phone.isNotEmpty) phone, '${d.gym['hours']}'].join(' · '), () async {
+          row(AppIcons.phone, 'Gym front desk', [if (phone.isNotEmpty) prettyPhone(phone), if ('${d.gym['hours'] ?? ''}'.trim().isNotEmpty) '${d.gym['hours']}'].join(' · '), () async {
             final n = phone.replaceAll(RegExp(r'[^0-9+]'), '');
             if (n.isEmpty) {
               showToast(context, 'Gym front desk', sub: 'Ask ${d.coachFirst} at your next session', kind: ToastKind.info);

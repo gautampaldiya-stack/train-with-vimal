@@ -549,7 +549,7 @@ Future<PastPage> loadPast({String? name, int page = 1}) async {
 class PastDetail {
   PastDetail(this.j)
       : row = PastRow({...j, 'exercises': 0, 'has_pr': false}),
-        groups = _group(j['sets'] as List? ?? const []);
+        groups = _group(j['sets'] as List? ?? const [], [for (final x in (j['order'] as List? ?? const [])) '$x']);
   final Map<String, dynamic> j;
   final PastRow row;
 
@@ -557,7 +557,7 @@ class PastDetail {
   List<Map> get skipped => [for (final x in (j['skipped'] as List? ?? const [])) x as Map];
   final List<({String name, String logType, bool pr, List<Map<String, dynamic>> sets})> groups;
 
-  static List<({String name, String logType, bool pr, List<Map<String, dynamic>> sets})> _group(List sets) {
+  static List<({String name, String logType, bool pr, List<Map<String, dynamic>> sets})> _group(List sets, [List<String> saved = const []]) {
     final order = <String>[];
     final by = <String, List<Map<String, dynamic>>>{};
     for (final s in sets) {
@@ -566,6 +566,11 @@ class PastDetail {
       final k = '${m['exercise']}';
       if (!by.containsKey(k)) order.add(k);
       by.putIfAbsent(k, () => []).add(m);
+    }
+    // the order the client set in the logger wins (Probid 2 Dec); exercises not in it keep the done order, last
+    if (saved.isNotEmpty) {
+      int at(String k) => saved.contains(k) ? saved.indexOf(k) : saved.length + order.indexOf(k);
+      order.sort((a, b) => at(a).compareTo(at(b)));
     }
     return [
       for (final k in order)

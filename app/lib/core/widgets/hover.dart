@@ -22,7 +22,7 @@ class Hover extends StatefulWidget {
 }
 
 class _HoverState extends State<Hover> {
-  bool _h = false, _p = false;
+  bool _h = false, _p = false, _f = false;
   double _scale = 1;
 
   /// The depth for what was pressed (see [Hover]).
@@ -42,6 +42,30 @@ class _HoverState extends State<Hover> {
   @override
   Widget build(BuildContext context) {
     final active = widget.enabled && widget.onTap != null;
+    // Keyboard on web (Probid 2 Dec): Tab / Shift+Tab reach every tappable, Enter or Space taps it, and the
+    // keyboard focus shows the hover look. Always wrapped (enabled flips) so the tree below keeps its state.
+    return FocusableActionDetector(
+      enabled: active,
+      mouseCursor: MouseCursor.defer,
+      onShowFocusHighlight: (v) {
+        if (v != _f) setState(() => _f = v);
+      },
+      // on the web Enter sends ButtonActivateIntent and Space ActivateIntent
+      actions: {
+        ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) => _key()),
+        ButtonActivateIntent: CallbackAction<ButtonActivateIntent>(onInvoke: (_) => _key()),
+      },
+      child: _mouse(context, active),
+    );
+  }
+
+  Object? _key() {
+    if (widget.enabled) widget.onTap?.call();
+    return null;
+  }
+
+  Widget _mouse(BuildContext context, bool active) {
+    final lit = (_h || (_f && active)) && widget.enabled;
     return MouseRegion(
       cursor: active ? (widget.cursor ?? SystemMouseCursors.click) : MouseCursor.defer,
       onEnter: (_) => setState(() => _h = true),
@@ -59,9 +83,9 @@ class _HoverState extends State<Hover> {
                   scale: _p ? _scale : 1,
                   duration: Motion.of(context, Motion.press),
                   curve: Motion.curve,
-                  child: Builder(builder: (context) => widget.builder(context, _h && widget.enabled, _p)),
+                  child: Builder(builder: (context) => widget.builder(context, lit, _p)),
                 )
-              : Builder(builder: (context) => widget.builder(context, _h && widget.enabled, _p)),
+              : Builder(builder: (context) => widget.builder(context, lit, _p)),
         ),
       ),
     );

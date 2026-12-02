@@ -549,6 +549,9 @@ def save_state(wl, data):
     wl.save(update_fields=["started_at", "paused_at", "updated_at"])
     if "skipped" in data:
         set_skipped(wl, data["skipped"])
+    if "order" in data:
+        wl.order = list(dict.fromkeys(str(x) for x in data["order"]))
+        wl.save(update_fields=["order", "updated_at"])
     have = {s.id: s for s in wl.sets.all()}
     by_key = {s.client_key: s for s in have.values() if s.client_key}
     pe_ids = set(ProgramExercise.objects.filter(day=wl.program_day).values_list("id", flat=True)) \

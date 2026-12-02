@@ -164,7 +164,8 @@ def account_page(client, request=None):
                                                      "trainer_reply", "progress", "quiet_on")}
         | {"quiet_from": prefs.quiet_from, "quiet_to": prefs.quiet_to},
         "deletion_on": deletion,
-        "gym": {"name": gym.name, "phone": gym.phone, "email": gym.email, "hours": gym.support_hours},
+        "gym": {"name": gym.name, "phone": gym.phone, "email": gym.email, "hours": gym.support_hours,
+                "whatsapp": gym.whatsapp or gym.phone},
         "version": getattr(settings, "APP_VERSION", "1.0.0"),
     }
 

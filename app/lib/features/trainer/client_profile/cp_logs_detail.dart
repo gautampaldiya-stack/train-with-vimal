@@ -240,11 +240,15 @@ Widget _workout(CpController c, Map r, Map d, _Nav nav) {
     if (inCircuits.contains((s['program_exercise'] as num?)?.toInt())) continue;
     groups.putIfAbsent('${s['exercise']}', () => []).add(s);
   }
-  // Exercises in the order they were done.
+  // Exercises in the order the client set in the logger (Probid 2 Dec); without one, the order they were done.
+  final saved = [for (final x in (d['order'] as List? ?? const [])) '$x'];
+  DateTime first(List<Map> xs) => xs.map((s) => cpParse(s['done_at'])).whereType<DateTime>().fold(DateTime(9999), (m, x) => x.isBefore(m) ? x : m);
   final order = groups.entries.toList()
     ..sort((a, b) {
-      DateTime t(List<Map> xs) => xs.map((s) => cpParse(s['done_at'])).whereType<DateTime>().fold(DateTime(9999), (m, x) => x.isBefore(m) ? x : m);
-      return t(a.value).compareTo(t(b.value));
+      final ia = saved.indexOf(a.key), ib = saved.indexOf(b.key);
+      if (ia >= 0 && ib >= 0) return ia.compareTo(ib);
+      if (ia >= 0 || ib >= 0) return ia >= 0 ? -1 : 1;
+      return first(a.value).compareTo(first(b.value));
     });
   final vol = sets.fold<double>(0, (a, s) => a + ((s['volume'] as num?)?.toDouble() ?? 0));
   final secs = (d['duration_seconds'] as num?)?.toInt() ?? 0;

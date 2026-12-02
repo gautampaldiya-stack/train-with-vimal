@@ -246,6 +246,8 @@ class WorkoutLog(TimeStampedModel):
     # Exercises the client skipped today (Probid 30 Nov): [{exercise, program_exercise, name, reason,
     # replaced_by, replaced_name}]. Exercises the client added (not in the plan) are sets with no program_exercise.
     skipped = models.JSONField(default=list, blank=True)
+    # the order the client did the exercises in (logger → Reorder, Probid 2 Dec): exercise ids
+    order = models.JSONField(default=list, blank=True)
 
     class Meta:
         ordering = ["-date", "-started_at"]

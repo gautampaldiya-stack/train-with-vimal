@@ -32,6 +32,19 @@ class GymProfileSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Use digits, spaces and + only, like +91 98200 12345.")
         return v
 
+    def validate_whatsapp(self, v):
+        # blank = clients use the phone number (Help & support, Probid 2 Dec)
+        v = " ".join(v.split())
+        if v and not PHONE_RE.match(v):
+            raise serializers.ValidationError("Use digits, spaces and + only, like +91 98200 12345.")
+        return v
+
+    def validate_support_hours(self, v):
+        v = " ".join(v.split())
+        if len(v) > 60:
+            raise serializers.ValidationError("Keep it short, 60 characters at most.")
+        return v
+
     def validate_language(self, v):
         if v not in LANGUAGES:
             raise serializers.ValidationError("Pick a language from the list.")

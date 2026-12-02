@@ -1457,6 +1457,7 @@ One workout the client did (or is doing) — the logger screen.
 | `auto_saved` | BooleanField |  |
 | `paused_at` | DateTimeField | optional |
 | `reopened_at` | DateTimeField | optional |
+| `order` | JSONField | exercise ids in the order the client set in the logger (D-103); empty = plan order |
 
 ### WorkoutEdit
 

@@ -40,6 +40,9 @@ flutter devices                                             # lists Chrome, Wind
 flutter run -d chrome --dart-define=API_URL=http://localhost:8000 --dart-define-from-file=firebase.json
 flutter run -d <phone id> --dart-define=API_URL=http://192.168.1.18:8000 --dart-define-from-file=firebase.json
 ```
+Web debug on Windows: use `tool\web_debug.bat` (same as the Chrome line above with `LUCI_CONTEXT=1`). Without it
+Chrome may show many red `net::ERR_INSUFFICIENT_RESOURCES` and `was previously defined but DDC …` lines while the
+debug app loads (Flutter asks for 1000 files at once; this makes it 100). The app itself is fine either way.
 In the app console look for `Push: this android device is saved for the logged-in account` (push ready) or
 `Push off: …` (keys missing). In the console: `r` = hot reload, `R` = restart, `q` = quit.
 

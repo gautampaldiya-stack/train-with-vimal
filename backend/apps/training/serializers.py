@@ -509,9 +509,9 @@ class WorkoutLogSerializer(serializers.ModelSerializer):
         fields = ["id", "assignment", "program_day", "name", "date", "status", "started_at", "finished_at",
                   "duration_seconds", "time_breakdown", "effort", "note", "sets_done", "sets_planned", "auto_saved",
                   "paused_at", "reopened_at", "segments", "sets", "form_videos", "edits", "body_kg", "skipped",
-                  "extra_exercises", "circuits"]
+                  "extra_exercises", "circuits", "order"]
         read_only_fields = ["status", "finished_at", "sets_done", "sets_planned", "auto_saved", "assignment",
-                            "started_at", "paused_at", "reopened_at", "segments", "skipped"]
+                            "started_at", "paused_at", "reopened_at", "segments", "skipped", "order"]
 
     def get_circuits(self, obj):
         """Tracker P: the day's circuits round by round (done, time), for history and the coach."""
@@ -693,6 +693,8 @@ def _skips_field():
 
 class StateSerializer(serializers.Serializer):
     skipped = _skips_field()
+    # the exercise order the client set in the logger (Reorder), Probid 2 Dec
+    order = serializers.ListField(child=serializers.UUIDField(), required=False, max_length=60)
     started_at = serializers.DateTimeField(required=False)
     paused_at = serializers.DateTimeField(required=False, allow_null=True)
     sets = StateSetSerializer(many=True)

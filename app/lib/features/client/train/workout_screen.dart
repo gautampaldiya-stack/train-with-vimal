@@ -420,6 +420,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
 
   Widget _logger(WorkoutController c, bool phone) {
     final keypad = phone && act != null;
+    final heads = {for (final b in c.blocks) b.idx.first: b};
     final list = ListView(
       controller: _scroll,
       padding: EdgeInsets.fromLTRB(0, 10, 0, keypad ? 300 : 24),
@@ -431,6 +432,8 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             if (!c.ex[i].inCircuit || c.isSkipped(i) || c.members(i).first == i) i,
         ].indexed) ...[
           if (n > 0) const Padding(padding: EdgeInsets.only(top: 18), child: Divider(height: 1, thickness: 1, color: AppColors.line)),
+          // the group it starts (Core, Superset A, Cardio, Strength; a circuit has its own card), Probid 2 Dec
+          if (heads[i] case final b? when !c.ex[i].inCircuit) _blockHead(c, b, phone, first: n == 0),
           if (c.ex[i].inCircuit && !c.isSkipped(i)) _circuit(c, i, web: !phone) else _exercise(c, i, web: !phone),
         ],
         // the last exercise has its line too, then ADD EXERCISES at the very end (Probid 30 Nov)
@@ -579,6 +582,110 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             ),
         ]),
       );
+
+  /// A group's label over its first exercise: "CORE · 2 exercises", and Reorder on the right (Probid 2 Dec).
+  Widget _blockHead(WorkoutController c, ({String name, List<int> idx}) b, bool phone, {required bool first}) => Padding(
+        padding: EdgeInsets.fromLTRB(phone ? 14 : 28, first ? 12 : 16, phone ? 8 : 22, 0),
+        child: Row(spacing: 8, children: [
+          Expanded(
+            child: Text.rich(TextSpan(children: [
+              TextSpan(text: b.name.toUpperCase(), style: AppText.s(11.5, W.w8, color: AppColors.accentText, ls: .7)),
+              TextSpan(text: '  ·  ${b.idx.length} ${b.idx.length == 1 ? 'exercise' : 'exercises'}', style: AppText.s(12, W.w5, color: AppColors.muted)),
+            ])),
+          ),
+          if (c.ex.length > 1)
+            Hover(
+              onTap: () => _reorder(c),
+              builder: (_, h, _) => Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(color: h ? AppColors.accentSoft : null, borderRadius: BorderRadius.circular(8)),
+                child: Row(mainAxisSize: MainAxisSize.min, spacing: 5, children: [
+                  const AppIcon(AppIcons.drag, size: 14, color: AppColors.accentText),
+                  Text('Reorder', style: AppText.s(12.5, W.w7, color: AppColors.accentText)),
+                ]),
+              ),
+            ),
+        ]),
+      );
+
+  /// Reorder (Probid 2 Dec): the groups in order, each with its exercises; ↑ ↓ move a group, or an exercise inside
+  /// its group (a circuit's exercises change the round order). Save keeps it for this workout and history.
+  void _reorder(WorkoutController c) {
+    setState(() => act = null);
+    final names = {for (final x in c.ex) x.exId: x.name};
+    var groups = [
+      for (final b in c.blocks) (name: b.name, ids: [for (final i in b.idx) c.ex[i].exId]),
+    ];
+    Widget arrow(AppIconData ic, String tip, VoidCallback? on) => Tooltip(
+          message: tip,
+          child: Hover(
+            onTap: on,
+            builder: (_, h, _) => Container(
+              width: 32,
+              height: 30,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: on != null && h ? AppColors.accentSoft : null, borderRadius: BorderRadius.circular(8)),
+              child: AppIcon(ic, size: 15, color: on == null ? AppColors.line2 : AppColors.text2),
+            ),
+          ),
+        );
+    _ask(
+      title: 'Reorder exercises',
+      sub: 'Do them in the order that suits you today',
+      body: StatefulBuilder(
+        builder: (ctx, set) {
+          void swap<T>(List<T> l, int a, int b) => set(() {
+                final t = l[a];
+                l[a] = l[b];
+                l[b] = t;
+              });
+          // the sheet itself scrolls when the list is long
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
+                for (final (g, b) in groups.indexed)
+                  // flat (Probid 2 Dec): no card, no left / right padding; group title, then its exercises with lines
+                  Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Container(
+                      constraints: const BoxConstraints(minHeight: 36),
+                      alignment: Alignment.centerLeft,
+                      child: Row(children: [
+                        Expanded(
+                          child: Text('${b.name.toUpperCase()}  ·  ${b.ids.length}',
+                              maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(11.5, W.w8, color: AppColors.accentText, ls: .6)),
+                        ),
+                        if (groups.length > 1) ...[
+                          arrow(AppIcons.chevronUpAlt, 'Move group up', g == 0 ? null : () => swap(groups, g, g - 1)),
+                          arrow(AppIcons.chevronDown, 'Move group down', g == groups.length - 1 ? null : () => swap(groups, g, g + 1)),
+                        ],
+                      ]),
+                    ),
+                    for (final (k, id) in b.ids.indexed)
+                      Container(
+                        constraints: const BoxConstraints(minHeight: 42),
+                        alignment: Alignment.centerLeft,
+                        decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+                        child: Row(spacing: 8, children: [
+                          SizedBox(width: 16, child: Text('${k + 1}', style: AppText.s(12.5, W.w7, color: AppColors.muted, tabular: true))),
+                          Expanded(child: Text(names[id] ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(14, W.w6))),
+                          if (b.ids.length > 1) ...[
+                            arrow(AppIcons.chevronUpAlt, 'Move up', k == 0 ? null : () => swap(b.ids, k, k - 1)),
+                            arrow(AppIcons.chevronDown, 'Move down', k == b.ids.length - 1 ? null : () => swap(b.ids, k, k + 1)),
+                          ],
+                        ]),
+                      ),
+                  ]),
+              ]);
+        },
+      ),
+      buttons: (ctx) => [
+        CaButton('Cancel', kind: CaBtnKind.out, onPressed: () => Navigator.of(ctx).pop()),
+        CaButton('Save order', onPressed: () {
+          Navigator.of(ctx).pop();
+          c.reorderTo([for (final b in groups) ...b.ids]);
+          _toast('Order saved', sub: 'Your coach sees the order you did them in', kind: ToastKind.ok);
+        }),
+      ],
+    );
+  }
 
   Widget _dotsBtn(VoidCallback onTap, String label) => Semantics(
         button: true,
@@ -1632,6 +1739,11 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             close();
             _askRestart(c);
           }),
+          if (c.ex.length > 1)
+            _mi('Reorder exercises', icon: AppIcons.drag, sub: 'Change the order for today', onTap: () {
+              close();
+              _reorder(c);
+            }),
         ]));
   }
 
@@ -1665,6 +1777,11 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             close();
             showExerciseDetails(context, exerciseId: x.exId, name: x.name);
           }),
+          if (c.ex.length > 1)
+            _mi('Reorder exercises', icon: AppIcons.drag, sub: 'Change the order for today', onTap: () {
+              close();
+              _reorder(c);
+            }),
           // a circuit's rest comes from the circuit (between exercises / rounds), not from the exercise (tracker P)
           if (!x.inCircuit)
             _mi('Rest timers', icon: AppIcons.clockAlt, sub: x.restLocked ? 'Set by ${c.plan.coachFirst}' : _restsLine(c.rests[i]), onTap: () {

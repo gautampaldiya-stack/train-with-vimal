@@ -18,6 +18,20 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+## 2026-12-02 (32) · Logger groups + client's own exercise order; Help & support contact from Settings
+- **Pehle:** Logger me exercises ek list me the, group (Core / Superset …) nahi dikhta tha, aur client order badal
+  nahi sakta tha. Help & support me gym hours sirf seed se aate the, WhatsApp admin badal nahi sakta tha.
+- **Ab:** Logger me group header (CORE · 2 exercises …) + Reorder; sheet me group ↑ ↓ aur group ke andar exercise ↑ ↓,
+  Save order. Order workout par save hota hai (`WorkoutLog.order`), History aur coach log usi order me. Settings →
+  General me WhatsApp + Gym hours; client Help sheet me dikhte hain.
+  Reorder sheet flat (card / box nahi). Web par keyboard: Tab / Shift+Tab se har button / row par focus, Enter ya
+  Space se tap, Esc se modal band. Web debug ke red console lines (ERR_INSUFFICIENT_RESOURCES) ke liye
+  `app/tool/web_debug.bat`.
+- **Kyun:** Probid 2 Dec (list item 2 aur 4; phir: console errors, keyboard, flat reorder sheet).
+- **Updated:** backend training (model, migration 0017, serializer, save_state), gym serializer, clients/account;
+  app workout_model / workout_screen / train_model / cp_logs_detail / settings_screen / more_sheets; tests
+  test_logger_order, test_client_about · Decision D-103
+
 ## 2026-12-02 (31) · Exercise page video on top; Progress chart chips
 - **Pehle:** Exercise page par How to / Form cues / Muscles tabs me the, video right side me chhota. Client profile
   Progress ka chart sirf Weight dikhata tha.

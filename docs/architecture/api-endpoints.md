@@ -151,7 +151,7 @@ Generated from the Django URL config. Base: `/api/v1/`. Full request/response sh
 | `invite-links/suggest-code/` | GET | InviteLinkViewSet |  |
 | `invite-links/summary/` | GET | InviteLinkViewSet |  |
 | `join/<str:code>/` | GET, POST | JoinLinkView | Public: GET shows the invite page, POST signs up. |
-| `me/account/` | GET | MyAccountView | Client More tab: profile, coach card, plan rows, goal, reminders, deletion date, gym contact. |
+| `me/account/` | GET | MyAccountView | Client More tab: profile, coach card, plan rows, goal, reminders, deletion date, gym contact (`gym`: name, phone, email, hours, whatsapp = WhatsApp or phone; D-103). |
 | `me/activity/` | GET | MyActivityView | Client More → My activity: everything logged in the last 7 days, newest first, by day. |
 | `me/data-export/` | POST | MyDataExportView | Client More → Privacy & data → Download my data: a ZIP is built in the background and the link |
 | `me/onboarding/` | GET, POST, DELETE | MyOnboardingView | Client profile setup: the gym's coaching form in steps (D-36), each saved alone ("Finish later"). `fields[].unit` = the admin's lb / in (the app converts to kg / cm); `extra[].settings.show_if` = a follow-up asked only while its Yes / No is Yes. |
@@ -190,7 +190,7 @@ Generated from the Django URL config. Base: `/api/v1/`. Full request/response sh
 | `settings/branding/apply/` | POST | BrandingApplyView | Makes the draft live. |
 | `settings/branding/logo/` | POST, DELETE | LogoView | PNG / JPG / WebP / SVG, at least 512 x 512, max 5 MB; live at once. |
 | `settings/branding/reset/` | POST | BrandingResetView | Blue + light, live at once. |
-| `settings/gym/` | GET, PATCH | GymProfileView | Gym profile incl. social links `website`, `instagram`, `youtube`, `facebook` (moves `profile_saved_at`) and Regional & defaults (`default_units`, `week_start`, `timezone`, `language`); GET adds `timezones`, `languages`. |
+| `settings/gym/` | GET, PATCH | GymProfileView | Gym profile incl. Help & support `whatsapp` (phone pattern, blank = phone) and `support_hours` (max 60) (D-103), social links `website`, `instagram`, `youtube`, `facebook` (moves `profile_saved_at`) and Regional & defaults (`default_units`, `week_start`, `timezone`, `language`); GET adds `timezones`, `languages`. |
 | `settings/integrations/` | GET | IntegrationListView | whatsapp, email_domain, health with `status`, `config`, `meta` (card line) and `used` (Used in links). |
 | `settings/integrations/<str:kind>/<str:op>/` | POST | IntegrationActionView | op connect / save (`config`: number, domain + `local` (From address part before @, D-55) or types), check (email DNS), disconnect, undo (`status`). WhatsApp off skips WhatsApp sends; a verified domain is the from-address. |
 | `settings/roles/` | GET, PUT | RoleMatrixView | Matrix plus `defaults`, `locked` cells and `counts` (active trainers, active clients). Locked cells keep their value on PUT. |
@@ -396,7 +396,7 @@ Generated from the Django URL config. Base: `/api/v1/`. Full request/response sh
 | `me/workouts/<pk>/retick-sets/` | POST | MyWorkoutViewSet | The logger. Start → tick sets → finish (or discard / restart / clear). |
 | `me/workouts/<pk>/sets/` | POST | MyWorkoutViewSet | The logger. Start → tick sets → finish (or discard / restart / clear). |
 | `me/workouts/<pk>/sets/<set_id>\d+)/` | PATCH, DELETE | MyWorkoutViewSet | The logger. Start → tick sets → finish (or discard / restart / clear). |
-| `me/workouts/<pk>/state/` | PUT | MyWorkoutViewSet | The logger. Start → tick sets → finish (or discard / restart / clear). |
+| `me/workouts/<pk>/state/` | PUT | MyWorkoutViewSet | The logger. Start → tick sets → finish (or discard / restart / clear). Optional `order` = exercise ids in the client's order (D-103, max 60, saved on the workout, returned as `order`). |
 | `me/workouts/exercise-history/` | GET | MyWorkoutViewSet | The logger. Start → tick sets → finish (or discard / restart / clear). |
 | `me/workouts/sync/` | POST | MyWorkoutViewSet | The logger. Start → tick sets → finish (or discard / restart / clear). |
 | `programs/` | GET, POST | ProgramViewSet | Programs page (`tab`, `search`, paginated). Cards carry `can_edit`; trainers see only their own clients. POST needs Use templates (D-39). |
