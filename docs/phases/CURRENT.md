@@ -177,6 +177,8 @@ Updated with every push, so anyone (another Claude session, local Claude Code, a
   program (no field yet, D-16).
 
 ## Doing now
+- 2 Dec (D-108): account deletion done: admin Keep account / Delete now on the client profile, nightly delete after
+  14 days, client Cancel deletion popup.
 - 2 Dec (D-107): Theme part 1 done: client dark theme (More → Units & preferences → Appearance), log-in pages follow
   the phone, one brand colour from admin Branding on client and staff screens. Part 2 done too: coach / admin
   Appearance in My profile → Account.

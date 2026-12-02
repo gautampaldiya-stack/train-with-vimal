@@ -43,6 +43,7 @@ const _tabs = [('all', 'All'), ('active', 'Active'), ('pending', 'Pending'), ('p
 
 const _badges = {
   'active': ('Active', Tone.ok),
+  'deleting': ('Deleting', Tone.bad),
   'pending': ('Pending', Tone.warn),
   'paused': ('Paused', Tone.neutral),
   'at_risk': ('At risk', Tone.bad),

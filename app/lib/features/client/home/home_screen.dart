@@ -6,7 +6,9 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../app/services.dart';
 import '../../../app/unread.dart';
+import '../../../core/api/api_error.dart';
 import '../../../core/icons/app_icons.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/skeleton.dart';
@@ -58,6 +60,32 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
     _life = AppLifecycleListener(onResume: () {
       if (mounted) c.load();
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _askDeletion());
+  }
+
+  static bool _deletionAsked = false;
+
+  /// After log in, a client who asked to delete their account can cancel it straight away (D-108). Once per app run.
+  Future<void> _askDeletion() async {
+    final at = Services.session.me?.json['deletion_requested_at'];
+    if (at == null || _deletionAsked || !mounted) return;
+    _deletionAsked = true;
+    final day = DateTime.parse('$at').toLocal().add(const Duration(days: 14));
+    final cancel = await confirmAction(context,
+        title: 'Your account is being deleted',
+        body: 'Everything you logged goes on ${dayShort(day)}. Want to keep your account?',
+        confirm: 'Cancel deletion',
+        cancel: 'Not now',
+        icon: AppIcons.trash,
+        center: true);
+    if (!cancel || !mounted) return;
+    try {
+      await Services.api.delete('auth/account/delete/');
+      Services.session.patchMe({'deletion_requested_at': null});
+      if (mounted) showToast(context, 'Deletion cancelled', sub: 'Your account stays as it is', kind: ToastKind.ok);
+    } on ApiError catch (e) {
+      if (mounted) showToast(context, 'Could not cancel', sub: e.message, kind: ToastKind.err);
+    }
   }
 
   @override

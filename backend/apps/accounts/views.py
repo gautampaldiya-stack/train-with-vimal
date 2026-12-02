@@ -460,7 +460,7 @@ class DeleteAccountView(APIView):
     """Client More → Delete account. Data is removed after a 14-day grace period
     (the design shows "Cancel deletion" after asking)."""
 
-    GRACE_DAYS = 14
+    from apps.clients.deletion import GRACE_DAYS
 
     def post(self, request):
         if not request.user.is_client:

@@ -259,6 +259,8 @@ CELERY_BEAT_SCHEDULE = {
     "roll-plans": {"task": _R + "roll_plans", "schedule": crontab(minute=5, hour=0)},
     "auto-save-workouts": {"task": _R + "auto_save_workouts", "schedule": crontab(minute="*/15")},
     "purge-deleted": {"task": _R + "purge_deleted", "schedule": crontab(minute=0, hour=3)},
+    "purge-deletion-requests": {"task": "apps.clients.deletion.purge_deletion_requests",
+                                "schedule": crontab(minute=30, hour=3)},  # 14 days after "Delete account" (D-108)
     "purge-notifications": {"task": "apps.notifications.tasks.purge_old_notifications",
                             "schedule": crontab(minute=15, hour=3)},
 }

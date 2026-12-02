@@ -70,6 +70,8 @@ Generated from the Django URL config. Base: `/api/v1/`. Full request/response sh
 | `checkins/<pk>/review/` | POST | CheckinReviewViewSet | Trainer → Check-ins, dashboard 'Check-ins to review', client profile → Logs → check-ins. |
 | `checkins/<pk>/unreview/` | POST | CheckinReviewViewSet | Trainer → Check-ins, dashboard 'Check-ins to review', client profile → Logs → check-ins. |
 | `checkins/counts/` | GET | CheckinReviewViewSet | Trainer → Check-ins, dashboard 'Check-ins to review', client profile → Logs → check-ins. |
+| `clients/<pk>/erase/` | POST | ClientViewSet | Admin → Delete now on a client who asked to delete (D-108): body `confirm` = the client's name; 400 `not_requested` / `invalid`, 403 for others. |
+| `clients/<pk>/keep/` | POST | ClientViewSet | Admin → Keep account (D-108): clears `deletion_requested_at`, tells the client, returns the client. |
 | `clients/<uuid:client_pk>/checkins/` | GET | ClientCheckinLogView | Client profile → Logs → Daily / Weekly check-ins (staff): `?kind=daily/weekly&range=&page=`. One row per |
 | `clients/<uuid:client_pk>/forms/` | GET, POST | ClientFormsView | GET: the tab's list (`sent`) and the library forms to send (`can_send`). |
 | `clients/<uuid:client_pk>/forms/<str:key>/` | GET, POST | ClientFormView | One form of the list: GET the card; POST an action: remind · send_now · stop · start · reset. |

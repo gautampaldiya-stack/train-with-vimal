@@ -22,6 +22,7 @@ import '../clients/clients_parts.dart';
 import 'cp_activity.dart';
 import 'cp_common.dart';
 import 'cp_content.dart';
+import 'cp_deletion.dart';
 import 'cp_forms.dart';
 import 'cp_history.dart';
 import 'cp_logs.dart';
@@ -52,6 +53,7 @@ class TrainerClientProfileScreen extends StatefulWidget {
 
 const _badges = {
   'active': ('Active', Tone.ok),
+  'deleting': ('Deletion requested', Tone.bad),
   'pending': ('Pending', Tone.warn),
   'paused': ('Paused', Tone.neutral),
   'at_risk': ('At risk', Tone.bad),
@@ -104,6 +106,7 @@ class _TrainerClientProfileScreenState extends State<TrainerClientProfileScreen>
                 _crumb(),
                 // a narrow tablet (600–760 wide content) puts the buttons under the name, so the name keeps its room
                 phone ? _headPhone() : LayoutBuilder(builder: (_, k) => k.maxWidth < 720 ? _head(stacked: true) : _head()),
+                ?cpDeletionBar(context, c, admin: widget.admin),
                 phone ? _statsPhone() : _stats(),
               ]),
               UnderlineTabs<String>(

@@ -557,7 +557,7 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
     * ✅ Settings: naya Privacy & security page (who sees data, photo sharing, usage data, change password, logged-in devices, download data, privacy policy, terms, delete account). About me sirf app info (version, What's new, Rate, licences). Help & support: Report a problem + gym contact; Common questions hataye.
     * ✅ Loading: Food, Train, Habits pehli baar skeleton (spinner nahi). Week strip par naya din = neeche skeleton, aas-paas ke din pehle se load (dobara tap turant). Check-ins daily card bhi skeleton.
     * ✅ (i) / info tooltips: phone par tap se khulte (3 sec), button par long press.
-    * ⬜ Account delete (deletion requested, admin ke 2 options): plan bheja, Probid ki haan ka intezaar.
+    * ✅ Account delete (deletion requested, admin ke 2 options): Keep account / Delete now (naam type), 14 din baad apne aap, client ko Cancel deletion popup. *(D-108)*
 
 70f. ◐ Probid 30 Nov 17:51 (10 points)
     * ✅ YouTube video page khichne par atakta nahi: player sirf tap par banta, pehle thumbnail.

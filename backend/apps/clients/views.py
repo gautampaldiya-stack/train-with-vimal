@@ -154,6 +154,43 @@ class ClientViewSet(viewsets.ModelViewSet):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     @action(detail=True, methods=["post"])
+    def erase(self, request, pk=None):
+        """Admin → Delete now on a client who asked to delete their account (D-108). Body `confirm` = the name."""
+        if not request.user.is_admin:
+            return Response({"error": {"code": "forbidden", "message": "Only the admin can delete accounts."}},
+                            status=403)
+        user = self.get_object()
+        if not user.deletion_requested_at:
+            return Response({"error": {"code": "not_requested", "message": "This client has not asked to delete "
+                                       "their account."}}, status=400)
+        typed = " ".join(f"{request.data.get('confirm', '')}".split()).lower()
+        if typed != " ".join(user.full_name.split()).lower():
+            return Response({"error": {"code": "invalid", "message": "Type the client’s name to delete.",
+                                       "fields": {"confirm": ["Type the name exactly as shown."]}}}, status=400)
+        from .deletion import erase_client
+
+        erase_client(user, by=request.user)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @action(detail=True, methods=["post"])
+    def keep(self, request, pk=None):
+        """Admin → Keep account: the deletion request is cancelled and the client is told (D-108)."""
+        if not request.user.is_admin:
+            return Response({"error": {"code": "forbidden", "message": "Only the admin can do this."}}, status=403)
+        user = self.get_object()
+        if not user.deletion_requested_at:
+            return Response({"error": {"code": "not_requested", "message": "There is no deletion request."}},
+                            status=400)
+        user.deletion_requested_at = None
+        user.save(update_fields=["deletion_requested_at"])
+        notify(user, "account_kept", "Your account stays",
+               "The gym cancelled your request to delete your account. Ask them if this was not expected.",
+               channels=["in_app", "push", "email"], actor=request.user)
+        activity_log("kept the account of", "client", actor=request.user, target=user, target_label=user.full_name,
+                     client=user)
+        return Response(ClientDetailSerializer(user, context={"request": request}).data)
+
+    @action(detail=True, methods=["post"])
     def restore(self, request, pk=None):
         cp = get_object_or_404(ClientProfile, user_id=pk, removed_at__isnull=False)
         if not request.user.is_admin:

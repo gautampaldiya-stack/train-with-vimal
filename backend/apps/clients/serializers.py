@@ -15,6 +15,8 @@ User = get_user_model()
 def badge_for(user):
     """Status badge in the Clients table."""
     cp = user.client_profile
+    if user.deletion_requested_at:  # asked to delete their account (D-108)
+        return "deleting"
     if user.status == AccountStatus.ACTIVE:
         if cp.at_risk:
             return "at_risk"
@@ -77,6 +79,7 @@ class ClientRowSerializer(serializers.ModelSerializer):
 
     goal_label = serializers.CharField(source="client_profile.get_goal_display")
     next_checkin = serializers.SerializerMethodField()
+    deletes_on = serializers.SerializerMethodField()
     last_active = serializers.SerializerMethodField()
 
     badge = serializers.SerializerMethodField()
@@ -90,7 +93,12 @@ class ClientRowSerializer(serializers.ModelSerializer):
         model = User
         fields = ["id", "full_name", "email", "phone", "initials", "avatar_color", "avatar", "status", "badge", "gender",
                   "trainer", "onboarding", "goal", "goal_label", "adherence_7d", "at_risk_reason", "date_joined",
-                  "last_seen_at", "last_active", "next_checkin"]
+                  "last_seen_at", "last_active", "next_checkin", "deletion_requested_at", "deletes_on"]
+
+    def get_deletes_on(self, obj):
+        from .deletion import deletes_on
+
+        return deletes_on(obj)
 
     def get_next_checkin(self, obj):
         return next_checkin(obj)

@@ -18,6 +18,17 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+## 2026-12-02 (37) · Account delete: admin ke 2 options + 14 din baad apne aap
+- **Pehle:** Client Delete account dabata tha, coach / admin ko notice jaata tha, par 14 din baad kuch delete nahi hota
+  tha aur admin ke paas koi button nahi tha.
+- **Ab:** Clients list me "Deleting", profile par bar (coach sirf dekhta hai). Admin: Keep account (client ko notice)
+  ya Delete now (naam type karke). Roz 03:30 job 14 din purani request wale accounts delete karta hai. Activity log me
+  naam + payments bachte hain. Client ko app khulne par "Cancel deletion" popup.
+- **Kyun:** Probid 2 Dec (plan OK).
+- **Updated:** backend apps/clients/deletion.py (new), views (erase / keep), serializers (badge deleting, deletes_on),
+  accounts DeleteAccountView, settings beat; app cp_deletion.dart (new), cp_screen, clients_screen, client home;
+  tests/test_account_deletion_d108.py · Decision D-108
+
 ## 2026-12-02 (36) · Client dark theme + brand colour (Theme part 1)
 - **Pehle:** App sirf light tha. Admin Branding ka colour aur Default theme save hote the par app use nahi karta tha.
 - **Ab:** Client: More → Units & preferences → Appearance (Light / Dark / Like my phone), Save par pura app turant
