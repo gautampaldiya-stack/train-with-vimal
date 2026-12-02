@@ -15,7 +15,7 @@ def make_main_links(apps, schema_editor):
     for u in people.distinct():
         if u.id in have:
             continue
-        base = re.sub(r"[^A-Z]", "", (u.first_name or "TWV").upper())[:6] or "TWV"
+        base = re.sub(r"[^A-Z]", "", ((u.full_name or "").split() or ["TWV"])[0].upper())[:6] or "TWV"
         code = f"{base}-{random.randint(1000, 9999)}"
         while InviteLink.objects.filter(code=code).exists():
             code = f"{base}-{random.randint(10000, 99999)}"
