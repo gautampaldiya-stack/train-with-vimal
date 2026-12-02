@@ -14,6 +14,11 @@ import 'tooltip.dart';
 /// Staff screens use button.dart / input.dart instead.
 
 /// Web client pages use slightly smaller controls (40 high buttons, radius 10). Layouts set this.
+/// Client web widths (Probid 2 Dec): main pages (Today, Training, Nutrition, Habits, Progress, Check-ins, Library,
+/// My account) up to [caWideW], two columns; pages opened from them (histories, compare, photos, measurements,
+/// forms) up to [caNarrowW], one column. Both centred, the header on the column's left.
+const double caWideW = 1080, caNarrowW = 760;
+
 class CaWeb extends InheritedWidget {
   const CaWeb({super.key, required this.web, required super.child});
   final bool web;
@@ -153,7 +158,10 @@ class _CaPinnedState extends State<CaPinned> {
       children: [
         Padding(
           padding: web ? const EdgeInsets.fromLTRB(32, 32, 32, 14) : const EdgeInsets.fromLTRB(16, 8, 16, 8),
-          child: web ? Center(child: ConstrainedBox(constraints: BoxConstraints(maxWidth: widget.maxWidth), child: widget.head)) : widget.head,
+          // Align left inside the column: a title narrower than the column sat in the middle (Habits, Probid 2 Dec)
+          child: web
+              ? Center(child: ConstrainedBox(constraints: BoxConstraints(maxWidth: widget.maxWidth), child: Align(alignment: Alignment.centerLeft, child: widget.head)))
+              : widget.head,
         ),
         Expanded(child: widget.body),
       ],

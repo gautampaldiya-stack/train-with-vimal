@@ -7,11 +7,13 @@ Updated with every push, so anyone (another Claude session, local Claude Code, a
 **Full list of done / remaining work: [../WORK-TRACKER.md](../WORK-TRACKER.md)** (update it with every push).
 
 ## Done
-- 2026-12-02 (latest): D-105 client units everywhere: Units & preferences row back (Week starts on removed); kg/lb,
+- 2026-12-02 (latest): D-106 Book session on the client profile (coach + admin, Calendar drawer with the client
+  picked); client web pages in two centred widths (main 1080, inner 760) with one back-link header, Compare weeks
+  cards short. No migration. **Next:** light / dark theme + brand colour.
+- 2026-12-02: D-105 client units everywhere: Units & preferences row back (Week starts on removed); kg/lb,
   cm/in, L/fl oz apply to every client screen (Home, Train, logger, exercise details, Progress, check-ins, Food /
   Water, setup) and to server texts for that client (ContextVar `apps/common/units.py`); staff always kg; weights
-  stored with 2 decimals. **Deploy: migrate checkins 0013, clients 0014.** **Next:** light / dark theme + brand
-  colour (client app first), then staff dark mode.
+  stored with 2 decimals. **Deploy: migrate checkins 0013, clients 0014.**
 - 2026-12-02: D-104 New automation = one page (When / Who / Message, real date + time pickers, send again
   after N days, preview + plain words; old step automations keep the old builder); Emails & alerts = one list with
   On / Off, Preview and Edit drawer. **Deploy: migrate automations 0002, notifications 0008.**

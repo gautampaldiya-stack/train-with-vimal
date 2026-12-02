@@ -8,6 +8,7 @@ import '../../../core/icons/app_icons.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/client.dart' show CaIconBtn;
 import '../../../core/widgets/hover.dart';
+import '../../../core/widgets/responsive.dart';
 import '../../../core/widgets/overlays.dart' show showAppMenu, MenuEntry;
 import '../../../core/widgets/tooltip.dart' show CutText;
 import '../home/home_parts.dart' show ChCard;
@@ -82,9 +83,38 @@ class _ProgressWeeksScreenState extends State<ProgressWeeksScreen> {
 
     final named = _label(m);
     final ink = accent ? AppColors.accentText : AppColors.text2;
+    final back = CaIconBtn(AppIcons.chevronLeft, size: 30, tooltip: 'Week before', onTap: () => go(m.subtract(const Duration(days: 7))));
+    final fwd = Opacity(
+      opacity: canNext ? 1 : .3,
+      child: CaIconBtn(AppIcons.chevronRight, size: 30, tooltip: 'Week after', onTap: canNext ? () => go(next) : () {}),
+    );
+    final label = Builder(
+      builder: (anchor) => Hover(
+        onTap: () => showAppMenu(anchor, [
+          for (var i = 0; i < 16; i++)
+            () {
+              final w = now.subtract(Duration(days: 7 * i));
+              final l = _label(w);
+              return MenuEntry(l, sub: l == _range(w) ? null : _range(w), selected: w == m, onTap: () => go(w));
+            }(),
+        ], width: 220, alignRight: false),
+        builder: (_, h, _) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          decoration: BoxDecoration(color: h ? AppColors.outlineHover : null, borderRadius: BorderRadius.circular(10)),
+          child: Column(children: [
+            Row(mainAxisSize: MainAxisSize.min, spacing: 4, children: [
+              Flexible(child: CutText(named, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(15, W.w8))),
+              const AppIcon(AppIcons.chevronDown, size: 16, color: AppColors.muted),
+            ]),
+            if (named != _range(m)) Text(_range(m), style: AppText.s(11.5, W.w5, color: AppColors.muted)),
+          ]),
+        ),
+      ),
+    );
+    final phone = !_inline(context);
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.fromLTRB(6, 10, 6, 8),
+        padding: phone ? const EdgeInsets.fromLTRB(6, 10, 6, 8) : const EdgeInsets.fromLTRB(8, 10, 8, 10),
         decoration: BoxDecoration(
           color: accent ? AppColors.accentSoft : AppColors.white,
           borderRadius: BorderRadius.circular(14),
@@ -92,47 +122,27 @@ class _ProgressWeeksScreenState extends State<ProgressWeeksScreen> {
         ),
         child: Column(spacing: 4, children: [
           Text(tag, style: AppText.s(11, W.w8, color: ink, ls: 1)),
-          Builder(
-            builder: (anchor) => Hover(
-              onTap: () => showAppMenu(anchor, [
-                for (var i = 0; i < 16; i++)
-                  () {
-                    final w = now.subtract(Duration(days: 7 * i));
-                    final l = _label(w);
-                    return MenuEntry(l, sub: l == _range(w) ? null : _range(w), selected: w == m, onTap: () => go(w));
-                  }(),
-              ], width: 220, alignRight: false),
-              builder: (_, h, _) => Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                decoration: BoxDecoration(color: h ? AppColors.outlineHover : null, borderRadius: BorderRadius.circular(10)),
-                child: Column(children: [
-                  Row(mainAxisSize: MainAxisSize.min, spacing: 4, children: [
-                    Flexible(child: CutText(named, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(15, W.w8))),
-                    const AppIcon(AppIcons.chevronDown, size: 16, color: AppColors.muted),
-                  ]),
-                  if (named != _range(m)) Text(_range(m), style: AppText.s(11.5, W.w5, color: AppColors.muted)),
-                ]),
-              ),
-            ),
-          ),
-          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            CaIconBtn(AppIcons.chevronLeft, size: 30, tooltip: 'Week before', onTap: () => go(m.subtract(const Duration(days: 7)))),
-            Opacity(
-              opacity: canNext ? 1 : .3,
-              child: CaIconBtn(AppIcons.chevronRight, size: 30, tooltip: 'Week after', onTap: canNext ? () => go(next) : () {}),
-            ),
-          ]),
+          // web: ‹ week ▾ › on one row, so the card is short (Probid 2 Dec: no empty space); phone: arrows under it
+          if (phone) ...[
+            label,
+            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [back, fwd]),
+          ] else
+            Row(children: [back, Expanded(child: label), fwd]),
         ]),
       ),
     );
   }
+
+  /// ‹ week ▾ › on one row only when the page is wide enough (a narrow web window keeps the arrows under it).
+  static bool _inline(BuildContext context) => !context.isPhone && MediaQuery.sizeOf(context).width >= 900;
 
   @override
   Widget build(BuildContext context) {
     final d = _d;
     final head = pxHeader('Progress', () => context.go('/progress'), 'Compare weeks', 'Pick two weeks and see what changed');
     final pick = Stack(alignment: Alignment.center, children: [
-      Row(spacing: 12, crossAxisAlignment: CrossAxisAlignment.start, children: [
+      // the gap fits the "vs" chip, so it never sits on the arrows
+      Row(spacing: _inline(context) ? 30 : 12, crossAxisAlignment: CrossAxisAlignment.start, children: [
         _picker('WEEK A', _a, (v) => _a = v, accent: false),
         _picker('WEEK B', _b, (v) => _b = v, accent: true),
       ]),

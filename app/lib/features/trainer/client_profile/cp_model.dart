@@ -17,6 +17,9 @@ class CpController extends SafeNotifier {
   /// Set by the screen: opens the Change trainer drawer (admin only).
   VoidCallback? changeTrainer;
 
+  /// Set by the screen: opens the New session drawer for this client (Probid 2 Dec).
+  VoidCallback? bookSession;
+
   Map detail = const {}, stats = const {}, overview = const {};
   Map<String, int> counts = {};
   bool loading = true;

@@ -17,6 +17,7 @@ import '../../../core/widgets/responsive.dart';
 import '../../../core/widgets/stat.dart';
 import '../../../core/widgets/tabs.dart';
 import '../../admin/clients/admin_client_drawers.dart' show showChangeTrainerDrawer;
+import '../calendar/cal_drawers.dart' show bookSessionFor;
 import '../clients/clients_parts.dart';
 import 'cp_activity.dart';
 import 'cp_common.dart';
@@ -66,6 +67,7 @@ class _TrainerClientProfileScreenState extends State<TrainerClientProfileScreen>
   void initState() {
     super.initState();
     if (_canAssign) c.changeTrainer = _changeTrainer;
+    c.bookSession = _book;
     if (widget.tab != null && CpController.tabs.any((t) => t.$1 == widget.tab)) c.tab = widget.tab!;
     if (widget.log != null) c.logSlot = widget.log!;
     c.load();
@@ -222,6 +224,7 @@ class _TrainerClientProfileScreenState extends State<TrainerClientProfileScreen>
         MenuEntry('Edit profile details', icon: AppIcons.edit, onTap: _edit),
         if (_canAssign) MenuEntry('Change trainer', icon: AppIcons.swap, onTap: _changeTrainer),
         MenuEntry('New package', icon: AppIcons.plus, onTap: _newPackage),
+        MenuEntry('Book a session', icon: AppIcons.calendar, onTap: _book),
         MenuEntry('Send notification', icon: AppIcons.send, onTap: _notify),
         MenuEntry('Send check-in reminder', icon: AppIcons.bell, onTap: _remind),
         MenuEntry('Full history', icon: AppIcons.activity, onTap: () => c.setTab('history')),
@@ -249,6 +252,32 @@ class _TrainerClientProfileScreenState extends State<TrainerClientProfileScreen>
     if (ok == true && mounted) {
       showToast(context, '${c.first} has a new trainer', kind: ToastKind.ok);
       c.refresh();
+    }
+  }
+
+  /// Book session (Probid 2 Dec): the Calendar's New session drawer with this client picked; the admin gets their
+  /// trainer picked too. The Overview's Next session updates right away.
+  bool _booking = false;
+  Future<void> _book() async {
+    if (_booking) return;
+    _booking = true;
+    try {
+      final trainer = '${(((c.overview['about'] as Map?) ?? const {})['trainer'] as Map?)?['id'] ?? ''}';
+      final s = await bookSessionFor(context, admin: widget.admin, clientId: c.id, clientName: c.name, trainerId: trainer);
+      if (s == null || !mounted) return;
+      c.refresh();
+      showToast(context, 'Session booked', sub: '${c.first} · ${s.shortWhen}', kind: ToastKind.ok, action: 'Undo', onAction: () async {
+        try {
+          await Services.api.delete('sessions/${s.id}/?tell_client=false');
+          if (mounted) c.refresh();
+        } on ApiError catch (e) {
+          if (mounted) showToast(context, 'Could not undo', sub: e.message, kind: ToastKind.info);
+        }
+      });
+    } on ApiError catch (e) {
+      if (mounted) showToast(context, 'Could not open the booking', sub: e.message, kind: ToastKind.info);
+    } finally {
+      _booking = false;
     }
   }
 

@@ -69,7 +69,7 @@ class _ClientPrivacyScreenState extends State<ClientPrivacyScreen> {
               child: Align(
                 alignment: Alignment.topLeft,
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 720),
+                  constraints: const BoxConstraints(maxWidth: caNarrowW),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
                     Row(spacing: 10, children: [
                       CaBackBtn(tooltip: 'Back to More', onTap: _back),

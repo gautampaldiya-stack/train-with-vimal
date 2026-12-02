@@ -22,15 +22,16 @@ import '../../../core/widgets/tooltip.dart';
 /// The Progress sub pages (boards `ClientProgress` / `ClientProgressWeb`): History (`/progress/history`),
 /// Progress photos (`/progress/photos`) and Compare (`/progress/compare?a=&b=&pose=`).
 
-/// Page frame: phone padding, or the web column (max 1080) on the light page.
-/// The first [fixed] children (the back link + title by default) stay at the top; the rest scrolls (Probid).
-Widget pxPage(BuildContext context, List<Widget> children, {Widget? bottom, ScrollController? scroll, int fixed = 2}) {
+/// Page frame: phone padding, or the web column (max [maxWidth], one column like every page opened from a main page,
+/// Probid 2 Dec) on the light page. The first [fixed] children (the back link + title by default) stay at the top;
+/// the rest scrolls (Probid).
+Widget pxPage(BuildContext context, List<Widget> children, {Widget? bottom, ScrollController? scroll, int fixed = 2, double maxWidth = caNarrowW}) {
   final phone = context.isPhone;
   final gap = phone ? 12.0 : 16.0;
   Widget column(List<Widget> w) => Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1080),
+          constraints: BoxConstraints(maxWidth: maxWidth),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: gap, children: w),
         ),
       );
@@ -55,7 +56,7 @@ Widget pxPage(BuildContext context, List<Widget> children, {Widget? bottom, Scro
           Expanded(child: body),
           Padding(
             padding: phone ? const EdgeInsets.fromLTRB(16, 0, 16, 12) : const EdgeInsets.fromLTRB(32, 0, 32, 12),
-            child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1080), child: bottom)),
+            child: Center(child: ConstrainedBox(constraints: BoxConstraints(maxWidth: maxWidth), child: bottom)),
           ),
         ]);
   return phone ? page : CaWeb(web: true, child: page);
@@ -200,36 +201,9 @@ class _ProgressHistoryScreenState extends State<ProgressHistoryScreen> {
       if (empty) {
         return pxPage(context, fixed: head.length, [...head, SizedBox(height: 240, child: pxLoading(h.loading ? null : h.error, h.load, 'your history'))]);
       }
-      final sum = _summary();
-      final days = _days();
-      // Web: the top (title, range tabs, chips) and the summary on the right stay put; only the day list
-      // scrolls (Gautam 2026-10-16).
-      return CaWeb(
-        web: true,
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1144),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(32, 32, 32, 16),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: head),
-              ),
-              Expanded(
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Expanded(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(32, 0, 20, 48),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: days),
-                    ),
-                  ),
-                  Padding(padding: const EdgeInsets.only(right: 32), child: SizedBox(width: 340, child: SingleChildScrollView(padding: const EdgeInsets.only(bottom: 24), child: sum))),
-                ]),
-              ),
-            ]),
-          ),
-        ),
-      );
+      // Web: one column like the other pages opened from Progress (Probid 2 Dec); the top (title, range tabs,
+      // chips) stays put, the summary then the days scroll under it.
+      return pxPage(context, fixed: head.length, [...head, _summary(), ..._days()]);
     },
   );
 
@@ -779,8 +753,10 @@ class _ProgressMeasuresScreenState extends State<ProgressMeasuresScreen> {
           }
           // Now: one line each, like a table (Probid 30 Nov: arranged better): name · now · change · since start
           Color tone(double v) => v < 0 ? AppColors.okText : (v > 0 ? AppColors.amberText : AppColors.muted);
+          // wider columns on the web so "11.2 · 11.4 in" and SINCE START fit (Probid 2 Dec)
+          final cw = context.isPhone ? 76.0 : 112.0;
           Widget cell(String t, {Color? ink, bool bold = false}) => SizedBox(
-                width: 72,
+                width: cw,
                 child: Text(t, textAlign: TextAlign.right, maxLines: 1, overflow: TextOverflow.ellipsis,
                     style: AppText.s(bold ? 14 : 12.5, bold ? W.w8 : W.w6, tabular: true, color: ink ?? AppColors.text)),
               );
@@ -790,7 +766,14 @@ class _ProgressMeasuresScreenState extends State<ProgressMeasuresScreen> {
               child: Row(children: [
                 Expanded(child: Text('MEASUREMENT', style: AppText.s(10.5, W.w7, color: AppColors.muted, ls: .5))),
                 for (final t in const ['NOW', 'CHANGE', 'SINCE START'])
-                  SizedBox(width: 72, child: Text(t, textAlign: TextAlign.right, style: AppText.s(10.5, W.w7, color: AppColors.muted, ls: .5))),
+                  SizedBox(
+                    width: cw,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(t, textAlign: TextAlign.right, maxLines: 1, style: AppText.s(10.5, W.w7, color: AppColors.muted, ls: .5)),
+                    ),
+                  ),
               ]),
             ),
           ];

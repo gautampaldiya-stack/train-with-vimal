@@ -97,7 +97,7 @@ class _ClientAboutScreenState extends State<ClientAboutScreen> {
         child: Align(
           alignment: Alignment.topLeft,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1040),
+            constraints: const BoxConstraints(maxWidth: caWideW),
             child: LayoutBuilder(builder: (context, box) {
               final two = box.maxWidth >= 680;
               Widget col(List<Widget> w) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: w);

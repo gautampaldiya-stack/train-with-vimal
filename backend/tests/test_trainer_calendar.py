@@ -151,3 +151,23 @@ def test_clients_cannot_use_the_calendar(client_user):
     assert client_user.get("/api/v1/sessions/").status_code == 403
     assert client_user.get("/api/v1/availability/").status_code == 403
     assert Role.CLIENT
+
+
+def test_book_from_client_profile_shows_as_next_session(trainer, admin):
+    """Book session on the client profile (Probid 2 Dec): the same sessions/ POST, then the Overview's Coaching card
+    shows it as the next session. The admin books any client with that client's trainer."""
+    me = _my_client()
+    days = _free_day()
+    Session.objects.filter(client=me, start__gte=timezone.now()).delete()
+    r = trainer.post("/api/v1/sessions/", {"client": str(me.id), "kind": "one_on_one", "start": _at(days, 9).isoformat(),
+                                           "minutes": 60, "is_call": False, "place": "Gym floor", "tell_client": False},
+                     format="json")
+    assert r.status_code == 201, r.content
+    nxt = trainer.get(f"/api/v1/clients/{me.id}/overview/").json()["coaching"]["next_session"]
+    assert nxt and nxt["id"] == r.json()["id"]
+    other = _other_client()
+    r = admin.post("/api/v1/sessions/", {"client": str(other.user_id), "trainer": str(other.trainer_id),
+                                         "kind": "quick_call", "start": _at(days, 11).isoformat(), "minutes": 30,
+                                         "is_call": True, "tell_client": False}, format="json")
+    assert r.status_code == 201, r.content
+    assert admin.get(f"/api/v1/clients/{other.user_id}/overview/").json()["coaching"]["next_session"]

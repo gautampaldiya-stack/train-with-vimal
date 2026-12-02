@@ -318,7 +318,7 @@ Future<bool?> confirmCancelSession(BuildContext context, CalSession s) {
 // ─────────────────────────────── New session / Move session drawer
 
 class _Form extends SafeNotifier {
-  _Form(this.c, this.move) {
+  _Form(this.c, this.move, [CalClient? pre]) {
     final now = DateTime.now(), today = calDay(now);
     if (move != null) {
       final m = move!;
@@ -343,6 +343,12 @@ class _Form extends SafeNotifier {
       day = d.weekday - 1;
       place.text = c.defaultPlace;
       len.text = '${kind.minutes}';
+      if (pre != null) {
+        // Booked from the client profile: that client, and for the admin their trainer (it can be changed).
+        client = pre.id;
+        clientName = pre.name;
+        if (admin) trainer = pre.trainerId.isNotEmpty ? pre.trainerId : c.trainers.firstOrNull?.$1;
+      }
     }
   }
   final CalendarController c;
@@ -474,8 +480,9 @@ class _Form extends SafeNotifier {
 }
 
 /// New session (no [move]) or Move session. Returns the saved session and, for a move, the one before it (Undo).
-Future<(CalSession, CalSession?)?> showSessionForm(BuildContext context, CalendarController c, {CalSession? move}) {
-  final f = _Form(c, move);
+/// [client] picks the client up front (Book session on the client profile).
+Future<(CalSession, CalSession?)?> showSessionForm(BuildContext context, CalendarController c, {CalSession? move, CalClient? client}) {
+  final f = _Form(c, move, client);
   final clients = c.myClients();
   f.runCheck();
   final phone = context.isPhone;
@@ -767,7 +774,7 @@ Future<(CalSession, CalSession?)?> showSessionForm(BuildContext context, Calenda
   return showAppDrawer<(CalSession, CalSession?)>(
     context,
     title: move == null ? 'New session' : 'Move session',
-    sub: move == null ? (c.admin ? 'Book a client with a trainer' : 'Book one of your clients') : '${move.client} · now ${move.when}',
+    sub: move == null ? (client != null ? 'Book a session with ${client.name.split(' ').first}' : (c.admin ? 'Book a client with a trainer' : 'Book one of your clients')) : '${move.client} · now ${move.when}',
     icon: AppIcons.calStat,
     builder: body,
     footer: (ctx) => phone
@@ -784,6 +791,20 @@ Future<(CalSession, CalSession?)?> showSessionForm(BuildContext context, Calenda
             saveBtn(ctx),
           ],
   ).whenComplete(() => disposeLater([f]));
+}
+
+/// Book session from a client's profile (Probid 2 Dec): the New session drawer with that client picked. The
+/// admin's trainer list is loaded first so their trainer shows in the Trainer pick. Returns the new session.
+Future<CalSession?> bookSessionFor(BuildContext context, {required bool admin, required String clientId, required String clientName, String trainerId = ''}) async {
+  final c = CalendarController(phone: context.isPhone, admin: admin);
+  try {
+    if (admin) await c.loadTrainers();
+    if (!context.mounted) return null;
+    final r = await showSessionForm(context, c, client: CalClient({'id': clientId, 'full_name': clientName, 'trainer': {'id': trainerId}}));
+    return r?.$1;
+  } finally {
+    disposeLater([c]);
+  }
 }
 
 // ─────────────────────────────── My working hours

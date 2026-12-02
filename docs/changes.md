@@ -18,6 +18,19 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+## 2026-12-02 (35) · Book session on the client profile; client web pages same width
+- **Pehle:** Session sirf Calendar se ban sakta tha. Client ke web pages alag alag width me the: kuch 1080 left side,
+  kuch 760 beech me, All history me side summary, Habits ka title beech me, Compare weeks ke cards me khali jagah.
+- **Ab:** Client profile (coach + admin) → Coaching card me Next session / "No session booked" + **Book session**, ⋯ menu
+  me **Book a session**; Calendar wala New session drawer client pehle se chuna hua (admin: trainer bhi), toast + Undo.
+  Client web: main pages 1080 tak, andar ke pages 760 tak, sab beech me; ek jaisa "‹ Back" + title; All history ek
+  column (summary upar); Compare weeks ‹ week › ek line me; Body measurements ke columns web par chaude. Phone same.
+- **Kyun:** Probid 2 Dec (dono plan OK).
+- **Updated:** app trainer/calendar (cal_drawers bookSessionFor, cal_model loadTrainers), client_profile (cp_screen,
+  cp_model, cp_overview), core/widgets/client.dart (caWideW / caNarrowW, CaPinned header left), client progress
+  (pages, weeks), train_history histPage, exercise_details, checkins_parts, more (privacy, profile, about); backend
+  test test_trainer_calendar.py · Decision D-106
+
 ## 2026-12-02 (34) · Units & preferences back; client units everywhere
 - **Pehle:** Client More me Units & preferences row hidden thi. Sab jagah kg / cm / L hi dikhta tha, choice ka koi
   asar nahi tha. Sheet me "Week starts on" bhi tha.

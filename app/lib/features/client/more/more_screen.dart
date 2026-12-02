@@ -192,7 +192,7 @@ class _ClientMoreScreenState extends State<ClientMoreScreen> {
     Widget col(List<Widget> w, double gap) => Align(
           alignment: Alignment.topLeft,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
+            constraints: const BoxConstraints(maxWidth: caNarrowW),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: gap, children: w),
           ),
         );

@@ -515,7 +515,7 @@ class CkPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final x = web ? 32.0 : 16.0;
     Widget center(Widget w) => Center(
-      child: ConstrainedBox(constraints: BoxConstraints(maxWidth: web ? 640 : double.infinity), child: w),
+      child: ConstrainedBox(constraints: BoxConstraints(maxWidth: web ? caNarrowW : double.infinity), child: w),
     );
     return CaWeb(
       web: web,

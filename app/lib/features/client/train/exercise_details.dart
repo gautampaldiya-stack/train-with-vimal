@@ -8,7 +8,8 @@ import '../../../app/units.dart';
 import '../../../core/api/api_error.dart';
 import '../../../core/icons/app_icons.dart';
 import '../../../core/theme/theme.dart';
-import '../../../core/widgets/client.dart' show CaBackBtn;
+import '../../../core/widgets/client.dart' show CaBackBtn, caNarrowW;
+import '../../../core/widgets/responsive.dart';
 import '../../../core/widgets/hover.dart';
 import '../../../core/widgets/media.dart' show YoutubeBox, NetImage, mediaClock, VideoCtl, VideoBox;
 import '../../../core/widgets/skeleton.dart';
@@ -59,7 +60,15 @@ class ExerciseDetailsPage extends StatelessWidget {
                 const SizedBox(width: 16),
               ]),
             ),
-            Expanded(child: ExerciseDetailsBody(exerciseId: exerciseId, clientId: clientId, guide: guide, tab: tab)),
+            // web: the 760 column of every page opened from a main page (Probid 2 Dec)
+            Expanded(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: context.isPhone ? double.infinity : caNarrowW),
+                  child: ExerciseDetailsBody(exerciseId: exerciseId, clientId: clientId, guide: guide, tab: tab),
+                ),
+              ),
+            ),
           ]),
         ),
       );

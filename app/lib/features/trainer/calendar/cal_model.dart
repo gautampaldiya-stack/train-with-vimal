@@ -343,6 +343,13 @@ class CalendarController extends SafeNotifier {
 
   // ─────────────────────────────── Data for the drawers
 
+  /// Admin: the active trainers for the Trainer pick, without loading a week (Book session on a client profile).
+  Future<void> loadTrainers() async {
+    if (!admin || trainers.isNotEmpty) return;
+    final m = await Services.api.get<Map>('trainers/', query: {'tab': 'active', 'page_size': 100});
+    trainers = [for (final t in (m['results'] as List? ?? const [])) ('${(t as Map)['id']}', '${t['full_name']}')];
+  }
+
   Future<List<CalClient>> myClients() async {
     if (clients != null) return clients!;
     // The admin's list is every active client; the trainer's is their own (the server filters).

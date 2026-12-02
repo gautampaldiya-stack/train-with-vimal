@@ -643,7 +643,8 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
 18. ✅ (Probid 2 Dec) Help & support: gym time / email / phone / WhatsApp admin Settings se edit. *(D-103)*
 19. ✅ (Probid 2 Dec) Automation ek-page builder (date + time picker, steps nahi) + Emails & alerts simple list. *(D-104)*
 24. ✅ (Probid 2 Dec) Units & preferences wapas + client ke units pure app me (charts, exercises, logs, workouts, Progress, check-ins, water, setup); Week starts on hataya. *(D-105)*
-25. ⬜ (Probid 2 Dec) Client profile par Book session button (coach + admin), Calendar wala New session drawer client pehle se chuna hua. Plan bheja, OK ka wait.
+25. ✅ (Probid 2 Dec) Client profile par Book session button (coach + admin): Coaching card + ⋯ menu, Calendar wala New session drawer client pehle se chuna hua.
+26. ✅ (Probid 2 Dec) Client web pages: sab pages ek jaisi width (main 1080, andar ke 760, beech me), header ek jaisa, Compare weeks cards chhote. *(D-106)*
 20. ⬜ (Probid 2 Dec) Light / Dark theme + brand colour (park se bahar).
 21. ✅ (Probid 2 Dec) Web debug console me red errors (ERR_INSUFFICIENT_RESOURCES) → Flutter loader issue, `app/tool/web_debug.bat`. *(D-103)*
 22. ✅ (Probid 2 Dec) Web par keyboard se app chale: Tab / Enter / Space / Esc. *(D-103)*

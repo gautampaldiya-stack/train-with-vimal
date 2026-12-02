@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -15,6 +17,7 @@ import 'circuit_log.dart';
 import 'train_model.dart';
 import 'workout_edit.dart' show showEditWorkout;
 import 'workout_model.dart' show SetKind;
+import '../progress/progress_parts.dart' show PxBack;
 import '../../../app/units.dart';
 
 /// Workout History (Probid 19 Nov, Strong's History): a page, not a sheet. Months with their workouts; each workout a
@@ -89,25 +92,23 @@ Widget histPage(BuildContext context, {required String title, String? sub, requi
       ),
     );
   }
-  return Align(
-    alignment: Alignment.topCenter,
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 760),
-      child: ListView(
-        controller: scroll,
-        padding: const EdgeInsets.fromLTRB(32, 24, 32, 48),
-        children: [
-          Row(children: [
-            CaBarText(backTip, icon: AppIcons.chevronLeft, onTap: onBack),
-            const Spacer(),
-            ?action,
-          ]),
-          Padding(padding: const EdgeInsets.only(top: 6, bottom: 18), child: CaPageTitle(title, sub: sub)),
-          ...children,
-        ],
-      ),
-    ),
-  );
+  // Web: the same 760 column and back link as the other pages opened from a main page (Probid 2 Dec); the list
+  // scrolls the full width so the scroll bar sits at the page's edge.
+  return LayoutBuilder(builder: (_, box) {
+    final side = math.max(32.0, (box.maxWidth - caNarrowW) / 2);
+    return ListView(
+      controller: scroll,
+      padding: EdgeInsets.fromLTRB(side, 32, side, 48),
+      children: [
+        Row(children: [
+          Expanded(child: PxBack(backTip, onBack)),
+          ?action,
+        ]),
+        Padding(padding: const EdgeInsets.only(top: 6, bottom: 18), child: CaPageTitle(title, sub: sub)),
+        ...children,
+      ],
+    );
+  });
 }
 
 /// Loading: [cards] grey cards shaped like the real ones, breathing (Probid 19 Nov: skeleton).

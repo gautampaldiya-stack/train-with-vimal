@@ -232,19 +232,26 @@ class CpOverviewTab extends StatelessWidget {
             kv('Onboarding', v((onb['done'] ?? 0) >= (onb['total'] ?? 1) ? 'Done' : '${onb['done']} of ${onb['total']} steps')),
           ]);
         }),
-        if ((o['coaching'] as Map?)?['next_session'] case final Map s)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Row(spacing: 10, children: [
-              cpIcon(AppIcons.calendar, bg: AppColors.infoBg, fg: AppColors.infoText),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
-                  Text('Next session · ${s['kind']}', style: AppText.rowTitle),
-                  Text('${cpDay(s['start'])}, ${cpTime(s['start'])} · ${s['trainer']}', style: AppText.rowSub),
-                ]),
-              ),
-            ]),
-          ),
+        // Next session, or "No session booked"; Book session opens the New session drawer (Probid 2 Dec)
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Row(spacing: 10, children: [
+            cpIcon(AppIcons.calendar, bg: AppColors.infoBg, fg: AppColors.infoText),
+            Expanded(
+              child: switch ((o['coaching'] as Map?)?['next_session']) {
+                final Map s => Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
+                    CutText('Next session · ${s['kind']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.rowTitle),
+                    CutText('${cpDay(s['start'])}, ${cpTime(s['start'])} · ${s['trainer']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.rowSub),
+                  ]),
+                _ => Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
+                    Text('No session booked', style: AppText.rowTitle),
+                    CutText('Book one with ${c.first} here', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.rowSub),
+                  ]),
+              },
+            ),
+            if (c.bookSession != null) Builder(builder: (ctx) => AppButton(ctx.isPhone ? 'Book' : 'Book session', icon: AppIcons.plus, size: BtnSize.sm, onPressed: c.bookSession)),
+          ]),
+        ),
       ]),
     );
   }
