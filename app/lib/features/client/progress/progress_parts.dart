@@ -10,6 +10,7 @@ import '../../../core/widgets/photo_viewer.dart' show photoImage;
 import '../checkins/checkins_parts.dart' show DashedBox;
 import 'progress_model.dart';
 import '../../../core/widgets/tooltip.dart';
+import '../../../app/units.dart';
 
 /// Small pieces of the Progress board (`px-*`), shared by the phone and web layouts.
 
@@ -335,7 +336,7 @@ class PxWeightChart extends StatelessWidget {
     double xp(DateTime d) => .03 + d.difference(x0).inDays / span * .94;
     double yp(double v) => .04 + (ymax - v) / (ymax - ymin) * .92;
     String lab(double v) {
-      final r = (v * 10).round() / 10;
+      final r = (U.wOf(v) * 10).round() / 10; // kg on the axis, shown in the client's unit
       return r == r.roundToDouble() ? '${r.round()}' : '$r';
     }
 
@@ -593,7 +594,12 @@ class MeasureField extends StatefulWidget {
 }
 
 class _MeasureFieldState extends State<MeasureField> {
-  static String _txt(double v) => v == v.roundToDouble() ? '${v.round()}' : '$v';
+  // [value] and [hint] are kg / cm; the box shows and takes the client's unit (D-105).
+  String _txt(double v) {
+    final r = (pxIn(v, widget.unit) * 10).round() / 10;
+    return r == r.roundToDouble() ? '${r.round()}' : '$r';
+  }
+
   late final _t = TextEditingController(text: widget.value == null ? '' : _txt(widget.value!));
 
   @override
@@ -613,12 +619,15 @@ class _MeasureFieldState extends State<MeasureField> {
         textAlign: TextAlign.right,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         style: AppText.s(14, W.w7),
-        onChanged: (s) => widget.onChanged(double.tryParse(s.trim().replaceAll(',', '.'))),
+        onChanged: (s) {
+          final v = double.tryParse(s.trim().replaceAll(',', '.'));
+          widget.onChanged(v == null ? null : (pxOut(v, widget.unit) * 100).round() / 100);
+        },
         decoration: InputDecoration(
           isDense: true,
           hintText: widget.hint == null ? '—' : _txt(widget.hint!),
           hintStyle: AppText.s(14, W.w5, color: AppColors.muted),
-          suffixText: widget.unit,
+          suffixText: pxUnit(widget.unit),
           suffixStyle: AppText.s(12.5, W.w6, color: AppColors.muted),
           contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
           filled: true,

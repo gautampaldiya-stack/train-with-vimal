@@ -11,6 +11,7 @@ import '../../../core/api/api_error.dart';
 import '../home/home_model.dart' show clock;
 import 'checkins_model.dart';
 import 'checkins_parts.dart';
+import '../../../app/units.dart';
 
 /// Daily check-in (board ClientCheckin, `isDaily`): every question on one page, then "Sent to Aman".
 /// [edit] opens today's answers to change them.
@@ -72,7 +73,7 @@ class _DailyCheckinState extends State<DailyCheckin> {
       final sent = a['${q.id}'];
       final v = sent ?? m[q.metric];
       if (q.metric == 'weight') {
-        _v[q.id] = (sent is num ? sent.toDouble() : null) ?? ((((v is num ? v.toDouble() : null) ?? d.todayWeight ?? d.lastWeight ?? 70.0) / q.factor) * 10).round() / 10;
+        _v[q.id] = (sent is num ? (q.fromServer(sent) as num).toDouble() : null) ?? ((((v is num ? v.toDouble() : null) ?? d.todayWeight ?? d.lastWeight ?? 70.0) / q.factor) * 10).round() / 10;
       } else if (v == null) {
         continue;
       } else if (q.type == 'scale') {
@@ -83,7 +84,12 @@ class _DailyCheckinState extends State<DailyCheckin> {
         final o = v is bool ? (v ? 'Yes' : 'No') : (v is num && q.metric == 'sleep_hours' ? hrs(v) : '$v');
         if (q.options.contains(o) || o.toLowerCase().startsWith('other:')) _v[q.id] = q.type == 'yes_no' ? o == 'Yes' : o;
       } else if (q.type == 'number') {
-        if (v is num) _v[q.id] = v.toDouble();
+        // a sent answer is in the coach's unit, a metric in kg / cm: both shown in the client's unit (D-105)
+        if (sent is num) {
+          _v[q.id] = (q.fromServer(sent) as num).toDouble();
+        } else if (v is num) {
+          _v[q.id] = ((v / q.factor) * 10).round() / 10;
+        }
       } else {
         _v[q.id] = '$v';
       }
@@ -313,7 +319,7 @@ class _DailyCheckinState extends State<DailyCheckin> {
       final x = (v as num?)?.toDouble() ?? q.last ?? q.min ?? 0;
       double fit(double n) => n.clamp(q.min ?? -1e9, q.max ?? 1e9).toDouble();
       final last = d.lastWeight, when = d.lastWeightDate;
-      final diff = q.metric == 'weight' && last != null && when != null ? '${kgChange(x * q.factor - last, zero: '±0.0 kg')} since ${dayName(when)}' : _tag(q);
+      final diff = q.metric == 'weight' && last != null && when != null ? '${kgChange(x * q.factor - last, zero: '±0.0 ${U.w}')} since ${dayName(when)}' : _tag(q);
       return CkQCard(
         title: title,
         sub: q.help,

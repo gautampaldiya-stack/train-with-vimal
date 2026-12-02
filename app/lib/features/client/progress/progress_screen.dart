@@ -11,6 +11,7 @@ import '../home/home_parts.dart' show ChBar, ChCard, chSm;
 import 'progress_model.dart';
 import 'progress_parts.dart';
 import 'progress_sheets.dart';
+import '../../../app/units.dart';
 
 /// Progress (boards `ClientProgress` phone and `ClientProgressWeb`): goal weight, Weight / Body / Strength
 /// tabs with a First day vs now compare, the latest photo set, three stat tiles and adherence by week.
@@ -171,7 +172,7 @@ class _ClientProgressScreenState extends State<ClientProgressScreen> {
         AppTooltip(message: tip, child: Semantics(label: 'About your goal', child: const AppIcon(AppIcons.info, size: 15, color: AppColors.muted))),
         const Spacer(),
         if (goal != null && now != null)
-          pxPill(reached ? 'Goal reached' : '${pxK1((now.kg - goal).abs())} kg to go', reached ? PxTone.green : PxTone.blue),
+          pxPill(reached ? 'Goal reached' : '${pxW1((now.kg - goal).abs())} ${U.w} to go', reached ? PxTone.green : PxTone.blue),
       ]),
       Row(spacing: 8, children: [
         cell('Start', start == null ? '—' : pxAmt(start, 'kg'), pxDm(d.startDate)),
@@ -195,7 +196,7 @@ class _ClientProgressScreenState extends State<ClientProgressScreen> {
         child: Row(spacing: 8, children: [
           Expanded(
             child: Text(
-              '${lost >= 0 ? '${pxK1(lost)} kg lost' : '${pxK1(-lost)} kg up'} since ${pxDm(d.startDate)}',
+              '${lost >= 0 ? '${pxW1(lost)} ${U.w} lost' : '${pxW1(-lost)} ${U.w} up'} since ${pxDm(d.startDate)}',
               style: AppText.s(12, W.w6, color: AppColors.muted),
             ),
           ),
@@ -215,7 +216,8 @@ class _ClientProgressScreenState extends State<ClientProgressScreen> {
       onPick: (i) => setState(() => _tab = const ['Weight', 'Body', 'Strength'][i]),
     );
     return Row(spacing: 8, children: [
-      tabs,
+      // shrinks a hair on a narrow phone instead of overflowing next to Compare
+      Flexible(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: tabs)),
       // Compare opens the timeline compare page (Probid 30 Nov); with one photo set it shows day one vs now here
       PxChip('Compare', icon: AppIcons.swapAlt, on: _cmp, onTap: () {
         final d = c.data;
@@ -377,7 +379,7 @@ class _ClientProgressScreenState extends State<ClientProgressScreen> {
           ),
           Expanded(child: pxStatCell('Since start', pxChg(w.kg - start, 'kg'), '${pxDm(d.startDate)} · ${pxAmt(start, 'kg')}', down: w.kg <= start)),
           Expanded(
-            child: pxStatCell('To goal', goal == null ? '—' : (w.kg <= goal ? 'Reached' : '${pxK1(w.kg - goal)} kg'), goal == null ? 'No goal set' : 'Goal ${pxAmt(goal, 'kg')}'),
+            child: pxStatCell('To goal', goal == null ? '—' : (w.kg <= goal ? 'Reached' : '${pxW1(w.kg - goal)} ${U.w}'), goal == null ? 'No goal set' : 'Goal ${pxAmt(goal, 'kg')}'),
           ),
         ]),
       ]),
@@ -682,7 +684,7 @@ Widget pxLoading(Object? error, Future<void> Function() retry, String what) => C
 /// A table row for one measurement line (a pair shows "29.5 · 30", no unit, to fit the column).
 (String, String, String, String, bool?) pxMRow(PxMetric m, List<double> a, List<double> b) {
   final d = m.delta(a, b);
-  return (m.label, m.amt(a, unit: !m.pair), m.amt(b, unit: !m.pair), m.pair ? m.chg(a, b).replaceAll(' ${m.unit}', '') : m.chg(a, b), d < 0 ? true : (d > 0 ? false : null));
+  return (m.label, m.amt(a, unit: !m.pair), m.amt(b, unit: !m.pair), m.pair ? m.chg(a, b).replaceAll(' ${m.shown}', '') : m.chg(a, b), d < 0 ? true : (d > 0 ? false : null));
 }
 
 /// `fd-cap`

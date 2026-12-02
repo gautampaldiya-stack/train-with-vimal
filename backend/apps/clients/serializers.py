@@ -158,11 +158,11 @@ class ClientCreateSerializer(serializers.Serializer):
     date_of_birth = serializers.DateField(required=False, allow_null=True)
     city = serializers.CharField(max_length=80, required=False, allow_blank=True)
     goal = serializers.ChoiceField(choices=Goal.choices, required=False, allow_blank=True)
-    current_weight_kg = serializers.DecimalField(max_digits=5, decimal_places=1, required=False, allow_null=True,
+    current_weight_kg = serializers.DecimalField(max_digits=6, decimal_places=2, required=False, allow_null=True,
                                                  min_value=20, max_value=400)
     height_cm = serializers.DecimalField(max_digits=5, decimal_places=1, required=False, allow_null=True,
                                          min_value=80, max_value=250)
-    target_weight_kg = serializers.DecimalField(max_digits=5, decimal_places=1, required=False, allow_null=True,
+    target_weight_kg = serializers.DecimalField(max_digits=6, decimal_places=2, required=False, allow_null=True,
                                                 min_value=20, max_value=400)
     health_notes = serializers.CharField(required=False, allow_blank=True, max_length=2000)
     trainer = serializers.PrimaryKeyRelatedField(queryset=User.objects.filter(role__in=[Role.TRAINER, Role.ADMIN]),
@@ -204,11 +204,11 @@ class ClientUpdateSerializer(serializers.Serializer):
     goal = serializers.ChoiceField(choices=Goal.choices, required=False, allow_blank=True)
     height_cm = serializers.DecimalField(max_digits=5, decimal_places=1, required=False, allow_null=True,
                                          min_value=80, max_value=250)
-    start_weight_kg = serializers.DecimalField(max_digits=5, decimal_places=1, required=False, allow_null=True,
+    start_weight_kg = serializers.DecimalField(max_digits=6, decimal_places=2, required=False, allow_null=True,
                                                min_value=20, max_value=400)
-    target_weight_kg = serializers.DecimalField(max_digits=5, decimal_places=1, required=False, allow_null=True,
+    target_weight_kg = serializers.DecimalField(max_digits=6, decimal_places=2, required=False, allow_null=True,
                                                 min_value=20, max_value=400)
-    current_weight_kg = serializers.DecimalField(max_digits=5, decimal_places=1, required=False, allow_null=True,
+    current_weight_kg = serializers.DecimalField(max_digits=6, decimal_places=2, required=False, allow_null=True,
                                                 min_value=20, max_value=400)
     target_date = serializers.DateField(required=False, allow_null=True)
     health_notes = serializers.CharField(required=False, allow_blank=True, max_length=2000)

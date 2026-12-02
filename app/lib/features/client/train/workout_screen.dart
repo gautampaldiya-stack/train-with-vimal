@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
+import '../../../app/units.dart';
 import '../../../app/shell/back_nav.dart';
 import '../../../core/icons/app_icons.dart';
 import '../../../core/theme/theme.dart';
@@ -1515,7 +1516,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             borderRadius: BorderRadius.circular(6),
             border: Border.all(color: on ? AppColors.text : (h ? AppColors.line2 : Colors.transparent), width: on ? 1.5 : 1),
           ),
-          child: on ? _editing(text, bwSet ? '+kg' : (ph == null ? '' : c.fmt(x, j, ph))) : Text(
+          child: on ? _editing(text, bwSet ? '+${U.w}' : (ph == null ? '' : c.fmt(x, j, ph))) : Text(
             bwSet ? (text.isEmpty ? 'BW' : 'BW+$text') : (text.isNotEmpty ? text : (ph == null ? '' : c.fmt(x, j, ph))),
             maxLines: 1,
             style: AppText.s(16, W.w5, color: text.isNotEmpty || bwSet ? AppColors.text : AppColors.valPh, tabular: true),
@@ -1897,7 +1898,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               c.fillFrom(i, x.lastTime);
             }),
           if (x.kind == ExKind.weight)
-            _mi(s.bw ? 'Use a weight' : 'Bodyweight', icon: AppIcons.person, sub: s.bw ? 'Type the kg again' : 'Body weight + any added kg', onTap: () {
+            _mi(s.bw ? 'Use a weight' : 'Bodyweight', icon: AppIcons.person, sub: s.bw ? 'Type the ${U.w} again' : 'Body weight + any added ${U.w}', onTap: () {
               close();
               c.toggleBw(i, k);
             }),
@@ -2407,7 +2408,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         Row(children: [
           stat(clockText(total), 'Time'),
           vline(),
-          stat(c.volume > 0 ? '${fmt.format(c.volume.round())} kg' : '—', 'Volume'),
+          stat(c.volume > 0 ? '${fmt.format(U.wOf(c.volume).round())} ${U.w}' : '—', 'Volume'),
           vline(),
           stat('${c.setsDone}/${c.setsAll}', 'Sets'),
           vline(),

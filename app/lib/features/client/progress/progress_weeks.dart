@@ -13,6 +13,7 @@ import '../../../core/widgets/tooltip.dart' show CutText;
 import '../home/home_parts.dart' show ChCard;
 import '../train/exercise_details.dart' show showExerciseDetails;
 import 'progress_pages.dart' show pxHeader, pxPage;
+import '../../../app/units.dart';
 
 /// Progress → Compare weeks (tracker L69 / L70, Probid 30 Nov): week A vs week B side by side. Each week moves with
 /// ‹ ›. Workouts, the best set of every exercise (Bench this week vs last week), meals, check-ins, habits and body,
@@ -163,6 +164,10 @@ class _ProgressWeeksScreenState extends State<ProgressWeeksScreen> {
     }
     final a = (d['a'] as Map?) ?? const {}, b = (d['b'] as Map?) ?? const {};
     Map s(Map side, String k) => (side[k] as Map?) ?? const {};
+    // kg / cm / L from the server, shown in the client's units (D-105)
+    num? kgU(Object? v) => v is num ? U.wOf(v) : null;
+    num? cmU(Object? v) => v is num ? U.lenOf(v) : null;
+    num? lU(Object? v) => v is num ? U.waterOf(v * 1000) : null;
     return pxPage(context, [
       ...head,
       pick,
@@ -170,7 +175,7 @@ class _ProgressWeeksScreenState extends State<ProgressWeeksScreen> {
         _row('Workouts done', s(a, 'workouts')['done_week'], s(b, 'workouts')['done_week'], better: true),
         _row('Workouts completed', s(a, 'workouts')['completed'], s(b, 'workouts')['completed'], unit: '%', better: true),
         _row('Sets done', s(a, 'workouts')['sets'], s(b, 'workouts')['sets'], unit: '%', better: true),
-        _row('Volume per workout', s(a, 'workouts')['volume'], s(b, 'workouts')['volume'], unit: ' kg', better: true),
+        _row('Volume per workout', kgU(s(a, 'workouts')['volume'])?.round(), kgU(s(b, 'workouts')['volume'])?.round(), unit: ' ${U.w}', better: true),
         _row('Time per workout', s(a, 'workouts')['minutes'], s(b, 'workouts')['minutes'], unit: ' min'),
         _row('Missed workouts', s(a, 'workouts')['missed'], s(b, 'workouts')['missed'], better: false),
       ]),
@@ -186,11 +191,11 @@ class _ProgressWeeksScreenState extends State<ProgressWeeksScreen> {
         _row('Sleep', s(a, 'checkins')['sleep'], s(b, 'checkins')['sleep'], unit: ' h', better: true),
         _row('All habits done', s(a, 'habits')['all'], s(b, 'habits')['all'], unit: '%', better: true),
         _row('Steps a day', s(a, 'habits')['steps'], s(b, 'habits')['steps'], better: true),
-        _row('Water a day', s(a, 'habits')['water'], s(b, 'habits')['water'], unit: ' L', better: true),
+        _row('Water a day', lU(s(a, 'habits')['water']), lU(s(b, 'habits')['water']), unit: ' ${U.waterLabel}', better: true),
       ]),
       _card('Body', [
-        _row('Weight change', s(a, 'body')['weight'], s(b, 'body')['weight'], unit: ' kg', signed: true),
-        _row('Waist change', s(a, 'body')['waist'], s(b, 'body')['waist'], unit: ' cm', signed: true),
+        _row('Weight change', kgU(s(a, 'body')['weight']), kgU(s(b, 'body')['weight']), unit: ' ${U.w}', signed: true),
+        _row('Waist change', cmU(s(a, 'body')['waist']), cmU(s(b, 'body')['waist']), unit: ' ${U.len}', signed: true),
       ]),
     ], fixed: 3);
   }
@@ -241,7 +246,7 @@ class _ProgressWeeksScreenState extends State<ProgressWeeksScreen> {
     final byA = {for (final x in a) '${(x as Map)['key']}': x}, byB = {for (final x in b) '${(x as Map)['key']}': x};
     final keys = {...byA.keys, ...byB.keys}.toList()
       ..sort((p, q) => '${(byB[p] ?? byA[p])!['name']}'.compareTo('${(byB[q] ?? byA[q])!['name']}'));
-    String set(Map? m) => m == null ? '—' : '${_f(_n(m['kg']) ?? 0)}×${m['reps'] ?? '-'}';
+    String set(Map? m) => m == null ? '—' : '${_f(U.wOf(_n(m['kg']) ?? 0))}×${m['reps'] ?? '-'}';
     return ChCard(children: [
       Row(children: [
         Expanded(child: Text('Best set per exercise', style: AppText.s(15.5, W.w8))),

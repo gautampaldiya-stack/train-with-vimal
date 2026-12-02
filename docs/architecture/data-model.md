@@ -306,7 +306,7 @@ A filled form. Weekly and daily check-ins are submissions too.
 | `id` | BigAutoField |  |
 | `client` | ForeignKey | → User; indexed |
 | `date` | DateField |  |
-| `weight_kg` | DecimalField |  |
+| `weight_kg` | DecimalField | 6,2 (D-105: 2 decimals so lb reads back) |
 | `source` | CharField |  |
 | `created_at` | DateTimeField |  |
 
@@ -336,7 +336,7 @@ Constraints: uniq_measure_day
 | `client` | ForeignKey | → User; indexed |
 | `label` | CharField |  |
 | `date` | DateField |  |
-| `weight_kg` | DecimalField | optional |
+| `weight_kg` | DecimalField | optional, 6,2 (D-105) |
 | `submission` | ForeignKey | → Submission; optional; indexed |
 
 ### ProgressPhoto
@@ -390,9 +390,9 @@ Send a form to one client later or again and again (Client profile → Send a fo
 | `trainer_since` | DateTimeField | optional; when the current trainer took over (approve, Add client, Change trainer) (D-47) |
 | `goal` | CharField | choices: fat_loss, muscle_gain, strength, recomp, general, event |
 | `height_cm` | DecimalField | optional |
-| `start_weight_kg` | DecimalField | optional |
-| `current_weight_kg` | DecimalField | optional |
-| `target_weight_kg` | DecimalField | optional |
+| `start_weight_kg` | DecimalField | optional, 6,2 (D-105) |
+| `current_weight_kg` | DecimalField | optional, 6,2 (D-105) |
+| `target_weight_kg` | DecimalField | optional, 6,2 (D-105) |
 | `target_date` | DateField | optional; when the client wants to reach the goal (D-46) |
 | `health_notes` | TextField |  |
 | `start_date` | DateField | optional |

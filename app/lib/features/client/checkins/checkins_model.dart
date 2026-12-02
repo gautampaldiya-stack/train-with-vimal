@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../../../app/services.dart';
 import '../../../core/api/api_error.dart';
 import '../home/home_model.dart' show clock, dayShort, inNum, litres;
+import '../../../app/units.dart';
 
 /// Check-ins page (`GET me/checkins/?tab=&before=`): the daily and weekly cards, the numbers on top and
 /// past check-ins. Sending, editing and Undo go through the outbox, so they work offline too.
@@ -194,6 +195,8 @@ class CheckinsController extends SafeNotifier {
   Future<CkRow> send(CkForm f, Map<String, dynamic> answers, {String note = '', Map<String, Map<String, String>>? photos, DateTime? day}) async {
     final now = DateTime.now();
     final on = day ?? now;
+    final mine = answers;
+    answers = f.toServer(answers); // weights / sizes back in the coach's unit (D-105)
     final body = {
       'form': f.id,
       'answers': answers,
@@ -202,7 +205,7 @@ class CheckinsController extends SafeNotifier {
       'date': ymd(on),
     };
     final r = await Services.outbox.enqueue('POST', 'me/submissions/', body, tag: 'checkin:${f.type}');
-    final metrics = _metrics(f, answers, note);
+    final metrics = _metrics(f, mine, note);
     final row = CkRow({
       'id': r is Map ? r['id'] : null,
       'kind': 'sent',
@@ -233,7 +236,7 @@ class CheckinsController extends SafeNotifier {
 
   /// Edit answers of today's daily check-in.
   Future<void> edit(CkForm f, String id, Map<String, dynamic> answers, {String note = ''}) async {
-    final r = await Services.outbox.enqueue('PATCH', 'me/submissions/$id/', {'answers': answers, 'note': note}, tag: 'checkin:edit');
+    final r = await Services.outbox.enqueue('PATCH', 'me/submissions/$id/', {'answers': f.toServer(answers), 'note': note}, tag: 'checkin:edit');
     final d = data?.daily;
     if (d?.sent != null && d!.sent!.id == id) {
       d.sent!.metrics = _metrics(f, answers, note);
@@ -271,7 +274,8 @@ class CheckinsController extends SafeNotifier {
         continue;
       }
       if (v == null || q.metric.isEmpty) continue;
-      m[q.metric] = q.metric == 'sleep_hours' && v is String ? double.tryParse(v.split(' ').first) : v;
+      // [answers] are in the client's unit; metrics are kg / cm like the server's
+      m[q.metric] = q.metric == 'sleep_hours' && v is String ? double.tryParse(v.split(' ').first) : (v is num && q.type == 'number' ? ((v * q.factor) * 100).round() / 100 : v);
     }
     if (note.isNotEmpty) m['note'] = note;
     return m;
@@ -331,12 +335,13 @@ double? _num(Object? v) => v is num ? v.toDouble() : (v is String ? double.tryPa
 
 /// "−0.6 kg" / "+0.3 kg" / "No change"
 String kgChange(double d, {String zero = 'No change'}) {
-  final r = (d * 10).round() / 10;
+  final r = (U.wOf(d) * 10).round() / 10;
   if (r == 0) return zero;
-  return '${r < 0 ? '−' : '+'}${r.abs().toStringAsFixed(1)} kg';
+  return '${r < 0 ? '−' : '+'}${r.abs().toStringAsFixed(1)} ${U.w}';
 }
 
-String kg(double v) => '${v.toStringAsFixed(1)} kg';
+/// A weight in kg as the client reads it: "61.2 kg" / "135.0 lb" (D-105).
+String kg(double v) => U.wFixed(v);
 
 /// "7 h", "6.5 h"
 String hrs(num v) => '${v == v.roundToDouble() ? v.round() : v} h';
@@ -385,7 +390,7 @@ class CheckinsData {
     return [
       ('$s ${s == 1 ? 'day' : 'days'}', 'Daily streak'),
       (due == 0 ? '—' : '${_stats['weekly_on_time']} of $due', 'Weekly on time'),
-      (ch == null ? '—' : kgChange(ch, zero: '0.0 kg'), 'Last weekly change'),
+      (ch == null ? '—' : kgChange(ch, zero: '0.0 ${U.w}'), 'Last weekly change'),
     ];
   }
 }
@@ -461,6 +466,12 @@ class CkWeekly {
 
 class CkForm {
   CkForm(this.j) : questions = [for (final q in (j['questions'] as List? ?? [])) CkQ(q as Map<String, dynamic>)];
+
+  /// Answers typed in the client's units, in the units the server keeps each question in (D-105).
+  Map<String, dynamic> toServer(Map<String, dynamic> answers) {
+    final byId = {for (final q in questions) '${q.id}': q};
+    return {for (final e in answers.entries) e.key: byId[e.key]?.toServer(e.value) ?? e.value};
+  }
   final Map<String, dynamic> j;
   final List<CkQ> questions;
   String get id => '${j['id']}';
@@ -507,8 +518,39 @@ String? compareLine(CkQ q, List<CkQ> all, Object? Function(CkQ q) ans) {
 }
 
 class CkQ {
-  CkQ(this.j);
+  CkQ(Map<String, dynamic> j) : j = _inClientUnits(j);
   final Map<String, dynamic> j;
+
+  /// A weight or size question is asked in the client's own unit (More → Units & preferences, D-105): its unit,
+  /// last answer and limits are turned into kg / lb or cm / in here; [toServer] turns the answer back into the
+  /// coach's unit before it is sent, so the server and the coach read it as always.
+  static Map<String, dynamic> _inClientUnits(Map<String, dynamic> j) {
+    if (j['type'] != 'number') return j;
+    final st = ((j['settings'] as Map?) ?? const {}).cast<String, dynamic>();
+    final metric = '${j['metric'] ?? ''}';
+    final from = st['unit'] as String? ?? (metric == 'weight' ? 'kg' : (metric == 'height' || _lengths.contains(metric) ? 'cm' : null));
+    final to = from == 'kg' || from == 'lb' ? U.w : (from == 'cm' || from == 'in' ? U.len : null);
+    if (from == null || to == null || to == from) return j;
+    final f = _per(from) / _per(to);
+    double? cv(Object? v) => v is num ? ((v * f) * 10).round() / 10 : null;
+    return {
+      ...j,
+      'settings': {...st, 'unit': to, '_from': from, if (st['min'] is num) 'min': cv(st['min']), if (st['max'] is num) 'max': cv(st['max'])},
+      if (j['last'] is num) 'last': cv(j['last']),
+    };
+  }
+
+  /// kg or cm in one [u].
+  static double _per(String u) => switch (u) { 'lb' => 0.45359237, 'in' => 2.54, _ => 1 };
+
+  /// The coach's unit when the client sees another one.
+  String? get _from => settings['_from'] as String?;
+
+  /// An answer typed in the client's unit, in the unit the question is kept in on the server.
+  Object? toServer(Object? v) => _from == null || v is! num ? v : ((v * _per(unit!) / _per(_from!)) * 100).round() / 100;
+
+  /// A saved answer (coach's unit) in the client's unit.
+  Object? fromServer(Object? v) => _from == null || v is! num ? v : ((v * _per(_from!) / _per(unit!)) * 10).round() / 10;
   int get id => (j['id'] as num).toInt();
   String get text => '${j['text']}';
   String get type => '${j['type']}';
@@ -535,7 +577,7 @@ class CkQ {
   String? get unitLabel => unit ?? (metric == 'weight' ? 'kg' : (metric == 'height' || _lengths.contains(metric) ? 'cm' : null));
   static const _lengths = {'waist', 'hips', 'chest', 'abdomen', 'neck', 'bicep_l', 'bicep_r', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r'};
   /// One of the question's units in kg / cm.
-  double get factor => unit == 'lb' ? 0.45359237 : (unit == 'in' ? 2.54 : 1);
+  double get factor => _per(unit ?? 'kg');
   double? _sn(String k) => (settings[k] as num?)?.toDouble();
   /// Number: typed in a plain box instead of − / +.
   bool get asField => settings['input'] == 'field';
@@ -634,7 +676,7 @@ class CkQ {
       final l = labels[scaleOf(v)! - scaleFrom];
       return short && l.isNotEmpty ? l : '${scaleOf(v)} / $scaleTo${l.isEmpty ? '' : ' · $l'}';
     }
-    if (metric == 'weight' && v is num) return kg(v.toDouble());
+    if (metric == 'weight' && v is num) return kg(v.toDouble() * _per(_from ?? unit ?? 'kg'));
     if (type == 'measures' && v is Map) {
       if (v.isEmpty) return null;
       final names = {for (final m in measures) m['key']: m};

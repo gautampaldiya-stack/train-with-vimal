@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../../app/services.dart';
 import '../../../core/api/api_error.dart';
 import '../food/food_model.dart' show DateUtils0, ymd;
+import '../../../app/units.dart';
 
 /// Client Progress tab (boards `ClientProgress` / `ClientProgressWeb`): `GET me/progress/` in one answer.
 /// The weight chart's range (4 wk / 12 wk / 6 mo / All) is filtered here, so switching it needs no request.
@@ -23,23 +24,39 @@ String pxWdm(DateTime d) => DateFormat('EEE, d MMM').format(d);
 /// "71.2" (one decimal, always)
 String pxK1(double v) => ((v * 10).round() / 10).toStringAsFixed(1);
 
+/// [v] in kg or cm turned into the client's unit (kg / lb, cm / in, D-105); other units stay.
+double pxIn(double v, String unit) => switch (unit) { 'kg' || 'kgs' => U.wOf(v), 'cm' => U.lenOf(v), _ => v };
+
+/// What the client typed (in their unit) back into kg / cm.
+double pxOut(double v, String unit) => switch (unit) { 'kg' || 'kgs' => U.kgOf(v), 'cm' => U.cmOf(v), _ => v };
+
+/// The word after the number: 'lb' for a client in pounds, 'in' for inches.
+String pxUnit(String unit) => switch (unit) { 'kg' || 'kgs' => U.w, 'cm' => U.len, _ => unit };
+
 /// "−0.4 kg" · "+15 kg" · "−10 cm" · "−5%". [unit] 'kg' keeps one decimal; 'kgs' (lifts), 'cm' and '%' drop a 0.
+/// [v] is in kg / cm; it shows in the client's unit.
 String pxChg(double v, String unit) {
-  final r = (v * 10).round() / 10;
+  final r = (pxIn(v, unit) * 10).round() / 10;
   final sign = r > 0 ? '+' : (r < 0 ? '−' : '±');
-  return '$sign${pxAmt(r.abs(), unit)}';
+  return '$sign${_amt(r.abs(), unit)}';
 }
 
-String pxAmt(double v, String unit) {
+String pxAmt(double v, String unit) => _amt(pxIn(v, unit), unit);
+
+/// [v] already in the client's unit.
+String _amt(double v, String unit) {
   final r = (v * 10).round() / 10;
   final s = r == r.roundToDouble() ? '${r.round()}' : '$r';
   return switch (unit) {
-    'kg' => '${pxK1(v)} kg',
-    'kgs' => '$s kg',
+    'kg' => '${pxK1(v)} ${U.w}',
+    'kgs' => '$s ${U.w}',
     '%' => '$s%',
-    _ => '$s $unit',
+    _ => '$s ${pxUnit(unit)}',
   };
 }
+
+/// "71.2" from kg, in the client's weight unit (one decimal, always).
+String pxW1(double kg) => pxK1(U.wOf(kg));
 
 class PxWeight {
   PxWeight(this.date, this.kg, {this.id});
@@ -73,12 +90,20 @@ class PxMetric {
   String get key => keys.first;
 
   /// "79.5 cm" · "28.5 · 29 cm" ([unit] false drops the unit, for tables).
+  /// The unit word the client sees ('in' for a client in inches, D-105).
+  String get shown => pxUnit(unit);
+
   String amt(List<double> v, {bool unit = true}) =>
-      pair ? '${pxAmt(v[0], '')} · ${pxAmt(v[1], '')}${unit ? ' ${this.unit}' : ''}'.replaceAll('  ', ' ').trim() : (unit ? pxAmt(v[0], this.unit) : pxAmt(v[0], '').trim());
+      pair ? '${_amt(pxIn(v[0], this.unit), '')} · ${_amt(pxIn(v[1], this.unit), '')}${unit ? ' $shown' : ''}'.replaceAll('  ', ' ').trim() : (unit ? pxAmt(v[0], this.unit) : _amt(pxIn(v[0], this.unit), '').trim());
 
   /// "−1 cm" · "−1 · −0.5 cm"
   String chg(List<double> a, List<double> b) =>
-      pair ? '${pxChg(b[0] - a[0], '').trim()} · ${pxChg(b[1] - a[1], '').trim()} $unit' : pxChg(b[0] - a[0], unit);
+      pair ? '${_sign(pxIn(b[0] - a[0], unit))} · ${_sign(pxIn(b[1] - a[1], unit))} $shown' : pxChg(b[0] - a[0], unit);
+
+  static String _sign(double v) {
+    final r = (v * 10).round() / 10;
+    return '${r > 0 ? '+' : (r < 0 ? '−' : '±')}${_amt(r.abs(), '').trim()}';
+  }
 
   /// Sum of the change (sign for the colour).
   double delta(List<double> a, List<double> b) => [for (var i = 0; i < a.length; i++) b[i] - a[i]].fold(0.0, (x, y) => x + y);
@@ -320,7 +345,7 @@ class ProgressController extends SafeNotifier {
       d.weights = [...d.weights.where((w) => !DateUtils0.same(w.date, day)), PxWeight(day, kg)]..sort((a, b) => a.date.compareTo(b.date));
       notifyListeners();
     }
-    await Services.outbox.enqueue('POST', 'me/weights/', {'date': ymd(day), 'weight_kg': (kg * 10).round() / 10}, tag: 'progress:weight');
+    await Services.outbox.enqueue('POST', 'me/weights/', {'date': ymd(day), 'weight_kg': (kg * 100).round() / 100}, tag: 'progress:weight');
   }
 
   /// Undo of a weigh-in: put the list back as it was and send the old value (or delete the new day).

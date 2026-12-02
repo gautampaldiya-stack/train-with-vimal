@@ -1,3 +1,4 @@
+from apps.common import units
 from django.db.models import Count
 from rest_framework import serializers
 
@@ -616,8 +617,8 @@ class WorkoutRowSerializer(serializers.ModelSerializer):
             else:
                 b = max(work, key=lambda s: (float(s.weight_kg or 0), s.reps or 0))
                 w = float(b.weight_kg or 0)
-                kg = f"{w:g}"
-                load = ("BW" if not w else (f"BW+{kg}" if w > 0 else f"BW−{-w:g}")) if b.is_bodyweight else f"{kg} kg"
+                kg = units.w(abs(w), 2, unit=False)
+                load = ("BW" if not w else (f"BW+{kg}" if w > 0 else f"BW−{kg}")) if b.is_bodyweight else units.w(w, 2)
                 best = f"{load} × {b.reps or 0}"
             out.append({"name": e.name, "sets": len(ss), "best": best})
         return out

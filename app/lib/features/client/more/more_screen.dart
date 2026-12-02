@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../app/router.dart' show confirmLogOut;
 import '../../../app/services.dart';
+import '../../../app/units.dart';
 import '../../../app/unread.dart';
 import '../../../core/icons/app_icons.dart';
 import '../../../core/theme/theme.dart';
@@ -291,7 +292,7 @@ class _ClientMoreScreenState extends State<ClientMoreScreen> {
         moSec('Account'),
         ChCard(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2), gap: 0, children: [
           // D20 (Probid): no Notifications row (the bell opens them) and no Notification settings (the gear on the
-          // Notifications page) or Units & preferences here
+          // Notifications page). Units & preferences is back (D-105, Probid 2 Dec)
           ..._settingsRows(d, web: false),
         ]),
         _logOutButton(wide: true),
@@ -446,6 +447,12 @@ class _ClientMoreScreenState extends State<ClientMoreScreen> {
   List<Widget> _settingsRows(MoData d, {required bool web}) => [
         // one page for every privacy, data and security option, like a normal app's settings (Probid 30 Nov)
         MoMenuRow(first: true, icon: AppIcons.shield, title: 'Privacy & security', sub: 'Password, devices, your data, delete account', onTap: () => context.go('/more/privacy')),
+        MoMenuRow(
+          icon: AppIcons.scale,
+          title: 'Units & preferences',
+          sub: _unitsLine(),
+          onTap: () => showUnitsSheet(context, c),
+        ),
         if (!web) MoMenuRow(icon: AppIcons.pulse, title: 'My activity', sub: 'Everything you logged, newest first', onTap: () => context.go('/more/activity')),
         MoMenuRow(
           icon: AppIcons.bellRing,
@@ -456,6 +463,9 @@ class _ClientMoreScreenState extends State<ClientMoreScreen> {
         MoMenuRow(icon: AppIcons.help, title: 'Help & support', sub: 'Report a problem, contact the gym', onTap: () => _help()),
         MoMenuRow(icon: AppIcons.info, title: 'About', sub: 'App version, what’s new', onTap: () => context.go('/more/about')),
       ];
+
+  /// 'kg · cm · litres' under Units & preferences.
+  String _unitsLine() => '${U.w} · ${U.len} · ${U.oz ? 'fl oz' : 'litres'}';
 
   /// Sound and vibration on "set complete" and "rest is over" (tracker G50). Kept on this phone.
   Future<void> _workoutFeel() async {

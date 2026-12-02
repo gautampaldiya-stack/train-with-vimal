@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/services.dart';
+import '../../../app/units.dart';
 import '../../../core/widgets/tooltip.dart' show CutText;
 import '../../../core/api/api_error.dart';
 import '../../../core/icons/app_icons.dart';
@@ -92,14 +93,15 @@ class _Ex {
   bool get cardio => logType == 'distance';
   bool get timed => logType == 'time';
   bool get body => logType == 'bodyweight_reps';
-  List<String> get cols => cardio ? const ['MIN', 'BPM'] : (timed ? const ['SEC'] : [body ? '+KG' : 'KG', 'REPS']);
+  List<String> get cols => cardio ? const ['MIN', 'BPM'] : (timed ? const ['SEC'] : [body ? '+${U.w.toUpperCase()}' : U.w.toUpperCase(), 'REPS']);
 }
 
+/// A saved weight (kg) as it goes in a box: in the client's unit (D-105).
 String _num(dynamic v) {
   if (v == null) return '';
   final n = v is num ? v.toDouble() : double.tryParse('$v');
   if (n == null) return '';
-  return kg(n);
+  return U.wNum(n);
 }
 
 class _EditPage extends StatefulWidget {
@@ -284,7 +286,7 @@ class _EditPageState extends State<_EditPage> {
       'set_number': n,
       'set_type': s.kind.api,
       'is_bodyweight': s.bw,
-      'weight_kg': e.cardio || e.timed ? null : d(s.kg),
+      'weight_kg': e.cardio || e.timed ? null : (d(s.kg) == null ? null : (U.kgOf(d(s.kg)!) * 100).round() / 100),
       'reps': e.cardio || e.timed ? null : i(s.reps),
       'seconds': e.cardio ? (minutes == null ? null : (minutes * 60).round()) : (e.timed ? i(s.secs) : null),
       'bpm': e.cardio ? i(s.bpm) : null,
@@ -309,7 +311,7 @@ class _EditPageState extends State<_EditPage> {
     }
     if (e.timed) return n('seconds') == null ? '' : '${n('seconds')} s';
     final w = n('weight_kg')?.toDouble() ?? 0;
-    return '${p['bw'] == true ? bwText(w) : '${kg(w)} kg'} × ${n('reps') ?? '—'}';
+    return '${p['bw'] == true ? bwKg(w) : U.wt(w)} × ${n('reps') ?? '—'}';
   }
 
   /// The values of the PREVIOUS set, as they go in the boxes (KG, REPS / SEC / MIN, BPM).
@@ -318,7 +320,7 @@ class _EditPageState extends State<_EditPage> {
     num? n(String k) => p[k] is num ? p[k] as num : num.tryParse('${p[k] ?? ''}');
     if (e.cardio) return [n('seconds') == null ? '' : kg(n('seconds')! / 60), n('bpm') == null ? '' : '${n('bpm')}'];
     if (e.timed) return [n('seconds') == null ? '' : '${n('seconds')}'];
-    return [n('weight_kg') == null ? '' : kg(n('weight_kg')!.toDouble()), n('reps') == null ? '' : '${n('reps')}'];
+    return [n('weight_kg') == null ? '' : U.wNum(n('weight_kg')!), n('reps') == null ? '' : '${n('reps')}'];
   }
 
   List<TextEditingController> _boxes(_Ex e, _Set s) => e.cardio ? [s.secs, s.bpm] : (e.timed ? [s.secs] : [s.kg, s.reps]);
@@ -329,7 +331,7 @@ class _EditPageState extends State<_EditPage> {
     var v = 0.0;
     for (final s in e.sets) {
       if (!s.done || s.kind == SetKind.warmup) continue;
-      final w = double.tryParse(s.kg.text.trim().replaceAll(',', '.')) ?? 0, r = int.tryParse(s.reps.text.trim()) ?? 0;
+      final w = U.kgOf(double.tryParse(s.kg.text.trim().replaceAll(',', '.')) ?? 0), r = int.tryParse(s.reps.text.trim()) ?? 0;
       v += w * r;
     }
     return v;
@@ -786,7 +788,7 @@ class _EditPageState extends State<_EditPage> {
     final vol = _volume(e);
     switch (f) {
       case FocusMetric.volume:
-        return '${fmt.format(vol.round())} kg';
+        return '${fmt.format(U.wOf(vol).round())} ${U.w}';
       case FocusMetric.volumeUp:
         final last = _prevVolume(e);
         if (last == 0) return '+0%';
@@ -796,7 +798,7 @@ class _EditPageState extends State<_EditPage> {
         return '${_reps(e)} reps';
       case FocusMetric.weightReps:
         final r = _reps(e);
-        return '${r == 0 ? '0' : (vol / r).toStringAsFixed(2)} kg';
+        return '${r == 0 ? '0' : (U.wOf(vol) / r).toStringAsFixed(2)} ${U.w}';
     }
   }
 
@@ -875,7 +877,7 @@ class _EditPageState extends State<_EditPage> {
           const Divider(height: 10, color: AppColors.line),
           // like the logger: a weight set can be body weight + any added kg (Probid 20 Nov)
           if (e.logType == 'weight_reps' && !e.body)
-            loggerMi(s.bw ? 'Use a weight' : 'Bodyweight', icon: AppIcons.person, sub: s.bw ? 'Type the kg again' : 'Body weight + any added kg', onTap: () {
+            loggerMi(s.bw ? 'Use a weight' : 'Bodyweight', icon: AppIcons.person, sub: s.bw ? 'Type the ${U.w} again' : 'Body weight + any added ${U.w}', onTap: () {
               close();
               setState(() {
                 s.bw = !s.bw;

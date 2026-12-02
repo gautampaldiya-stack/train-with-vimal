@@ -245,7 +245,7 @@ class _ProgressHistoryScreenState extends State<ProgressHistoryScreen> {
       (
         'Weight change',
         wf != null && wt != null ? pxChg(wt.toDouble() - wf.toDouble(), 'kg') : '—',
-        wf != null && wt != null ? '${pxK1(wf.toDouble())} → ${pxK1(wt.toDouble())}' : 'not enough weigh-ins',
+        wf != null && wt != null ? '${pxW1(wf.toDouble())} → ${pxW1(wt.toDouble())}' : 'not enough weigh-ins',
       ),
     ];
     final rl = HistoryController.ranges.firstWhere((r) => r.$1 == h.range).$2;

@@ -495,14 +495,14 @@ class _RoundStep extends StatelessWidget {
 
 Future<void> showUnitsSheet(BuildContext context, MoreController c) {
   final me = Services.session.me!;
-  final was = {'unit_weight': me.unitWeight, 'unit_length': me.unitLength, 'unit_water': me.unitWater, 'week_start': me.weekStart, 'theme': me.theme};
+  // Week starts on is gone: plans and packages run Monday to Sunday (D-101, Probid 2 Dec). Theme comes back with
+  // the dark theme.
+  final was = {'unit_weight': me.unitWeight, 'unit_length': me.unitLength, 'unit_water': me.unitWater};
   final draft = ValueNotifier(Map<String, String>.of(was));
   const groups = [
     ('Weight', 'unit_weight', [('kg', 'kg'), ('lb', 'lb')]),
     ('Height and measurements', 'unit_length', [('cm', 'cm'), ('in', 'in')]),
     ('Water', 'unit_water', [('l', 'litres'), ('oz', 'fl oz')]),
-    ('Week starts on', 'week_start', [('mon', 'Monday'), ('sun', 'Sunday')]),
-    ('Theme', 'theme', [('light', 'Light'), ('dark', 'Dark'), ('system', 'Like my phone')]),
   ];
   final d = c.data!;
   final kg = (d.goal?['now_kg'] as num?)?.toDouble();
@@ -510,7 +510,7 @@ Future<void> showUnitsSheet(BuildContext context, MoreController c) {
   return showAppSheet(
     context,
     title: 'Units & preferences',
-    sub: 'How numbers and weeks show in the app',
+    sub: 'How weights, sizes and water show everywhere in the app',
     listen: draft,
     footerStretch: true,
     builder: (_) {
@@ -537,7 +537,7 @@ Future<void> showUnitsSheet(BuildContext context, MoreController c) {
             ], pad: 8),
           ]),
         ),
-        moCap('${d.coachFirst} still sees your numbers in the units he uses.'),
+        moCap('${d.coachFirst} still sees your numbers in kg and cm.'),
       ]);
     },
     footer: pxFooter((ctx) => [
@@ -554,7 +554,7 @@ Future<void> showUnitsSheet(BuildContext context, MoreController c) {
         final bits = [
           if (kg != null) moKg(kg, v['unit_weight']!),
           moHeight(d.heightCm, v['unit_length']!),
-          'week starts ${v['week_start'] == 'sun' ? 'Sunday' : 'Monday'}',
+          moWater(water, v['unit_water']!),
         ];
         showToast(context, 'Preferences saved', sub: bits.join(' · '), kind: ToastKind.ok, action: 'Undo',
             onAction: () => c.setPrefs({for (final k in ch.keys) k: was[k]}));

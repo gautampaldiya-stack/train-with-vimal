@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/services.dart';
+import '../../../app/units.dart';
 import '../../../core/api/api_error.dart';
 import '../../../core/util/input_rules.dart';
 
@@ -22,13 +23,21 @@ class SetupField {
         min = (j['min'] as num?)?.toDouble(),
         max = (j['max'] as num?)?.toDouble(),
         maxLen = (j['max_len'] as num?)?.toInt() ?? 2000,
-        unit = '${j['unit'] ?? ''}',
+        unit = _unitOf(j),
         options = [for (final o in (j['options'] as List? ?? const [])) ('${o['value']}', '${o['label']}', o['line'] as String?)],
         icons = {for (final o in (j['options'] as List? ?? const [])) if (o['icon'] != null) '${o['value']}': '${o['icon']}'},
         hints = {for (final o in (j['options'] as List? ?? const [])) if (o['hint'] != null) '${o['value']}': '${o['hint']}'};
   final String key, step, kind, label, help;
   /// The admin's unit for a number ("lb", "in"; empty = kg / cm). Typed in it, sent in kg / cm (Probid 30 Nov).
+  /// When the admin set none, a weight or a size is asked in the client's own units (D-105).
   final String unit;
+  static String _unitOf(Map j) {
+    final u = '${j['unit'] ?? ''}', k = '${j['key']}';
+    if (u.isNotEmpty) return u;
+    if (k.endsWith('_kg')) return U.lb ? 'lb' : '';
+    if (k.endsWith('_cm') || j['kind'] == 'measure') return U.inch ? 'in' : '';
+    return '';
+  }
   double get factor => unit == 'lb' ? 0.45359237 : (unit == 'in' ? 2.54 : 1);
   final bool required;
   final String? other;
@@ -379,7 +388,7 @@ class SetupState extends SafeNotifier {
     final meals = [for (final f in fieldsOf(5)) if (!empty(v[f.key])) f].length;
     return [
       ('Goal', join([label('goal'), label('experience')])),
-      ('About you', join([if (age != null) '$age yrs', if (!empty(v['height_cm'])) '${num1(v['height_cm'])} cm', if (!empty(v['weight_kg'])) '${num1(v['weight_kg'])} kg'])),
+      ('About you', join([if (age != null) '$age yrs', if (!empty(v['height_cm'])) '${num1(v['height_cm'])} ${field('height_cm')?.unit.ifEmpty('cm') ?? 'cm'}', if (!empty(v['weight_kg'])) '${num1(v['weight_kg'])} ${field('weight_kg')?.unit.ifEmpty('kg') ?? 'kg'}'])),
       ('Training', join([if (days != null) '$days days a week', label('workout_place'), label('workout_time')])),
       ('Health', join([injuries.isEmpty ? 'No injuries' : injuries, label('activity_level')])),
       ('Food', join([label('diet_type'), if (v['food_allergies'] == 'no') 'no allergies' else if (label('food_allergies').isNotEmpty) 'allergies: ${label('food_allergies')}'])),

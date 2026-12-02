@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../app/services.dart';
 import '../../../core/api/api_error.dart';
+import '../../../app/units.dart';
 
 /// Data of the client Home (`GET me/home/`) and every write it makes. Writes change the
 /// numbers on screen at once and go through the outbox, so they also work offline.
@@ -360,8 +361,9 @@ class HomeSession {
 final _inNum = NumberFormat.decimalPattern('en_IN');
 String inNum(num v) => _inNum.format(v.round());
 
-/// 1500 → "1.5 L", 3000 → "3 L", 1750 → "1.75 L".
+/// 1500 → "1.5 L", 3000 → "3 L", 1750 → "1.75 L"; "51 fl oz" for a client in ounces (D-105).
 String litres(int ml) {
+  if (U.oz) return '${(ml / U.mlPerOz).round()} fl oz';
   final dec = ml % 1000 == 0 ? 0 : (ml % 500 == 0 ? 1 : 2);
   var s = (ml / 1000).toStringAsFixed(dec);
   if (s.contains('.')) s = s.replaceFirst(RegExp(r'\.?0+$'), '');

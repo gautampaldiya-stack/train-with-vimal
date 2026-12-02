@@ -1,5 +1,6 @@
 """The coach's view of one check-in (review drawer on the trainer dashboard and Check-ins page):
 4 numbers on top, the week's answers with last week beside them, what the client wrote, photos."""
+from apps.common import units
 from datetime import timedelta
 
 from django.db.models import Avg
@@ -14,7 +15,7 @@ def _n(v):
 
 
 def _kg(v):
-    return f"{v:g} kg" if v is not None else "—"
+    return units.w(v, 2)
 
 
 def _week_of(sub):
@@ -128,7 +129,7 @@ def _daily_view(sub):
     water = WaterLog.objects.filter(client=c, date=d).values_list("ml", flat=True).first()
     pwater = WaterLog.objects.filter(client=c, date=d - timedelta(days=1)).values_list("ml", flat=True).first()
     if water:
-        rows.append(("Water", f"{water / 1000:g} L", f"last {pwater / 1000:g} L" if pwater else "", _trend(water, pwater)))
+        rows.append(("Water", units.water(water, 2), f"last {units.water(pwater, 2)}" if pwater else "", _trend(water, pwater)))
     mp = active_meal_plan(c, d)
     if mp:
         per_day = meals_per_day(mp, d)  # the client's own copy, that weekday's meals
@@ -173,7 +174,7 @@ def review_view(sub):
         logged = MealDayState.objects.filter(client=c, date__range=(a, b), status="logged").count()
         meals = round(100 * min(logged, meals_planned) / meals_planned) if meals_planned else None
     kpis = [("Weight", _kg(w)),
-            ("Change", "—" if w is None or pw is None else f"{'−' if w - pw < 0 else '+'}{abs(w - pw):.1f} kg"),
+            ("Change", "—" if w is None or pw is None else units.w_delta(w - pw)),
             ("Workouts", f"{min(done, len(planned))} of {len(planned)}" if planned else "—"),
             ("Meals on plan", f"{meals}%" if mp and meals is not None else "—")]
 
@@ -200,8 +201,8 @@ def review_view(sub):
             rows.append((label, fmt(now_v), _cmp(now_v, last_v, short), _trend(now_v, last_v, up)))
     wv, wl = _water(c, a, b), _water(c, pa, pb)
     if wv is not None:
-        rows.append(("Water", f"{wv:g} L a day" if wv == round(wv, 1) else f"{wv:.1f} L a day",
-                     _cmp(wv, wl, lambda v: f"{v:.1f} L".replace(".0 L", " L")), _trend(wv, wl)))
+        rows.append(("Water", f"{units.water(wv * 1000)} a day",
+                     _cmp(wv, wl, lambda v: units.water(v * 1000)), _trend(wv, wl)))
     sv, sl = _steps(c, a, b), _steps(c, pa, pb)
     if sv is not None:
         rows.append(("Steps", f"{round(sv):,} a day", _cmp(sv, sl, lambda v: f"{round(v):,}"), _trend(sv, sl)))
@@ -223,7 +224,7 @@ def review_view(sub):
 
 def line(sub, weight, rows, note):
     """'Weight 61.8 kg · energy 3/5 · knees sore'."""
-    bits = [f"Weight {weight:g} kg"] if weight is not None else []
+    bits = [f"Weight {units.w(weight, 2)}"] if weight is not None else []
     for k, v, *_ in rows:
         if k == "Energy":
             bits.append("energy " + v.replace(" / ", "/"))

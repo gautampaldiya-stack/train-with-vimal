@@ -105,7 +105,8 @@ class _WeeklyCheckinState extends State<WeeklyCheckin> {
     }
     if (q.metric == 'weight' && v is num) {
       final last = w.lastWeight;
-      return kg(v.toDouble()) + (last != null && v < last ? ' (${kgChange(v - last)})' : '');
+      final kgV = v * q.factor; // the box is in the client's unit
+      return kg(kgV) + (last != null && kgV < last ? ' (${kgChange(kgV - last)})' : '');
     }
     return q.show(v);
   }
@@ -172,7 +173,7 @@ class _WeeklyCheckinState extends State<WeeklyCheckin> {
       try {
         await c.edit(f, row.id!, answers);
         if (!mounted) return;
-        row.j['answers'] = answers;
+        row.j['answers'] = f.toServer(answers);
         setState(() => _editing = false);
         showToast(context, 'Check-in updated', sub: '$coach sees your new answers', kind: ToastKind.ok);
       } catch (e) {
@@ -315,7 +316,8 @@ class _WeeklyCheckinState extends State<WeeklyCheckin> {
     setState(() {
       _v
         ..clear()
-        ..addAll(row.answers.cast<String, Object?>());
+        // sent answers are in the coach's unit: back into the client's for the boxes (D-105)
+        ..addAll({for (final e in row.answers.entries) e.key: f.questions.where((q) => '${q.id}' == e.key).firstOrNull?.fromServer(e.value) ?? e.value});
       for (final q in f.questions) {
         if (q.type == 'short' || q.type == 'long') _texts[q.id] = TextEditingController(text: '${_v['${q.id}'] ?? ''}');
       }

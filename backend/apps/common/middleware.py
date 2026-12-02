@@ -1,6 +1,8 @@
 """Keeps the current request around so activity/audit rows can record who and from where."""
 import threading
 
+from . import units
+
 _local = threading.local()
 
 
@@ -26,7 +28,9 @@ class RequestContextMiddleware:
 
     def __call__(self, request):
         _local.request = request
+        units.reset()
         try:
             return self.get_response(request)
         finally:
             _local.request = None
+            units.reset()

@@ -1,3 +1,4 @@
+from apps.common import units
 import re
 
 from rest_framework import serializers
@@ -339,7 +340,7 @@ def summary_line(sub):
     m = sub.metrics or {}
     parts = []
     if "weight" in m:
-        parts.append(f"Weight {m['weight']} kg")
+        parts.append(f"Weight {units.w(m['weight'])}")
     if "sleep_hours" in m:
         parts.append(f"{m['sleep_hours']} h sleep")
     if "energy" in m:

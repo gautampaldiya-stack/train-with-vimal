@@ -18,6 +18,21 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+## 2026-12-02 (34) · Units & preferences back; client units everywhere
+- **Pehle:** Client More me Units & preferences row hidden thi. Sab jagah kg / cm / L hi dikhta tha, choice ka koi
+  asar nahi tha. Sheet me "Week starts on" bhi tha.
+- **Ab:** Row wapas (phone + web). Client jo units chune (kg/lb, cm/in, litres/fl oz) wahi uske pure app me: Home,
+  Train, workout logger + edit, exercise details charts / records, history, Progress (chart, goal, weeks, compare,
+  measurements, log weight), check-ins, Food / Water / habits, setup. Server ke likhe texts (My activity, History,
+  account, check-in review, PB push) bhi client ke unit me. Data server par kg / cm / ml hi rehta hai; weight ab 2
+  decimal tak save hota hai taaki lb me likha weight wapas same dikhe. Coach / admin hamesha kg / cm / L dekhte hain.
+  "Week starts on" hata diya.
+- **Kyun:** Probid 2 Dec (plan OK), "Week starts on remove kar do".
+- **Updated:** backend common/units.py, accounts/authentication.py, common/middleware.py, activity, training,
+  checkins (model + migration 0013), clients (model + migration 0014, history, account, onboarding), tests
+  test_units_d105.py; app lib/app/units.dart + client screens (more, train, workout, exercise details, progress,
+  checkins, home, food / water, habits, setup) · Decision D-105
+
 ## 2026-12-02 (33) · Automation one page; Emails & alerts simple list
 - **Pehle:** New automation me starters modal + step list (Wait / Send / Form) thi, time sirf half-hour dropdown me.
   Emails & alerts me list + editor + preview teen column me the, message band karne ka switch nahi tha.

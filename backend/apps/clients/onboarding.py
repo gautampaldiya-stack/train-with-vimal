@@ -13,6 +13,7 @@ The onboarding questionnaire is also a Form the admin can edit ("New client ques
 question with no key is an extra one — the app asks it on the last step and its answer is kept with the onboarding
 answers (`onboarding["agree"]["extra"]`, by question id)."""
 
+from apps.common import units
 import re
 from dataclasses import dataclass, field
 from datetime import date
@@ -313,11 +314,11 @@ def text(user, key, value=None):
         d = v if isinstance(v, date) else _parse_date(v)
         return d.strftime("%d %b %Y").lstrip("0") if d else str(v)
     if f.kind == "measure":
-        return f"{v:g} cm"
+        return units.length(v)
     if f.kind == "num":
         if key == "weight_kg" and value is None:  # the form's answer: the weight they started at
             v = ((user.client_profile.onboarding or {}).get("about") or {}).get("weight_kg") or v
-        return f"{float(v):g} cm" if key == "height_cm" else f"{float(v):g} kg"
+        return units.height(v) if key == "height_cm" else units.w(v, 2)
     if f.kind == "phone":
         p = _phone(v)
         if p.startswith("+91") and len(p) == 13:
@@ -357,7 +358,7 @@ def about_items(user):
     now = _num(last.weight_kg) if last else _num(cp.current_weight_kg)
 
     def kg(v):
-        return "—" if v is None else f"{float(v):.1f} kg"
+        return "—" if v is None else units.w_fixed(v)
 
     place = text(user, "workout_place")
     days = cp.workout_days
@@ -376,7 +377,7 @@ def about_items(user):
         {"key": "start_weight", "label": "Start weight", "value": kg(cp.start_weight_kg)},
         {"key": "now", "label": "Now", "value": kg(now)},
         {"key": "goal_weight", "label": "Goal weight", "value": "—" if cp.target_weight_kg is None
-         else f"{float(cp.target_weight_kg):g} kg"},
+         else units.w(cp.target_weight_kg, 2)},
         {"key": "diet", "label": "Diet", "value": text(user, "diet_type")},
         {"key": "trains_at", "label": "Trains at", "value": trains},
         {"key": "experience", "label": "Experience", "value": level},

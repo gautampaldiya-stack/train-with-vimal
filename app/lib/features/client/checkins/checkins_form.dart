@@ -178,7 +178,7 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
     try {
       final r = await Services.outbox.enqueue('POST', 'me/submissions/', {
         'request': _id,
-        'answers': answers,
+        'answers': _f!.toServer(answers), // weights / sizes in the coach's unit (D-105)
         if (photos.isNotEmpty) 'photos': photos,
       }, tag: 'form');
       await saveFormDraft(_id, null);

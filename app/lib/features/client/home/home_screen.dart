@@ -26,6 +26,7 @@ import 'home_parts.dart';
 import 'home_sheets.dart';
 import '../water/water.dart';
 import '../../../core/widgets/tooltip.dart';
+import '../../../app/units.dart';
 
 /// Client Home (boards `ClientHome` phone and `ClientHomeWeb`). Phone: one column of cards over
 /// the bottom tabs. Wider: the web panel with two columns (one column while the panel is narrow).
@@ -653,7 +654,14 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
   }
 
   String _sign(num v, String unit) => '${v > 0 ? '+' : v < 0 ? '−' : '±'}${_one(v.abs().toDouble())}$unit';
-  String _one(double v) => v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1);
+  String _one(double v) {
+    final r = (v * 10).round() / 10;
+    return r == r.roundToDouble() ? '${r.round()}' : r.toStringAsFixed(1);
+  }
+
+  /// kg → the client's unit (D-105), then [_one].
+  String _w(double kg) => _one(U.wOf(kg));
+  String _wSign(double kg) => _sign(U.wOf(kg), ' ${U.w}');
   double _d(dynamic v) => v is num ? v.toDouble() : double.tryParse('$v') ?? 0;
   String _since(dynamic v) => v == null ? 'start' : DateFormat('d MMM').format(DateTime.parse('$v'));
 
@@ -682,8 +690,8 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
           final ch = w['change'] == null ? null : _d(w['change']);
           final down = goal == null || start == null || goal < start;
           body = [
-            big('${_one(now)} kg', ch == null ? null : '${_sign(ch, ' kg')} since start', ch == null ? null : good(ch, up: !down)),
-            if (start != null) line('Start ${_one(start)} kg${goal == null ? '' : ' · Goal ${_one(goal)} kg · ${_one((now - goal).abs())} kg to go'}'),
+            big('${_w(now)} ${U.w}', ch == null ? null : '${_wSign(ch)} since start', ch == null ? null : good(ch, up: !down)),
+            if (start != null) line('Start ${_w(start)} ${U.w}${goal == null ? '' : ' · Goal ${_w(goal)} ${U.w} · ${_w((now - goal).abs())} ${U.w} to go'}'),
             from('From your weigh-ins (check-ins and Progress)'),
           ];
         }
@@ -695,7 +703,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
           final ch = _d(f['change']);
           body = [
             big('${_one(_d(f['now']))}%', '${_sign(ch, '%')} since ${_since(f['since'])}', good(ch, up: false)),
-            line('Start ${_one(_d(f['start']))}%${f['fat_kg'] == null ? '' : ' · Fat mass ${_one(_d(f['fat_kg']))} kg${f['fat_kg_change'] == null ? '' : ' (${_sign(_d(f['fat_kg_change']), ' kg')})'}'}'),
+            line('Start ${_one(_d(f['start']))}%${f['fat_kg'] == null ? '' : ' · Fat mass ${_w(_d(f['fat_kg']))} ${U.w}${f['fat_kg_change'] == null ? '' : ' (${_wSign(_d(f['fat_kg_change']))})'}'}'),
             from('From your body measurements; fat mass = weight × body fat %'),
           ];
         }
@@ -707,8 +715,8 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
           final ch = _d(m['change']);
           final est = m['estimated'] == true;
           body = [
-            big('${_one(_d(m['now']))} kg', '${_sign(ch, ' kg')} since ${_since(m['since'])}', good(ch, up: true)),
-            line('${est ? 'Lean mass' : 'Muscle mass'} · start ${_one(_d(m['start']))} kg'),
+            big('${_w(_d(m['now']))} ${U.w}', '${_wSign(ch)} since ${_since(m['since'])}', good(ch, up: true)),
+            line('${est ? 'Lean mass' : 'Muscle mass'} · start ${_w(_d(m['start']))} ${U.w}'),
             from(est ? 'Worked out from weight and body fat (lean mass = weight − fat). Log muscle mass for the exact number.' : 'From your muscle mass measurements'),
           ];
         }
@@ -725,7 +733,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
             for (final l in lifts.take(3))
               Row(spacing: 8, children: [
                 Expanded(child: CutText('${l['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13, W.w6))),
-                Text('${_one(_d(l['start']))} → ${_one(_d(l['now']))} kg', style: AppText.s(12.5, W.w4, color: AppColors.text2)),
+                Text('${_w(_d(l['start']))} → ${_w(_d(l['now']))} ${U.w}', style: AppText.s(12.5, W.w4, color: AppColors.text2)),
                 SizedBox(width: 56, child: Text(_sign(_d(l['pct']), '%'), textAlign: TextAlign.right, style: AppText.s(12.5, W.w7, color: _d(l['pct']) > 0 ? AppColors.okText : AppColors.muted))),
               ]),
             from('Best estimated 1-rep max (Epley) of the first day vs the latest day, each exercise lifted on 2+ days'),

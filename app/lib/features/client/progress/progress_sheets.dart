@@ -18,6 +18,7 @@ import '../food/food_parts.dart' show NumStepper, fdCap;
 import 'progress_model.dart';
 import 'progress_parts.dart';
 import '../../../core/widgets/tooltip.dart';
+import '../../../app/units.dart';
 
 /// Sheets of the Progress tab (boards `ClientProgress` / `ClientProgressWeb`): Log weight, workouts done, a lift,
 /// a photo set, Add photos and a History day.
@@ -84,12 +85,14 @@ class PxQuick extends StatelessWidget {
 
 // ─────────────────────────────── Log weight
 
+/// [v] is in the client's unit (kg or lb, D-105), steps of 0.1; [kg] is what is saved.
 class _Lw extends SafeNotifier {
-  _Lw(this.kg, this.day);
-  double kg;
+  _Lw(double kg, this.day) : v = (U.wOf(kg) * 10).round() / 10;
+  double v;
   DateTime day;
-  void set(double v) {
-    kg = ((v.clamp(30, 200)) * 10).round() / 10;
+  double get kg => (U.kgOf(v) * 100).round() / 100;
+  void set(double x) {
+    v = ((x.clamp(U.wOf(30), U.wOf(200))) * 10).round() / 10;
     notifyListeners();
   }
 
@@ -134,11 +137,11 @@ Future<void> showLogWeight(BuildContext context, ProgressController c, {ValueCha
     onSaved?.call(day);
     if (!context.mounted) return;
     final now = c.data?.last?.kg;
-    final b4 = start == null || lastBefore == null ? 0 : (start - lastBefore).floor();
-    final af = start == null || now == null ? 0 : (start - now).floor();
+    final b4 = start == null || lastBefore == null ? 0 : U.wOf(start - lastBefore).floor();
+    final af = start == null || now == null ? 0 : U.wOf(start - now).floor();
     void undo() => c.undoWeight(before, day);
     if (af > b4 && af >= 1) {
-      showToast(context, 'New milestone: $af kg lost', sub: '${pxAmt(kg, 'kg')} · ${pxDm(day)} · ${d?.coach ?? 'your coach'} can see it', kind: ToastKind.star, action: 'Undo', onAction: undo);
+      showToast(context, 'New milestone: $af ${U.w} lost', sub: '${pxAmt(kg, 'kg')} · ${pxDm(day)} · ${d?.coach ?? 'your coach'} can see it', kind: ToastKind.star, action: 'Undo', onAction: undo);
     } else {
       showToast(context, existed ? 'Weight updated' : 'Weight logged', sub: '${pxAmt(kg, 'kg')} · ${pxWdm(day)}', kind: ToastKind.ok, action: 'Undo', onAction: undo);
     }
@@ -172,8 +175,8 @@ Future<void> showLogWeight(BuildContext context, ProgressController c, {ValueCha
           decoration: BoxDecoration(color: AppColors.accentSoft, borderRadius: BorderRadius.circular(16)),
           child: Column(spacing: 10, children: [
             Text(pxWdm(s.day), style: AppText.s(12, W.w7, color: AppColors.sessText)),
-            NumStepper(value: s.kg, onChanged: s.set, label: (v) => pxAmt(v, 'kg'), step: .1, min: 30, max: 200, big: true, name: 'weight'),
-            PxQuick(items: const ['−1 kg', '−0.5 kg', '+0.5 kg', '+1 kg'], onPick: (i) => s.set(s.kg + const [-1, -.5, .5, 1][i])),
+            NumStepper(value: s.v, onChanged: s.set, label: (v) => '${pxK1(v)} ${U.w}', step: .1, min: U.wOf(30), max: U.wOf(200), big: true, name: 'weight'),
+            PxQuick(items: ['−1 ${U.w}', '−0.5 ${U.w}', '+0.5 ${U.w}', '+1 ${U.w}'], onPick: (i) => s.set(s.v + const [-1, -.5, .5, 1][i])),
           ]),
         ),
         Row(spacing: 8, children: [

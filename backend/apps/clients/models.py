@@ -50,9 +50,9 @@ class ClientProfile(TimeStampedModel):
     trainer_since = models.DateTimeField(null=True, blank=True)  # "With Aman Verma since 12 Jan" (Change trainer)
     goal = models.CharField(max_length=12, choices=Goal.choices, blank=True, default="")
     height_cm = models.DecimalField(max_digits=5, decimal_places=1, null=True, blank=True)
-    start_weight_kg = models.DecimalField(max_digits=5, decimal_places=1, null=True, blank=True)
-    current_weight_kg = models.DecimalField(max_digits=5, decimal_places=1, null=True, blank=True)
-    target_weight_kg = models.DecimalField(max_digits=5, decimal_places=1, null=True, blank=True)
+    start_weight_kg = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
+    current_weight_kg = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
+    target_weight_kg = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
     target_date = models.DateField(null=True, blank=True)  # when they hope to reach the goal (History: "Feb 2027")
     health_notes = models.TextField(blank=True, default="", max_length=2000)
     start_date = models.DateField(null=True, blank=True)  # day 1 of workout and meal plans

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../theme/theme.dart';
+import '../../app/units.dart';
 
 /// "Body composition (estimated)" on a weekly check-in (client and coach, Probid 30 Nov): body fat worked out
 /// from waist / neck (/ hips) and height with the US Navy formula, fat mass = weight × body fat %, lean mass =
@@ -67,7 +68,10 @@ class BodyCompCard extends StatelessWidget {
     if (now == null && missing.isEmpty) return const SizedBox.shrink();
 
     Widget cell(String label, String key, String unit, {required bool upIsGood}) {
-      final v = _n(now?[key]), c = _n(ch?[key]);
+      // fat / lean mass are kg: shown in the client's unit (D-105)
+      final kg = unit == ' kg';
+      final v = _n(now?[key]) == null ? null : (kg ? U.wOf(_n(now?[key])!) : _n(now?[key])), c = _n(ch?[key]) == null ? null : (kg ? U.wOf(_n(ch?[key])!) : _n(ch?[key]));
+      if (kg) unit = ' ${U.w}';
       final good = c == null || c.abs() < .005 ? null : (upIsGood ? c > 0 : c < 0);
       return Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
         Text(v == null ? '—' : '${_f(v)}$unit', style: AppText.s(20, W.w8, tabular: true)),

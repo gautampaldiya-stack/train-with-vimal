@@ -15,6 +15,7 @@ import 'circuit_log.dart';
 import 'train_model.dart';
 import 'workout_edit.dart' show showEditWorkout;
 import 'workout_model.dart' show SetKind;
+import '../../../app/units.dart';
 
 /// Workout History (Probid 19 Nov, Strong's History): a page, not a sheet. Months with their workouts; each workout a
 /// card with its exercises (sets × name) and best set, then time, kg lifted and PRs as coloured pills. Tap a card for
@@ -31,7 +32,7 @@ String _hm(int seconds) {
   return m >= 60 ? '${m ~/ 60}h ${m % 60}m' : '${m}m';
 }
 
-String _kgs(double v) => '${NumberFormat.decimalPattern().format(v.round())} kg';
+String _kgs(double v) => '${NumberFormat.decimalPattern().format(U.wOf(v).round())} ${U.w}';
 
 /// A soft coloured pill with a coloured icon: "⏱ 55m", "🏋 4,352 kg", "🏅 3 PRs" (Probid 19 Nov: icons in colour).
 class HistPill extends StatelessWidget {

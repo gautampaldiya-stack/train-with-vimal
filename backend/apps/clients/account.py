@@ -4,6 +4,7 @@
 opens with one request (and from the cache when offline). Weights are in kg; the app shows them in the
 client's unit.
 """
+from apps.common import units
 import io
 import json
 import logging
@@ -234,19 +235,19 @@ def my_activity(client, kind="All"):
             rows.append(["Exercises", ex_line.replace(" exercises", "")])
             if prs:
                 b = max(prs, key=lambda s: float(s.weight_kg or 0))
-                rows.append(["Personal best", f"{b.exercise.name} {float(b.weight_kg):g} kg × {b.reps or 1}"])
+                rows.append(["Personal best", f"{b.exercise.name} {units.w(b.weight_kg, 2)} × {b.reps or 1}"])
             elif top is not None and top.weight_kg:
-                rows.append(["Top set", f"{top.exercise.name} {float(top.weight_kg):g} kg × {top.reps or 1}"])
+                rows.append(["Top set", f"{top.exercise.name} {units.w(top.weight_kg, 2)} × {top.reps or 1}"])
             vol = sum(float(s.weight_kg or 0) * (s.reps or 0) for s in done)
             if vol:
-                rows.append(["Volume", f"{round(vol):,} kg"])
+                rows.append(["Volume", units.w_volume(vol)])
             # every exercise with its sets, so the sheet shows the whole log (Probid 30 Nov)
             by_ex = {}
             for st in done:
                 by_ex.setdefault(st.exercise.name, []).append(st)
             for ex_name, sts in by_ex.items():
                 best = max(sts, key=lambda x: (float(x.weight_kg or 0), x.reps or 0))
-                bit = (f"best {float(best.weight_kg):g} kg × {best.reps or 1}" if best.weight_kg else
+                bit = (f"best {units.w(best.weight_kg, 2)} × {best.reps or 1}" if best.weight_kg else
                        (f"best {best.reps} reps" if best.reps else ""))
                 rows.append([ex_name, f"{len(sts)} set{'s' if len(sts) != 1 else ''}" + (f" · {bit}" if bit else "")])
             sub = " · ".join(([f"{mins} min"] if mins else []) + [ex_line])
@@ -254,7 +255,7 @@ def my_activity(client, kind="All"):
                 b = max(prs, key=lambda s: float(s.weight_kg or 0))
                 add("Training", w.finished_at or w.started_at, "star", "amber",
                     f"Completed {name} · {len(prs)} personal best{'s' if len(prs) > 1 else ''}",
-                    f"{mins} min · {b.exercise.name.lower()} {float(b.weight_kg):g} kg × {b.reps or 1}" if mins else
+                    f"{mins} min · {b.exercise.name.lower()} {units.w(b.weight_kg, 2)} × {b.reps or 1}" if mins else
                     sub, rows, "/progress", "See progress", day=w.date)
             else:
                 add("Training", w.finished_at or w.started_at, "dumb", "blue", f"Completed {name}", sub, rows,
@@ -296,14 +297,14 @@ def my_activity(client, kind="All"):
             prev = weights[i - 1] if i else None
             diff = float(w.weight_kg - prev.weight_kg) if prev else None
             way = "" if diff is None else ("same as" if diff == 0 else
-                                          f"{abs(diff):.1f} kg {'down' if diff < 0 else 'up'} since")
-            sub = f"{float(w.weight_kg):.1f} kg" + (f" · {way} {dfmt(prev.date, '%a, %-d %b')}" if prev else "")
-            rows = [["Weight", f"{float(w.weight_kg):.1f} kg"]]
+                                          f"{units.w_fixed(abs(diff))} {'down' if diff < 0 else 'up'} since")
+            sub = units.w_fixed(w.weight_kg) + (f" · {way} {dfmt(prev.date, '%a, %-d %b')}" if prev else "")
+            rows = [["Weight", units.w_fixed(w.weight_kg)]]
             if prev:
                 rows.append(["Change", f"{way} {dfmt(prev.date, '%a, %-d %b')}"])
             if weights[0] is not w:
                 tot = float(w.weight_kg - weights[0].weight_kg)
-                rows.append(["Since start", f"{abs(tot):.1f} kg {'down' if tot < 0 else 'up'}"])
+                rows.append(["Since start", f"{units.w_fixed(abs(tot))} {'down' if tot < 0 else 'up'}"])
             on = timezone.localtime(w.created_at).date()
             if on != w.date:
                 rows.append(["Logged on", dfmt(on, "%a, %-d %b")])
@@ -311,7 +312,8 @@ def my_activity(client, kind="All"):
                 day=w.date)
         names = {k: (lbl, u) for k, lbl, u in MEASURES}
         for m in Measurement.objects.filter(client=client, date__range=(start, today)):
-            rows = [[names.get(k, (k, ""))[0], f"{v:g} {names.get(k, (k, ''))[1]}".strip()]
+            rows = [[names.get(k, (k, ""))[0], units.length(v) if names.get(k, (k, ""))[1] == "cm" else
+                     units.w(v) if names.get(k, (k, ""))[1] == "kg" else f"{v:g} {names.get(k, (k, ''))[1]}".strip()]
                     for k, v in sorted(m.values.items(), key=lambda kv: MEASURE_KEYS.index(kv[0])
                                        if kv[0] in MEASURE_KEYS else 99)]
             on = timezone.localtime(m.created_at).date()
@@ -327,9 +329,9 @@ def my_activity(client, kind="All"):
             weekly = s.form_type == "weekly"
             title = (f"Sent week {s.week_number} check-in" if s.week_number else "Sent weekly check-in") if weekly \
                 else "Sent daily check-in"
-            bits = ([f"{mt['weight']:g} kg"] if mt.get("weight") else []) + \
+            bits = ([units.w(mt['weight'], 2)] if mt.get("weight") else []) + \
                 ([f"{photos} photo{'s' if photos != 1 else ''}"] if photos else [])
-            rows = ([["Weight", f"{mt['weight']:g} kg"]] if mt.get("weight") else []) + \
+            rows = ([["Weight", units.w(mt['weight'], 2)]] if mt.get("weight") else []) + \
                 ([["Your note", f"“{s.note}”"]] if getattr(s, "note", "") else []) + \
                 [["Reply", f"Replied on {dfmt(timezone.localtime(s.reviewed_at), '%a, %-d %b')}"
                   if s.reply and s.reviewed_at else "Waiting for a reply"]]

@@ -7,6 +7,7 @@ import '../progress/progress_model.dart' show pxAmt, pxDm;
 import '../progress/progress_parts.dart' show MeasureField;
 import 'checkins_model.dart';
 import 'checkins_parts.dart';
+import '../../../app/units.dart';
 
 /// One answer widget per question type, shared by every place a client fills a form (survey forms, weekly check-in)
 /// and the coach's Preview, so they always look the same (Probid 1 Dec: "koi mismatch na rahe").
@@ -151,12 +152,13 @@ class CkMeasuresAnswer extends StatelessWidget {
   Widget build(BuildContext context) {
     final all = ((value as Map?) ?? const {}).cast<String, dynamic>();
     final lengths = [for (final m in q.measures) if ('${m['unit']}' == 'cm' || '${m['unit']}' == 'in') m];
-    final unit = '${all['_unit'] ?? (lengths.isNotEmpty && lengths.every((m) => m['unit'] == 'in') ? 'in' : 'cm')}';
+    // starts in the client's own length unit (More → Units & preferences, D-105)
+    final unit = '${all['_unit'] ?? (U.inch || (lengths.isNotEmpty && lengths.every((m) => m['unit'] == 'in')) ? 'in' : 'cm')}';
     final got = {for (final e in all.entries) if (e.key != '_unit') e.key: e.value};
     void put(String k, double? n) {
       final next = {...got};
       n == null ? next.remove(k) : next[k] = n;
-      onChanged(next.isEmpty ? null : {...next, if (all['_unit'] != null) '_unit': all['_unit']});
+      onChanged(next.isEmpty ? null : {...next, '_unit': unit});
     }
 
     void switchTo(String u) {

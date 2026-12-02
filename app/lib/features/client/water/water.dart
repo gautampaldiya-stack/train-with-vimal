@@ -15,6 +15,7 @@ import '../food/food_model.dart' show DateUtils0, fdWd;
 import '../food/food_parts.dart' show NumStepper;
 import '../home/home_model.dart' show glasses, inNum, litres;
 import '../home/home_parts.dart';
+import '../../../app/units.dart';
 
 /// Water, one place for every page (Probid 2026-11-03): the card (Food page and Home), the "Log water" sheet (the
 /// day's total in ml; Food, Home and Habits) and the History sheet.
@@ -102,6 +103,7 @@ Future<void> showWaterSheet(BuildContext context, {required String when, require
       final n = v.value.round();
       final inL = unitL.value;
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
+        if (!U.oz)
         Center(
           child: WaterUnitSwitch(
             litres: inL,
@@ -111,7 +113,20 @@ Future<void> showWaterSheet(BuildContext context, {required String when, require
             },
           ),
         ),
-        if (inL)
+        if (U.oz)
+          NumStepper(
+            key: const ValueKey('water-oz'),
+            value: (v.value / U.mlPerOz).roundToDouble(),
+            step: 8,
+            min: 0,
+            max: 338,
+            big: true,
+            decimals: false,
+            name: 'Water in fluid ounces',
+            label: (x) => '${x.round()} fl oz',
+            onChanged: (x) => v.value = (x * U.mlPerOz).roundToDouble(),
+          )
+        else if (inL)
           NumStepper(
             key: const ValueKey('water-l'),
             value: v.value / 1000,
@@ -138,7 +153,7 @@ Future<void> showWaterSheet(BuildContext context, {required String when, require
           ),
         Text(n >= goal ? 'Goal complete · ${glasses((n / 250).round())}' : '${litres(goal - n)} to go · ${glasses(((goal - n) / 250).ceil())} more',
             textAlign: TextAlign.center, style: AppText.s(12.5, W.w6, color: AppColors.muted)),
-        Text(inL ? 'One glass = 0.25 L. Tap the amount to type it.' : 'One glass = 250 ml. Tap the amount to type it.', textAlign: TextAlign.center, style: AppText.s(12, W.w5, color: AppColors.muted)),
+        Text(U.oz ? 'One glass = 8 fl oz. Tap the amount to type it.' : (inL ? 'One glass = 0.25 L. Tap the amount to type it.' : 'One glass = 250 ml. Tap the amount to type it.'), textAlign: TextAlign.center, style: AppText.s(12, W.w5, color: AppColors.muted)),
       ]);
     },
     footer: (ctx) => [

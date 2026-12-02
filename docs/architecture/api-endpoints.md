@@ -16,7 +16,7 @@ Generated from the Django URL config. Base: `/api/v1/`. Full request/response sh
 | `auth/login-link/not-me/` | POST | LoginLinkNotMeView | Login link page → "These are not my details" → "This is not me": the link stops working and the coach is told. |
 | `auth/login/` | POST | LoginView |  |
 | `auth/logout/` | POST | LogoutView |  |
-| `auth/me/` | GET, PUT, PATCH | MeView | Includes `permissions` for a trainer (effective permissions, D-54), null for others. |
+| `auth/me/` | GET, PUT, PATCH | MeView | Includes `permissions` for a trainer (effective permissions, D-54), null for others. A client's `unit_weight` (kg / lb), `unit_length` (cm / in), `unit_water` (l / oz) are also the units of every text the server writes for that client (D-105); numbers in JSON stay kg / cm / ml. |
 | `auth/password/change/` | POST | PasswordChangeView |  |
 | `auth/password/forgot/` | POST | ForgotPasswordView | Board `ClientResetPassword`: an unknown email gets "No account uses this email. Check for a typo." |
 | `auth/password/reset/` | POST | ResetPasswordView |  |

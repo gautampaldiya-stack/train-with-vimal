@@ -7,10 +7,14 @@ Updated with every push, so anyone (another Claude session, local Claude Code, a
 **Full list of done / remaining work: [../WORK-TRACKER.md](../WORK-TRACKER.md)** (update it with every push).
 
 ## Done
-- 2026-12-02 (latest): D-104 New automation = one page (When / Who / Message, real date + time pickers, send again
+- 2026-12-02 (latest): D-105 client units everywhere: Units & preferences row back (Week starts on removed); kg/lb,
+  cm/in, L/fl oz apply to every client screen (Home, Train, logger, exercise details, Progress, check-ins, Food /
+  Water, setup) and to server texts for that client (ContextVar `apps/common/units.py`); staff always kg; weights
+  stored with 2 decimals. **Deploy: migrate checkins 0013, clients 0014.** **Next:** light / dark theme + brand
+  colour (client app first), then staff dark mode.
+- 2026-12-02: D-104 New automation = one page (When / Who / Message, real date + time pickers, send again
   after N days, preview + plain words; old step automations keep the old builder); Emails & alerts = one list with
-  On / Off, Preview and Edit drawer. **Deploy: migrate automations 0002, notifications 0008.** **Next:** light / dark
-  theme + brand colour (client app first).
+  On / Off, Preview and Edit drawer. **Deploy: migrate automations 0002, notifications 0008.**
 - 2026-12-02: D-103 logger groups (CORE · 2 exercises …) + Reorder sheet, the client's order is saved on
   the workout (`WorkoutLog.order`) and History / coach log follow it; Settings → General WhatsApp + Gym hours for
   the client Help sheet; keyboard on web (Tab / Enter / Space / Esc on every Hover tappable); flat Reorder sheet;

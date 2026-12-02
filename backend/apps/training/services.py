@@ -1,3 +1,4 @@
+from apps.common import units
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
@@ -651,9 +652,12 @@ def finish_workout(wl, *, effort=None, note="", duration_seconds=None, time_brea
 
         from apps.notifications.staff import coach_notice
 
-        what = f"{best.exercise.name} {float(best.weight_kg):g} kg × {best.reps or 1}"
+        with units.viewing(None):  # the coach reads kg
+            what = f"{best.exercise.name} {units.w(best.weight_kg, 2)} × {best.reps or 1}"
+        with units.viewing(client):  # the client's push in the client's units (D-105)
+            mine = f"{best.exercise.name} {units.w(best.weight_kg, 2)} × {best.reps or 1}"
         notify(client, "personal_best", "New personal best",
-               what + (f" on {wl.name}" if wl.name else ""), data={"route": "/progress"})
+               mine + (f" on {wl.name}" if wl.name else ""), data={"route": "/progress"})
         coach_notice(client, "client_personal_best", f"{client.first_name} hit a new personal best", what,
                      route=f"/clients/{client.id}?tab=logs")
     if trainer:
@@ -774,7 +778,7 @@ def _set_words(row):
     wt = None
     if w not in (None, "None", ""):
         try:
-            wt = f"{float(w):g} kg"
+            wt = units.w(w, 2)
         except ValueError:
             wt = None
     if reps:

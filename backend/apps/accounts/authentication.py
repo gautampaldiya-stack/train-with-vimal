@@ -3,6 +3,8 @@ from django.utils import timezone
 from rest_framework import exceptions
 from rest_framework_simplejwt.authentication import JWTAuthentication
 
+from apps.common import units
+
 from .models import UserSession
 
 SEEN_EVERY_SECONDS = 60
@@ -29,6 +31,7 @@ class SessionJWTAuthentication(JWTAuthentication):
                 UserSession.objects.filter(id=sid).update(last_active_at=now)
                 type(user).objects.filter(pk=user.pk).update(last_seen_at=now)
                 cache.set(seen_key, 1, SEEN_EVERY_SECONDS)
+        units.set_reader(user)  # words the server writes use this person's units (D-105)
         return user
 
 

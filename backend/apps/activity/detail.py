@@ -4,6 +4,7 @@ Shape: {id, kind, title, who, when, source, change: {from, to} | None, client: {
 stats: [{label, value}], sections: [{title, sub, rows: [{label, value, sub}]}], note}. [tab] / [log] = where
 "View client" opens the client profile (Logs → Workouts / Meals / Daily / Weekly, Plans, else Overview).
 """
+from apps.common import units
 from decimal import Decimal
 
 from django.utils import timezone
@@ -28,7 +29,7 @@ def _set_line(s):
         m, sec = divmod(int(s.seconds), 60)
         parts.append(f"{m}:{sec:02d}" if m else f"{sec} s")
     if s.weight_kg is not None or s.reps:
-        w = "BW" if s.is_bodyweight and not s.weight_kg else (f"{_num(s.weight_kg)} kg" if s.weight_kg is not None else "")
+        w = "BW" if s.is_bodyweight and not s.weight_kg else (units.w(s.weight_kg, 2) if s.weight_kg is not None else "")
         parts.append(f"{w} × {s.reps}" if w and s.reps else (w or f"{s.reps} reps"))
     if s.bpm:
         parts.append(f"{s.bpm} bpm")
@@ -68,7 +69,7 @@ def _workout(wl):
         stats.append({"label": "Time", "value": _mins(wl.duration_seconds)})
     stats.append({"label": "Sets", "value": f"{wl.sets_done} of {wl.sets_planned}" if wl.sets_planned else str(len(sets))})
     if volume:
-        stats.append({"label": "Volume", "value": f"{_num(round(volume))} kg"})
+        stats.append({"label": "Volume", "value": units.w_volume(volume)})
     if wl.effort:
         stats.append({"label": "Effort", "value": f"{wl.effort}/10"})
     return stats, sections, wl.note or ""

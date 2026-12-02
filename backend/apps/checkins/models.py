@@ -164,7 +164,7 @@ class Answer(models.Model):
 class WeightLog(models.Model):
     client = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="weights")
     date = models.DateField()
-    weight_kg = models.DecimalField(max_digits=5, decimal_places=1,
+    weight_kg = models.DecimalField(max_digits=6, decimal_places=2,
                                     validators=[MinValueValidator(20), MaxValueValidator(400)])
     source = models.CharField(max_length=12, default="manual")  # manual | checkin
     created_at = models.DateTimeField(auto_now_add=True)
@@ -206,7 +206,7 @@ class PhotoSet(TimeStampedModel):
     client = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="photo_sets")
     label = models.CharField(max_length=60)  # "Start photos", "Week 2 check-in"
     date = models.DateField(default=timezone.localdate)
-    weight_kg = models.DecimalField(max_digits=5, decimal_places=1, null=True, blank=True)
+    weight_kg = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
     submission = models.ForeignKey(Submission, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
 
     class Meta:

@@ -5,6 +5,7 @@ the app filters the weight chart by range itself, so switching 4 wk / 12 wk / 6 
 `history` is the History page: every day's logs (workouts, meals, check-ins, weigh-ins), newest first, paged
 by days.
 """
+from apps.common import units
 from collections import defaultdict
 from datetime import timedelta
 
@@ -232,17 +233,17 @@ def _sets_line(sets):
     if bpm:
         line += f" · {bpm} bpm"
     if kg:
-        line += f" · {float(kg):g} kg"
+        line += f" · {units.w(kg, 2)}"
     return line
 
 
 def _kg(v):
-    return f"{float(v):.1f} kg"
+    return units.w_fixed(v)
 
 
 def _chg(v):
-    v = round(float(v), 1)
-    return ("+" if v > 0 else "−" if v < 0 else "±") + f"{abs(v):.1f} kg"
+    v = round(units.w_num(v), 1)
+    return ("+" if v > 0 else "−" if v < 0 else "±") + f"{abs(v):.1f} {units.weight_unit()}"
 
 
 def history(client, *, rng="week", kind=None, offset=0, limit=7):

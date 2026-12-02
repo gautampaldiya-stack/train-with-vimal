@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' show DateFormat, NumberFormat;
 
 import '../../../app/services.dart';
+import '../../../app/units.dart';
 import '../../../core/api/api_error.dart';
 import '../../../core/icons/app_icons.dart';
 import '../../../core/theme/theme.dart';
@@ -235,7 +236,7 @@ String _date(Object? v, {String f = 'd MMM y'}) {
 
 double _n(Object? v) => v is num ? v.toDouble() : double.tryParse('${v ?? ''}') ?? 0;
 
-String _kgs(Object? v) => '${NumberFormat.decimalPattern().format(_n(v).round())} kg';
+String _kgs(Object? v) => '${NumberFormat.decimalPattern().format(U.wOf(_n(v)).round())} ${U.w}';
 
 String _cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1).replaceAll('_', ' ');
 
@@ -244,11 +245,11 @@ String _setText(Map s, {double? body}) {
   final w = s['weight_kg'] == null ? null : _n(s['weight_kg']);
   final reps = s['reps'];
   if (s['is_bodyweight'] == true) {
-    final b = body == null ? 'BW' : 'BW (${kg(body)} kg)';
-    final load = w != null && w > 0 ? '$b +${kg(w)}' : b;
+    final b = body == null ? 'BW' : 'BW (${U.wt(body)})';
+    final load = w != null && w > 0 ? '$b +${U.wNum(w)}' : b;
     return reps == null ? load : '$load × $reps';
   }
-  if (reps != null && w != null) return '${kg(w)} kg × $reps';
+  if (reps != null && w != null) return '${U.wt(w)} × $reps';
   if (reps != null) return '$reps reps';
   final secs = s['seconds'];
   if (secs is num) return secs >= 120 ? '${(secs / 60).round()} min' : '$secs s';
@@ -654,14 +655,15 @@ class _Charts extends StatelessWidget {
   Widget build(BuildContext context) {
     if (series.isEmpty) return _Center(title: 'No charts yet', sub: '${owner == null ? 'Your' : '$owner\'s'} progress shows here after the first workout with this exercise.');
     // [div] turns seconds into minutes; zero points (nothing of that kind that day) are left out
-    List<(DateTime, double)> pts(String k, {double div = 1, bool skipZero = false}) => [
+    // [w]: a weight series (kg) is drawn in the client's unit (D-105)
+    List<(DateTime, double)> pts(String k, {double div = 1, bool skipZero = false, bool w = false}) => [
           for (final x in series)
             if (x[k] != null && DateTime.tryParse('${x['date']}') != null && !(skipZero && _n(x[k]) == 0))
-              (DateTime.parse('${x['date']}'), _n(x[k]) / div),
+              (DateTime.parse('${x['date']}'), (w ? U.wOf(_n(x[k])) : _n(x[k])) / div),
         ];
     final charts = switch (kind) {
       'bodyweight' => [
-          ('Total volume added', 'kg', pts('added_volume', skipZero: true)),
+          ('Total volume added', U.w, pts('added_volume', skipZero: true, w: true)),
           ('Best set (reps)', 'reps', pts('best_reps')),
           ('Total reps', 'reps', pts('total_reps', skipZero: true)),
         ],
@@ -670,9 +672,9 @@ class _Charts extends StatelessWidget {
           ('Best set (duration)', 'min', pts('max_duration', div: 60, skipZero: true)),
         ],
       _ => [
-          ('Best set (est. 1RM)', 'kg', pts('e1rm')),
-          ('Best set (max weight)', 'kg', pts('max_weight')),
-          ('Total volume', 'kg', pts('volume')),
+          ('Best set (est. 1RM)', U.w, pts('e1rm', w: true)),
+          ('Best set (max weight)', U.w, pts('max_weight', w: true)),
+          ('Total volume', U.w, pts('volume', w: true)),
           ('Best set (reps)', 'reps', pts('best_reps')),
         ],
     }.where((c) => c.$3.isNotEmpty);
@@ -684,7 +686,7 @@ class _Charts extends StatelessWidget {
           _card(gap: 12, [
             Row(children: [
               Expanded(child: Text(title, style: AppText.s(15.5, W.w7))),
-              Text('${kg(p.last.$2)} $unit', style: AppText.s(13.5, W.w7, color: AppColors.accentText, tabular: true)),
+              Text('${kg((p.last.$2 * 10).round() / 10)} $unit', style: AppText.s(13.5, W.w7, color: AppColors.accentText, tabular: true)),
             ]),
             SizedBox(height: 150, child: CustomPaint(painter: _Line(p))),
             Row(children: [
@@ -781,7 +783,7 @@ class _Records extends StatelessWidget {
             ]),
           ]),
         );
-    String plus(Object? v) => '+${kg(_n(v))} kg';
+    String plus(Object? v) => '+${U.wt(_n(v))}';
     String dur(Object? v) {
       final t = _n(v).round();
       return t >= 3600 ? '${t ~/ 3600}h ${(t % 3600) ~/ 60}m' : mediaClock(t);
@@ -816,8 +818,8 @@ class _Records extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(18, 14, 18, 32),
       children: [
         _section('Personal records'),
-        rec('Estimated 1RM', oneRm == null ? null : '${kg((oneRm * 10).round() / 10)} kg', e1?['date']),
-        rec('Max weight', heavy == null ? null : '${kg(_n(heavy['weight_kg']))} kg × ${heavy['reps']}', heavy?['date']),
+        rec('Estimated 1RM', oneRm == null ? null : U.wt(oneRm, places: 1), e1?['date']),
+        rec('Max weight', heavy == null ? null : '${U.wt(_n(heavy['weight_kg']))} × ${heavy['reps']}', heavy?['date']),
         rec('Max volume', vol == null ? null : _kgs(vol['volume']), vol?['date']),
         const SizedBox(height: 14),
         Row(children: [
@@ -833,7 +835,7 @@ class _Records extends StatelessWidget {
               SizedBox(width: 56, child: Text('$n', style: AppText.s(16, W.w6, tabular: true))),
               Expanded(
                 child: Column(children: [
-                  Text(byReps[n] == null ? '—' : '${kg(_n(byReps[n]!['weight_kg']))} kg', style: AppText.s(14.5, W.w6, tabular: true)),
+                  Text(byReps[n] == null ? '—' : U.wt(_n(byReps[n]!['weight_kg'])), style: AppText.s(14.5, W.w6, tabular: true)),
                   if (byReps[n] != null) Text(_date(byReps[n]!['date']), style: AppText.s(11.5, W.w5, color: AppColors.muted)),
                 ]),
               ),
@@ -841,7 +843,7 @@ class _Records extends StatelessWidget {
                 width: 84,
                 child: Text(
                   // Brzycki: the weight for n reps from the 1RM = 1RM × (37 − n) / 36
-                  oneRm == null ? '—' : '${kg((oneRm * (37 - n) / 36 * 10).round() / 10)} kg',
+                  oneRm == null ? '—' : U.wt(oneRm * (37 - n) / 36, places: 1),
                   textAlign: TextAlign.right,
                   style: AppText.s(14.5, W.w5, color: AppColors.text2, tabular: true),
                 ),

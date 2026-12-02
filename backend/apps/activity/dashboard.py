@@ -1,4 +1,5 @@
 """Admin dashboard, trainer dashboard and client Home — one request each."""
+from apps.common import units
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
@@ -274,7 +275,7 @@ def _ex_line(pe):
     reps = pe.reps or ""
     line = f"{pe.sets} × {reps}" if pe.exercise.log_type != "time" else f"{pe.sets} × {reps}"
     if pe.target_weight_kg:
-        line += f" · {_fmt_kg(float(pe.target_weight_kg))} kg"
+        line += f" · {units.w(pe.target_weight_kg, 2)}"
     return line
 
 

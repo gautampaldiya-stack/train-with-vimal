@@ -14,6 +14,7 @@ import '../home/home_parts.dart';
 import '../home/home_sheets.dart' show parseSleep;
 import 'habits_model.dart';
 import '../../../core/widgets/tooltip.dart';
+import '../../../app/units.dart';
 
 /// Sheets of the Habits & supplements board (`ClientHabits`): Add steps, sleep, habit details,
 /// a habit that starts later, supplement details. On wide screens they are centred 520 cards.
@@ -278,7 +279,7 @@ Future<void> showHabitDetails(BuildContext context, HabitsController c, Habit h,
 String _days(int n) => '$n ${n == 1 ? 'day' : 'days'}';
 
 String _logLabel(Habit h) => h.isWater
-    ? '+250 ml today'
+    ? (U.oz ? '+1 glass today' : '+250 ml today')
     : h.isSteps
         ? 'Add steps today'
         : h.isSleep

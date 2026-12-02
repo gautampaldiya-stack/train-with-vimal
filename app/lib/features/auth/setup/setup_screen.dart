@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/services.dart';
+import '../../../app/units.dart';
 import '../../../core/data/country_codes.dart' show phoneHint;
 import '../../../core/api/api_error.dart';
 import '../../../core/icons/app_icons.dart';
@@ -284,7 +285,7 @@ class _SetupScreenState extends State<SetupScreen> {
     _qn = 0;
     if (step == 5) out.add(const CaCaption('What you eat on a normal day. Write None if you skip a meal.'));
     if (step == 7) {
-      out.add(const CaHint('Measure in the morning, before you eat, in a resting state. Use a tape in cm.', icon: AppIcons.ruler));
+      out.add(CaHint('Measure in the morning, before you eat, in a resting state. Use a tape in ${U.inch ? 'inches' : 'cm'}.', icon: AppIcons.ruler));
     }
     for (var i = 0; i < fs.length; i++) {
       final f = fs[i];
@@ -439,7 +440,7 @@ class _SetupScreenState extends State<SetupScreen> {
 
   /// Placeholder of a field's box: an example answer, so the client sees the kind of answer wanted.
   String? _hint(SetupField f) {
-    final h = _hints[f.key];
+    final h = f.unit == 'lb' ? const {'weight_kg': 'e.g. 160', 'target_weight_kg': 'e.g. 145'}[f.key] ?? _hints[f.key] : (f.unit == 'in' && f.key == 'height_cm' ? 'e.g. 67' : _hints[f.key]);
     if (h != null) return h;
     if (f.kind == 'measure') return 'e.g. 40';
     if (f.help.startsWith('For example:')) return 'e.g. ${f.help.substring(12).trim()}';
@@ -527,13 +528,14 @@ class _SetupScreenState extends State<SetupScreen> {
     // in kg, whatever unit the admin asks them in
     double? kgOf(String k) => (double.tryParse('${st.v[k] ?? ''}') ?? 0) == 0 ? null : double.parse('${st.v[k]}') * (st.field(k)?.factor ?? 1);
     final w = kgOf('weight_kg'), t = kgOf('target_weight_kg');
-    final diff = w == null || t == null ? null : ((w - t) * 10).round() / 10;
+    final diff = w == null || t == null ? null : ((U.wOf(w) - U.wOf(t)) * 10).round() / 10;
+    final pace = U.lb ? 1 : 0.5;
     final line = diff == null
         ? null
         : diff > 0
-            ? 'Goal: lose ${SetupState.num1(diff)} kg. A safe pace is about 0.5 kg a week, so roughly ${(diff / 0.5).ceil()} weeks.'
+            ? 'Goal: lose ${SetupState.num1(diff)} ${U.w}. A safe pace is about $pace ${U.w} a week, so roughly ${(diff / pace).ceil()} weeks.'
             : diff < 0
-                ? 'Goal: gain ${SetupState.num1(-diff)} kg. $coach plans a small surplus.'
+                ? 'Goal: gain ${SetupState.num1(-diff)} ${U.w}. $coach plans a small surplus.'
                 : 'Goal: keep your weight and change your shape.';
     return [
       if (measure) _Q('Current measurements', req: false, n: ++_qn, help: '${run.every((f) => f.unit == 'in') ? 'In inches' : (run.any((f) => f.unit == 'in') ? 'In the unit next to each box' : 'In cm')}. Same time of day each time you measure.'),

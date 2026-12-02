@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../app/services.dart';
+import '../../../app/units.dart';
 import '../../../core/api/api_error.dart';
 import '../../../core/live/live_notice.dart';
 import '../../../core/widgets/overlays.dart' show ToastKind;
@@ -1093,7 +1094,7 @@ class WorkoutController extends SafeNotifier {
   List<String> cols(TrainEx x) => switch (x.kind) {
         ExKind.cardio => ['MIN', 'BPM'],
         ExKind.time => ['SEC'],
-        ExKind.weight => [x.bodyweight ? '+KG' : 'KG', 'REPS'],
+        ExKind.weight => [x.bodyweight ? '+${U.w.toUpperCase()}' : U.w.toUpperCase(), 'REPS'],
       };
 
   /// Weight and minutes take decimals; reps, seconds and BPM are whole numbers.
@@ -1107,11 +1108,12 @@ class WorkoutController extends SafeNotifier {
 
   static num? _n(dynamic v) => v is num ? v : num.tryParse('${v ?? ''}');
 
-  /// Value in column [j]: weight / reps, minutes / BPM, or seconds.
+  /// Value in column [j]: weight / reps, minutes / BPM, or seconds. A weight is in the client's unit (kg or lb,
+  /// D-105): the boxes, placeholders, limits and steps all work in it; [_put] turns it back into kg.
   double? value(TrainEx x, WSet s, int j) => switch (x.kind) {
         ExKind.cardio => j == 0 ? (s.seconds == null ? null : s.seconds! / 60) : s.bpm?.toDouble(),
         ExKind.time => s.seconds?.toDouble(),
-        ExKind.weight => j == 0 ? s.weight : s.reps?.toDouble(),
+        ExKind.weight => j == 0 ? _wu(s.weight) : s.reps?.toDouble(),
       };
 
   /// Index of [k] among the working sets (warm-ups not counted), or -1 for a warm-up.
@@ -1148,9 +1150,12 @@ class WorkoutController extends SafeNotifier {
     return switch (x.kind) {
       ExKind.cardio => j == 0 ? (_n(p['seconds']) == null ? null : _n(p['seconds'])! / 60) : _n(p['bpm'])?.toDouble(),
       ExKind.time => _n(p['seconds'])?.toDouble(),
-      ExKind.weight => j == 0 ? (_n(p['weight_kg']) ?? (p['bw'] == true ? 0 : null))?.toDouble() : _n(p['reps'])?.toDouble(),
+      ExKind.weight => j == 0 ? _wu((_n(p['weight_kg']) ?? (p['bw'] == true ? 0 : null))?.toDouble()) : _n(p['reps'])?.toDouble(),
     };
   }
+
+  /// kg → the client's unit, kept to two decimals so a value read back compares equal.
+  static double? _wu(double? kg) => kg == null ? null : double.parse(U.wOf(kg).toStringAsFixed(2));
 
   /// The grey placeholder of an empty box (tracker F36): the nearest set above with a value in this column (sets
   /// below never change it), else last time's same set, else the coach's target.
@@ -1172,7 +1177,7 @@ class WorkoutController extends SafeNotifier {
           final t = _firstInt(x.reps, max: true);
           return t > 0 ? t.toDouble() : last;
         }
-        return last ?? (s.bw ? null : x.targetKg);
+        return last ?? (s.bw ? null : _wu(x.targetKg));
       case ExKind.time:
         final t = _firstInt(x.reps);
         return t > 0 ? t.toDouble() : last;
@@ -1200,7 +1205,7 @@ class WorkoutController extends SafeNotifier {
         s.seconds = v?.round();
       case ExKind.weight:
         if (j == 0) {
-          s.weight = v == null ? null : (v * 100).round() / 100;
+          s.weight = v == null ? null : (U.kgOf(v) * 100).round() / 100;
         } else {
           s.reps = v?.round();
         }
@@ -1211,7 +1216,7 @@ class WorkoutController extends SafeNotifier {
   (double, double) limits(TrainEx x, WSet s, int j) => switch (x.kind) {
         ExKind.cardio => j == 0 ? (0, 1440) : (30, 250),
         ExKind.time => (0, 86400),
-        ExKind.weight => j == 0 ? (s.bw ? -200 : 0, 1000) : (0, 1000),
+        ExKind.weight => j == 0 ? (s.bw ? U.wOf(-200) : 0, U.wOf(1000)) : (0, 1000),
       };
 
   /// Typed into a box (null = cleared, the placeholder shows again).
@@ -1234,7 +1239,7 @@ class WorkoutController extends SafeNotifier {
   double stepOf(TrainEx x, int j) => switch (x.kind) {
         ExKind.cardio => 1,
         ExKind.time => 5,
-        ExKind.weight => j == 1 ? 1 : (x.equipment == 'kettlebell' ? 4 : (x.equipment == 'dumbbell' ? 2 : 2.5)),
+        ExKind.weight => j == 1 ? 1 : (U.lb ? 5 : (x.equipment == 'kettlebell' ? 4 : (x.equipment == 'dumbbell' ? 2 : 2.5))),
       };
 
   void setRpe(int i, int k, double? v) {
@@ -1267,7 +1272,7 @@ class WorkoutController extends SafeNotifier {
 
   /// Number text of a value: "12", "12.5", "BW+5" never (the box shows the number, the header says +KG).
   String fmt(TrainEx x, int j, double v) {
-    if (x.kind == ExKind.weight && j == 0) return kg(v);
+    if (x.kind == ExKind.weight && j == 0) return U.trim(v, U.lb ? 1 : 2);
     if (x.kind == ExKind.cardio && j == 0) return kg((v * 10).round() / 10);
     return '${v.round()}';
   }
@@ -1277,7 +1282,7 @@ class WorkoutController extends SafeNotifier {
     final x = ex[i], s = sets[i][k];
     String t(int j) => fmt(x, j, shownVal(i, k, j));
     return switch (x.kind) {
-      ExKind.weight => '${s.bw || x.bodyweight ? bwText(shownVal(i, k, 0)) : '${t(0)} kg'} × ${t(1)}',
+      ExKind.weight => '${s.bw || x.bodyweight ? bwText(shownVal(i, k, 0)) : '${t(0)} ${U.w}'} × ${t(1)}',
       ExKind.time => '${t(0)} s',
       ExKind.cardio => '${t(0)} min${value(x, s, 1) != null ? ' · ${t(1)} bpm' : ''}',
     };
@@ -1396,7 +1401,7 @@ class WorkoutController extends SafeNotifier {
       s.restPlanned = null;
     }
     if (on && s.pr) {
-      toast?.call('New best!', sub: '${x.name} · ${kg(s.weight!)} kg × ${s.reps}', kind: ToastKind.star);
+      toast?.call('New best!', sub: '${x.name} · ${U.wt(s.weight!)} × ${s.reps}', kind: ToastKind.star);
     } else if (round && !quiet) {
       // a circuit's round is done on its own when its last exercise is ticked (tracker P)
       final n = rounds(i), allRounds = [for (var q = 0; q < n; q++) roundDone(i, q)].every((v) => v);
@@ -1529,7 +1534,7 @@ class WorkoutController extends SafeNotifier {
     final fmt = NumberFormat.decimalPattern('en_IN');
     switch (f) {
       case FocusMetric.volume:
-        return '${fmt.format(exVolume(i).round())} kg';
+        return '${fmt.format(U.wOf(exVolume(i)).round())} ${U.w}';
       case FocusMetric.volumeUp:
         final last = _lastVolume(i);
         if (last == 0) return '+0%';
@@ -1539,7 +1544,7 @@ class WorkoutController extends SafeNotifier {
         return '${exReps(i)} reps';
       case FocusMetric.weightReps:
         final r = exReps(i);
-        return '${r == 0 ? '0' : (exVolume(i) / r).toStringAsFixed(2)} kg';
+        return '${r == 0 ? '0' : (U.wOf(exVolume(i)) / r).toStringAsFixed(2)} ${U.w}';
     }
   }
 

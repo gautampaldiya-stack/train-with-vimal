@@ -5,6 +5,7 @@ import 'package:flutter/material.dart' show DateUtils;
 import 'package:intl/intl.dart';
 
 import '../../../app/services.dart';
+import '../../../app/units.dart';
 import '../../../core/api/api_error.dart';
 import '../home/home_model.dart';
 
@@ -373,8 +374,8 @@ class TrainEx {
   String get target {
     if (isAdded) return 'Added by you';
     if (kind == ExKind.cardio) return [reps, if (bpmText.isNotEmpty) bpmText, if (rpe != null) 'RPE $rpe'].where((s) => s.isNotEmpty).join(' · ');
-    if (inCircuit) return [reps, if (targetKg != null) '${kg(targetKg!)} kg', if (rpe != null) 'RPE $rpe'].where((s) => s.isNotEmpty).join(' · ');
-    return ['$sets × $reps', if (targetKg != null) '${kg(targetKg!)} kg', if (rpe != null) 'RPE $rpe', if (rest > 0) 'rest ${restText(rest)}'].join(' · ');
+    if (inCircuit) return [reps, if (targetKg != null) U.wt(targetKg), if (rpe != null) 'RPE $rpe'].where((s) => s.isNotEmpty).join(' · ');
+    return ['$sets × $reps', if (targetKg != null) U.wt(targetKg), if (rpe != null) 'RPE $rpe', if (rest > 0) 'rest ${restText(rest)}'].join(' · ');
   }
 
   /// What to put out for the Train header ("treadmill", "kettlebell", "mat").
@@ -401,7 +402,7 @@ class TrainEx {
         'bodyweight_reps' => 'Bodyweight × reps',
         'time' => 'Seconds',
         'distance' => 'Minutes + heart rate (BPM)',
-        _ => 'kg × reps',
+        _ => '${U.w} × reps',
       };
 
   /// The three tiles under Today's target: sets · reps (or time) · rest.
@@ -420,7 +421,7 @@ class TrainEx {
   String get extra => [
         if (rpe != null) 'RPE $rpe / 10',
         if (kind == ExKind.weight) tempo.isEmpty ? 'tempo not set' : 'tempo $tempo' else if (tempo.isNotEmpty) 'tempo $tempo',
-        if (targetKg != null) '${kg(targetKg!)} kg',
+        if (targetKg != null) U.wt(targetKg),
       ].join(' · ');
 
   /// One set from history as text: "12 × 15", "BW × 10", "30 s", "35 min · 2.8 km".
@@ -430,7 +431,7 @@ class TrainEx {
     return switch (kind) {
       ExKind.cardio => [if (sec != null) '${sec ~/ 60} min', if (_nn(s['bpm']) != null) '${_nn(s['bpm'])} bpm'].join(' · '),
       ExKind.time => sec == null ? '—' : '$sec s',
-      ExKind.weight => '${bw ? bwText(w ?? 0) : kg(w ?? 0)} × ${r ?? '—'}',
+      ExKind.weight => '${bw ? bwKg(w ?? 0) : U.wNum(w ?? 0)} × ${r ?? '—'}',
     };
   }
 
@@ -441,14 +442,14 @@ class TrainEx {
     final p = pr;
     if (p == null) return '';
     if (p['seconds'] != null) return '${p['seconds']} s';
-    return '${kg(_n(p['weight_kg']).toDouble())} kg';
+    return U.wt(_n(p['weight_kg']));
   }
 
   String get prLong {
     final p = pr;
     if (p == null) return '';
     if (p['seconds'] != null) return '${p['seconds']} s';
-    return '${kg(_n(p['weight_kg']).toDouble())} kg${p['reps'] != null ? ' × ${p['reps']}' : ''}';
+    return '${U.wt(_n(p['weight_kg']))}${p['reps'] != null ? ' × ${p['reps']}' : ''}';
   }
 
   /// Body map colour per region: p primary, s strong, l light.
@@ -598,8 +599,8 @@ class PastDetail {
     }
     if (logType == 'time') return sec == null ? '—' : '$sec s';
     final bw = s['is_bodyweight'] == true;
-    final b = body == null ? bwText(w ?? 0) : 'BW (${kg(body)} kg)${(w ?? 0) == 0 ? '' : ' ${(w ?? 0) > 0 ? '+' : '−'}${kg((w ?? 0).abs())}'}';
-    return '${bw ? b : '${kg(w ?? 0)} kg'} × ${r ?? '—'}';
+    final b = body == null ? bwKg(w ?? 0) : 'BW (${U.wt(body)})${(w ?? 0) == 0 ? '' : ' ${(w ?? 0) > 0 ? '+' : '−'}${U.wNum((w ?? 0).abs())}'}';
+    return '${bw ? b : U.wt(w ?? 0)} × ${r ?? '—'}';
   }
 }
 
@@ -612,8 +613,11 @@ String label(String v) => v.isEmpty ? '' : v[0].toUpperCase() + v.substring(1).r
 /// 12.0 → "12", 12.5 → "12.5".
 String kg(double v) => v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(v * 10 == (v * 10).roundToDouble() ? 1 : 2);
 
-/// Bodyweight with added load: "BW", "BW+5", "BW−5".
+/// Bodyweight with added load: "BW", "BW+5", "BW−5". [add] is already in the client's unit (a logger box).
 String bwText(double add) => add == 0 ? 'BW' : (add > 0 ? 'BW+${kg(add)}' : 'BW−${kg(-add)}');
+
+/// The same from a load in kg: shown in the client's unit (D-105).
+String bwKg(double addKg) => bwText(addKg == 0 ? 0 : double.parse(U.wNum(addKg)));
 
 /// 60 → "60 s", 150 → "150 s"; whole minutes from 2 min up ("2 min").
 String restText(int s) => s >= 120 && s % 60 == 0 ? '${s ~/ 60} min' : '$s s';

@@ -4,6 +4,7 @@ Everything that mattered in one client's time with the gym, built from what is a
 (workout, meal, supplements, habits), trainer changes and goal edits (ActivityEvent), weigh-ins, check-ins and
 forms, flagged notes. Milestones ("Lost 5 kg since joining", best streak, finished a program) are computed.
 """
+from apps.common import units
 from collections import defaultdict
 from datetime import date, timedelta
 
@@ -27,12 +28,11 @@ def _f(v):
 
 
 def _kg(v):
-    return f"{float(v):.1f} kg"
+    return units.w_fixed(v)
 
 
 def _kg0(v):
-    s = f"{float(v):.1f}"
-    return f"{s[:-2] if s.endswith('.0') else s} kg"
+    return units.w(v)
 
 
 def _d(v):
@@ -342,11 +342,11 @@ def _milestones(ctx):
         goal_hit = False
         for day, kg in ctx.weights:
             kg = float(kg)
-            delta = (s - kg) if losing else (kg - s)
+            delta = units.w_num((s - kg) if losing else (kg - s))  # whole kg, or whole lb for a client in lb
             for k in range(1, int(delta + 1e-9) + 1):
                 if k not in reached:
                     reached.add(k)
-                    items.append(_item("mile", f"{'Lost' if losing else 'Gained'} {k} kg since joining",
+                    items.append(_item("mile", f"{'Lost' if losing else 'Gained'} {k} {units.weight_unit()} since joining",
                                        f"{_kg(s)} to {_kg(kg)} in {_span(ctx.joined, day)}.", day, "Auto",
                                        "Milestone", "ok"))
             if ctx.target_w is not None and not goal_hit and ((losing and kg <= ctx.target_w) or
@@ -434,7 +434,7 @@ def _onboarding_line(ctx):
     if goal:
         bits.append(f"Goal: {dict(Goal.choices).get(goal, goal).lower()}.")
     body = [x for x in (_kg(about["weight_kg"]) if about.get("weight_kg") else "",
-                        f"{about['height_cm']:g} cm" if isinstance(about.get("height_cm"), (int, float)) else "",
+                        units.height(about['height_cm']) if isinstance(about.get("height_cm"), (int, float)) else "",
                         DIETS.get(ctx.cp.diet_type or food.get("diet"), ctx.cp.diet_type).lower(),
                         f"trains {days} days a week" if days else "") if x]
     if body:
@@ -506,7 +506,7 @@ def _month_summary(ctx, y, m):
         delta = inside[-1] - (before[-1] if before else inside[0])
         if abs(delta) >= 0.05:
             now = first <= ctx.today <= last
-            bits.append(f"{'−' if delta < 0 else '+'}{abs(delta):.1f} kg" + (" so far" if now else ""))
+            bits.append(units.w_delta(delta) + (" so far" if now else ""))
     return " · ".join(bits)
 
 
