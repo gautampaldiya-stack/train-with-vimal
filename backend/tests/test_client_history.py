@@ -24,9 +24,9 @@ def test_history_has_every_part_of_the_board(trainer):
               "workouts_planned", "best_streak", "checkins_sent", "checkins_expected", "checkins_missed"):
         assert k in s
     assert s["workouts_done"] <= s["workouts_planned"] and s["checkins_sent"] <= s["checkins_expected"]
-    assert [row["label"] for row in d["timeline"]["rows"]] == ["Trainer", "Workout", "Meal plan", "Supplements",
-                                                               "Habits"]
-    trainer_bars = d["timeline"]["rows"][0]["bars"]
+    assert [row["label"] for row in d["timeline"]["rows"]] == ["Package", "Trainer", "Workout", "Meal plan",
+                                                               "Supplements", "Habits"]
+    trainer_bars = d["timeline"]["rows"][1]["bars"]
     assert trainer_bars[-1]["label"] == "Aman Verma" and trainer_bars[-1]["status"] == "cur"
     assert all(b["status"] in ("cur", "done", "old", "next") and b["tip"] for row in d["timeline"]["rows"]
                for b in row["bars"])

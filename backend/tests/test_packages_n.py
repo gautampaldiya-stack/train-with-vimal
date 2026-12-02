@@ -8,6 +8,7 @@ import pytest
 from django.utils import timezone
 
 from apps.accounts.models import User
+from apps.clients import metrics
 from apps.habits.models import Habit, HabitAssignment
 from apps.packages import services
 from apps.packages.models import ClientPackage
@@ -26,6 +27,16 @@ def isha(db):
     u = User.objects.get(full_name="Isha Rao")
     ClientPackage.objects.filter(client=u).delete()
     return u
+
+
+@pytest.fixture(autouse=True)
+def on_a_monday(monkeypatch):
+    """Probid 2 Dec: a package starts on a Monday. These tests run as if today were the coming Monday, so a package
+    with no start date starts today."""
+    real = timezone.localdate
+    day = services.next_monday(real())
+    monkeypatch.setattr(timezone, "localdate", lambda *a, **k: real(*a, **k) if a or k else day)
+    return day
 
 
 def _url(c, *rest):
@@ -94,11 +105,11 @@ def test_one_package_at_a_time_then_draft_then_schedule(admin, isha, body):
 
 def test_future_start_is_scheduled_and_rolls(admin, isha, body):
     today = timezone.localdate()
-    r = admin.post(_url(isha), {**body, "start_date": str(today + timedelta(days=3))}, format="json")
+    r = admin.post(_url(isha), {**body, "start_date": str(today + timedelta(days=7))}, format="json")
     up = r.json()["up_next"][0]
     assert up["status"] == "scheduled" and up["week"] is None
     cpk = ClientPackage.objects.get(id=up["id"])
-    services.roll(today + timedelta(days=3))
+    services.roll(today + timedelta(days=7))
     cpk.refresh_from_db()
     assert cpk.started is True
 
@@ -156,7 +167,7 @@ def test_client_sees_the_package_on_account_and_home(admin, client_user, db):
     riya = User.objects.get(email="riya@example.com")
     ClientPackage.objects.filter(client=riya).delete()
     prog = Program.objects.filter(is_master=True, archived_at__isnull=True).first()
-    start = timezone.localdate() + timedelta(days=3)
+    start = timezone.localdate() + timedelta(days=7)
     r = admin.post(_url(riya), {"name": "Next 12 weeks", "weeks": 12, "price": "12000", "program": str(prog.id),
                                 "start_date": str(start)}, format="json")
     assert r.status_code == 201, r.content
@@ -165,3 +176,106 @@ def test_client_sees_the_package_on_account_and_home(admin, client_user, db):
     assert acc["next"]["start_date"] == str(start) and "price" not in acc["next"]
     home = client_user.get("/api/v1/me/home/").json()
     assert home["package_starts"] == {"name": "Next 12 weeks", "start_date": str(start), "weeks": 12}
+
+
+def test_starts_on_a_monday(admin, isha, body, on_a_monday):
+    """Probid 2 Dec: no start date = the coming Monday; any other weekday is refused."""
+    r = admin.post(_url(isha), {**body, "start_date": str(on_a_monday + timedelta(days=2))}, format="json")
+    assert r.status_code == 400 and "Monday" in str(r.json())
+    r = admin.post(_url(isha), {**body, "draft": True}, format="json")
+    assert r.json()["drafts"][0]["start_date"] == str(on_a_monday)
+    assert services.next_monday(on_a_monday + timedelta(days=1)) == on_a_monday + timedelta(days=7)
+
+
+def test_edit_package_changes_its_plans(admin, isha, body, on_a_monday):
+    """Edit package (Probid 2 Dec): a running package's workout changes from today; the old plan ends yesterday
+    and the package keeps a record "A → B"; habits change too. A plan can't be emptied out completely."""
+    admin.post(_url(isha), body, format="json")
+    cpk = ClientPackage.objects.get(client=isha, state="on")
+    old_pa = cpk.program_assignment
+    cpk.start_date = on_a_monday - timedelta(days=14)  # running for two weeks
+    cpk.save(update_fields=["start_date"])
+    old_pa.start_date = cpk.start_date
+    old_pa.save(update_fields=["start_date"])
+    other = Program.objects.filter(is_master=True, archived_at__isnull=True).exclude(id=body["program"]).first()
+    habit = [str(h.id) for h in Habit.objects.all()[2:3]]
+    r = admin.patch(_url(isha, str(cpk.id)), {"program": str(other.id), "habits": habit}, format="json")
+    assert r.status_code == 200, r.content
+    cpk.refresh_from_db()
+    old_pa.refresh_from_db()
+    assert old_pa.status == AssignmentStatus.ENDED and old_pa.end_date == on_a_monday - timedelta(days=1)
+    new = cpk.program_assignment
+    assert new.program_id == other.id and new.start_date == on_a_monday and new.end_date == cpk.end_date
+    assert [c["slot"] for c in cpk.changes] == ["program", "habit_ids"]
+    assert cpk.changes[0]["to"] == other.name and cpk.changes[0]["on"] == str(on_a_monday)
+    assert set(str(x) for x in HabitAssignment.objects.filter(client=isha, active=True)
+               .values_list("habit_id", flat=True)) == set(habit)
+    page = admin.get(_url(isha)).json()["current"][0]
+    assert page["plans"]["workout"]["name"] == other.name and page["changes"][0]["label"] == "Workout"
+    # the planned workouts of the last two weeks still count the old plan's days (header, adherence)
+    two = (cpk.start_date, on_a_monday - timedelta(days=1))
+    assert metrics.planned_days(isha, *two) == metrics.planned_workout_days(old_pa, *two) != []
+    r = admin.patch(_url(isha, str(cpk.id)), {"program": None, "habits": []}, format="json")
+    assert r.status_code == 400
+
+
+def test_scheduled_package_plan_swaps_before_it_starts(admin, isha, body, on_a_monday):
+    r = admin.post(_url(isha), {**body, "start_date": str(on_a_monday + timedelta(days=7))}, format="json")
+    cpk = ClientPackage.objects.get(id=r.json()["up_next"][0]["id"])
+    old = cpk.program_assignment_id
+    other = Program.objects.filter(is_master=True, archived_at__isnull=True).exclude(id=body["program"]).first()
+    admin.patch(_url(isha, str(cpk.id)), {"program": str(other.id)}, format="json")
+    cpk.refresh_from_db()
+    assert not ProgramAssignment.objects.filter(id=old).exists()
+    assert cpk.program_assignment.start_date == cpk.start_date and cpk.changes == []
+
+
+def test_history_shows_packages(admin, isha, body, on_a_monday):
+    """Client profile → History (Probid 2 Dec): a Package row in Plans over time (which package, from when to when)
+    and the package and its plan changes in the Journey."""
+    admin.post(_url(isha), body, format="json")
+    cpk = ClientPackage.objects.get(client=isha, state="on")
+    other = Program.objects.filter(is_master=True, archived_at__isnull=True).exclude(id=body["program"]).first()
+    admin.patch(_url(isha, str(cpk.id)), {"program": str(other.id)}, format="json")
+    d = admin.get(f"/api/v1/clients/{isha.id}/history/").json()
+    row = d["timeline"]["rows"][0]
+    assert row["key"] == "package" and row["label"] == "Package"
+    bar = row["bars"][0]
+    assert bar["label"] == body["name"] and bar["status"] == "cur" and bar["start"] == str(cpk.start_date)
+    assert bar["end"] == str(cpk.end_date)
+    titles = [i["title"] for m in d["months"] for i in m["items"]]
+    assert f"Started {body['name']}" in titles and f"Workout changed in {body['name']}" in titles
+
+
+def test_plan_change_in_a_running_package_starts_next_monday(admin, isha, body, on_a_monday, monkeypatch):
+    """Probid 2 Dec: a plan changed mid-week in a running package starts on the next Monday; until then the client
+    keeps the current plan. Picking the current plan again takes the change out."""
+    admin.post(_url(isha), body, format="json")
+    cpk = ClientPackage.objects.get(client=isha, state="on")
+    old_pa = cpk.program_assignment
+    real = timezone.localdate
+    wed = on_a_monday + timedelta(days=2)
+    monkeypatch.setattr(timezone, "localdate", lambda *a, **k: real(*a, **k) if a or k else wed)
+    other = Program.objects.filter(is_master=True, archived_at__isnull=True).exclude(id=body["program"]).first()
+    r = admin.patch(_url(isha, str(cpk.id)), {"program": str(other.id)}, format="json")
+    assert r.status_code == 200, r.content
+    cpk.refresh_from_db()
+    old_pa.refresh_from_db()
+    nxt = on_a_monday + timedelta(days=7)
+    assert cpk.program_assignment_id == old_pa.id and old_pa.status == AssignmentStatus.ACTIVE
+    assert cpk.pending["on"] == str(nxt) and cpk.changes == []
+    p = admin.get(_url(isha)).json()["current"][0]["pending"]
+    assert p["items"][0]["label"] == "Workout" and p["items"][0]["to"] == other.name
+    # back to the current plan: nothing waits
+    admin.patch(_url(isha, str(cpk.id)), {"program": body["program"]}, format="json")
+    cpk.refresh_from_db()
+    assert cpk.pending == {}
+    admin.patch(_url(isha, str(cpk.id)), {"program": str(other.id)}, format="json")
+    # next Monday the daily roll makes the change
+    monkeypatch.setattr(timezone, "localdate", lambda *a, **k: real(*a, **k) if a or k else nxt)
+    services.roll(nxt)
+    cpk.refresh_from_db()
+    old_pa.refresh_from_db()
+    assert cpk.pending == {} and cpk.program_assignment.program_id == other.id
+    assert cpk.program_assignment.start_date == nxt and old_pa.end_date == nxt - timedelta(days=1)
+    assert cpk.changes[0]["on"] == str(nxt) and cpk.changes[0]["by"]

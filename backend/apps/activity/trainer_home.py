@@ -6,7 +6,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.accounts.models import AccountStatus
-from apps.clients.metrics import active_meal_plan, active_program, planned_workout_days
+from apps.clients.metrics import active_meal_plan, active_program, planned_days, planned_workout_days
 from apps.common.utils import dfmt
 
 
@@ -64,8 +64,7 @@ def stats(user, now, waiting):
     def pct(a, b):
         planned = done = 0
         for cp in mine.select_related("user"):
-            pa = active_program(cp.user, b)
-            days = planned_workout_days(pa, a, b)
+            days = planned_days(cp.user, a, b)
             planned += len(days)
             done += min(len(days), WorkoutLog.objects.filter(client=cp.user, status="completed",
                                                              date__range=(a, b)).values("date").distinct().count())

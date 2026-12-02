@@ -18,7 +18,6 @@ import 'cp_common.dart';
 import 'cp_model.dart';
 import 'cp_package.dart';
 import '../../client/train/swap_sheet.dart';
-import 'cp_plans_assign.dart';
 import 'cp_plans_edit.dart';
 import 'cp_plans_meal_edit.dart';
 import 'cp_plans_model.dart';
@@ -56,7 +55,7 @@ class _CpPlansTabState extends State<CpPlansTab> {
   /// Supplements editor open for this assignment row (`Edit for X`: the client's own copy).
   Map? _suppEdit;
 
-  /// Package builder open: `{}` = new package, else the draft being edited.
+  /// Package builder open: `{}` = new package, else the package being edited (draft, scheduled or running).
   Map? _pkg;
 
   @override
@@ -171,6 +170,18 @@ class _CpPlansTabState extends State<CpPlansTab> {
 
   void _openPackage() => c.setTab('plans', plan: 'package');
 
+  /// Probid 2 Dec: a plan is added or changed only in the package builder (no assign drawer here). Opens Edit
+  /// package on the running package (else the one up next); no package → a new one.
+  Future<void> _changeInPackage() async {
+    try {
+      final r = await Services.api.get<Map>('clients/${c.id}/packages/');
+      final p = [for (final k in ['current', 'up_next']) ...(r[k] as List? ?? const [])].firstOrNull as Map?;
+      if (mounted) setState(() => _pkg = p ?? {});
+    } on ApiError catch (e) {
+      if (mounted) showToast(context, 'Could not open the package', sub: e.message, kind: ToastKind.info);
+    }
+  }
+
   Widget _slot() => switch (slot) {
         'package' => CpPackagePanel(c, onBuild: (draft) => setState(() => _pkg = draft ?? {})),
         'meal' => _meal(),
@@ -213,7 +224,7 @@ class _CpPlansTabState extends State<CpPlansTab> {
   List<MenuEntry> _menu({VoidCallback? dup, VoidCallback? reset, VoidCallback? swap, required VoidCallback openMaster, required VoidCallback end}) => [
         if (dup != null) MenuEntry('Duplicate and edit', icon: AppIcons.copy, onTap: dup),
         if (swap != null) MenuEntry('Swap days this week', icon: AppIcons.swap, onTap: swap),
-        MenuEntry('Replace with another plan', icon: AppIcons.swap, onTap: () => showAssignPlan(context, c, slot, replace: true)),
+        MenuEntry('Change in package', icon: AppIcons.swap, onTap: _changeInPackage),
         if (reset != null) MenuEntry('Reset to master', icon: AppIcons.reset, onTap: reset),
         MenuEntry('Open master plan', icon: AppIcons.external, onTap: openMaster),
         MenuEntry('End this plan', icon: AppIcons.stop, danger: true, onTap: end),
@@ -225,7 +236,7 @@ class _CpPlansTabState extends State<CpPlansTab> {
         child: EmptyState(title,
             sub: _hasPackage ? sub : 'Plans come with a package. Build a package for ${c.first} to give ${pronoun(c)} plans.',
             action: _hasPackage
-                ? AppButton.primary('Add to package', icon: AppIcons.plus, onPressed: () => showAssignPlan(context, c, slot))
+                ? AppButton.primary('Add to package', icon: AppIcons.plus, onPressed: _changeInPackage)
                 : AppButton.primary('New package', icon: AppIcons.plus, onPressed: () => setState(() => _pkg = {}))),
       );
 
@@ -631,11 +642,8 @@ class _CpPlansTabState extends State<CpPlansTab> {
             if (next.isNotEmpty) '${next.length} habit${next.length == 1 ? '' : 's'} start${next.length == 1 ? 's' : ''} later',
           ].join(' · '),
           edited: false,
-          tip: 'Habits come from the library. Adding or removing one here changes only ${c.first}’s list.',
-          onEdit: () async {
-            final changed = await showHabitsEditor(context, c: c, d: d);
-            if (changed == true) d.reload();
-          },
+          tip: 'Habits come with the package. Add or remove one in the package (⋯ → Change in package).',
+          onEdit: null, // habits change in the package builder (⋯ → Change in package), Probid 2 Dec
           menu: _menu(
             openMaster: () => _openMaster('/habits'),
             end: () async {

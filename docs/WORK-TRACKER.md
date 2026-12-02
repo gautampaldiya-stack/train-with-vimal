@@ -632,6 +632,13 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
 7. ✅ Expiry alerts 15 / 10 / 5 din (Team alerts → "Package ending"); 10 din se At risk ("Package ends in N days") Clients + Dashboard + profile me.
 8. ✅ Client ko package ke plans aur habits sirf start date se. Client app: Profile / My account me "My package" card (naam, type, week N of M, dates, days left, kya milta hai, agla package, purane); More me "My package" row; Home par "Your plan starts on …".
 9. ✅ Migration: maujooda plans apne aap Active package me convert (`packages 0002`); report `python manage.py packages_report`.
+10. ✅ (Probid 2 Dec) Package hamesha Monday se; naya default agle Monday se, picker me sirf Monday. *(D-101)*
+11. ✅ (Probid 2 Dec) Plans sirf package builder me badlein: Edit package = builder (modal nahi), plan tabs ⋯ "Change in package" / "Add to package", assign drawer nahi; running package me "was X → now Y". *(D-101)*
+12. ✅ (Probid 2 Dec) "Made from past plans" info hatana; info sirf jahan zaroori. *(D-101)*
+13. ✅ (Probid 2 Dec) Builder me plan list search ke saath (dropdown nahi), list ki height theek. *(D-101)*
+14. ✅ (Probid 2 Dec) Client profile History me package: kaunsa package kab se kab tak. *(D-101)*
+15. ⬜ (Probid 2 Dec) Progress tab behtar (body fat etc.) — plan bheja, Probid ka OK baaki.
+16. ⬜ (Probid 2 Dec) Exercise view ka structure change — kaunsi screen, Probid se poochha.
 
 ### O. Custom Notification (client profile)
 

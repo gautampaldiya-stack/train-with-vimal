@@ -21,16 +21,31 @@ class PackageOptionsView(APIView):
         from apps.nutrition.models import MealPlan
         from apps.training.models import Program
 
+        from django.db.models import Count
+
+        def program_line(p):
+            return " · ".join(x for x in [f"{p.weeks} weeks", f"{p.days_per_week} days a week",
+                                          p.get_level_display() if p.level != "any" else ""] if x)
+
+        def habit_line(h):
+            amount = f"{h.target} {h.unit}".strip() if h.target else ""
+            return " · ".join(x for x in [amount, h.get_frequency_display()] if x)
+
+        sp = SupplementPlan.objects.filter(is_master=True).annotate(n=Count("items")).order_by("name")
         return Response({
             "service_types": SERVICE_TYPES,
             "weeks": [4, 12, 26],
-            "programs": [{"id": str(p.id), "name": p.name, "weeks": p.weeks}
+            # every list has a `line` for the builder's plan lists (Probid 2 Dec: lists with search, not dropdowns)
+            "programs": [{"id": str(p.id), "name": p.name, "weeks": p.weeks, "line": program_line(p)}
                          for p in Program.objects.filter(is_master=True, archived_at__isnull=True).order_by("name")],
-            "meal_plans": [{"id": str(p.id), "name": p.name}
+            "meal_plans": [{"id": str(p.id), "name": p.name,
+                            "line": " · ".join(x for x in [f"{p.kcal_target:,} kcal" if p.kcal_target else "",
+                                                           p.get_diet_display()] if x)}
                            for p in MealPlan.objects.filter(is_master=True).order_by("name")],
-            "supplement_plans": [{"id": str(p.id), "name": p.name}
-                                 for p in SupplementPlan.objects.filter(is_master=True).order_by("name")],
-            "habits": [{"id": str(h.id), "name": h.name, "icon": h.icon} for h in Habit.objects.order_by("name")],
+            "supplement_plans": [{"id": str(p.id), "name": p.name,
+                                  "line": f"{p.n} {'supplement' if p.n == 1 else 'supplements'}"} for p in sp],
+            "habits": [{"id": str(h.id), "name": h.name, "icon": h.icon, "line": habit_line(h)}
+                       for h in Habit.objects.order_by("name")],
         })
 
 

@@ -150,7 +150,7 @@ def _daily_view(sub):
 def review_view(sub):
     if sub.form_type == "daily":
         return _daily_view(sub)
-    from apps.clients.metrics import active_meal_plan, active_program, planned_meals, planned_workout_days
+    from apps.clients.metrics import active_meal_plan, planned_days, planned_meals
     from apps.nutrition.models import MealDayState
     from apps.training.models import WorkoutLog
 
@@ -164,7 +164,7 @@ def review_view(sub):
             .order_by("-created_at").first())
     w, pw = _n(m.get("weight")), _n((prev.metrics or {}).get("weight")) if prev else None
 
-    planned = planned_workout_days(active_program(c, b), a, b)
+    planned = planned_days(c, a, b)
     done = WorkoutLog.objects.filter(client=c, status="completed", date__range=(a, b)).values("date").distinct().count()
     mp = active_meal_plan(c, b)
     meals = 0

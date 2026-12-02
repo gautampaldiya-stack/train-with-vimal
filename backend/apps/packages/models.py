@@ -60,6 +60,9 @@ class ClientPackage(TimeStampedModel):
     started = models.BooleanField(default=False)  # the start-day work ran (habits swapped, "starts today" sent)
     alerts_sent = models.JSONField(default=list, blank=True)  # 15 / 10 / 5 already told
     converted = models.BooleanField(default=False)  # made from the plans the client already had (migration)
+    # Plans changed while it ran (Edit package, Probid 2 Dec): [{slot, label, from, to, on, by}]
+    changes = models.JSONField(default=list, blank=True)
+    pending = models.JSONField(default=dict, blank=True)  # plan change waiting for next Monday (D-101)
 
     class Meta:
         ordering = ["-start_date", "-created_at"]

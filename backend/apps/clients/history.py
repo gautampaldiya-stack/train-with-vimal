@@ -131,6 +131,10 @@ class _Ctx:
                           .prefetch_related("plan__items").order_by("start_date"))
         self.habits = list(HabitAssignment.objects.filter(client=user).select_related("habit", "assigned_by")
                            .order_by("start_date"))
+        from apps.packages.models import ClientPackage
+
+        self.packages = list(ClientPackage.objects.filter(client=user).exclude(state=ClientPackage.State.DRAFT)
+                             .select_related("assigned_by").order_by("start_date", "created_at"))
         self.weights = list(WeightLog.objects.filter(client=user).order_by("date").values_list("date", "weight_kg"))
         self.subs = list(Submission.objects.filter(client=user).select_related("form", "reviewed_by")
                          .order_by("date", "created_at"))
@@ -438,8 +442,38 @@ def _onboarding_line(ctx):
     return " ".join(bits)
 
 
+def _package_items(ctx):
+    """Package started / finished / ended, and each plan changed inside a running package (Probid 2 Dec)."""
+    items = []
+    for k in ctx.packages:
+        who = _who(k.assigned_by, ctx)
+        if k.start_date > ctx.today:
+            items.append(_item("plan", f"{k.name} set as Up next", f"Starts {_d(k.start_date)}, {k.weeks} weeks.",
+                               _local(k.created_at), who, "Up next", "info"))
+            continue
+        items.append(_item("plan", f"Started {k.name}",
+                           f"{k.weeks} weeks, {_d(k.start_date)} to {_d(k.end_date)}.", k.start_date, who, "Package",
+                           "neutral"))
+        for ch in k.changes or []:
+            try:
+                on = date.fromisoformat(ch.get("on", ""))
+            except ValueError:
+                continue
+            items.append(_item("plan", f"{ch.get('label', 'Plan')} changed in {k.name}",
+                               f"Was {ch.get('from', '')}, now {ch.get('to', '')}.", on, ch.get("by") or "Auto",
+                               "Package", "neutral"))
+        if k.state == "ended":
+            if k.ended_reason == "ended":
+                items.append(_item("plan", f"Ended {k.name}", f"Ended early on {_d(k.end_date)}.", k.end_date, "Auto",
+                                   "Package", "neutral"))
+            else:
+                items.append(_item("plan", f"Finished {k.name}", f"{k.weeks} weeks.", k.end_date, "Auto",
+                                   "Completed", "ok"))
+    return items
+
+
 def journey(ctx):
-    items = (_plan_items(ctx) + _trainer_items(ctx) + _check_items(ctx) + _milestones(ctx) + _health_items(ctx)
+    items = (_package_items(ctx) + _plan_items(ctx) + _trainer_items(ctx) + _check_items(ctx) + _milestones(ctx) + _health_items(ctx)
              + _account_items(ctx))
     # Same day, oldest first from the bottom: Joined, then the trainer, then onboarding, then the rest.
     order = {"acct": 2, "trainer": 1}
@@ -512,7 +546,21 @@ def _bar(label, start, end, status, tip):
 
 def _timeline(ctx):
     today = ctx.today
-    rows = {"trainer": [], "workout": [], "meal": [], "supplements": [], "habits": []}
+    rows = {"package": [], "trainer": [], "workout": [], "meal": [], "supplements": [], "habits": []}
+    # Package (Probid 2 Dec): which package, from when to when
+    for k in ctx.packages:
+        st = k.status(today)
+        span = f"{_dm(k.start_date)} – {_dm(k.end_date)}"
+        if st == "scheduled":
+            rows["package"].append(_bar(k.name, k.start_date, k.end_date, "next", f"{k.name} · {span} · up next"))
+        elif st in ("active", "ending_soon"):
+            week = min(k.weeks, (today - k.start_date).days // 7 + 1)
+            rows["package"].append(_bar(k.name, k.start_date, k.end_date, "cur",
+                                        f"{k.name} · {span} · week {week} of {k.weeks}"))
+        else:
+            full = k.ended_reason != "ended"
+            rows["package"].append(_bar(k.name, k.start_date, k.end_date, "done" if full else "old",
+                                        f"{k.name} · {span} · {'completed' if full else 'ended early'}"))
     # Trainer
     changes = [e for e in ctx.events if e.verb == "changed trainer"]
     segs = []
@@ -579,7 +627,7 @@ def _timeline(ctx):
     end = date(end.year + (end.month == 12), end.month % 12 + 1, 1) - timedelta(days=1)
     return {"from": start, "to": end, "today": today,
             "rows": [{"key": k, "label": lbl, "bars": rows[k]} for k, lbl in
-                     (("trainer", "Trainer"), ("workout", "Workout"), ("meal", "Meal plan"),
+                     (("package", "Package"), ("trainer", "Trainer"), ("workout", "Workout"), ("meal", "Meal plan"),
                       ("supplements", "Supplements"), ("habits", "Habits"))]}
 
 

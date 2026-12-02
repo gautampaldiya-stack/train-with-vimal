@@ -15,12 +15,13 @@ class ClientPackageSerializer(serializers.ModelSerializer):
     can_schedule = serializers.SerializerMethodField()
     assigned_by_name = serializers.SerializerMethodField()
     plans = serializers.SerializerMethodField()
+    pending = serializers.SerializerMethodField()
 
     class Meta:
         model = ClientPackage
         fields = ["id", "name", "weeks", "week", "price", "service_type", "start_date", "end_date", "status",
                   "days_left", "can_schedule", "amount_paid", "paid_on", "notify", "note", "assigned_by_name",
-                  "ended_reason", "converted", "program", "meal_plan", "supplement_plan", "habit_ids", "plans",
+                  "ended_reason", "changes", "pending", "program", "meal_plan", "supplement_plan", "habit_ids", "plans",
                   "created_at"]
 
     def get_status(self, o):
@@ -43,6 +44,11 @@ class ClientPackageSerializer(serializers.ModelSerializer):
 
     def get_assigned_by_name(self, o):
         return o.assigned_by.full_name if o.assigned_by_id and o.assigned_by else ""
+
+    def get_pending(self, o):
+        from .services import pending_view
+
+        return pending_view(o)
 
     def get_plans(self, o):
         """What it gives: the plans the client follows (their own copy's name once started), else the picked ones."""

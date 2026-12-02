@@ -47,51 +47,76 @@ def _sync_profile(client):
 
 
 # ---------------------------------------------------------------- start the package's plans for one client
-def _start_plans(cpk, *, actor):
-    """Give the client the package's plans from its start date (workout, meal, supplements, habits)."""
+def next_monday(d):
+    """A package starts on a Monday (Probid 2 Dec): [d] itself when it is one, else the Monday after."""
+    return d + timedelta(days=(7 - d.weekday()) % 7)
+
+
+def _start_slot(cpk, k, *, actor, start):
+    """Give the client what slot [k] of the package holds, from [start] until the package ends."""
     from apps.habits.models import Habit, HabitAssignment, SupplementAssignment
     from apps.nutrition.services import assign_plan_to_client
     from apps.training.models import ProgramWeek
     from apps.training.services import assign_program, customise_for_client
 
-    client, start, today = cpk.client, cpk.start_date, timezone.localdate()
-    prog = cpk.program
-    if prog is not None and prog.deleted_at is None and prog.archived_at is None:
+    client, today = cpk.client, timezone.localdate()
+    if k == "program":
+        prog = cpk.program
+        cpk.program_assignment = None
+        if prog is None or prog.deleted_at is not None or prog.archived_at is not None:
+            return
         a = assign_program(client, prog, actor=actor, start_date=start, notify_client=False)
         a.end_date = cpk.end_date
         a.save(update_fields=["end_date", "updated_at"])
         # Probid 1 Dec: a 12-week package on an 8-week plan gives the client 12 weeks; the extra weeks are empty for
         # the coach to fill (client profile → Package → Workout → Edit for X)
-        if cpk.weeks > prog.weeks:
+        need = (cpk.end_date - start).days // 7 + 1
+        if need > prog.weeks:
             copy = customise_for_client(a, actor=actor)
             have = set(copy.program_weeks.values_list("number", flat=True))
             ProgramWeek.objects.bulk_create([ProgramWeek(program=copy, number=n)
-                                             for n in range(1, cpk.weeks + 1) if n not in have])
-            copy.weeks = cpk.weeks
+                                             for n in range(1, need + 1) if n not in have])
+            copy.weeks = need
             copy.save(update_fields=["weeks", "updated_at"])
         cpk.program_assignment = a
-    if cpk.meal_plan is not None and cpk.meal_plan.deleted_at is None:
-        cpk.meal_assignment = assign_plan_to_client(client, cpk.meal_plan, actor=actor,
-                                                    start_date=start if start > today else None, notify_client=False)
-    sp = cpk.supplement_plan
-    if sp is not None and sp.deleted_at is None:
+    elif k == "meal_plan":
+        cpk.meal_assignment = None
+        if cpk.meal_plan is not None and cpk.meal_plan.deleted_at is None:
+            cpk.meal_assignment = assign_plan_to_client(client, cpk.meal_plan, actor=actor,
+                                                        start_date=start if start > today else None,
+                                                        notify_client=False)
+    elif k == "supplement_plan":
+        cpk.supplement_assignment = None
+        sp = cpk.supplement_plan
+        if sp is None or sp.deleted_at is not None:
+            return
         sa, made = SupplementAssignment.objects.get_or_create(
             plan=sp, client=client, defaults={"assigned_by": actor, "start_date": start})
         if not made:
             sa.active, sa.start_date, sa.assigned_by = True, start if not sa.active else min(sa.start_date, start), actor
             sa.save(update_fields=["active", "start_date", "assigned_by", "updated_at"])
         cpk.supplement_assignment = sa
-    ids = []
-    for h in Habit.objects.filter(id__in=cpk.habit_ids or []):
-        ha, made = HabitAssignment.objects.get_or_create(habit=h, client=client,
-                                                         defaults={"assigned_by": actor, "start_date": start})
-        if not made and not ha.active:
-            ha.active, ha.start_date, ha.assigned_by = True, start, actor
-            ha.save(update_fields=["active", "start_date", "assigned_by", "updated_at"])
-        ids.append(str(h.id))
-    cpk.habit_ids = ids
+        if start <= today and cpk.started:  # a change in a running package: it replaces the others now
+            SupplementAssignment.objects.filter(client=client, active=True).exclude(id=sa.id) \
+                .update(active=False, updated_at=timezone.now())
+    elif k == "habit_ids":
+        ids = []
+        for h in Habit.objects.filter(id__in=cpk.habit_ids or []):
+            ha, made = HabitAssignment.objects.get_or_create(habit=h, client=client,
+                                                             defaults={"assigned_by": actor, "start_date": start})
+            if not made and not ha.active:
+                ha.active, ha.start_date, ha.assigned_by = True, start, actor
+                ha.save(update_fields=["active", "start_date", "assigned_by", "updated_at"])
+            ids.append(str(h.id))
+        cpk.habit_ids = ids
+
+
+def _start_plans(cpk, *, actor):
+    """Give the client the package's plans from its start date (workout, meal, supplements, habits)."""
+    for k in BUNDLE:
+        _start_slot(cpk, k, actor=actor, start=cpk.start_date)
     cpk.save()
-    if start <= today:
+    if cpk.start_date <= timezone.localdate():
         _on_start_day(cpk)
 
 
@@ -119,38 +144,178 @@ def _on_start_day(cpk):
     _sync_profile(client)
 
 
+def _stop_slot(cpk, k, *, today, last=None, keep_habits=()):
+    """Stop what slot [k] of this package gave the client: a plan that never ran goes; one that ran ends on [last]
+    (default today). [keep_habits]: habits that stay (a change in the habits)."""
+    from apps.habits.models import HabitAssignment
+    from apps.training.models import AssignmentStatus
+
+    last = today if last is None else last
+    if k == "program":
+        pa = cpk.program_assignment
+        if pa is not None and pa.status != AssignmentStatus.ENDED:
+            if pa.start_date > last:  # never ran: it goes, with its own copy
+                custom = pa.custom_program
+                pa.delete()
+                if custom is not None:
+                    custom.soft_delete()
+            else:
+                pa.status, pa.end_date, pa.end_reason = AssignmentStatus.ENDED, min(pa.end_date or last, last), \
+                    "replaced" if last < today else "ended"
+                pa.save(update_fields=["status", "end_date", "end_reason", "updated_at"])
+    elif k == "meal_plan":
+        ma = cpk.meal_assignment
+        if ma is not None and ma.status != "ended":
+            if ma.start_date > last:
+                ma.delete()
+            else:
+                ma.status, ma.end_date, ma.end_reason = "ended", last, "replaced" if last < today else "ended"
+                ma.save(update_fields=["status", "end_date", "end_reason", "updated_at"])
+    elif k == "supplement_plan":
+        sa = cpk.supplement_assignment
+        if sa is not None and sa.active:
+            if sa.start_date > last:
+                sa.delete()
+            else:
+                sa.active = False
+                sa.save(update_fields=["active", "updated_at"])
+    elif k == "habit_ids" and cpk.habit_ids:
+        gone = [h for h in cpk.habit_ids if str(h) not in {str(x) for x in keep_habits}]
+        qs = HabitAssignment.objects.filter(client=cpk.client, habit_id__in=gone, active=True)
+        qs.filter(start_date__gt=last).delete()
+        qs.update(active=False, updated_at=timezone.now())
+
+
 def _end_plans(cpk, *, today):
     """Stop what this package gave the client (on its end, or when it is ended early / removed)."""
-    from apps.habits.models import HabitAssignment, SupplementAssignment
-    from apps.training.models import AssignmentStatus
-    pa = cpk.program_assignment
-    if pa is not None and pa.status != AssignmentStatus.ENDED:
-        if pa.start_date > today:  # never ran: it goes, with its own copy
-            custom = pa.custom_program
-            pa.delete()
-            if custom is not None:
-                custom.soft_delete()
+    for k in BUNDLE:
+        _stop_slot(cpk, k, today=today)
+
+
+SLOT_LABELS = {"program": "Workout", "meal_plan": "Meal plan", "supplement_plan": "Supplements", "habit_ids": "Habits"}
+
+
+def _slot_text(cpk, k):
+    """What slot [k] holds now, as the coach reads it ("Fat loss · 8 weeks", "3 habits: …", "None")."""
+    from apps.habits.models import Habit
+
+    if k == "program":
+        pa = cpk.program_assignment
+        p = pa.effective_program if pa else cpk.program
+        return p.name if p else "None"
+    if k == "meal_plan":
+        ma = cpk.meal_assignment
+        p = ma.followed if ma else cpk.meal_plan
+        return p.name if p else "None"
+    if k == "supplement_plan":
+        return cpk.supplement_plan.name if cpk.supplement_plan else "None"
+    names = list(Habit.all_objects.filter(id__in=cpk.habit_ids or []).order_by("name").values_list("name", flat=True))
+    return ", ".join(names) if names else "None"
+
+
+def _same(k, old, new):
+    if k == "habit_ids":
+        return {str(x) for x in old or []} == {str(x) for x in new or []}
+    return (old.pk if old is not None else None) == (new.pk if new is not None else None)
+
+
+def _change_plans(cpk, *, actor, fields, by=None):
+    """Swap the plans of a scheduled or running package now: each plan that changed stops and the new one starts —
+    from the start date when the package has not started, else from today (a running package's change waits for the
+    next Monday, see `update` / `roll`). A running package keeps a record of it ("Workout: A → B, 7 Dec")."""
+    today = timezone.localdate()
+    running = cpk.start_date <= today
+    start = today if running else cpk.start_date
+    changes = list(cpk.changes or [])
+    for k in BUNDLE:
+        if k not in fields or _same(k, getattr(cpk, k), fields[k]):
+            continue
+        before = _slot_text(cpk, k)
+        new = [str(x) for x in fields[k] or []] if k == "habit_ids" else fields[k]
+        _stop_slot(cpk, k, today=today, last=today - timedelta(days=1) if running else None,
+                   keep_habits=new if k == "habit_ids" else ())
+        setattr(cpk, k, new)
+        _start_slot(cpk, k, actor=actor, start=start)
+        if running:
+            changes.append({"slot": k, "label": SLOT_LABELS[k], "from": before, "to": _slot_text(cpk, k),
+                            "on": str(today), "by": by if by is not None else (actor.full_name if actor else "")})
+    cpk.changes = changes
+    cpk.save()
+
+
+def _pending_out(k, v):
+    if k == "habit_ids":
+        return [str(x) for x in v or []]
+    return str(v.pk) if v is not None else None
+
+
+def _pending_in(fields):
+    """The stored pending change (ids) as the model objects `_change_plans` takes."""
+    from apps.habits.models import SupplementPlan
+    from apps.nutrition.models import MealPlan
+    from apps.training.models import Program
+
+    models = {"program": Program, "meal_plan": MealPlan, "supplement_plan": SupplementPlan}
+    out = {}
+    for k, v in (fields or {}).items():
+        if k == "habit_ids":
+            out[k] = [str(x) for x in v or []]
+        elif k in models:
+            out[k] = models[k].objects.filter(id=v).first() if v else None
+    return out
+
+
+def pending_view(cpk):
+    """The plan change waiting for next Monday, as the coach reads it: {on, by, fields, items: [{label, from, to}]}."""
+    from apps.habits.models import Habit
+
+    p = cpk.pending or {}
+    if not p.get("fields"):
+        return None
+    items = []
+    for k, v in _pending_in(p["fields"]).items():
+        if k == "habit_ids":
+            names = list(Habit.all_objects.filter(id__in=v).order_by("name").values_list("name", flat=True))
+            to = ", ".join(names) if names else "None"
         else:
-            pa.status, pa.end_date, pa.end_reason = AssignmentStatus.ENDED, min(pa.end_date or today, today), "ended"
-            pa.save(update_fields=["status", "end_date", "end_reason", "updated_at"])
-    ma = cpk.meal_assignment
-    if ma is not None and ma.status != "ended":
-        if ma.start_date > today:
-            ma.delete()
-        else:
-            ma.status, ma.end_date, ma.end_reason = "ended", today, "ended"
-            ma.save(update_fields=["status", "end_date", "end_reason", "updated_at"])
-    sa = cpk.supplement_assignment
-    if sa is not None and sa.active:
-        if sa.start_date > today:
-            sa.delete()
-        else:
-            sa.active = False
-            sa.save(update_fields=["active", "updated_at"])
-    if cpk.habit_ids:
-        qs = HabitAssignment.objects.filter(client=cpk.client, habit_id__in=cpk.habit_ids, active=True)
-        qs.filter(start_date__gt=today).delete()
-        qs.update(active=False, updated_at=timezone.now())
+            to = v.name if v is not None else "None"
+        items.append({"slot": k, "label": SLOT_LABELS[k], "from": _slot_text(cpk, k), "to": to})
+    order = list(BUNDLE)
+    items.sort(key=lambda i: order.index(i["slot"]))
+    return {"on": p.get("on"), "by": p.get("by", ""), "fields": p["fields"], "items": items}
+
+
+def _plan_later(cpk, *, actor, fields, today):
+    """Probid 2 Dec: a plan changed in a running package starts on the next Monday (today on a Monday); until then
+    the client keeps the current plans. The change waits in `pending` and `roll` makes it on that day. Picking the
+    current plan again takes it out."""
+    on = next_monday(today)
+    waiting = dict((cpk.pending or {}).get("fields") or {})
+    for k in BUNDLE:
+        if k not in fields:
+            continue
+        waiting.pop(k, None)
+        if not _same(k, getattr(cpk, k), fields[k]):
+            waiting[k] = _pending_out(k, fields[k])
+    by = actor.full_name if actor else ""
+    if waiting and on == today:
+        cpk.pending = {}
+        _change_plans(cpk, actor=actor, fields=_pending_in(waiting), by=by)
+        return
+    if waiting and on > cpk.end_date:
+        _bad(f"{cpk.name} ends on {dfmt(cpk.end_date, '%-d %b')}, before next Monday. Change the plans in the next package.")
+    cpk.pending = {"on": str(on), "by": by, "fields": waiting} if waiting else {}
+    cpk.save(update_fields=["pending", "updated_at"])
+
+
+def _apply_pending(cpk, today):
+    p = cpk.pending or {}
+    fields = _pending_in(p.get("fields"))
+    cpk.pending = {}
+    if fields and cpk.end_date >= today:
+        _change_plans(cpk, actor=cpk.assigned_by, fields=fields, by=p.get("by", ""))
+    else:
+        cpk.save(update_fields=["pending", "updated_at"])
 
 
 # ---------------------------------------------------------------- staff actions
@@ -173,9 +338,11 @@ def _dates(client, start, weeks, *, draft, exclude=None):
                 _bad(f"{cur.name} runs until {cur.end_date:%d %b}. Keep this one as a Draft; you can schedule it "
                      f"in the last {ENDING_SOON_DAYS} days.")
     else:
-        start = start or today
+        start = start or next_monday(today)
+        if start.weekday() != 0:
+            _bad("A package starts on a Monday.", "start_date")
         if start < today or start > today + timedelta(days=MAX_AHEAD_DAYS):
-            _bad("Pick a start date from today up to 3 months ahead.", "start_date")
+            _bad("Pick a Monday from this week up to 3 months ahead.", "start_date")
     return start, ClientPackage.end_for(start, weeks)
 
 
@@ -200,9 +367,18 @@ def assign(client, *, actor, name, weeks, start_date=None, draft=False, notify_c
 
 @transaction.atomic
 def update(cpk, *, actor, **fields):
-    """A draft changes as a whole (plans, weeks, start); a scheduled or running one only its record (name, price,
-    service type, amount paid, payment date, note) — its plans change in the Workout / Meal plan / … tabs."""
+    """A draft changes as a whole (plans, weeks, start). A scheduled or running one: its record (name, price, service
+    type, amount paid, payment date, note) and its plans (Probid 2 Dec: Edit package opens the builder; a plan
+    changes only here, see `_change_plans`). A completed one: only its record."""
     draft = cpk.state == ClientPackage.State.DRAFT
+    today = timezone.localdate()
+    if cpk.state == ClientPackage.State.ON and cpk.end_date >= today and any(k in fields for k in BUNDLE):
+        if not any((fields[k] if k in fields else getattr(cpk, k)) for k in BUNDLE):
+            _bad("Keep at least one plan: workout, meal plan, supplements or habits.")
+        if cpk.start_date > today:
+            _change_plans(cpk, actor=actor, fields=fields)
+        else:
+            _plan_later(cpk, actor=actor, fields=fields, today=today)
     keys = [k for k in fields if k in RECORD or (draft and k in BUNDLE + ("weeks", "start_date", "notify"))]
     for k in keys:
         setattr(cpk, k, fields[k])
@@ -290,6 +466,11 @@ def roll(today=None):
             notify(cpk.client, "plan_assigned", f"Your plan starts today: {cpk.name}",
                    f"{cpk.weeks} weeks, until {dfmt(cpk.end_date, '%-d %b %Y')}", data={"route": "/home"})
         started += 1
+    # a plan change made in a running package starts on the Monday after (Probid 2 Dec)
+    for cpk in ClientPackage.objects.filter(state=ClientPackage.State.ON, start_date__lte=today) \
+            .exclude(pending={}).select_related("client", "assigned_by"):
+        if (cpk.pending or {}).get("on", "9999") <= str(today):
+            _apply_pending(cpk, today)
     for cpk in ClientPackage.objects.filter(state=ClientPackage.State.ON, end_date__lt=today).select_related("client"):
         if not ClientPackage.objects.filter(client=cpk.client, state=ClientPackage.State.ON,
                                             start_date__gt=cpk.end_date).exists():
@@ -369,7 +550,7 @@ def convert_existing(today=None, stdout=None):
             program=pa.program if pa else None, meal_plan=ma.plan if ma else None, supplement_plan=sa.plan if sa else None,
             habit_ids=[str(h) for h in HabitAssignment.objects.filter(client=client, active=True)
                        .values_list("habit_id", flat=True)],
-            notify=False, note="Made from the plans the client already had")
+            notify=False)
         _sync_profile(client)
         made += 1
         if stdout:

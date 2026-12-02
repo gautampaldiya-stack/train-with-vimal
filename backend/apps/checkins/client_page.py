@@ -139,13 +139,13 @@ def form_payload(form, coach_first, photos=True, client=None):
 
 def _week_counts(client, monday):
     """Workouts done / planned and the share of planned meals logged, Monday to Sunday."""
-    from apps.clients.metrics import active_meal_plan, active_program, planned_meals, planned_workout_days
+    from apps.clients.metrics import active_meal_plan, planned_days, planned_meals
     from apps.nutrition.models import MealDayState
     from apps.training.models import WorkoutLog
 
     sunday = monday + timedelta(days=6)
     end = min(sunday, timezone.localdate())
-    planned = len(planned_workout_days(active_program(client, end), monday, sunday))
+    planned = len(planned_days(client, monday, sunday))
     done = (WorkoutLog.objects.filter(client=client, status=WorkoutLog.Status.COMPLETED, date__range=(monday, end))
             .values("date").distinct().count())
     mp = active_meal_plan(client, end)

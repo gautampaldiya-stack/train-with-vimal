@@ -2,12 +2,18 @@
 
 Updated with every push, so anyone (another Claude session, local Claude Code, a developer) can pick up from here.
 
-**Last updated:** 2026-12-01 · branch `working`
+**Last updated:** 2026-12-02 · branch `working`
 
 **Full list of done / remaining work: [../WORK-TRACKER.md](../WORK-TRACKER.md)** (update it with every push).
 
 ## Done
-- 2026-12-01 (latest): D-100 Circuit (tracker P1–P7): Add / Edit circuit in the program builder and the client's
+- 2026-12-02 (latest): D-101 packages start on a Monday; plans are added / changed only in the package builder
+  (Edit package opens it; Change in package / Add to package from the plan tabs; searchable plan lists; running
+  package: a plan change starts next Monday, card shows it, then "was X → now Y"); Package row + package items in
+  History; planned workouts count every plan of the period. **Deploy: migrate packages 0004, 0005** (with the
+  earlier list). **Waiting on Probid:** exercise page structure details, order of the new list (logger order,
+  automation, Help & about, theme). **Next:** the simpler automation builder.
+- 2026-12-01: D-100 Circuit (tracker P1–P7): Add / Edit circuit in the program builder and the client's
   plan editor; logger round by round (auto round done, rests between exercises / rounds, + ADD ROUND, round time
   under the clock); history and coach log by round; circuit volume = weight × reps only. **Deploy: migrate training
   0016.** **Next:** the simpler automation builder (explain first).

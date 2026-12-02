@@ -16,9 +16,7 @@ import '../../../core/widgets/responsive.dart';
 import '../../../core/widgets/select.dart';
 import '../me/me_common.dart' show meField;
 import 'cp_common.dart';
-import 'cp_content_drawers.dart' show DrOpt, DrOpts;
 import 'cp_model.dart';
-import 'cp_plans.dart' show CpInfo;
 
 /// Client profile → Package (tracker N, D-97; Probid 1 Dec: no library page, the package is built right here like
 /// the workout plan editor). The panel shows the running package (week N of M, dates, days left, what it gives,
@@ -32,6 +30,8 @@ String moneyText(Object? v) {
 
 final _d = DateFormat('d MMM yyyy');
 String _date(Object? v) => v == null ? '' : _d.format(DateTime.parse('$v'));
+String _wdm(Object? v) => v == null ? '' : DateFormat('EEE d MMM').format(DateTime.parse('$v'));
+String _dm(Object? v) => v == null ? '' : DateFormat('d MMM').format(DateTime.parse('$v'));
 
 (String, Tone) packageStatus(String s) => switch (s) {
       'active' => ('Active', Tone.ok),
@@ -45,7 +45,8 @@ class CpPackagePanel extends StatefulWidget {
   const CpPackagePanel(this.c, {super.key, required this.onBuild});
   final CpController c;
 
-  /// Open the builder: null = new package, a draft = edit it.
+  /// Open the builder: null = new package, else edit that one (a draft as a whole; a scheduled or running one:
+  /// details and plans, Probid 2 Dec).
   final void Function(Map? draft) onBuild;
 
   @override
@@ -146,7 +147,7 @@ class _CpPackagePanelState extends State<CpPackagePanel> {
               action: next.isEmpty ? AppButton.primary('New package', icon: AppIcons.plus, onPressed: () => widget.onBuild(null)) : null),
         )
       else
-        _Current(cur, first: c.first, onEdit: () => _record(cur), onEnd: () => _end(cur)),
+        _Current(cur, first: c.first, onEdit: () => widget.onBuild(cur), onEnd: () => _end(cur)),
       CpColumns(
         leftFlex: 7,
         rightFlex: 5,
@@ -160,7 +161,11 @@ class _CpPackagePanelState extends State<CpPackagePanel> {
               if (next.isEmpty && drafts.isEmpty)
                 Text(cur == null ? 'Nothing next.' : 'No next package yet. Make one now and keep it as a draft; schedule it in the last 15 days.',
                     style: AppText.s(13, W.w5, color: AppColors.muted)),
-              for (final p in next) _Row(p, actions: [AppButton('Remove', size: BtnSize.sm, onPressed: () => _remove(p))], onTap: () => _record(p)),
+              for (final p in next)
+                _Row(p, onTap: () => widget.onBuild(p), actions: [
+                  AppButton('Edit', size: BtnSize.sm, onPressed: () => widget.onBuild(p)),
+                  AppIconButton(AppIcons.trash, tooltip: 'Remove package', small: true, ghost: true, onPressed: () => _remove(p)),
+                ]),
               for (final p in drafts)
                 _Row(p, onTap: () => widget.onBuild(p), actions: [
                   if (p['can_schedule'] == true)
@@ -207,6 +212,8 @@ class _Current extends StatelessWidget {
     final plans = (p['plans'] as Map?) ?? const {};
     final habits = [for (final h in (plans['habits'] as List? ?? const [])) '$h'];
     final paid = moneyText(p['amount_paid']);
+    final changes = [for (final x in (p['changes'] as List? ?? const [])) x as Map];
+    final pending = p['pending'] as Map?;
     final gives = <(AppIconData, String, String)>[
       (AppIcons.dumbbell, 'Workout', (plans['workout'] as Map?)?['name'] as String? ?? 'None'),
       (AppIcons.apple, 'Meal plan', (plans['meal'] as Map?)?['name'] as String? ?? 'None'),
@@ -220,7 +227,6 @@ class _Current extends StatelessWidget {
           Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
             Text('${p['name']}', style: AppText.h3),
             AppBadge(label, tone: tone),
-            if (p['converted'] == true) CpInfo('Made from the plans $first already had. Edit details to set the price and payment.'),
           ]),
           Text(
               [if ('${p['service_type'] ?? ''}'.isNotEmpty) '${p['service_type']}', 'Week ${p['week'] ?? 1} of $weeks', if (moneyText(p['price']).isNotEmpty) moneyText(p['price'])]
@@ -228,10 +234,10 @@ class _Current extends StatelessWidget {
               style: AppText.cap),
         ]),
       ),
-      if (!phone) AppButton('Edit details', icon: AppIcons.edit, onPressed: onEdit),
+      if (!phone) AppButton('Edit package', icon: AppIcons.edit, onPressed: onEdit),
       Builder(
         builder: (b) => AppIconButton(AppIcons.dots, tooltip: 'More actions', onPressed: () => showAppMenu(b, width: 220, [
-              MenuEntry('Edit details', icon: AppIcons.edit, onTap: onEdit),
+              MenuEntry('Edit package', icon: AppIcons.edit, onTap: onEdit),
               const MenuEntry.separator(),
               MenuEntry('End package today', icon: AppIcons.stop, danger: true, onTap: onEnd),
             ])),
@@ -270,6 +276,39 @@ class _Current extends StatelessWidget {
               SizedBox(width: 92, child: Text(l, style: AppText.s(13, W.w6, color: AppColors.text2))),
               Expanded(child: Text(v, style: AppText.s(13, W.w6, color: v == 'None' ? AppColors.muted : AppColors.text))),
             ]),
+          if (pending != null) ...[
+            const Divider(height: 1, color: AppColors.line),
+            Text('FROM ${_wdm(pending['on']).toUpperCase()}', style: AppText.s(11.5, W.w8, color: AppColors.accentText, ls: .6)),
+            for (final ch in [for (final x in (pending['items'] as List? ?? const [])) x as Map])
+              Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
+                SizedBox(width: 92, child: Text('${ch['label']}', style: AppText.s(13, W.w6, color: AppColors.text2))),
+                Expanded(
+                  child: Text.rich(TextSpan(children: [
+                    TextSpan(text: '${ch['from']}', style: AppText.s(13, W.w5, color: AppColors.muted)),
+                    TextSpan(text: '  →  ', style: AppText.s(13, W.w5, color: AppColors.muted)),
+                    TextSpan(text: '${ch['to']}', style: AppText.s(13, W.w7)),
+                  ])),
+                ),
+              ]),
+          ],
+          if (changes.isNotEmpty) ...[
+            const Divider(height: 1, color: AppColors.line),
+            Text('PLAN CHANGES', style: AppText.s(11.5, W.w8, color: AppColors.muted, ls: .6)),
+            for (final ch in changes.reversed.take(5))
+              Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
+                SizedBox(width: 92, child: Text('${ch['label']}', style: AppText.s(13, W.w6, color: AppColors.text2))),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
+                    Text.rich(TextSpan(children: [
+                      TextSpan(text: 'was ${ch['from']}', style: AppText.s(13, W.w5, color: AppColors.muted)),
+                      TextSpan(text: '  →  now ', style: AppText.s(13, W.w5, color: AppColors.muted)),
+                      TextSpan(text: '${ch['to']}', style: AppText.s(13, W.w7)),
+                    ])),
+                    Text([_dm(ch['on']), if ('${ch['by'] ?? ''}'.isNotEmpty) 'by ${ch['by']}'].join(' · '), style: AppText.cap),
+                  ]),
+                ),
+              ]),
+          ],
         ]),
       ),
     );
@@ -307,7 +346,7 @@ class _Row extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────── Edit details (a scheduled / running / past package: its record only)
+// ─────────────────────────────── Package details (a past package: its record only)
 
 Future<Map?> showPackageRecord(BuildContext context, {required CpController c, required Map p}) {
   final name = TextEditingController(text: '${p['name'] ?? ''}');
@@ -320,7 +359,7 @@ Future<Map?> showPackageRecord(BuildContext context, {required CpController c, r
   return showAppModal<Map>(
     context,
     title: 'Package details',
-    body: 'Name, price and payment are a record only; the plans change in their own tabs.',
+    body: 'A past package: only its record (name, price, payment) can change.',
     icon: AppIcons.archive,
     width: 480,
     content: (ctx) => StatefulBuilder(
@@ -375,9 +414,15 @@ Future<Map?> showPackageRecord(BuildContext context, {required CpController c, r
 
 // ─────────────────────────────── the builder (opens in the tab, like the workout plan editor)
 
+/// [d] itself when it is a Monday, else the Monday after (a package starts on a Monday, Probid 2 Dec).
+DateTime nextMonday(DateTime d) => DateUtils.dateOnly(d).add(Duration(days: (8 - d.weekday) % 7));
+
 class PackageBuilder extends StatefulWidget {
   const PackageBuilder({super.key, required this.c, this.draft, required this.onClose});
   final CpController c;
+
+  /// null = a new package; a draft = edit it as a whole; a scheduled / running one = Edit package (its details and
+  /// plans; length and start stay).
   final Map? draft;
   final void Function(bool saved) onClose;
 
@@ -388,6 +433,10 @@ class PackageBuilder extends StatefulWidget {
 class _PackageBuilderState extends State<PackageBuilder> {
   CpController get c => widget.c;
   Map? get src => widget.draft;
+
+  /// Edit package on a scheduled or running one (not a draft).
+  bool get editing => src != null && src!['status'] != 'draft';
+  bool get started => editing && src!['status'] != 'scheduled';
   late final name = TextEditingController(text: '${src?['name'] ?? ''}');
   late final price = TextEditingController(text: src?['price'] == null ? '' : '${num.tryParse('${src!['price']}')?.round() ?? ''}');
   late final custom = TextEditingController(text: '${src?['weeks'] ?? 12}');
@@ -396,9 +445,13 @@ class _PackageBuilderState extends State<PackageBuilder> {
   late int weeks = (src?['weeks'] as num?)?.toInt() ?? 12;
   late bool customOn = ![4, 12, 26].contains(weeks);
   late String service = '${src?['service_type'] ?? ''}';
-  late String? program = src?['program'] as String?, meal = src?['meal_plan'] as String?, supp = src?['supplement_plan'] as String?;
-  late Set<String> habits = {for (final h in (src?['habit_ids'] as List? ?? const [])) '$h'};
-  late DateTime start = src?['start_date'] == null ? DateUtils.dateOnly(DateTime.now()) : DateTime.parse('${src!['start_date']}');
+  /// A plan change of a running package waiting for next Monday (`pending.fields`): the builder shows it picked.
+  late final Map wait = ((src?['pending'] as Map?)?['fields'] as Map?) ?? const {};
+  late String? program = (wait.containsKey('program') ? wait['program'] : src?['program']) as String?,
+      meal = (wait.containsKey('meal_plan') ? wait['meal_plan'] : src?['meal_plan']) as String?,
+      supp = (wait.containsKey('supplement_plan') ? wait['supplement_plan'] : src?['supplement_plan']) as String?;
+  late Set<String> habits = {for (final h in ((wait['habit_ids'] ?? src?['habit_ids']) as List? ?? const [])) '$h'};
+  late DateTime start = src?['start_date'] == null ? nextMonday(DateTime.now()) : DateTime.parse('${src!['start_date']}');
   late bool notify = src?['notify'] != false;
   late DateTime? paidOn = src?['paid_on'] == null ? null : DateTime.parse('${src!['paid_on']}');
   Map? opts, page;
@@ -430,10 +483,9 @@ class _PackageBuilderState extends State<PackageBuilder> {
   }
 
   List<Map> _l(String k) => [for (final x in (opts?[k] as List? ?? const [])) x as Map];
-  String? _name(String k, String? id) => _l(k).where((x) => '${x['id']}' == id).firstOrNull?['name'] as String?;
 
-  Map? get running => [for (final x in (page?['current'] as List? ?? const [])) x as Map].where((x) => x['id'] != src?['id']).firstOrNull;
-  Map? get waiting => [for (final x in (page?['up_next'] as List? ?? const [])) x as Map].where((x) => x['id'] != src?['id']).firstOrNull;
+  Map? get running => editing ? null : [for (final x in (page?['current'] as List? ?? const [])) x as Map].where((x) => x['id'] != src?['id']).firstOrNull;
+  Map? get waiting => editing ? null : [for (final x in (page?['up_next'] as List? ?? const [])) x as Map].where((x) => x['id'] != src?['id']).firstOrNull;
 
   /// Another package runs (or one waits): this one starts after it, and stays a draft until its last 15 days.
   bool get mustDraft => waiting != null || (running != null && ((running!['days_left'] as num?)?.toInt() ?? 99) > 15);
@@ -443,7 +495,17 @@ class _PackageBuilderState extends State<PackageBuilder> {
   }
 
   DateTime get startShown => forcedStart ?? start;
-  DateTime get endShown => startShown.add(Duration(days: 7 * weeks - 1));
+  DateTime get endShown => editing ? DateTime.parse('${src!['end_date']}') : startShown.add(Duration(days: 7 * weeks - 1));
+
+  /// A running package's plan change starts on the next Monday (today on a Monday), Probid 2 Dec.
+  DateTime get changeDay => nextMonday(DateTime.now());
+
+  /// The plans picked differ from what the package holds now.
+  bool get plansChanged {
+    if (!editing) return false;
+    final had = [for (final h in (src!['habit_ids'] as List? ?? const [])) '$h'];
+    return program != src!['program'] || meal != src!['meal_plan'] || supp != src!['supplement_plan'] || had.length != habits.length || !had.every(habits.contains);
+  }
 
   Future<void> _save({required bool draft}) async {
     err = {};
@@ -453,17 +515,18 @@ class _PackageBuilderState extends State<PackageBuilder> {
     if (err.isNotEmpty) return setState(() {});
     setState(() => busy = true);
     final d = DateFormat('yyyy-MM-dd');
+    final changed = plansChanged;
     final body = {
       'name': name.text.trim(),
-      'weeks': weeks,
+      if (!editing) 'weeks': weeks,
       'price': price.text.trim().isEmpty ? null : price.text.trim(),
       'service_type': service,
       'program': program,
       'meal_plan': meal,
       'supplement_plan': supp,
       'habits': habits.toList(),
-      if (forcedStart == null) 'start_date': d.format(start),
-      'notify': notify,
+      if (!editing && forcedStart == null) 'start_date': d.format(start),
+      if (!editing) 'notify': notify,
       'amount_paid': amount.text.trim().isEmpty ? null : amount.text.trim(),
       'paid_on': paidOn == null ? null : d.format(paidOn!),
       'note': note.text.trim(),
@@ -473,12 +536,17 @@ class _PackageBuilderState extends State<PackageBuilder> {
         await Services.api.post('clients/${c.id}/packages/', {...body, 'draft': draft});
       } else {
         await Services.api.patch('clients/${c.id}/packages/${src!['id']}/', body);
-        if (!draft) await Services.api.post('clients/${c.id}/packages/${src!['id']}/schedule/', const {});
+        if (!editing && !draft) await Services.api.post('clients/${c.id}/packages/${src!['id']}/schedule/', const {});
       }
       if (!mounted) return;
-      showToast(context, draft ? 'Saved as a draft' : 'Package assigned',
-          sub: draft ? (running != null ? 'Schedule it in the last 15 days of ${running!['name']}' : '${name.text.trim()} is not assigned yet') : '${c.first} · starts ${DateFormat('d MMM').format(startShown)}',
-          kind: ToastKind.ok);
+      if (editing) {
+        showToast(context, 'Package saved',
+            sub: changed ? 'The new plans start on ${DateFormat('EEE, d MMM').format(started ? changeDay : startShown)}' : name.text.trim(), kind: ToastKind.ok);
+      } else {
+        showToast(context, draft ? 'Saved as a draft' : 'Package assigned',
+            sub: draft ? (running != null ? 'Schedule it in the last 15 days of ${running!['name']}' : '${name.text.trim()} is not assigned yet') : '${c.first} · starts ${DateFormat('d MMM').format(startShown)}',
+            kind: ToastKind.ok);
+      }
       c.refresh();
       widget.onClose(true);
     } on ApiError catch (e) {
@@ -496,27 +564,39 @@ class _PackageBuilderState extends State<PackageBuilder> {
     if (loadErr != null) return CpError(loadErr!, onRetry: _load);
     if (opts == null || page == null) return const CpLoading();
     final phone = context.isPhone;
-    final assignLabel = forcedStart != null ? 'Schedule package' : 'Assign package';
+    final assignLabel = editing ? 'Save changes' : (forcedStart != null ? 'Schedule package' : 'Assign package');
+    final title = src == null ? 'New package for ${c.first}' : (editing ? 'Edit package · ${src!['name']}' : 'Edit draft · ${src!['name']}');
     final bar = phone
         ? Row(spacing: 8, children: [
             AppButton('Back', icon: AppIcons.chevronLeft, iconOnly: true, onPressed: () => widget.onClose(false)),
-            Expanded(child: AppButton('Save as draft', loading: busy, expand: true, onPressed: busy ? null : () => _save(draft: true))),
+            Expanded(
+                child: editing
+                    ? Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.h3)
+                    : AppButton('Save as draft', loading: busy, expand: true, onPressed: busy ? null : () => _save(draft: true))),
           ])
         : Wrap(alignment: WrapAlignment.spaceBetween, runSpacing: 10, spacing: 8, children: [
             AppButton('Back to package', icon: AppIcons.chevronLeft, onPressed: () => widget.onClose(false)),
             Wrap(spacing: 8, runSpacing: 8, children: [
               AppButton('Cancel', onPressed: busy ? null : () => widget.onClose(false)),
-              AppButton('Save as draft', onPressed: busy ? null : () => _save(draft: true)),
+              if (!editing) AppButton('Save as draft', onPressed: busy ? null : () => _save(draft: true)),
               AppButton.primary(assignLabel, icon: AppIcons.check, loading: busy, onPressed: busy || mustDraft ? null : () => _save(draft: false)),
             ]),
           ]);
     final progWeeks = (_l('programs').where((x) => '${x['id']}' == program).firstOrNull?['weeks'] as num?)?.toInt();
-    Widget pick(String label, String k, String? v, void Function(String?) on, String none, AppIconData ic) => meField(
-        label,
-        AppSelect(_name(k, v) ?? none, icon: ic, entries: [
-          MenuEntry(none, onTap: () => setState(() => on(null))),
-          for (final x in _l(k)) MenuEntry('${x['name']}${x['weeks'] != null ? ' · ${x['weeks']} wk' : ''}', onTap: () => setState(() => on('${x['id']}'))),
-        ]));
+    Widget pick(String label, String k, String? v, void Function(String?) on, String none, AppIconData ic, String search) => meField(
+          label,
+          PlanList(
+            items: _l(k),
+            selected: {?v},
+            icon: ic,
+            none: none,
+            search: search,
+            onTap: (id) => setState(() {
+              on(id);
+              err.remove('plans');
+            }),
+          ),
+        );
     final details = CpCard(
       title: 'Package details',
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -532,60 +612,69 @@ class _PackageBuilderState extends State<PackageBuilder> {
                 ])),
           ),
         ]),
-        meField(
-          'Length',
-          Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            for (final w in [4, 12, 26])
-              _Chip('$w weeks', on: !customOn && weeks == w, onTap: () => setState(() => (customOn = false, weeks = w))),
-            _Chip('Custom', on: customOn, onTap: () => setState(() => (customOn = true, weeks = int.tryParse(custom.text) ?? weeks))),
-            if (customOn)
-              SizedBox(
-                width: 130,
-                child: AppTextField(
-                  controller: custom,
-                  keyboard: TextInputType.number,
-                  formatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(2)],
-                  suffix: Padding(padding: const EdgeInsets.only(right: 10), child: Text('weeks', style: AppText.cap)),
-                  onChanged: (v) => setState(() => (weeks = int.tryParse(v) ?? 0, err.remove('weeks'))),
+        if (editing)
+          meField('Length', DateBox('$weeks weeks · ${_date(src!['start_date'])} – ${_date(src!['end_date'])}', icon: AppIcons.lock),
+              hint: 'The length and start stay as assigned. To change them, end this package and make a new one.')
+        else
+          meField(
+            'Length',
+            Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              for (final w in [4, 12, 26])
+                _Chip('$w weeks', on: !customOn && weeks == w, onTap: () => setState(() => (customOn = false, weeks = w))),
+              _Chip('Custom', on: customOn, onTap: () => setState(() => (customOn = true, weeks = int.tryParse(custom.text) ?? weeks))),
+              if (customOn)
+                SizedBox(
+                  width: 130,
+                  child: AppTextField(
+                    controller: custom,
+                    keyboard: TextInputType.number,
+                    formatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(2)],
+                    suffix: Padding(padding: const EdgeInsets.only(right: 10), child: Text('weeks', style: AppText.cap)),
+                    onChanged: (v) => setState(() => (weeks = int.tryParse(v) ?? 0, err.remove('weeks'))),
+                  ),
                 ),
-              ),
-          ]),
-          error: err['weeks'],
-        ),
+            ]),
+            error: err['weeks'],
+          ),
       ]),
     );
     final gives = CpCard(
-      title: 'What comes with it',
-      action: const CpInfo('Each plan starts on the package start date, not before.'),
+      title: editing ? 'Plans in this package' : 'What comes with it',
+      sub: started
+          ? (changeDay.isAfter(endShown)
+              ? '${src!['name']} ends before next Monday. Change the plans in the next package.'
+              : 'A plan you change here starts on ${DateFormat('EEE, d MMM').format(changeDay)}${DateUtils.isSameDay(changeDay, DateTime.now()) ? ' (today)' : ''}. Until then ${c.first} stays on the current plan; the old one then moves to plan history.')
+          : null,
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [
-        pick('Workout plan', 'programs', program, (v) => program = v, 'No workout plan', AppIcons.dumbbell),
-        if (progWeeks != null && weeks > progWeeks)
-          Row(spacing: 6, children: [
-            CpInfo('The plan has $progWeeks weeks; ${c.first} gets $weeks. The last ${weeks - progWeeks} are empty for you to fill in the Workout tab.'),
-            Expanded(child: Text('${weeks - progWeeks} extra weeks, empty to fill', style: AppText.cap)),
-          ]),
-        pick('Meal plan', 'meal_plans', meal, (v) => meal = v, 'No meal plan', AppIcons.apple),
-        pick('Supplements', 'supplement_plans', supp, (v) => supp = v, 'No supplements', AppIcons.pill),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
+        if (err['plans'] != null) Text(err['plans']!, style: AppText.s(12.5, W.w6, color: AppColors.badText)),
+        pick('Workout plan', 'programs', program, (v) => program = v, 'No workout plan', AppIcons.dumbbell, 'Search workout plans'),
+        if (!editing && progWeeks != null && weeks > progWeeks)
+          Text('The plan has $progWeeks weeks; ${c.first} gets $weeks. The last ${weeks - progWeeks} are empty for you to fill in the Workout tab.',
+              style: AppText.s(12.5, W.w5, color: AppColors.infoText)),
+        pick('Meal plan', 'meal_plans', meal, (v) => meal = v, 'No meal plan', AppIcons.apple, 'Search meal plans'),
+        pick('Supplements', 'supplement_plans', supp, (v) => supp = v, 'No supplements', AppIcons.pill, 'Search supplement plans'),
         meField(
           'Habits',
-          DrOpts([
-            for (final h in _l('habits'))
-              DrOpt(
-                title: '${h['name']}',
-                multi: true,
-                on: habits.contains('${h['id']}'),
-                onTap: () => setState(() => habits.contains('${h['id']}') ? habits.remove('${h['id']}') : habits.add('${h['id']}')),
-              ),
-          ]),
-          hint: 'They replace ${c.first}\'s habits when the package starts.',
-          error: err['plans'],
+          PlanList(
+            items: _l('habits'),
+            selected: habits,
+            icon: AppIcons.checkCircle,
+            multi: true,
+            search: 'Search habits',
+            onTap: (id) => setState(() {
+              if (id == null) return;
+              habits.contains(id) ? habits.remove(id) : habits.add(id);
+              err.remove('plans');
+            }),
+          ),
+          hint: habits.isEmpty ? 'No habits picked.' : '${habits.length} picked. They replace ${c.first}\'s habits when the package starts.',
         ),
       ]),
     );
     final f = DateFormat('EEE, d MMM yyyy');
     final when = CpCard(
-      title: 'Start and payment',
+      title: editing ? 'Payment' : 'Start and payment',
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [
         if (running != null || waiting != null)
@@ -601,27 +690,36 @@ class _PackageBuilderState extends State<PackageBuilder> {
               style: AppText.s(13, W.w5, color: mustDraft ? AppColors.warnText : AppColors.infoText),
             ),
           ),
-        meField(
-          'Start date',
-          DateBox(f.format(startShown), onTap: forcedStart != null
-              ? null
-              : () async {
-                  final t = DateUtils.dateOnly(DateTime.now());
-                  final v = await showDatePicker(context: context, initialDate: start.isBefore(t) ? t : start, firstDate: t, lastDate: t.add(const Duration(days: 92)));
-                  if (v != null) setState(() => start = v);
-                }),
-          hint: 'Ends ${f.format(endShown)}. Meals, workouts, habits and supplements start this day, not before.',
-          error: err['start_date'],
-        ),
-        Row(spacing: 12, children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
-              Text('Notify ${c.first}', style: AppText.s(14, W.w6)),
-              Text('"Your plan starts on ${DateFormat('d MMM').format(startShown)}"', style: AppText.cap),
-            ]),
+        if (!editing) ...[
+          meField(
+            'Start date',
+            DateBox(f.format(startShown), onTap: forcedStart != null
+                ? null
+                : () async {
+                    final first = nextMonday(DateTime.now());
+                    final v = await showDatePicker(
+                      context: context,
+                      initialDate: start.isBefore(first) ? first : start,
+                      firstDate: first,
+                      lastDate: DateUtils.dateOnly(DateTime.now()).add(const Duration(days: 92)),
+                      selectableDayPredicate: (d) => d.weekday == DateTime.monday,
+                      helpText: 'Pick a Monday',
+                    );
+                    if (v != null) setState(() => (start = v, err.remove('start_date')));
+                  }),
+            hint: forcedStart != null ? 'Ends ${f.format(endShown)}.' : 'Always a Monday. Ends ${f.format(endShown)}.',
+            error: err['start_date'],
           ),
-          AppToggle(value: notify, onChanged: (v) => setState(() => notify = v)),
-        ]),
+          Row(spacing: 12, children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
+                Text('Notify ${c.first}', style: AppText.s(14, W.w6)),
+                Text('"Your plan starts on ${DateFormat('d MMM').format(startShown)}"', style: AppText.cap),
+              ]),
+            ),
+            AppToggle(value: notify, onChanged: (v) => setState(() => notify = v)),
+          ]),
+        ],
         Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
           Expanded(
             child: meField('Amount paid (₹)', AppTextField(controller: amount, placeholder: price.text.isEmpty ? '0' : price.text, keyboard: TextInputType.number, formatters: [FilteringTextInputFormatter.digitsOnly]),
@@ -644,11 +742,94 @@ class _PackageBuilderState extends State<PackageBuilder> {
     );
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: phone ? 14 : 16, children: [
       bar,
-      Text(src == null ? 'New package for ${c.first}' : 'Edit draft · ${src!['name']}', style: AppText.h3),
+      if (!(phone && editing)) Text(title, style: AppText.h3),
       CpColumns(leftFlex: 7, rightFlex: 5, breakpoint: 860, left: [details, gives], right: [when]),
       if (phone)
         AppButton.primary(mustDraft ? 'Save as draft' : assignLabel, icon: AppIcons.check, expand: true, loading: busy, onPressed: busy ? null : () => _save(draft: mustDraft)),
     ]);
+  }
+}
+
+/// A plan picker with search (Probid 2 Dec: a list, not a dropdown): a search box over a box of rows ~240 high,
+/// each row the plan's name and its line ("8 weeks · 4 days a week"). One pick (with a `No … plan` row on top) or
+/// many (habits). The picked rows come first when it opens.
+class PlanList extends StatefulWidget {
+  const PlanList({super.key, required this.items, required this.selected, required this.onTap, required this.icon, required this.search, this.none, this.multi = false});
+  final List<Map> items;
+  final Set<String> selected;
+  final void Function(String? id) onTap;
+  final AppIconData icon;
+  final String search;
+  final String? none;
+  final bool multi;
+
+  @override
+  State<PlanList> createState() => _PlanListState();
+}
+
+class _PlanListState extends State<PlanList> {
+  final q = TextEditingController();
+  late final Set<String> first = {...widget.selected};
+
+  @override
+  void dispose() {
+    q.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = q.text.trim().toLowerCase();
+    final all = [
+      ...widget.items.where((x) => first.contains('${x['id']}')),
+      ...widget.items.where((x) => !first.contains('${x['id']}')),
+    ];
+    final rows = t.isEmpty ? all : all.where((x) => '${x['name']} ${x['line'] ?? ''}'.toLowerCase().contains(t)).toList();
+    Widget row({required String title, String? line, required bool on, required VoidCallback onTap, bool none = false}) => Hover(
+          onTap: onTap,
+          builder: (_, h, _) => Container(
+            padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+            decoration: BoxDecoration(color: on ? AppColors.accentSoft : (h ? AppColors.sub : null), borderRadius: AppRadius.all(8)),
+            child: Row(spacing: 10, children: [
+              widget.multi ? AppCheckbox(value: on, onChanged: (_) => onTap()) : AppRadio(selected: on, onTap: onTap),
+              if (!none) cpIcon(widget.icon, size: 30),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
+                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13.5, W.w6, color: none ? AppColors.text2 : AppColors.text)),
+                  if ((line ?? '').isNotEmpty) Text(line!, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12, W.w5, color: AppColors.muted)),
+                ]),
+              ),
+            ]),
+          ),
+        );
+    return Container(
+      decoration: BoxDecoration(color: AppColors.card, border: Border.all(color: AppColors.line2), borderRadius: AppRadius.all(10)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(
+          padding: const EdgeInsets.all(8),
+          child: AppTextField(
+            controller: q,
+            placeholder: widget.search,
+            height: 36,
+            prefix: const Padding(padding: EdgeInsets.only(left: 10), child: AppIcon(AppIcons.search, size: 15, color: AppColors.muted)),
+            onChanged: (_) => setState(() {}),
+          ),
+        ),
+        const Divider(height: 1, color: AppColors.line),
+        SizedBox(
+          height: 236,
+          child: ListView(padding: const EdgeInsets.all(6), children: [
+            if (widget.none != null && t.isEmpty) row(title: widget.none!, on: widget.selected.isEmpty, none: true, onTap: () => widget.onTap(null)),
+            for (final x in rows) row(title: '${x['name']}', line: x['line'] as String?, on: widget.selected.contains('${x['id']}'), onTap: () => widget.onTap('${x['id']}')),
+            if (rows.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: Text(t.isEmpty ? 'Nothing in the library yet.' : 'No match for "${q.text.trim()}".', textAlign: TextAlign.center, style: AppText.s(13, W.w5, color: AppColors.muted)),
+              ),
+          ]),
+        ),
+      ]),
+    );
   }
 }
 
@@ -674,9 +855,10 @@ class _Chip extends StatelessWidget {
 }
 
 class DateBox extends StatelessWidget {
-  const DateBox(this.text, {super.key, this.onTap});
+  const DateBox(this.text, {super.key, this.onTap, this.icon = AppIcons.calendar});
   final String text;
   final VoidCallback? onTap;
+  final AppIconData icon;
   @override
   Widget build(BuildContext context) => Hover(
         onTap: onTap,
@@ -690,7 +872,7 @@ class DateBox extends StatelessWidget {
           ),
           child: Row(spacing: 8, children: [
             Expanded(child: Text(text, style: AppText.s(14, W.w6, color: onTap == null ? AppColors.muted : AppColors.text))),
-            const AppIcon(AppIcons.calendar, size: 16, color: AppColors.muted),
+            AppIcon(icon, size: 16, color: AppColors.muted),
           ]),
         ),
       );

@@ -94,6 +94,21 @@ def planned_workout_days(assignment, start, end):
     return out
 
 
+def planned_days(client, start, end):
+    """Planned workout days in [start, end] across every workout plan the client was on then: a plan changed half
+    way (in the package, Probid 2 Dec) counts the old plan's days up to its end and the new one's after."""
+    from apps.training.models import AssignmentStatus, ProgramAssignment
+
+    out = set()
+    for pa in (ProgramAssignment.objects.filter(client=client, start_date__lte=end)
+               .exclude(status=AssignmentStatus.UP_NEXT).filter(Q(end_date__isnull=True) | Q(end_date__gte=start))
+               .select_related("program", "custom_program")):
+        a, b = max(start, pa.start_date), min(end, pa.end_date or end)
+        if a <= b:
+            out.update(planned_workout_days(pa, a, b))
+    return sorted(out)
+
+
 def swap_map(client_id, start, end):
     """{day: the day whose plan it shows} for the client's day swaps touching [start, end] (tracker Q3)."""
     from django.db.models import Q
@@ -137,7 +152,7 @@ def plan_adherence(client, start, end, now=None):
             d += timedelta(days=1)
 
     # Workouts: planned non-rest days; today's only once it is done.
-    planned_w = set(planned_workout_days(active_program(client, end), start, end))
+    planned_w = set(planned_days(client, start, end))
     done_w = set(WorkoutLog.objects.filter(client=client, status=WorkoutLog.Status.COMPLETED, date__range=(start, end))
                  .values_list("date", flat=True)) & planned_w
     if today in planned_w and today not in done_w:
@@ -215,8 +230,7 @@ def last_7_days(client, end=None):
     today = timezone.localdate()
     end = end or today
     start = end - timedelta(days=6)
-    pa = active_program(client, end)
-    planned_w = set(planned_workout_days(pa, start, end))
+    planned_w = set(planned_days(client, start, end))
     done_w = set(WorkoutLog.objects.filter(client=client, status=WorkoutLog.Status.COMPLETED,
                                            date__range=(start, end)).values_list("date", flat=True))
     mp = active_meal_plan(client, end)
@@ -359,11 +373,10 @@ def counts_between(client, start, end):
     from apps.checkins.models import Submission
     from apps.training.models import WorkoutLog
 
-    pa = active_program(client, end)
     return {
         "workouts_done": WorkoutLog.objects.filter(client=client, status="completed",
                                                    date__range=(start, end)).count(),
-        "workouts_planned": len(planned_workout_days(pa, start, end)),
+        "workouts_planned": len(planned_days(client, start, end)),
         "checkins_sent": Submission.objects.filter(client=client, form_type="weekly",
                                                    date__range=(start, end)).count(),
         "checkins_reviewed": Submission.objects.filter(Q(reviewed_at__isnull=False), client=client,

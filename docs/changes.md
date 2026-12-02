@@ -18,6 +18,31 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+## 2026-12-02 (30) · Package: Monday start, plans change only in the package builder
+- **Pehle:** Package kisi bhi din start ho sakta tha. Running package me plan badalne ke liye Workout / Meal plan tab
+  ka "Replace with another plan" assign drawer khulta tha; "Edit details" ek modal tha (sirf naam / price / payment).
+  Builder me plans dropdown the (search nahi). Converted package par "Made from the plans … already had" (i) dikhta
+  tha. History me package nahi tha.
+- **Ab:**
+  - Package hamesha Monday se. Naya package default agle Monday se; date picker me sirf Monday.
+  - "Edit package" builder kholta hai (modal nahi): details + plans badal sakte hain, length aur start lock. Running
+    package me naya plan agle Monday se (Probid); tab tak purana plan chalta hai, card par "FROM MON 7 DEC: A → B".
+    Monday ko purana plan Sunday tak khatam, plan history me rehta hai; card par "PLAN CHANGES: was A → now B".
+  - Workout / Meal / Supplements tab ⋯ → "Change in package", khali slot ka "Add to package" bhi builder kholta hai.
+    Assign drawer ab client profile se nahi khulta. Habits ka "Edit for X" hata, ⋯ → Change in package.
+  - Builder me har plan ki list search ke saath (lagbhag 240 px oonchi), har row me naam + line (weeks / days / level,
+    kcal / diet, supplements count, habit target). Habits multi-select.
+  - "Made from past plans" info hata; migration 0004 us note ko bhi saaf karta hai.
+  - History tab: "Plans over time" me sabse upar Package row; Journey me package start / finish / plan change.
+  - Fix: plan beech me badle to header "Workouts x/y", adherence, Last 7 days, trainer home % aur check-in review
+    purane plan ke din bhi ginte hain (`metrics.planned_days`).
+- **Kyun:** Probid 2 Dec (points 2, 3, 4, 5, 6, 8).
+- **Updated:** backend packages (services `next_monday`, `_start_slot` / `_stop_slot` / `_change_plans`, model
+  `changes` + migration 0004, `pending` + migration 0005, roll applies it on Monday, serializer, options `line`), clients/history.py, clients/metrics.py
+  (`planned_days`), activity/trainer_home.py, checkins/review.py, checkins/client_page.py, tests
+  (test_packages_n, test_client_history); app cp_package.dart (builder edit mode, `PlanList`, Monday picker, changes
+  on the card), cp_plans.dart · Decision D-101
+
 ## 2026-12-01 (29) · Circuit (tracker P)
 - **Pehle:** Plan me sirf normal exercise aur superset the. Circuit (kuch exercises ek ke baad ek, rounds me) nahi ban sakta tha.
 - **Ab:**

@@ -1189,6 +1189,8 @@ One package for one client (D-97): the plans it bundles, its length, dates and p
 | `assigned_by` | ForeignKey | → User |
 | `notify` | BooleanField | "Your plan starts on …" |
 | `started` / `alerts_sent` / `converted` | Boolean / JSON / Boolean | start-day work done, 15/10/5 alerts sent, made from old plans |
+| `changes` | JSONField | plan changes in a running package `[{slot, label, from, to, on, by}]` (D-101, migration 0004) |
+| `pending` | JSONField | plan change waiting for next Monday `{on, by, fields}` (D-101, migration 0005) |
 | `note` | CharField | team only |
 
 ## scheduling
