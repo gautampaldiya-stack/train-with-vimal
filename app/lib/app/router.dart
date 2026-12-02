@@ -12,6 +12,7 @@ import '../core/widgets/button.dart';
 import '../core/widgets/card.dart';
 import '../core/widgets/overlays.dart';
 import '../features/admin/automations/automation_builder_screen.dart';
+import '../features/admin/automations/automation_simple_screen.dart';
 import '../features/admin/automations/automations_screen.dart';
 import '../features/admin/emails/emails_screen.dart';
 import '../features/admin/settings/settings_screen.dart';
@@ -185,7 +186,11 @@ final Map<String, Widget Function(GoRouterState)> trainerScreens = {
   },
   // A trainer with "Create and edit automations" (trainer access) builds automations too.
   '/automations': (_) => const AutomationsScreen(),
-  '/automations/:id': (st) => AutomationBuilderScreen(key: ValueKey(st.uri.toString()), id: st.pathParameters['id']!, starter: st.uri.queryParameters['starter']),
+  '/automations/:id': (st) => AutomationOpen(
+      key: ValueKey(st.uri.toString()),
+      id: st.pathParameters['id']!,
+      starter: st.uri.queryParameters['starter'],
+      oldBuilder: () => AutomationBuilderScreen(id: st.pathParameters['id']!, starter: st.uri.queryParameters['starter'])),
   // Every notification (D-59): bell dropdown → See all, More → Notifications. ?tab=unread opens Unread.
   '/notifications': (st) => StaffNotificationsScreen(key: ValueKey(st.uri.toString()), unreadOnly: st.uri.queryParameters['tab'] == 'unread'),
   '/me': (_) => const TrainerMeScreen(key: ValueKey('me')),
@@ -217,7 +222,11 @@ final Map<String, Widget Function(GoRouterState)> adminScreens = {
   '/forms': (_) => const FormsScreen(),
   '/forms/:id': (st) => FormBuilderScreen(key: ValueKey('form-${st.pathParameters['id']}'), id: st.pathParameters['id']!),
   '/automations': (_) => const AutomationsScreen(),
-  '/automations/:id': (st) => AutomationBuilderScreen(key: ValueKey(st.uri.toString()), id: st.pathParameters['id']!, starter: st.uri.queryParameters['starter']),
+  '/automations/:id': (st) => AutomationOpen(
+      key: ValueKey(st.uri.toString()),
+      id: st.pathParameters['id']!,
+      starter: st.uri.queryParameters['starter'],
+      oldBuilder: () => AutomationBuilderScreen(id: st.pathParameters['id']!, starter: st.uri.queryParameters['starter'])),
   // Emails & alerts (D-52): ?tab=alerts or ?tab=sender opens that tab
   '/emails': (st) => EmailsScreen(key: ValueKey(st.uri.toString()), tab: st.uri.queryParameters['tab']),
   '/settings': (st) => SettingsScreen(key: ValueKey(st.uri.toString()), tab: st.uri.queryParameters['tab']),

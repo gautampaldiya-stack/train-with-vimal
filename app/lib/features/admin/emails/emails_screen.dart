@@ -1,7 +1,4 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/services.dart';
@@ -19,9 +16,9 @@ import '../../../core/widgets/responsive.dart';
 import '../../../core/widgets/select.dart';
 import '../../../core/widgets/tabs.dart';
 import '../../../core/widgets/tooltip.dart';
-import '../../trainer/client_profile/cp_content_drawers.dart' show DrSwitch;
-import '../forms/forms_common.dart' show FmCheck, FmNote;
+import '../forms/forms_common.dart' show FmCheck;
 import 'emails_common.dart';
+import 'emails_editor.dart';
 
 /// Admin → Emails & alerts (boards `Emails` + `EmailsMobile`, D-52). Three tabs:
 /// - Client messages: the list of messages by group with a dot per channel; the editor (one tab per channel, Send by
@@ -44,17 +41,8 @@ class _EmailsScreenState extends State<EmailsScreen> {
   bool loading = true;
   ApiError? error;
 
-  // Client messages: the picked message and channel, unsaved text per message, field errors.
-  String? sel;
-  String ch = 'push';
-  bool det = false;
-  final drafts = <String, Map<String, Map<String, dynamic>>>{};
-  final dirty = <String>{};
-  String? headErr, bodyErr;
-  bool saving = false;
-  final headC = TextEditingController(), bodyC = TextEditingController();
-  final headF = FocusNode(), bodyF = FocusNode();
-  bool lastHead = false;
+  // Client messages: rows whose On / Off switch is being saved.
+  final busy = <String>{};
 
   // Sender
   final nameC = TextEditingController(), replyC = TextEditingController(), waC = TextEditingController();
@@ -64,18 +52,14 @@ class _EmailsScreenState extends State<EmailsScreen> {
   @override
   void initState() {
     super.initState();
-    headF.addListener(() => headF.hasFocus ? lastHead = true : null);
-    bodyF.addListener(() => bodyF.hasFocus ? lastHead = false : null);
     load();
   }
 
   @override
   void dispose() {
-    for (final c in [headC, bodyC, nameC, replyC, waC]) {
+    for (final c in [nameC, replyC, waC]) {
       c.dispose();
     }
-    headF.dispose();
-    bodyF.dispose();
     super.dispose();
   }
 
@@ -91,17 +75,12 @@ class _EmailsScreenState extends State<EmailsScreen> {
         tpls = [for (final x in r[0] as List) x as Map];
         alerts = [for (final x in r[1] as List) x as Map];
         settings = r[2] as Map;
-        for (final t in tpls) {
-          if (!dirty.contains(t['key'])) drafts.remove(t['key']);
-        }
         error = null;
         loading = false;
-        if (sel == null || _tpl(sel!) == null) _pick(_defaultKey(), open: false);
         nameC.text = '${settings['sender_name'] ?? ''}';
         replyC.text = '${settings['reply_to_email'] ?? ''}';
         waC.text = '${settings['whatsapp_number'] ?? ''}';
       });
-      _fill();
     } on ApiError catch (e) {
       if (mounted) {
         setState(() {
@@ -112,170 +91,52 @@ class _EmailsScreenState extends State<EmailsScreen> {
     }
   }
 
-  // ─────────────────────────────── Client messages: state
+  // ─────────────────────────────── Client messages: actions
 
-  Map? _tpl(String key) => tpls.where((t) => t['key'] == key).firstOrNull;
-  String? _defaultKey() => _tpl('checkin-reminder') != null ? 'checkin-reminder' : (tpls.isEmpty ? null : tpls.first['key'] as String);
+  /// Access and Team messages (sign-in, invites) always go out: no Off for them.
+  static bool _locked(Map t) => t['group'] == 'access' || t['group'] == 'team';
 
-  /// The text being edited for a message: its unsaved draft, else what is saved.
-  Map<String, Map<String, dynamic>> _chans(String key) => drafts[key] ??= _copy((_tpl(key)?['channels'] as Map?) ?? const {});
-
-  Map<String, Map<String, dynamic>> _copy(Map m) => {
-        for (final c in emChannels) c: {'on': false, 'subject': '', 'title': '', 'body': '', ...Map<String, dynamic>.from((jsonDecode(jsonEncode(m[c] ?? {})) as Map))},
-      };
-
-  bool _on(String key, String c) => _chans(key)[c]?['on'] == true;
-
-  void _pick(String? key, {bool open = true}) {
-    sel = key;
-    headErr = bodyErr = null;
-    if (key == null) return;
-    final chs = _chans(key);
-    ch = chs['push']?['on'] == true ? 'push' : emChannels.firstWhere((c) => chs[c]?['on'] == true, orElse: () => 'email');
-    if (open) det = true;
+  void _replace(Map r) {
+    if (!mounted) return;
+    setState(() => tpls = [for (final x in tpls) x['key'] == r['key'] ? r : x]);
   }
 
-  /// Puts the picked channel's words into the two fields.
-  void _fill() {
-    if (sel == null) return;
-    final c = _chans(sel!)[ch]!;
-    headC.text = '${c[emHeadKey(ch)] ?? ''}';
-    bodyC.text = '${c['body'] ?? ''}';
-  }
-
-  void _select(String key) {
-    setState(() => _pick(key));
-    _fill();
-  }
-
-  void _channel(String c) {
+  Future<void> _switch(Map t, bool v) async {
+    final key = '${t['key']}';
+    if (busy.contains(key)) return;
     setState(() {
-      ch = c;
-      headErr = bodyErr = null;
+      busy.add(key);
+      t['on'] = v;
     });
-    _fill();
-  }
-
-  void _edit(String field, String v) {
-    setState(() {
-      _chans(sel!)[ch]![field] = v;
-      dirty.add(sel!);
-      if (field == 'body') bodyErr = null;
-      if (field != 'body') headErr = null;
-    });
-  }
-
-  void _toggleChannel(bool v) {
-    final c = _chans(sel!)[ch]!;
-    setState(() {
-      c['on'] = v;
-      dirty.add(sel!);
-      headErr = bodyErr = null;
-    });
-    if (v && '${c['body']}'.trim().isEmpty) showToast(context, '${emChannelLabel[ch]} turned on', sub: 'Write the text and save');
-  }
-
-  void _insertVar(String v) {
-    final head = lastHead && ch != 'whatsapp';
-    final ctl = head ? headC : bodyC;
-    final limit = head ? emSubjectLimit : emBodyLimit[ch]!;
-    final add = '{{$v}}';
-    final t = ctl.text, s = ctl.selection;
-    final at = s.isValid ? s.start : t.length, end = s.isValid ? s.end : t.length;
-    final pre = at > 0 && t[at - 1] != ' ' && t[at - 1] != '\n' ? ' ' : '';
-    final next = t.replaceRange(at, end, '$pre$add');
-    if (next.length > limit) {
-      showToast(context, 'No room for $add', sub: '${head ? (ch == 'email' ? 'Subject' : 'Title') : 'Message'} can be $limit characters', kind: ToastKind.err);
-      return;
-    }
-    ctl.value = TextEditingValue(text: next, selection: TextSelection.collapsed(offset: at + pre.length + add.length));
-    _edit(head ? emHeadKey(ch) : 'body', next);
-    (head ? headF : bodyF).requestFocus();
-  }
-
-  Future<void> _save() async {
-    final key = sel!, t = _tpl(key)!, chans = _chans(key);
-    if (!emChannels.any((c) => chans[c]!['on'] == true)) {
-      showToast(context, 'Keep one channel on', sub: 'A template needs at least one', kind: ToastKind.err);
-      return;
-    }
-    // the first channel that is on but not written yet: open it and say what is missing
-    for (final c in emChannels) {
-      final x = chans[c]!;
-      if (x['on'] != true) continue;
-      final noHead = c == 'email' && '${x['subject']}'.trim().isEmpty;
-      final noBody = '${x['body']}'.trim().isEmpty;
-      if (noHead || noBody) {
-        if (c != ch) _channel(c);
-        setState(() {
-          headErr = noHead ? 'Add a subject.' : null;
-          bodyErr = noBody ? 'Write the text, or turn this channel off.' : null;
-        });
-        return;
-      }
-    }
-    setState(() => saving = true);
     try {
-      final r = await Services.api.patch<Map>('message-templates/${t['id']}/', {'channels': chans});
+      final r = await Services.api.patch<Map>('message-templates/${t['id']}/', {'on': v});
       if (!mounted) return;
-      setState(() {
-        tpls = [for (final x in tpls) x['key'] == key ? r : x];
-        dirty.remove(key);
-        drafts.remove(key);
-        saving = false;
-      });
-      showToast(context, 'Template saved', sub: '${t['name']} · ${emChannelLabel[ch]}');
+      setState(() => busy.remove(key));
+      _replace(r);
+      showToast(context, v ? 'Message turned on' : 'Message turned off',
+          sub: v ? '${t['name']} goes out again' : 'The app will not send ${t['name']}', action: 'Undo', onAction: () => _switch(r, !v));
     } on ApiError catch (e) {
       if (!mounted) return;
-      setState(() => saving = false);
-      showToast(context, 'Could not save', sub: e.fields.values.firstOrNull?.first ?? e.message, kind: ToastKind.err);
+      setState(() {
+        busy.remove(key);
+        t['on'] = !v;
+      });
+      showToast(context, 'Could not change it', sub: e.fields.values.firstOrNull?.first ?? e.message, kind: ToastKind.err);
     }
   }
 
-  Future<void> _reset() async {
-    final t = _tpl(sel!)!;
-    try {
-      final r = await Services.api.post<Map>('message-templates/${t['id']}/reset/');
-      if (!mounted) return;
-      setState(() {
-        tpls = [for (final x in tpls) x['key'] == t['key'] ? r : x];
-        dirty.remove(t['key']);
-        drafts.remove(t['key']);
-        headErr = bodyErr = null;
-      });
-      _fill();
-      showToast(context, 'Default text restored', sub: '${t['name']}');
-    } on ApiError catch (e) {
-      if (mounted) showToast(context, 'Could not restore it', sub: e.message, kind: ToastKind.err);
-    }
-  }
+  void _edit(Map t) => showTemplateEditor(context, t, settings, onChange: _replace, onDeleted: _deleted);
 
-  Future<void> _delete() async {
-    final t = _tpl(sel!)!;
-    final ok = await confirmAction(context,
-        title: 'Delete this template?', body: '${t['name']} is removed for good. Automations cannot use it any more.', confirm: 'Delete', danger: true, icon: AppIcons.trash);
-    if (!ok || !mounted) return;
-    try {
-      await Services.api.delete('message-templates/${t['id']}/');
-      if (!mounted) return;
-      setState(() {
-        tpls = [for (final x in tpls) if (x['key'] != t['key']) x];
-        dirty.remove(t['key']);
-        drafts.remove(t['key']);
-        det = false;
-        _pick(_defaultKey(), open: false);
-      });
-      _fill();
-      showToast(context, 'Template deleted', sub: '${t['name']}', action: 'Undo', onAction: () => _undoDelete(t));
-    } on ApiError catch (e) {
-      if (mounted) showToast(context, 'Could not delete it', sub: e.message, kind: ToastKind.err);
-    }
+  void _deleted(Map t) {
+    if (!mounted) return;
+    setState(() => tpls = [for (final x in tpls) if (x['key'] != t['key']) x]);
+    showToast(context, 'Message deleted', sub: '${t['name']}', action: 'Undo', onAction: () => _undoDelete(t));
   }
 
   Future<void> _undoDelete(Map t) async {
     final chans = t['channels'] as Map;
     try {
-      final r = await Services.api.post<Map>('message-templates/', {
+      await Services.api.post<Map>('message-templates/', {
         'key': t['key'],
         'name': t['name'],
         'group': t['group'],
@@ -283,7 +144,6 @@ class _EmailsScreenState extends State<EmailsScreen> {
         'texts': chans,
       });
       await load();
-      if (mounted) _select('${r['key']}');
     } on ApiError catch (e) {
       if (mounted) showToast(context, 'Could not bring it back', sub: e.message, kind: ToastKind.err);
     }
@@ -293,23 +153,8 @@ class _EmailsScreenState extends State<EmailsScreen> {
     final r = await showNewTemplate(context);
     if (r == null || !mounted) return;
     setState(() => tpls = [...tpls, r]);
-    _select('${r['key']}');
-    showToast(context, 'Template created', sub: 'Edit the text, then add it to an automation', action: 'Undo', onAction: () async {
-      try {
-        await Services.api.delete('message-templates/${r['id']}/');
-        if (!mounted) return;
-        setState(() {
-          tpls = [for (final x in tpls) if (x['key'] != r['key']) x];
-          drafts.remove(r['key']);
-          dirty.remove(r['key']);
-          det = false;
-          if (sel == r['key']) _pick(_defaultKey(), open: false);
-        });
-        _fill();
-      } on ApiError catch (e) {
-        if (mounted) showToast(context, 'Could not undo', sub: e.message, kind: ToastKind.err);
-      }
-    });
+    showToast(context, 'Message created', sub: 'Write the text, then use it in an automation');
+    _edit(r);
   }
 
   // ─────────────────────────────── Page
@@ -317,12 +162,9 @@ class _EmailsScreenState extends State<EmailsScreen> {
   @override
   Widget build(BuildContext context) {
     final compact = compactTop(context);
-    final phoneDetail = context.isPhone && tab == 't' && det && sel != null;
     return StaffPage(
       onRefresh: load,
-      header: phoneDetail
-          ? null
-          : PageTop(
+      header: PageTop(
               title: 'Emails & alerts',
               subWrap: true,
               sub: switch (tab) {
@@ -336,8 +178,7 @@ class _EmailsScreenState extends State<EmailsScreen> {
               ],
             ),
       children: [
-        if (!phoneDetail)
-          Transform.translate(
+        Transform.translate(
             offset: const Offset(0, -6),
             child: UnderlineTabs<String>(
               pillCounts: true,
@@ -348,10 +189,7 @@ class _EmailsScreenState extends State<EmailsScreen> {
                 const TabItem('s', 'Sender'),
               ],
               value: tab,
-              onChanged: (v) => setState(() {
-                tab = v;
-                det = false;
-              }),
+              onChanged: (v) => setState(() => tab = v),
             ),
           ),
         if (error != null && tpls.isEmpty)
@@ -370,303 +208,73 @@ class _EmailsScreenState extends State<EmailsScreen> {
     );
   }
 
-  // ─────────────────────────────── Client messages
+  // ─────────────────────────────── Client messages: one simple list (D-104)
 
   Widget _messagesTab(double cw) {
-    if (sel == null) {
+    if (tpls.isEmpty) {
       return AppCard(
         child: EmptyState('No messages yet', icon: AppIcons.mail, sub: 'Write a message once, then use it in any automation.', action: AppButton.primary('New template', icon: AppIcons.plus, onPressed: _new)),
       );
     }
-    // Narrow: the list, or one message on its own with a back bar (`.em-det`).
-    if (cw < 680) {
-      if (!det) return _list(phone: true);
-      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [
-        _backBar(),
-        _editor(narrow: true),
-        _previewCard(),
-        _usedCard(),
-      ]);
-    }
-    if (cw >= 1040) {
-      return Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 16, children: [
-        SizedBox(width: 280, child: _list()),
-        Expanded(child: _editor()),
-        SizedBox(width: 320, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [_previewCard(), _usedCard()])),
-      ]);
-    }
-    // Tablet and small laptop: list beside the editor; preview and Where it is used under the editor.
-    return Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 16, children: [
-      SizedBox(width: 260, child: _list()),
-      Expanded(
-        child: LayoutBuilder(
-          builder: (context, b) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [
-            _editor(),
-            if (b.maxWidth >= 600)
-              Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 14, children: [Expanded(child: _previewCard()), Expanded(child: _usedCard())])
-            else ...[
-              _previewCard(),
-              _usedCard(),
-            ],
-          ]),
-        ),
-      ),
-    ]);
-  }
-
-  /// `.em-list`: messages by group; a green dot for each channel that is on.
-  Widget _list({bool phone = false}) {
+    final phone = cw < 680;
     final groups = [
       for (final g in emGroups) (g.$2, [for (final t in tpls) if (t['group'] == g.$1) t]),
     ].where((g) => g.$2.isNotEmpty).toList();
-    return AppCard(
-      padding: EdgeInsets.all(phone ? 4 : 6),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 4, children: [
-        for (final (gi, g) in groups.indexed)
-          Container(
-            padding: EdgeInsets.only(top: phone && gi > 0 ? 4 : 0),
-            decoration: BoxDecoration(border: phone && gi > 0 ? const Border(top: BorderSide(color: AppColors.line)) : null),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 2, children: [
-              Padding(padding: const EdgeInsets.fromLTRB(10, 8, 10, 4), child: Text(g.$1.toUpperCase(), style: AppText.over)),
-              for (final t in g.$2) _listRow(t, phone),
-            ]),
-          ),
-      ]),
-    );
-  }
-
-  Widget _listRow(Map t, bool phone) {
-    final key = '${t['key']}';
-    final on = !phone && key == sel;
-    return Hover(
-      onTap: () => _select(key),
-      builder: (_, h, _) => Container(
-        padding: EdgeInsets.symmetric(horizontal: 10, vertical: phone ? 11 : 8),
-        decoration: BoxDecoration(
-          color: on ? AppColors.accentSoft : (h ? AppColors.hover : null),
-          borderRadius: AppRadius.all(10),
-          border: Border.all(color: on ? AppColors.hbOnLine : Colors.transparent),
-        ),
-        child: Row(spacing: 8, children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 1, children: [
-              Row(spacing: 6, children: [
-                Flexible(child: CutText('${t['name']}', maxLines: 1, style: AppText.s(13, W.w7))),
-                if (t['is_custom'] == true) const AppBadge('Custom', tone: Tone.info, plain: true),
-              ]),
-              CutText('${t['when'] ?? ''}', maxLines: 1, style: AppText.s(11.5, W.w5, color: AppColors.muted)),
-            ]),
-          ),
-          Row(mainAxisSize: MainAxisSize.min, spacing: 3, children: [
-            for (final c in emChannels)
-              AppTooltip(message: '${emChannelLabel[c]} · ${_on(key, c) ? 'on' : 'off'}', child: EmDot(_on(key, c))),
-          ]),
-          if (phone) const Padding(padding: EdgeInsets.only(left: 4), child: AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.muted)),
-        ]),
-      ),
-    );
-  }
-
-  /// `.em-mbar`: ‹ Messages and the message's name.
-  Widget _backBar() => Row(children: [
-        AppButton('Messages', icon: AppIcons.chevronLeft, kind: BtnKind.text, onPressed: () => setState(() => det = false)),
-        Expanded(child: CutText('${_tpl(sel!)?['name']}', maxLines: 1, textAlign: TextAlign.center, style: AppText.s(14, W.w7))),
-        const SizedBox(width: 92),
-      ]);
-
-  Widget _editor({bool narrow = false}) {
-    final t = _tpl(sel!)!;
-    final custom = t['is_custom'] == true;
-    final c = _chans(sel!)[ch]!;
-    final on = c['on'] == true;
-    final label = emChannelLabel[ch]!;
-    final pad = narrow ? 14.0 : 18.0;
-    final headLabel = ch == 'email' ? 'Subject' : 'Title';
-    return AppCard(
-      padding: EdgeInsets.zero,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        // `.hb-eh`
-        Container(
-          padding: EdgeInsets.symmetric(horizontal: pad, vertical: narrow ? 14 : 16),
-          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
-          child: Row(spacing: 12, children: [
-            IconTile(AppIcons.mail, size: 44, radius: 11, iconSize: 22, bg: AppColors.hbTones[0].$1, fg: AppColors.hbTones[0].$2),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
-                Text('${t['name']}', style: AppText.s(16, W.w7)),
-                Text('Sent: ${t['when'] ?? ''}', style: AppText.s(12.5, W.w6, color: AppColors.muted)),
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [
+      for (final g in groups)
+        AppCard(
+          padding: EdgeInsets.zero,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+              child: Row(children: [
+                Expanded(child: Text(g.$1.toUpperCase(), style: AppText.over)),
+                Text('${g.$2.length}', style: AppText.s(12, W.w6, color: AppColors.muted)),
               ]),
             ),
+            for (final t in g.$2) _row(t, phone),
           ]),
         ),
-        // `.em-chtabs`: one tab a channel, sideways scroll when they do not fit
-        Container(
-          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.fromLTRB(narrow ? 12 : 18, narrow ? 6 : 10, narrow ? 12 : 18, 0),
-            child: Row(spacing: 4, children: [for (final x in emChannels) _chTab(x)]),
-          ),
-        ),
-        // `.hb-eb`
-        Padding(
-          padding: EdgeInsets.all(pad),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
-            DrSwitch(
-              title: 'Send by $label',
-              sub: on ? 'This message goes out on this channel.' : 'Off: this message is not sent on this channel.',
-              value: on,
-              onChanged: _toggleChannel,
-            ),
-            if (on) ...[
-              if (ch != 'whatsapp')
-                _field(
-                  headLabel,
-                  AppTextField(
-                    key: const ValueKey('em-head'),
-                    controller: headC,
-                    focusNode: headF,
-                    error: headErr,
-                    formatters: [LengthLimitingTextInputFormatter(emSubjectLimit)],
-                    onChanged: (v) => _edit(emHeadKey(ch), v),
-                  ),
-                  '$headLabel ${headC.text.length} / $emSubjectLimit',
-                  headErr,
-                ),
-              _field(
-                'Message',
-                AppTextField(
-                  key: const ValueKey('em-body'),
-                  controller: bodyC,
-                  focusNode: bodyF,
-                  error: bodyErr,
-                  maxLines: 12,
-                  minLines: 5,
-                  keyboard: TextInputType.multiline,
-                  formatters: [LengthLimitingTextInputFormatter(emBodyLimit[ch])],
-                  onChanged: (v) => _edit('body', v),
-                ),
-                'Message ${bodyC.text.length} / ${emBodyLimit[ch]}',
-                bodyErr,
-              ),
-              Transform.translate(
-                offset: const Offset(0, -6),
-                child: Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                  if (narrow)
-                    SizedBox(width: double.infinity, child: Text('Insert a variable', style: AppText.s(12, W.w5, color: AppColors.muted)))
-                  else
-                    Padding(padding: const EdgeInsets.only(right: 2), child: Text('Insert a variable', style: AppText.s(12, W.w5, color: AppColors.muted))),
-                  for (final v in emVariables) _varChip(v),
-                ]),
-              ),
-            ] else
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-                child: Text('There is no $label text for this message yet. Turn it on to write one.',
-                    textAlign: TextAlign.center, style: AppText.s(13, W.w5, color: AppColors.muted, h: 1.5)),
-              ),
-          ]),
-        ),
-        // `.em-foot`
-        Container(
-          padding: EdgeInsets.symmetric(horizontal: narrow ? 14 : 18, vertical: 12),
-          decoration: const BoxDecoration(
-            color: AppColors.hbSaveBg,
-            border: Border(top: BorderSide(color: AppColors.line)),
-            borderRadius: BorderRadius.vertical(bottom: Radius.circular(AppRadius.card)),
-          ),
-          child: Row(spacing: 10, children: [
-            if (custom)
-              AppButton('Delete template', icon: AppIcons.trash, kind: BtnKind.textDanger, onPressed: _delete)
-            else
-              AppButton('Reset to default', icon: AppIcons.restart, kind: BtnKind.text, onPressed: _reset),
-            Expanded(
-              child: CutText(dirty.contains(sel) ? 'Not saved yet' : 'Saved', maxLines: 1, textAlign: TextAlign.right, style: AppText.s(12.5, W.w6, color: AppColors.muted)),
-            ),
-            AppButton.primary('Save', icon: AppIcons.check, loading: saving, onPressed: _save),
-          ]),
-        ),
-      ]),
-    );
+    ]);
   }
 
-  Widget _field(String label, Widget input, String count, String? err) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
-        Text(label, style: AppText.label),
-        input,
-        if (err == null) Text(count, style: AppText.s(12, W.w5, color: AppColors.muted)),
-      ]);
-
-  /// `.em-ct`: channel tab with its on / off dot.
-  Widget _chTab(String c) {
-    final on = c == ch;
+  /// One message: name, when it goes, channel icons, On / Off, Preview and Edit.
+  Widget _row(Map t, bool phone) {
+    final off = t['on'] == false;
+    final locked = _locked(t);
+    final chans = (t['channels'] as Map?) ?? const {};
+    final icons = Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
+      for (final c in emChannels)
+        AppTooltip(
+          message: '${emChannelLabel[c]} · ${(chans[c] as Map?)?['on'] == true ? 'on' : 'off'}',
+          child: AppIcon(emChannelIcon[c]!, size: 16, color: (chans[c] as Map?)?['on'] == true && !off ? AppColors.accent : AppColors.line2),
+        ),
+    ]);
+    final toggle = locked
+        ? AppTooltip(message: 'Sign-in and team messages always go out', child: Text('Always on', style: AppText.s(12, W.w6, color: AppColors.muted)))
+        : AppTooltip(message: off ? 'Turn on' : 'Turn off', child: AppToggle(value: !off, onChanged: busy.contains(t['key']) ? null : (v) => _switch(t, v)));
+    final preview = AppIconButton(AppIcons.eye, tooltip: 'Preview', ghost: true, small: true, onPressed: () => showTemplatePreview(context, t, settings));
+    final edit = AppButton('Edit', icon: AppIcons.edit, size: BtnSize.sm, onPressed: () => _edit(t));
+    final words = Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 2, children: [
+      Row(spacing: 6, children: [
+        Flexible(child: CutText('${t['name']}', maxLines: 1, style: AppText.s(13.5, W.w7, color: off ? AppColors.muted : AppColors.text))),
+        if (t['is_custom'] == true) const AppBadge('Custom', tone: Tone.info, plain: true),
+        if (off) const AppBadge('Off', plain: true),
+      ]),
+      Text('${t['when'] ?? ''}', maxLines: phone ? 2 : 1, overflow: TextOverflow.ellipsis, style: AppText.s(12, W.w5, color: AppColors.muted)),
+    ]);
     return Hover(
-      onTap: () => _channel(c),
+      onTap: () => _edit(t),
       builder: (_, h, _) => Container(
-        height: 34,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: on ? AppColors.accent : Colors.transparent, width: 2))),
-        child: Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
-          EmDot(_on(sel!, c)),
-          Text(emChannelLabel[c]!, style: AppText.s(13, W.w6, color: on ? AppColors.accentText : (h ? AppColors.text : AppColors.text2))),
-        ]),
+        padding: EdgeInsets.symmetric(horizontal: 16, vertical: phone ? 12 : 10),
+        decoration: BoxDecoration(color: h ? AppColors.hover : null, border: const Border(top: BorderSide(color: AppColors.line))),
+        child: phone
+            ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
+                Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [Expanded(child: words), toggle]),
+                Row(spacing: 8, children: [icons, const Spacer(), preview, edit]),
+              ])
+            : Row(spacing: 16, children: [Expanded(child: words), icons, toggle, Row(mainAxisSize: MainAxisSize.min, spacing: 4, children: [preview, edit])]),
       ),
-    );
-  }
-
-  /// `.em-var`: tap to put the variable where the cursor is.
-  Widget _varChip(String v) => Hover(
-        onTap: () => _insertVar(v),
-        builder: (_, h, _) => Container(
-          height: 26,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          decoration: BoxDecoration(color: h ? AppColors.accentSoft : AppColors.sub, borderRadius: AppRadius.all(6)),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Text('{{$v}}', style: AppText.mono(11.5, color: h ? AppColors.accentText : AppColors.text2)),
-          ]),
-        ),
-      );
-
-  Widget _previewCard() {
-    final c = _chans(sel!)[ch]!;
-    return AppCard(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
-        emSideHead('Preview', end: Text(emChannelLabel[ch]!, style: AppText.s(12, W.w5, color: AppColors.muted))),
-        EmPreview(
-          channel: ch,
-          on: c['on'] == true,
-          head: '${c[emHeadKey(ch)] ?? ''}',
-          body: '${c['body'] ?? ''}',
-          sender: '${settings['sender_name'] ?? 'Train With Vimal'}',
-          replyTo: '${settings['reply_to_email'] ?? ''}',
-        ),
-        Text('How Sana, a sample client, would see it. Variables are filled in for each person.', style: AppText.s(12, W.w5, color: AppColors.muted, h: 1.4)),
-      ]),
-    );
-  }
-
-  Widget _usedCard() {
-    final t = _tpl(sel!)!;
-    final used = [for (final u in (t['used_in'] as List? ?? const [])) u as Map];
-    final sentBy = '${t['sent_by'] ?? ''}';
-    final custom = t['is_custom'] == true;
-    return AppCard(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
-        emSideHead('Where it is used'),
-        for (final u in used) EmUsedRow(name: '${u['name']}', line: '${u['line']}', onTap: () => context.go('/automations/${u['id']}')),
-        if (sentBy.isNotEmpty || (used.isEmpty && !custom)) FmNote(AppIcons.gear, sentBy.isEmpty ? 'Sent by the app.' : sentBy),
-        if (used.isEmpty && custom) ...[
-          Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
-            const Padding(padding: EdgeInsets.only(top: 2), child: AppIcon(AppIcons.bolt, size: 16, color: AppColors.muted)),
-            Expanded(child: Text('Not used yet. Add it to a Send message step in an automation.', style: AppText.s(13, W.w5, color: AppColors.muted, h: 1.5))),
-          ]),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: AppButton('Open automation builder', icon: AppIcons.bolt, size: BtnSize.sm, onPressed: () => context.go('/automations/new')),
-          ),
-        ],
-      ]),
     );
   }
 

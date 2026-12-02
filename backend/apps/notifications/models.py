@@ -106,6 +106,9 @@ class MessageTemplate(TimeStampedModel):
     is_custom = models.BooleanField(default=False)
     channels = models.JSONField(default=dict)
     default_channels = models.JSONField(default=dict, blank=True)  # for "Reset to default"
+    # Emails & alerts list switch (Probid 2 Dec, D-104): off = not sent at all. Sign-in and team messages
+    # (Access / Team) always stay on.
+    on = models.BooleanField(default=True)
 
     class Meta:
         ordering = ["group", "name"]

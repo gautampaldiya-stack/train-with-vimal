@@ -54,6 +54,22 @@ class Automation(SoftDeleteModel):
     starter = models.CharField(max_length=40, blank=True, default="")
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
 
+    # One-page automation (Probid 2 Dec, D-104): no step list. When it starts, the clients get `title` / `body`
+    # on `channels`; with `resend_days`, the same message goes again after that many days unless the client
+    # responded. Old step automations keep `simple=False` and run their steps as before.
+    class Audience(models.TextChoices):
+        ALL = "all", "All clients"
+        TRAINER = "trainer", "A trainer's clients"
+        PICK = "pick", "Picked clients"
+
+    simple = models.BooleanField(default=False)
+    title = models.CharField(max_length=140, blank=True, default="")
+    body = models.TextField(max_length=1000, blank=True, default="")
+    channels = models.JSONField(default=list, blank=True)  # push / in_app / email
+    resend_days = models.PositiveSmallIntegerField(default=0)  # 0 = send once
+    audience = models.CharField(max_length=8, choices=Audience.choices, default=Audience.ALL)
+    audience_clients = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name="+")
+
     class Meta:
         ordering = ["name"]
 

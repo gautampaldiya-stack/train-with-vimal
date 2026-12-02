@@ -18,6 +18,19 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+## 2026-12-02 (33) · Automation one page; Emails & alerts simple list
+- **Pehle:** New automation me starters modal + step list (Wait / Send / Form) thi, time sirf half-hour dropdown me.
+  Emails & alerts me list + editor + preview teen column me the, message band karne ka switch nahi tha.
+- **Ab:** New automation ek page: When (trigger dropdown groups me, real date picker, real time picker, day chips),
+  Who (All / trainer ke clients / pick clients), Title + Message + variables, Push / In-app / Email, optional "send
+  again after N days if no reply", side me Preview + "In plain words". Save as draft / Turn on. Purani step
+  automations purane builder me chalti rahti hain. Emails & alerts: ek simple list, har row me channel icons,
+  On / Off switch (sign-in / team = Always on), Preview modal, Edit drawer (title, message, email subject, channels).
+- **Kyun:** Probid 2 Dec (list item 3), plan OK 2 Dec.
+- **Updated:** backend automations (model, migration 0002, engine steps_of, views), notifications (MessageTemplate.on,
+  migration 0008, send_text, serializer); app automation_simple_screen (new), automations_screen / common, router,
+  emails_screen, emails_editor (new); tests test_automation_simple, test_emails_alerts · Decision D-104
+
 ## 2026-12-02 (32) · Logger groups + client's own exercise order; Help & support contact from Settings
 - **Pehle:** Logger me exercises ek list me the, group (Core / Superset …) nahi dikhta tha, aur client order badal
   nahi sakta tha. Help & support me gym hours sirf seed se aate the, WhatsApp admin badal nahi sakta tha.

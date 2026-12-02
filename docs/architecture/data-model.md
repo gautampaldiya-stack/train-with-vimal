@@ -148,6 +148,13 @@ Constraints: uniq_dismissed_item
 | `stop_on_response` | BooleanField |  |
 | `starter` | CharField |  |
 | `created_by` | ForeignKey | → User; optional; indexed |
+| `simple` | BooleanField | one-page automation (D-104): no Step rows, the engine builds the steps |
+| `title` | CharField | simple: message title (140) |
+| `body` | TextField | simple: message (1000) |
+| `channels` | JSONField | simple: list of push / in_app / email |
+| `resend_days` | PositiveSmallIntegerField | simple: send again after N days if no reply (null = once) |
+| `audience` | CharField | simple: all / trainer / pick |
+| `audience_clients` | ManyToManyField | → User; simple + pick |
 
 ### Step
 
@@ -859,6 +866,7 @@ Emails & alerts → Client messages. One row per message, text per channel:
 | `is_custom` | BooleanField |  |
 | `channels` | JSONField |  |
 | `default_channels` | JSONField |  |
+| `on` | BooleanField | default true; off = the app never sends it (D-104). Access / Team always on |
 
 ### TeamAlertSetting
 Emails & alerts → Team alerts. channels = {"email": true, "push": true, ...}. Read by `staff.team_alert` (D-52): owner + the client's trainer, never the person who did it.

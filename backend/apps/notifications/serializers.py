@@ -98,7 +98,7 @@ class MessageTemplateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = MessageTemplate
-        fields = ["id", "key", "name", "group", "is_custom", "channels", "when", "sent_by", "used_in", "updated_at"]
+        fields = ["id", "key", "name", "group", "is_custom", "on", "channels", "when", "sent_by", "used_in", "updated_at"]
         read_only_fields = ["id", "key", "is_custom", "updated_at"]
 
     def get_when(self, obj):
@@ -112,6 +112,12 @@ class MessageTemplateSerializer(serializers.ModelSerializer):
         if used is None:
             used = used_in_map()
         return used.get(obj.key, [])
+
+    def validate_on(self, v):
+        group = self.instance.group if self.instance else self.initial_data.get("group")
+        if not v and group in ("access", "team"):
+            raise serializers.ValidationError("Sign-in and team messages always go out.")
+        return v
 
     def validate_channels(self, value):
         unknown = set(value) - set(ALL_CHANNELS)

@@ -11,9 +11,7 @@ import '../../../core/widgets/button.dart';
 import '../../../core/widgets/card.dart';
 import '../../../core/widgets/hover.dart';
 import '../../../core/widgets/overlays.dart';
-import '../../../core/widgets/responsive.dart';
 import '../../../core/widgets/tooltip.dart';
-import '../forms/forms_common.dart' show FmCheck;
 import 'automations_common.dart';
 
 /// Admin → Automations (boards `Automations` + `AutomationsMobile`, D-51): forms, messages and tasks that go out
@@ -397,59 +395,8 @@ class _AutomationsScreenState extends State<AutomationsScreen> {
     });
   }
 
-  // ─────────────────────────────── New automation (starters)
+  // ─────────────────────────────── New automation
 
-  Future<void> _new() async {
-    Map? cat;
-    try {
-      cat = await Services.api.get<Map>('automations/catalog/');
-    } on ApiError catch (e) {
-      if (mounted) showToast(context, 'Could not open the starters', sub: e.message, kind: ToastKind.err);
-      return;
-    }
-    if (!mounted) return;
-    final starters = [for (final s in (cat['starters'] as List?) ?? const []) s as Map];
-    var pick = starters.isEmpty ? 'blank' : '${starters.first['key']}';
-    final go = await showAppModal<String>(
-      context,
-      title: 'New automation',
-      body: 'Start from a ready-made automation or from scratch.',
-      icon: AppIcons.bolt,
-      width: 600,
-      content: (ctx) => StatefulBuilder(
-        builder: (ctx, set) {
-          Widget option(String key, String trigger, String name, String note, String? meta, {bool blank = false}) => Hover(
-                onTap: () => set(() => pick = key),
-                builder: (_, h, _) => Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 10),
-                  decoration: BoxDecoration(border: key == (starters.isEmpty ? 'blank' : '${starters.first['key']}') ? null : const Border(top: BorderSide(color: AppColors.line))),
-                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
-                    Padding(padding: const EdgeInsets.only(top: 6), child: FmCheck(on: pick == key)),
-                    blank
-                        ? IconTile(AppIcons.plus, size: 30, bg: AppColors.hbTones[1].$1, fg: AppColors.hbTones[1].$2, radius: 8, iconSize: 16)
-                        : AuTriggerTile(trigger, size: 30, tone: AppColors.hbTones[0]),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
-                        Text(name, style: AppText.s(13.5, W.w7, color: h ? AppColors.accentText : AppColors.text)),
-                        Text(note, style: AppText.s(12.5, W.w5, color: AppColors.text2, h: 1.45)),
-                        if (meta != null) Text(meta, style: AppText.s(11.5, W.w6, color: AppColors.muted)),
-                      ]),
-                    ),
-                  ]),
-                ),
-              );
-          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            for (final s in starters) option('${s['key']}', '${s['trigger']}', '${s['name']}', '${s['line']}', '${s['trigger_line']} · ${s['step_count']} steps'),
-            option('blank', '', 'Start blank', 'Choose the trigger and add the steps yourself.', null, blank: true),
-          ]);
-        },
-      ),
-      actions: (ctx) => [
-        if (!ctx.isPhone) AppButton('Cancel', onPressed: () => Navigator.of(ctx).pop()),
-        AppButton.primary('Use this', trailingIcon: AppIcons.chevronRight, expand: ctx.isPhone, onPressed: () => Navigator.of(ctx).pop(pick)),
-      ],
-    );
-    if (go == null || !mounted) return;
-    context.go(go == 'blank' ? '/automations/new' : '/automations/new?starter=$go');
-  }
+  /// One-page automation (D-104): no starter list any more; the old step automations still open in their builder.
+  void _new() => context.go('/automations/new');
 }

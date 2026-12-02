@@ -98,3 +98,27 @@ def test_sender_settings_validate(admin):
     assert admin.patch(url, {"whatsapp_number": "call me"}, format="json").status_code == 400
     r = admin.patch(url, {"whatsapp_number": "+91 98200  12345", "digest": "weekly"}, format="json")
     assert r.status_code == 200 and r.json()["whatsapp_number"] == "+91 98200 12345" and r.json()["digest"] == "weekly"
+
+
+def test_switch_a_message_off_and_it_stops_going_out(admin, django_capture_on_commit_callbacks):
+    """D-104: each client message has an On/Off switch. Off = the app never sends it. Sign-in and team
+    messages can't be switched off."""
+    from apps.notifications.services import send_template
+
+    riya = User.objects.get(email="riya@example.com")
+    t = MessageTemplate.objects.get(key="checkin-reminder")
+    r = admin.patch(URL + f"{t.id}/", {"on": False}, format="json")
+    assert r.status_code == 200 and r.json()["on"] is False
+    assert send_template(riya, "checkin-reminder") is None
+    assert admin.patch(URL + f"{t.id}/", {"on": True}, format="json").json()["on"] is True
+    with django_capture_on_commit_callbacks(execute=True):
+        assert send_template(riya, "checkin-reminder") is not None
+    for key in ("password-reset", "trainer-invite"):
+        tpl = MessageTemplate.objects.get(key=key)
+        r = admin.patch(URL + f"{tpl.id}/", {"on": False}, format="json")
+        assert r.status_code == 400 and "always go out" in str(r.json())
+
+
+def test_trainer_cannot_switch_messages(trainer):
+    t = MessageTemplate.objects.get(key="checkin-reminder")
+    assert trainer.patch(URL + f"{t.id}/", {"on": False}, format="json").status_code == 403

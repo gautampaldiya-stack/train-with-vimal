@@ -193,6 +193,10 @@ Widget auBadge(String status) => switch (status) {
 
 /// Who it is for, as one line: "All clients", "Package: 3 months · Gym", "Trainer: Aman Verma".
 String auAudience(Map a) {
+  if (a['simple'] == true && a['audience'] == 'pick') {
+    final n = ((a['audience_clients_detail'] as List?) ?? const []).length;
+    return n == 1 ? '1 picked client' : '$n picked clients';
+  }
   final p = '${a['scope_package'] ?? ''}', t = '${a['scope_trainer_name'] ?? ''}';
   if (p.isNotEmpty && t.isNotEmpty) return 'Package: $p · Trainer: $t';
   if (p.isNotEmpty) return 'Package: $p';

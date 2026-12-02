@@ -641,7 +641,7 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
 16. ✅ (Probid 2 Dec) Exercise page: video upar, How to / Form cues / Muscles ek page par (option b). *(D-102)*
 17. ✅ (Probid 2 Dec) Workout logger: client exercise order badle + save; Core / Superset / Pre-workout / Circuit groups, group ke andar reorder. *(D-103)*
 18. ✅ (Probid 2 Dec) Help & support: gym time / email / phone / WhatsApp admin Settings se edit. *(D-103)*
-19. ⬜ (Probid 2 Dec) Automation ek-page builder (date + time picker, steps nahi) + Emails & alerts simple list.
+19. ✅ (Probid 2 Dec) Automation ek-page builder (date + time picker, steps nahi) + Emails & alerts simple list. *(D-104)*
 20. ⬜ (Probid 2 Dec) Light / Dark theme + brand colour (park se bahar).
 21. ✅ (Probid 2 Dec) Web debug console me red errors (ERR_INSUFFICIENT_RESOURCES) → Flutter loader issue, `app/tool/web_debug.bat`. *(D-103)*
 22. ✅ (Probid 2 Dec) Web par keyboard se app chale: Tab / Enter / Space / Esc. *(D-103)*

@@ -34,7 +34,22 @@ def applies_to(automation, client):
         return False
     if automation.scope_trainer_id and cp.trainer_id != automation.scope_trainer_id:
         return False
+    if automation.simple and automation.audience == Automation.Audience.PICK:
+        return automation.audience_clients.filter(id=client.id).exists()
     return True
+
+
+def steps_of(automation):
+    """The steps a run goes through. A one-page automation (D-104) has none saved: its message, and with
+    `resend_days` a wait and the same message again (skipped when the client responds), are made here."""
+    if not automation.simple:
+        return list(automation.steps.all())
+    msg = {"title": automation.title, "body": automation.body, "channels": list(automation.channels or [])}
+    out = [Step(automation=automation, kind=Step.Kind.MESSAGE, config=msg, order=0)]
+    if automation.resend_days:
+        out += [Step(automation=automation, kind=Step.Kind.WAIT, config={"days": automation.resend_days}, order=1),
+                Step(automation=automation, kind=Step.Kind.MESSAGE, config=msg, order=2)]
+    return out
 
 
 def _config_matches(automation, context):
@@ -94,7 +109,7 @@ def _describe(step):
         d, h = c.get("days", 0), c.get("hours", 0)
         return f"Wait {d} day{'s' if d != 1 else ''}" if d else f"Wait {h} hours"
     if step.kind == Step.Kind.MESSAGE:
-        return f"Send '{c.get('template')}'"
+        return f"Send '{c.get('title') or c.get('template')}'"
     if step.kind == Step.Kind.FORM:
         return "Send the form"
     return f"Task: {c.get('title', '')}"
@@ -116,7 +131,13 @@ def run_step(run, step):
     client = run.client
     if step.kind == Step.Kind.WAIT:
         return timezone.now() + timedelta(days=int(c.get("days", 0)), hours=int(c.get("hours", 0)))
-    if step.kind == Step.Kind.MESSAGE:
+    if step.kind == Step.Kind.MESSAGE and "title" in c:
+        from apps.notifications.services import send_text
+
+        send_text(client, c.get("title", ""), c.get("body", ""), channels=c.get("channels") or [], automation_run=run,
+                  data={"automation": str(run.automation_id)})
+        run.last_message = "Sent a message"
+    elif step.kind == Step.Kind.MESSAGE:
         from apps.notifications.services import send_template
 
         send_template(client, c.get("template", ""), channels=c.get("channels") or None, automation_run=run,
@@ -160,7 +181,7 @@ def advance(run):
         run.finished_at = timezone.now()
         run.save()
         return run
-    steps = list(a.steps.all())
+    steps = steps_of(a)
     run.status = AutomationRun.Status.RUNNING
     while run.step_index < len(steps):
         step = steps[run.step_index]
@@ -343,6 +364,18 @@ def problems(automation):
         out.append("Pick the date.")
     if automation.trigger == "form_sent" and not cfg.get("form"):
         out.append("Pick the form.")
+    if automation.simple:
+        if not automation.title.strip():
+            out.append("Write the title.")
+        if not automation.body.strip():
+            out.append("Write the message.")
+        if not automation.channels:
+            out.append("Pick at least one channel.")
+        if automation.audience == Automation.Audience.TRAINER and not automation.scope_trainer_id:
+            out.append("Pick the trainer.")
+        if automation.audience == Automation.Audience.PICK and not automation.audience_clients.exists():
+            out.append("Pick at least one client.")
+        return out
     steps = list(automation.steps.all())
     if not steps:
         out.append("Add at least one step.")

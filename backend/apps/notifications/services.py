@@ -110,7 +110,7 @@ def send_template(user, key, *, extra=None, channels=None, actor=None, data=None
     from . import tasks
 
     tpl = MessageTemplate.objects.filter(key=key).first()
-    if tpl is None:
+    if tpl is None or not tpl.on:  # switched off in Emails & alerts (D-104)
         return None
     ctx = context_for(user, extra)
     on = [c for c, cfg in tpl.channels.items() if cfg.get("on")]
@@ -146,6 +146,33 @@ def send_template(user, key, *, extra=None, channels=None, actor=None, data=None
             tasks.deliver_rendered.delay(
                 str(n.id), rendered, key, urgent, str(automation_run.id) if automation_run else None
             )
+
+    transaction.on_commit(_after)
+    return n
+
+
+def send_text(user, title, body, *, channels, actor=None, data=None, automation_run=None, event="automation"):
+    """A message written in place (one-page automation, D-104): {{first_name}} etc. filled in for this person."""
+    from . import tasks
+
+    on = [c for c in channels if c in (Channel.IN_APP, Channel.PUSH, Channel.EMAIL)]
+    if not on:
+        return None
+    ctx = context_for(user)
+    t, b = render(title, ctx)[:140], render(body, ctx)
+    n = Notification.objects.create(recipient=user, actor=actor, event=event, title=t, body=b, data=data or {},
+                                    in_app=Channel.IN_APP in on)
+    rendered = {ch: {"subject": t, "body": b} for ch in on if ch != Channel.IN_APP}
+    payload = _serialize(n)
+
+    def _after():
+        from .realtime import send_to_user
+
+        if n.in_app:
+            send_to_user(user.id, "notification", payload)
+        if rendered:
+            tasks.deliver_rendered.delay(str(n.id), rendered, "", False,
+                                         str(automation_run.id) if automation_run else None)
 
     transaction.on_commit(_after)
     return n

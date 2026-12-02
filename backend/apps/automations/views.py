@@ -1,6 +1,7 @@
 from datetime import timedelta
 from types import SimpleNamespace
 
+from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
@@ -17,7 +18,10 @@ from . import engine
 from .models import HIDDEN_TRIGGERS, TRIGGER_GROUPS, Automation, AutomationRun, Step, TrainerTask, Trigger
 from .starters import STARTERS, TRIGGER_CONFIG, TRIGGER_TEXT
 
+User = get_user_model()
+
 CHANNELS = {"email", "push", "whatsapp", "in_app"}
+SIMPLE_CHANNELS = ["push", "in_app", "email"]  # one-page automation (D-104); WhatsApp is parked
 
 
 class StepSerializer(serializers.ModelSerializer):
@@ -132,12 +136,64 @@ class AutomationSerializer(serializers.ModelSerializer):
     trigger_line = serializers.SerializerMethodField()
     counts = serializers.SerializerMethodField()
     scope_trainer_name = serializers.SerializerMethodField()
+    audience_clients = serializers.PrimaryKeyRelatedField(many=True, required=False, queryset=User.objects.filter(
+        role="client"))
+    audience_clients_detail = serializers.SerializerMethodField()
 
     class Meta:
         model = Automation
         fields = ["id", "name", "status", "trigger", "trigger_config", "trigger_line", "scope_package",
-                  "scope_trainer", "scope_trainer_name", "stop_on_response", "starter", "steps", "counts", "updated_at", "created_at"]
+                  "scope_trainer", "scope_trainer_name", "stop_on_response", "starter", "steps", "counts", "updated_at",
+                  "created_at", "simple", "title", "body", "channels", "resend_days", "audience", "audience_clients",
+                  "audience_clients_detail"]
         read_only_fields = ["status"]
+
+    def to_representation(self, obj):
+        d = super().to_representation(obj)
+        if obj.simple:  # the list shows its message (and the send-again) as step chips, like the old ones
+            chans = " and ".join(CH_LABEL[c] for c in obj.channels if c in CH_LABEL) or "No channel yet"
+            line = f"Send \u201c{obj.title or 'No title yet'}\u201d by {chans}"
+            d["steps"] = [{"id": None, "kind": s.kind, "config": s.config,
+                           "summary": line if s.kind == "message" else step_line("wait", s.config)}
+                          for s in engine.steps_of(obj)]
+        return d
+
+    def get_audience_clients_detail(self, obj):
+        if not obj.simple:
+            return []
+        return [{"id": str(u.id), "full_name": u.full_name, "initials": u.initials, "avatar_color": u.avatar_color}
+                for u in obj.audience_clients.all().order_by("full_name")]
+
+    def validate_title(self, v):
+        return " ".join(v.split())[:140]
+
+    def validate_body(self, v):
+        v = v.strip()
+        if len(v) > 1000:
+            raise serializers.ValidationError("Keep the message under 1000 characters.")
+        return v
+
+    def validate_channels(self, v):
+        if not isinstance(v, list) or any(x not in SIMPLE_CHANNELS for x in v):
+            raise serializers.ValidationError("Pick Push, In-app or Email.")
+        return [c for c in SIMPLE_CHANNELS if c in v]
+
+    def validate_resend_days(self, v):
+        if v > 30:
+            raise serializers.ValidationError("Up to 30 days.")
+        return v
+
+    def validate_audience_clients(self, v):
+        if len(v) > 500:
+            raise serializers.ValidationError("Up to 500 clients.")
+        from apps.clients.services import visible_clients
+
+        req = self.context.get("request")
+        if req is not None:
+            ok = set(visible_clients(req.user).filter(id__in=[u.id for u in v]).values_list("id", flat=True))
+            if any(u.id not in ok for u in v):
+                raise serializers.ValidationError("Pick your own clients.")
+        return v
 
     def get_trigger_line(self, obj):
         return trigger_line(obj)
@@ -180,6 +236,17 @@ class AutomationSerializer(serializers.ModelSerializer):
                     raise serializers.ValidationError({"trigger_config": [f"{k} is {lim[0]} to {lim[1]}."]})
         if len(attrs.get("steps", [])) > 20:
             raise serializers.ValidationError({"steps": ["Up to 20 steps."]})
+        simple = attrs.get("simple", self.instance.simple if self.instance else False)
+        if self.instance is not None and "simple" in attrs and attrs["simple"] != self.instance.simple:
+            raise serializers.ValidationError({"simple": ["An automation keeps its kind."]})
+        if simple:
+            attrs.pop("steps", None)
+            attrs["stop_on_response"] = True  # "send again" skips when the client responded
+            aud = attrs.get("audience", self.instance.audience if self.instance else "all")
+            if aud != Automation.Audience.TRAINER:
+                attrs["scope_trainer"] = None
+            if aud != Automation.Audience.PICK and "audience_clients" not in attrs:
+                attrs["audience_clients"] = []
         return attrs
 
     def _save_steps(self, a, steps):
@@ -194,12 +261,18 @@ class AutomationSerializer(serializers.ModelSerializer):
 
     def create(self, validated):
         steps = validated.pop("steps", [])
+        clients = validated.pop("audience_clients", None)
         a = Automation.objects.create(**validated)
         self._save_steps(a, steps)
+        if clients is not None:
+            a.audience_clients.set(clients)
         return a
 
     def update(self, a, validated):
         steps = validated.pop("steps", None)
+        clients = validated.pop("audience_clients", None)
+        if clients is not None:
+            a.audience_clients.set(clients if a.simple and validated.get("audience", a.audience) == "pick" else [])
         for k, v in validated.items():
             setattr(a, k, v)
         a.save()
@@ -222,7 +295,7 @@ class RunSerializer(serializers.ModelSerializer):
         return {"id": str(u.id), "full_name": u.full_name, "initials": u.initials, "avatar_color": u.avatar_color}
 
     def get_steps_total(self, obj):
-        return obj.automation.steps.count()
+        return len(engine.steps_of(obj.automation))
 
 
 class AutomationViewSet(SoftDeleteViewMixin, viewsets.ModelViewSet):
@@ -239,7 +312,7 @@ class AutomationViewSet(SoftDeleteViewMixin, viewsets.ModelViewSet):
             n_running=Count("runs", filter=Q(runs__status__in=["running", "waiting"]), distinct=True),
             n_finished=Count("runs", filter=Q(runs__status="finished"), distinct=True),
             n_stopped=Count("runs", filter=Q(runs__status__in=["stopped", "failed"]), distinct=True),
-        ).exclude(trigger__in=HIDDEN_TRIGGERS).select_related("scope_trainer").prefetch_related("steps").order_by(
+        ).exclude(trigger__in=HIDDEN_TRIGGERS).select_related("scope_trainer").prefetch_related("steps", "audience_clients").order_by(
             "created_at")
 
     def perform_create(self, serializer):
@@ -351,7 +424,9 @@ class AutomationViewSet(SoftDeleteViewMixin, viewsets.ModelViewSet):
             a = Automation.objects.create(name=f"{src.name} (copy)"[:100], trigger=src.trigger,
                                           trigger_config=src.trigger_config, scope_package=src.scope_package,
                                           scope_trainer=src.scope_trainer, stop_on_response=src.stop_on_response,
-                                          created_by=request.user)
+                                          created_by=request.user, simple=src.simple, title=src.title, body=src.body,
+                                          channels=src.channels, resend_days=src.resend_days, audience=src.audience)
+            a.audience_clients.set(src.audience_clients.all())
             Step.objects.bulk_create([Step(automation=a, kind=s.kind, config=s.config, order=s.order)
                                       for s in src.steps.all()])
         return Response(AutomationSerializer(self.get_queryset().get(id=a.id)).data, status=201)

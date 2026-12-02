@@ -45,7 +45,7 @@ Generated from the Django URL config. Base: `/api/v1/`. Full request/response sh
 
 | Path | Methods | View | Notes |
 |---|---|---|---|
-| `automations/` | GET, POST | AutomationViewSet | Admin, or a trainer with `automations.manage` (D-54); oldest first (D-51). Automations with a hidden trigger (`package_ending`, D-55) are not listed or counted. Rows: trigger_line (board words), scope_package, scope_trainer + scope_trainer_name, stop_on_response, steps (each with summary), counts {running, finished, stopped}. POST saves as draft. |
+| `automations/` | GET, POST | AutomationViewSet | Admin, or a trainer with `automations.manage` (D-54); oldest first (D-51). Automations with a hidden trigger (`package_ending`, D-55) are not listed or counted. Rows: trigger_line (board words), scope_package, scope_trainer + scope_trainer_name, stop_on_response, steps (each with summary), counts {running, finished, stopped}. POST saves as draft. Simple one-page automations (D-104): `simple`, `title` (140), `body` (1000), `channels` (push / in_app / email), `resend_days` (≤30), `audience` (all / trainer / pick), `audience_clients` (ids, ≤500, only clients you can see) + `audience_clients_detail`; steps are virtual (message → wait → message). |
 | `automations/<pk>/` | GET, PUT, PATCH, DELETE | AutomationViewSet | Automations are gym-wide: only the admin builds them. |
 | `automations/<pk>/duplicate/` | POST | AutomationViewSet | Automations are gym-wide: only the admin builds them. |
 | `automations/<pk>/restore/` | POST | AutomationViewSet | Automations are gym-wide: only the admin builds them. |
@@ -231,7 +231,7 @@ Generated from the Django URL config. Base: `/api/v1/`. Full request/response sh
 | `gym-news/` | GET, POST | GymNewsViewSet | Admin → Gym news: post a notice to the team. Each trainer with Gym news on gets it in the bell (and push). |
 | `me/reminders/` | GET, POST, PUT, PATCH | ReminderPreferenceView |  |
 | `me/staff-notifications/` | GET, PUT, PATCH | StaffNotificationPreferenceView |  |
-| `message-templates/` | GET, POST | MessageTemplateViewSet | Emails & alerts → Client messages (admin only; a trainer with `automations.manage` can read the list for the builder, D-54). Board order, custom last. Packages group hidden (D-55). Each row has `when`, `sent_by`, `used_in` [{id, name, status, line}]. POST {name, group, channels[]} (+ `key`, `texts` for Undo after a delete). |
+| `message-templates/` | GET, POST | MessageTemplateViewSet | Emails & alerts → Client messages (admin only; a trainer with `automations.manage` can read the list for the builder, D-54). Board order, custom last. Packages group hidden (D-55). Each row has `when`, `sent_by`, `used_in` [{id, name, status, line}]. POST {name, group, channels[]} (+ `key`, `texts` for Undo after a delete). PATCH `on` (D-104) switches a message off / on; Access and Team messages cannot be off (400). |
 | `message-templates/<pk>/` | GET, PUT, PATCH, DELETE | MessageTemplateViewSet | Emails & alerts → Client messages (admin only). |
 | `message-templates/<pk>/preview/` | GET | MessageTemplateViewSet | Emails & alerts → Client messages (admin only). |
 | `message-templates/<pk>/reset/` | POST | MessageTemplateViewSet | Emails & alerts → Client messages (admin only). |
