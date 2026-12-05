@@ -1384,7 +1384,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     if (planned == 0 && extra.secs == 0 && !running) {
       // the set menu's "Rest timer for this set" opens the editor here even when the set has no rest yet
       if (act == (i, k, -1)) return _restField(c, i, k);
-      return _restKey == s.key && !_restKeyRunning ? _restPanel(c, i, k, running: false) : null;
+      return _restKey == s.key && !_restKeyRunning ? _webRestBox(c, i, k) : null;
     }
     final locked = c.ex[i].restLocked;
     final own = s.rest != null;
@@ -1398,7 +1398,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       button: true,
       label: running ? 'Rest ${clockText(c.rest)} left, open the rest timer' : 'Rest after set ${c.label(i, k)}: $label',
       child: Hover(
-        onTap: () => !running && context.isPhone ? _activateRest(c, i, k) : setState(() {
+        onTap: () => !running && (context.isPhone || locked) ? _activateRest(c, i, k) : setState(() {
           act = null;
           if (_restKey == s.key) {
             _restKey = null;
@@ -1464,6 +1464,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       ),
     );
     if (!running && act == (i, k, -1)) return _restField(c, i, k);
+    if (!running && _restKey == s.key && !_restKeyRunning) return _webRestBox(c, i, k);
     final open = _restKey == s.key && _restKeyRunning == running;
     final panel = open ? _restPanel(c, i, k, running: running) : null;
     Widget withPanel(Widget w) => panel == null ? w : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [w, panel]);
@@ -1515,6 +1516,18 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     });
     WidgetsBinding.instance.addPostFrameCallback((_) => _reveal((i, k, -1)));
   }
+
+  /// Web (no keypad): the rest line turns into a time box typed with the keyboard (Strong, Probid 5 Dec).
+  Widget _webRestBox(WorkoutController c, int i, int k) => RestTimeBox(
+        key: ValueKey('rb:${c.sets[i][k].key}'),
+        secs: c.restFor(i, k),
+        label: 'Rest after set ${c.label(i, k)}',
+        onCancel: () => setState(() => _restKey = null),
+        onDone: (v) {
+          setState(() => _restKey = null);
+          if (v != null && v > 0 && !c.ex[i].restLocked) c.setSetRest(i, k, v);
+        },
+      );
 
   /// The rest line while it is being typed: a blue-edged box across the row with the time (Strong).
   Widget _restField(WorkoutController c, int i, int k) {

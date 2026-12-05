@@ -18,6 +18,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+## 2026-12-05 (40) · Live changes, choice pills, rest box everywhere
+- **Pehle:** Coach / admin ka plan ya form change client ko app dobara kholne par dikhta tha; choice sawal (5 se kam ya lambe options) radio list ban jaate the; web aur Edit page par rest ka panel; onboarding summary me sirf "3 photos".
+- **Ab:** Change turant client app (Train, Home, Food, Habits, Check-ins, More) aur doosre staff ke client profile me reload; choice options pills ki grid; rest line hi time box (keyboard); summary me teeno photo.
+- **Kyun:** Probid 5 Dec raat (6, 7, 4, 80). Home comparison aur GIFs list se hataye.
+- **Updated:** backend apps/common/reflect.py (new), middleware, apps.py, tests/test_reflect_80.py; app checkins_parts, logger_menus (RestTimeBox), workout_edit, workout_screen, done_screen, client models, cp_model · Decision D-110
+
 ## 2026-12-05 (39) · Strong jaisa rest box, long press reorder, check-in page saaf
 - **Pehle:** Rest line tap = panel (stepper + buttons); Reorder = drag list; sets reorder; tall NEXT; ADD EXERCISES last exercise se chipka; check-in page par Newer / Older aur card box.
 - **Ab:** Rest line hi time box, keypad se time; exercise naam long press → naam ki list, upar-neeche, chhodo = save; sets reorder nahi; NEXT ek key jitna; ADD EXERCISES bottom me; check-in jawab flat list.

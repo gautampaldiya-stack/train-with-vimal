@@ -2,11 +2,14 @@
 
 Updated with every push, so anyone (another Claude session, local Claude Code, a developer) can pick up from here.
 
-**Last updated:** 2026-12-05 · branch `working`
+**Last updated:** 2026-12-05 (night) · branch `working`
 
 **Full list of done / remaining work: [../WORK-TRACKER.md](../WORK-TRACKER.md)** (update it with every push).
 
 ## Done
+- 2026-12-05 night: D-110 live changes (tracker 80), choice pills grid, rest time box on web + Edit page,
+  onboarding photos in the summary. No migration. Known date-dependent test failures on Sundays:
+  test_coach_notices::test_missed_workout_and_plan_end, test_meal_adherence_copy (fail without these changes too).
 - 2026-12-05 (latest): D-109 Probid's 5 Dec list 1–8 (logger rest inline, keypad without + / − / RPE, drag
   reorder for exercises and sets, edit / log any day of this week with "Added <day>", All history opens full pages,
   Privacy / Terms pages edited in Settings, theme on More for all roles, check-in sleep grid) + remaining: exercise

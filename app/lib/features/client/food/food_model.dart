@@ -60,13 +60,18 @@ class FoodController extends SafeNotifier {
   void startOn(DateTime d) => _day = DateUtils0.dateOnly(d);
   DateTime get today => DateUtils0.dateOnly(DateTime.now());
 
+  /// The coach or admin changed this client's plan / forms / package: reload (tracker 80).
+  StreamSubscription? _plan;
+
   @override
   void dispose() {
     _results.cancel();
+    _plan?.cancel();
     super.dispose();
   }
 
   Future<void> start() async {
+    _plan ??= Services.realtime.events.where((e) => e.event == 'plan_updated').listen((_) => load());
     final c = await Services.cache.read(_cacheKey);
     if (c is Map && data == null) {
       final d = FoodDay(c.cast<String, dynamic>());

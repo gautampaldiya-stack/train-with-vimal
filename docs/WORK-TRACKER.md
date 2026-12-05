@@ -494,7 +494,7 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
     * Skip: logger ⋯ "Skip exercise" / edit pages par ✕. Reason poochta hai (Pain, equipment busy, time, tired, Other + text), phir "Replace with another exercise" ya "Skip". Skipped row kata hua naam + reason + UNDO. Workout history aur coach ke workout detail me Skipped · reason · kya kiya instead.
 59c. ✅ Admin exercise form: "Client logs" me naya "Bodyweight" type (records / charts bodyweight wale). Baaki fields (instructions, cues, muscles, also works, level, video, cover) pehle se the.
 
-59d. ✅ Exercise library import (Probid 30 Nov): open exercises dataset ka data (MIT) `import_exercise_dataset` command se. ⬜ GIFs: Probid Gym visual se permission le, phir `--media-base` ke saath dobara chalana.
+59d. ✅ Exercise library import (Probid 30 Nov): open exercises dataset ka data (MIT) `import_exercise_dataset` command se. *(GIFs: Probid 5 Dec "nahi karna", list se hataya)*
 
 ### J. Habits aur Logging Modals
 
@@ -508,7 +508,7 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
 64. ✅ Har sawal ko number do (1, 2, 3...). *(har step me 1 se, admin ke extra sawal bhi)*
 65. ✅ Required sawal unanswered ho aur Continue dabao to pehle unanswered sawal par scroll aur focus. *(text box ho to cursor usme)*
 66. ✅ Submit "I agree" tick hone tak disabled, tick karte hi turant enable.
-67. ◐ Yahan select ki images fixed pipeline use karein aur step preview me dikhein. *(Completed 1 wala `.env` fix, `08dc22a`; step preview me dobara check karna)*
+67. ✅ Yahan select ki images fixed pipeline use karein aur step preview me dikhein. *(5 Dec: step me photo dikhti thi; "You're all set" summary me Measurements row ke neeche teeno photo bhi)*
 68. ✅ *(30 Nov, 72 ke toggles se: plan nahi = check-in cards nahi; water card sirf water habit par)* Naye user ko jiska plan nahi, abhi water card aur daily/weekly check-ins dikhte hain. Ye sirf tab dikhein jab enabled ho (client profile toggles aur plan editing).
 
 ### L. Progress aur Comparison
@@ -525,7 +525,7 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
     * ✅ Rest change ke baad wahi rest sheet wapas khulti hai.
     * ✅ Page title thoda bada (31).
 70b. ✅ Body fat calculate, log nahi *(client spec, Probid 30 Nov)*: US Navy formula inches me (cm / 2.54), height profile se, sex profile se. Fat mass = weight × BF% / 100, lean = weight − fat. Weekly check-in (client sheet + coach Check-ins + client profile logs) par "Body composition (estimated)": Est. body fat / Est. fat mass / Est. lean mass + pichle se change. Coefficients `GymSettings.body_fat_formula` me (backend se badal sakte). Neck default measure, body fat input hata. Note: women ka −104.912 cm wala constant hai; inches ke saath same answer ke liye −78.387 use kiya (72/98/32 cm, 163 cm = 28.2% dono se).
-71. ◐ Home progress card wahi data source use kare. *(Home Progress card tabs `89658d4` Progress page ke numbers se; comparison ke saath jodna baaki)*
+71. ✅ *(5 Dec: Probid — Home card me comparison nahi chahiye, jo hai wahi theek)* Home progress card wahi data source use kare. *(Home Progress card tabs `89658d4` Progress page ke numbers se; comparison ke saath jodna baaki)*
 
 70c. ✅ Phone test round 2 *(Probid 30 Nov 15:13)*
     * ✅ Train strip Food jaisi: 14 din ek row me swipe, is hafte par khulti, poora box tap.
@@ -617,7 +617,7 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
     * "Client on this plan" card calculated totals dikhaye.
     * List cards equal height. Meal-time badges jitne fit hon utne, phir "+N".
     * Water target client profile par set ho aur client ke water card par dikhe.
-80. ⬜ Admin se client/trainer tak reflection: admin ya trainer ka koi bhi change (plan, rest timers, cardio range, habits, check-ins, nutrition, targets) client app aur trainer view me agle load ya live update par dikhe. Test se verify: admin me change, dono me check.
+80. ✅ *(5 Dec, D-110: plan / meal / habits / supplements / forms / package / profile ka change client app (Train, Home, Food, Habits, Check-ins, More) aur doosre staff ke client profile me turant reload; tests `test_reflect_80.py`)* Admin se client/trainer tak reflection: admin ya trainer ka koi bhi change (plan, rest timers, cardio range, habits, check-ins, nutrition, targets) client app aur trainer view me agle load ya live update par dikhe. Test se verify: admin me change, dono me check.
 
 ### N. Package ("Plan" tab ki jagah, admin me)
 
@@ -731,10 +731,13 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
 6. ✅ Logger sets se RPE hataya.
 7. ✅ Reorder bina sheet: exercise naam long press → naam ki list, upar-neeche karke chhodo. Sets reorder hataya (Probid shaam). ADD EXERCISES page ke bottom me, last exercise ke neeche line nahi.
 8. ✅ Is hafte ka koi bhi din edit / log; Monday ko sirf kal (Sunday). Log me dikhe kis din add / edit hua ("Added Thu 4 Dec").
-9. ❓ Message kat gaya tha — Probid se poochna.
+9. ❓ Message me sirf "9." aaya tha (Probid 5 Dec raat: "kesa msg tha"). Kuch yaad aaye to Probid bhejega.
 10. ✅ (3 Dec open list) Settings → Regional se "Week starts on" hataya.
 11. ✅ (3 Dec open list) Automation me Package starts / Package ends trigger; Renewal reminder + Packages messages wapas.
 12. ✅ (3 Dec open list) Privacy text admin edit (item 3); Help & support (WhatsApp, hours, phone, email) aur About pehle se Settings se aate hain.
+13. ✅ (5 Dec raat) Choice sawal ke options hamesha pills ki grid (sleep jaise), lambi list nahi; lambe text 2 a row.
+14. ✅ (5 Dec raat) Edit / Log workout page aur web logger par bhi rest line hi time box (keyboard se, "130" = 1:30).
+15. ✅ (5 Dec raat) Train strip: day name date ke saath, Food strip jaisa (jaisa abhi hai wahi rakhna).
 
 ---
 
@@ -743,7 +746,7 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
 * ❓ **Completed item 12:** khali chhod diya tha. Kya likhna tha?
 * ❓ **Remaining Nutrition item 4:** "jab hum food ko..." par sentence kat gaya tha. Poora sentence bhejo. (Abhi: ek food ya poora meal skip par confirmation maana hai.)
 * ❓ **Remaining Nutrition item 10:** khali chhod diya tha (Water card ka point likha hai, par numbering me 10 ke baad kuch khali tha?). Kuch aur add karna ho to batao.
-* ❓ **Train strip (Completed 11):** is list me "sirf date, day name hata" likha hai. 28 Oct ko aapne kaha tha "day name date ke saath dikhao, 'beach day' jaise labels hatao", aur 30 Oct ka code (D-87) weekday + date dikhata hai. Kaun sa chahiye?
+* ✅ **Train strip (Completed 11):** Probid 5 Dec: day name date ke saath, Food strip jaisa (abhi jaisa hai wahi).
 
 ## Code se cross-check (2026-11-02)
 Remaining me ye pehle se (aadha) code me mila:

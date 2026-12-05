@@ -180,15 +180,28 @@ class _CkScaleAnswerState extends State<CkScaleAnswer> {
   }
 }
 
-/// `ch-qs ck-sl`: a grid of choice buttons (sleep hours), 4 a row on the phone, 7 on the web.
+/// `ch-qs ck-sl`: a grid of choice pills of equal width (sleep hours and every plain choice question, Probid 5 Dec:
+/// never a long list). Short labels go 4 a row on the phone / 7 on the web, longer ones 3, 2 or 1 a row so the text
+/// fits on one or two lines. [labels] shows another text than the stored option; [isOn] for multiple choice.
 class CkChoiceGrid extends StatelessWidget {
-  const CkChoiceGrid({super.key, required this.options, required this.value, required this.onPick});
+  const CkChoiceGrid({super.key, required this.options, required this.value, required this.onPick, this.labels, this.isOn});
   final List<String> options;
   final String? value;
   final ValueChanged<String> onPick;
+  final String Function(String)? labels;
+  final bool Function(String)? isOn;
+
+  /// How many pills a row: by the longest label.
+  static int perRow(List<String> labels, {required bool web}) {
+    final n = labels.fold<int>(0, (m, l) => l.length > m ? l.length : m);
+    final per = n <= 6 ? (web ? 7 : 4) : n <= 10 ? (web ? 5 : 3) : n <= 32 ? (web ? 3 : 2) : 1;
+    return per.clamp(1, labels.isEmpty ? 1 : labels.length);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final per = CaWeb.of(context) ? 7 : 4;
+    final lab = labels ?? (String o) => o;
+    final per = perRow([for (final o in options) lab(o)], web: CaWeb.of(context));
     final rows = <List<String>>[];
     for (var i = 0; i < options.length; i += per) {
       rows.add(options.sublist(i, (i + per).clamp(0, options.length)));
@@ -197,8 +210,9 @@ class CkChoiceGrid extends StatelessWidget {
       spacing: 6,
       children: [
         for (final r in rows)
-          Row(
+          IntrinsicHeight(child: Row(
             spacing: 6,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (var i = 0; i < per; i++)
                 Expanded(
@@ -206,27 +220,28 @@ class CkChoiceGrid extends StatelessWidget {
                       ? const SizedBox()
                       : Semantics(
                           button: true,
-                          selected: value == r[i],
+                          selected: isOn?.call(r[i]) ?? value == r[i],
                           child: Hover(
                             onTap: () => onPick(r[i]),
                             builder: (_, h, _) {
-                              final on = value == r[i];
+                              final on = isOn?.call(r[i]) ?? value == r[i];
                               return Container(
-                                height: 34,
+                                constraints: const BoxConstraints(minHeight: 38),
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                                 alignment: Alignment.center,
                                 decoration: BoxDecoration(
                                   color: on ? AppColors.text : (h ? AppColors.outlineHover : AppColors.white),
                                   borderRadius: BorderRadius.circular(10),
                                   border: Border.all(color: on ? AppColors.text : AppColors.line),
                                 ),
-                                child: Text(r[i], maxLines: 1, style: AppText.s(13, W.w7, color: on ? AppColors.onInk : AppColors.text)),
+                                child: Text(lab(r[i]), maxLines: 2, textAlign: TextAlign.center, style: AppText.s(13.5, W.w7, h: 1.25, color: on ? AppColors.onInk : AppColors.text)),
                               );
                             },
                           ),
                         ),
                 ),
             ],
-          ),
+          )),
       ],
     );
   }
@@ -761,10 +776,22 @@ class _CkChoiceState extends State<CkChoice> {
                 : (q.maxPicks != null ? 'Pick up to ${q.maxPicks}' : 'Pick at least ${q.minPicks}'),
             style: AppText.descSm)
         : null;
-    // sleep hours: a neat grid of hour buttons, 4 a row on the phone, 7 on the web (`ck-sl`, Probid 5 Dec)
-    if (q.metric == 'sleep_hours' && !_multi && !other) {
-      final cur = sel.isEmpty ? null : '${sel.first}';
-      return CkChoiceGrid(options: q.options, value: cur, onPick: (o) => _tap(o));
+    // Plain options (no subtitle, icon or hint): a neat grid of pills like sleep hours, never a long list
+    // (`ck-sl`, Probid 5 Dec). Other is one more pill; its text box opens under the grid.
+    final plain = !q.options.any((o) => (q.subOf(o) ?? '').isNotEmpty || q.iconOf(o) != null || q.hintOf(o) != null);
+    if (plain && q.options.isNotEmpty) {
+      const otherKey = '\u0000other';
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
+        ?limit,
+        CkChoiceGrid(
+          options: [...q.options, if (other) otherKey],
+          value: null,
+          labels: (o) => o == otherKey ? 'Other' : q.labelOf(o),
+          isOn: (o) => o == otherKey ? otherOn : sel.contains(o),
+          onPick: (o) => o == otherKey ? _tapOther(otherOn) : _tap(o),
+        ),
+        ?box,
+      ]);
     }
     if (q.compact) {
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [

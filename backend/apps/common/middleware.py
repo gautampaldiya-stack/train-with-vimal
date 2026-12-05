@@ -32,5 +32,8 @@ class RequestContextMiddleware:
         try:
             return self.get_response(request)
         finally:
+            from . import reflect
+
+            reflect.flush()  # what this request changed, to the client and the other staff (tracker 80)
             _local.request = None
             units.reset()

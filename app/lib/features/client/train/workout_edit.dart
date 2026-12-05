@@ -870,7 +870,6 @@ class _EditPageState extends State<_EditPage> {
 
   /// The set whose rest editor is open under it (Probid 5 Dec: inline, no sheet) and its value.
   _Set? _restOpen;
-  int _restV = 0;
 
   /// How long the client rested after a set: opens the rest editor under the set (no timer: this workout is over).
   void _restSheet(_Ex e, _Set s) => setState(() {
@@ -878,26 +877,18 @@ class _EditPageState extends State<_EditPage> {
           _restOpen = null;
         } else {
           _restOpen = s;
-          _restV = s.rest ?? e.restOf(s.kind);
         }
       });
 
-  Widget _restPanel(_Ex e, _Set s, int n) => InlineRestPanel(
-        title: 'Rest after set $n · how long you rested',
-        onClose: () => setState(() => _restOpen = null),
-        value: _restV,
-        onChanged: (v) => setState(() => _restV = v),
-        actions: [
-          if (s.rest != null)
-            CaButton('No rest', kind: CaBtnKind.out, small: true, onPressed: () => setState(() {
-                  _restOpen = null;
-                  s.rest = null;
-                })),
-          CaButton('Save', small: true, icon: AppIcons.check, onPressed: () => setState(() {
-                _restOpen = null;
-                s.rest = _restV <= 0 ? null : _restV;
-              })),
-        ],
+  Widget _restBox(_Ex e, _Set s, int n) => RestTimeBox(
+        key: ValueKey('rb:${s.key}'),
+        secs: s.rest ?? e.restOf(s.kind),
+        label: 'Rest after set $n',
+        onCancel: () => setState(() => _restOpen = null),
+        onDone: (v) => setState(() {
+          if (_restOpen == s) _restOpen = null;
+          if (v != null) s.rest = v <= 0 ? null : v;
+        }),
       );
 
   /// The thin rest line under a set (the logger's): "1:30" between two lines. Tap = change it; swipe left = no rest.
@@ -1073,8 +1064,11 @@ class _EditPageState extends State<_EditPage> {
             key: ValueKey(e.sets[k].key),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               _setRow(e, k),
-              if (e.sets[k].rest != null) _restLine(e, e.sets[k], k + 1),
-              if (_restOpen == e.sets[k]) Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: _restPanel(e, e.sets[k], k + 1)),
+              // tap the rest line = it turns into a time box (Strong, Probid 5 Dec)
+              if (_restOpen == e.sets[k])
+                Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: _restBox(e, e.sets[k], k + 1))
+              else if (e.sets[k].rest != null)
+                _restLine(e, e.sets[k], k + 1),
             ]),
           ),
         const SizedBox(height: 4),

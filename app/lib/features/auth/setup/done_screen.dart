@@ -6,6 +6,7 @@ import '../../../core/api/api_error.dart';
 import '../../../core/icons/app_icons.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/client.dart';
+import '../../../core/widgets/media.dart';
 import '../../../core/widgets/overlays.dart';
 import '../auth_frame.dart';
 import 'setup_screen.dart';
@@ -108,7 +109,7 @@ class _DoneScreenState extends State<DoneScreen> {
                 const CaCaption('Tap a row to change it'),
               ]),
             ),
-            for (final (i, row) in st.summary.indexed)
+            for (final (i, row) in st.summary.indexed) ...[
               CaMenuRow(
                 labelFirst: true,
                 title: row.$2,
@@ -116,6 +117,23 @@ class _DoneScreenState extends State<DoneScreen> {
                 trailing: AppIcon(AppIcons.edit, size: 16, color: AppColors.muted),
                 onTap: () => context.go('/setup?step=$i&edit=1'),
               ),
+              // the start photos themselves under their row, not only "3 photos" (tracker K67)
+              if (row.$1 == 'Measurements' && st.photos.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Row(spacing: 8, children: [
+                    for (final pose in const ['front', 'side', 'back'])
+                      if (st.photos[pose] case final url?)
+                        Container(
+                          width: 60,
+                          height: 80,
+                          clipBehavior: Clip.antiAlias,
+                          decoration: BoxDecoration(color: AppColors.sub, borderRadius: BorderRadius.circular(10), border: Border.all(color: AppColors.line)),
+                          child: Semantics(label: '$pose photo', image: true, child: NetImage(url, fit: BoxFit.cover)),
+                        ),
+                  ]),
+                ),
+            ],
           ]),
         ),
         if (me.hasCoach)

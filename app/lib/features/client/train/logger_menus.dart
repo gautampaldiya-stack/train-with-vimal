@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/icons/app_icons.dart';
 import '../../../core/theme/theme.dart';
@@ -194,6 +195,112 @@ class RestStepper extends StatelessWidget {
 
 /// The rest editor that opens right under a set's rest line, in the list (Probid 5 Dec: no sheet for a set's rest).
 /// Logger and the Edit / Log workout page use the same panel.
+/// Rest digits typed → seconds, like Strong: "45" = 0:45, "130" = 1:30.
+int restDigitsSecs(String b) {
+  final n = int.tryParse(b) ?? 0;
+  return b.length <= 2 ? n : (n ~/ 100) * 60 + n % 100;
+}
+
+String restSecsDigits(int secs) => secs <= 0 ? '' : secs < 60 ? '$secs' : '${secs ~/ 60}${(secs % 60).toString().padLeft(2, '0')}';
+
+/// A set's rest line turned into a time box (Strong, Probid 5 Dec) where there is no logger keypad: the web logger
+/// and the Edit / Log workout page. The time is selected; digits fill from the right ("130" = 1:30); Enter, Tab or a
+/// tap elsewhere saves ([onDone] gets the seconds, null = left empty), Esc closes without saving.
+class RestTimeBox extends StatefulWidget {
+  const RestTimeBox({super.key, required this.secs, required this.label, required this.onDone, required this.onCancel});
+  final int secs;
+  final String label;
+  final ValueChanged<int?> onDone;
+  final VoidCallback onCancel;
+  @override
+  State<RestTimeBox> createState() => _RestTimeBoxState();
+}
+
+class _RestTimeBoxState extends State<RestTimeBox> {
+  late String _d = restSecsDigits(widget.secs);
+  late final _c = TextEditingController(text: clockText(widget.secs));
+  final _f = FocusNode();
+  bool _done = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _c.selection = TextSelection(baseOffset: 0, extentOffset: _c.text.length);
+    _f.addListener(() {
+      if (!_f.hasFocus) return _finish();
+      // the whole time selected once the box has focus: the first key replaces it (Strong)
+      _c.selection = TextSelection(baseOffset: 0, extentOffset: _c.text.length);
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _f.requestFocus();
+    });
+  }
+
+  void _finish() {
+    if (_done) return;
+    _done = true;
+    widget.onDone(_d.isEmpty ? null : restDigitsSecs(_d).clamp(0, 3600));
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    _f.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: SizedBox(
+          height: 34,
+          child: CallbackShortcuts(
+            bindings: {
+              const SingleActivator(LogicalKeyboardKey.escape): () {
+                _done = true;
+                widget.onCancel();
+              },
+            },
+            child: Semantics(
+              label: widget.label,
+              textField: true,
+              child: TextField(
+                controller: _c,
+                focusNode: _f,
+                textAlign: TextAlign.center,
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.done,
+                inputFormatters: [
+                  TextInputFormatter.withFunction((old, v) {
+                    // whatever is in the box, as digits from the right, shown as m:ss (all selected + a key =
+                    // only that key, Backspace at the end drops the last digit)
+                    var d = v.text.replaceAll(RegExp(r'[^0-9]'), '');
+                    d = d.replaceFirst(RegExp(r'^0+'), '');
+                    if (d.length > 4) d = d.substring(0, 4);
+                    _d = d;
+                    final t = d.isEmpty ? '' : clockText(restDigitsSecs(d));
+                    return TextEditingValue(text: t, selection: TextSelection.collapsed(offset: t.length));
+                  }),
+                ],
+                onSubmitted: (_) => _finish(),
+                style: AppText.s(17, W.w7, color: AppColors.accentText, tabular: true, h: 1),
+                cursorColor: AppColors.accent,
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: '0:00',
+                  filled: true,
+                  fillColor: AppColors.accentSoft,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: AppColors.accent, width: 1.5)),
+                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: AppColors.accent, width: 1.5)),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
 class InlineRestPanel extends StatelessWidget {
   const InlineRestPanel({
     super.key,

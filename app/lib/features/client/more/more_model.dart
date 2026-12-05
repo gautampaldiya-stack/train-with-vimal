@@ -158,14 +158,19 @@ class MoreController extends SafeNotifier {
   String actKind = 'All';
   ApiError? actError;
 
+  /// The coach or admin changed this client's plan / forms / package: reload (tracker 80).
+  StreamSubscription? _plan;
+
   @override
   void dispose() {
     _rt.cancel();
+    _plan?.cancel();
     _results.cancel();
     super.dispose();
   }
 
   Future<void> start() async {
+    _plan ??= Services.realtime.events.where((e) => e.event == 'plan_updated').listen((_) => load());
     final c = await Services.cache.read(_cacheKey);
     if (c is Map && data == null) {
       data = MoData(c.cast<String, dynamic>());

@@ -32,13 +32,18 @@ class HabitsController extends SafeNotifier {
   ApiError? error;
   bool _busy = false;
 
+  /// The coach or admin changed this client's plan / forms / package: reload (tracker 80).
+  StreamSubscription? _plan;
+
   @override
   void dispose() {
     Services.outbox.pending.removeListener(_sent);
+    _plan?.cancel();
     super.dispose();
   }
 
   Future<void> start() async {
+    _plan ??= Services.realtime.events.where((e) => e.event == 'plan_updated').listen((_) => load());
     final c = await Services.cache.read(_cacheKey);
     if (c is Map && data == null) {
       data = HabitsData(c.cast<String, dynamic>());
