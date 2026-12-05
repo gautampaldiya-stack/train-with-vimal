@@ -826,13 +826,15 @@ class CheckinPastBodyState extends State<CheckinPastBody> {
       kids.addAll([
         hkSec('Your answers'),
         Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          for (final (i, (q, a)) in qa.indexed)
+          for (final (q, a) in qa)
             Container(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: AppColors.line))),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 3, children: [
-                Text(q, style: AppText.s(12.5, W.w6, color: AppColors.muted, h: 1.35)),
-                Text(a, style: AppText.s(15.5, W.w7, h: 1.35)),
+              constraints: const BoxConstraints(minHeight: 52),
+              padding: const EdgeInsets.symmetric(vertical: 13),
+              decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+              // question on the left, answer on the right, one line each where it fits (Probid 5 Dec)
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 16, children: [
+                Expanded(flex: 5, child: Text(q, style: AppText.s(14, W.w5, color: AppColors.text2, h: 1.4))),
+                Expanded(flex: 4, child: Text(a, textAlign: TextAlign.right, style: AppText.s(15, W.w7, h: 1.35))),
               ]),
             ),
         ]),

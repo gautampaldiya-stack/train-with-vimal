@@ -53,4 +53,5 @@
 - Reorder: long-press an exercise name → the logger folds to the names, the pressed one follows the finger inside
   its group, letting go saves (toast "Order saved"). "Reorder sets" removed. The group "Reorder" link stays.
 - ADD EXERCISES sits at the bottom of the page (room above it), no line under the last exercise.
-- Check-in page: no Newer / Older, no summary cells; answers as a flat list (question above answer), no card box.
+- Check-in page: white page (bar too), no Newer / Older, no summary cells; answers as flat rows, question left,
+  answer right, lines between, no card box. ADD EXERCISES has no fill even on hover / press.

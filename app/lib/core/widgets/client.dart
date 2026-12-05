@@ -545,8 +545,11 @@ class CaBarText extends StatelessWidget {
 /// A page's top bar on the phone (Strong): Back on the left when there is one, bare action icons on the right, no
 /// title. The page's title sits in the content under it and scrolls away with it (Probid 18 Nov).
 class CaTopBar extends StatelessWidget {
-  const CaTopBar({super.key, this.onBack, this.backTip = 'Back', this.actions = const [], this.title});
+  const CaTopBar({super.key, this.onBack, this.backTip = 'Back', this.actions = const [], this.title, this.bg});
   final VoidCallback? onBack;
+
+  /// The bar's fill once the page moves; the page's grey by default (white on a white page).
+  final Color? bg;
   final String backTip;
   final List<Widget> actions;
 
@@ -577,7 +580,7 @@ class CaTopBar extends StatelessWidget {
       return DecoratedBox(
         decoration: BoxDecoration(
           // clear at rest (the page's title sits partly under it), filled once the page moves
-          color: off > 0 || from == 0 ? AppColors.caBg : AppColors.caBg.withValues(alpha: 0),
+          color: off > 0 || from == 0 ? (bg ?? AppColors.caBg) : (bg ?? AppColors.caBg).withValues(alpha: 0),
           boxShadow: s == 0 ? null : [for (final b in AppShadows.topBar) b.copyWith(color: b.color.withValues(alpha: b.color.a * s))],
         ),
         child: Padding(padding: const EdgeInsets.fromLTRB(4, 4, 6, 0), child: row(off)),

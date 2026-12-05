@@ -393,12 +393,15 @@ Widget addExercisesBtn(VoidCallback onTap) => Semantics(
         builder: (_, h, _) => Container(
           height: 46,
           alignment: Alignment.center,
-          // no fill and no border (Probid 30 Nov): only the blue text, a light tint while pressed
-          decoration: BoxDecoration(color: h ? AppColors.accentSoft : null, borderRadius: BorderRadius.circular(12)),
-          child: Row(mainAxisSize: MainAxisSize.min, spacing: 8, children: [
-            AppIcon(AppIcons.plus, size: 16, color: AppColors.accentText, stroke: 2.4),
-            Text('ADD EXERCISES', style: AppText.s(14, W.w7, color: AppColors.accentText, ls: 1)),
-          ]),
+          // no fill and no border, not even on hover / press (Probid 30 Nov, 5 Dec): only the blue text, a bit
+          // lighter while the pointer is on it
+          child: Opacity(
+            opacity: h ? .7 : 1,
+            child: Row(mainAxisSize: MainAxisSize.min, spacing: 8, children: [
+              AppIcon(AppIcons.plus, size: 16, color: AppColors.accentText, stroke: 2.4),
+              Text('ADD EXERCISES', style: AppText.s(14, W.w7, color: AppColors.accentText, ls: 1)),
+            ]),
+          ),
         ),
       ),
     );

@@ -342,7 +342,7 @@ class _CheckinDetailScreenState extends State<CheckinDetailScreen> {
           final r = c.rows.where(_is).firstOrNull;
           final back = _progress ? 'All history' : 'Check-in history';
           if (r == null || c.data == null) {
-            return histPage(context, title: weekly ? 'Weekly check-in' : 'Daily check-in', backTip: back, onBack: _back, children: [
+            return histPage(context, white: true, title: weekly ? 'Weekly check-in' : 'Daily check-in', backTip: back, onBack: _back, children: [
               if (_busy)
                 const HistSkeleton(cards: 2, lines: 4, header: false)
               else
@@ -365,6 +365,7 @@ class _CheckinDetailScreenState extends State<CheckinDetailScreen> {
                   : '${weekly ? '' : '${dayShortNoYear(r.date)} · '}Sent ${dayShortNoYear(s)}, ${clock(s)}';
           return histPage(
             context,
+            white: true,
             title: title,
             sub: sub,
             backTip: back,

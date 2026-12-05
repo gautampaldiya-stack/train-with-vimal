@@ -76,11 +76,18 @@ Widget histTile(AppIconData icon, {Color? bg, Color? fg, double size = 40}) => C
     );
 
 /// A phone page with the Strong bar (Back, moving title) or, wider, a plain column with a back link.
-Widget histPage(BuildContext context, {required String title, String? sub, required String backTip, required VoidCallback onBack, required List<Widget> children, ScrollController? scroll, Widget? action}) {
+Widget histPage(BuildContext context, {Color? bar, required String title, String? sub, required String backTip, required VoidCallback onBack, required List<Widget> children, ScrollController? scroll, Widget? action, bool white = false}) {
+  if (white) {
+    // a page with no cards on it is white, bar included (Probid 5 Dec, check-in page)
+    return ColoredBox(
+      color: AppColors.white,
+      child: histPage(context, title: title, sub: sub, backTip: backTip, onBack: onBack, children: children, scroll: scroll, action: action, bar: AppColors.white),
+    );
+  }
   if (context.isPhone) {
     return CaPinned(
       titleTop: 2,
-      head: CaTopBar(title: title, onBack: onBack, backTip: backTip, actions: [?action]),
+      head: CaTopBar(title: title, onBack: onBack, backTip: backTip, actions: [?action], bg: bar),
       body: ListView(
         controller: scroll,
         physics: const AlwaysScrollableScrollPhysics(),
