@@ -62,8 +62,9 @@ class ExerciseSerializer(serializers.ModelSerializer):
                   "source", "video", "video_title", "youtube_url", "thumb", "media", "cover_at_seconds", "cover_image", "cover_frame",
                   "how_to", "form_cues", "log_type", "default_sets", "default_reps", "default_rest_seconds",
                   "default_rpe", "default_tempo", "duplicated_from", "programs", "can_edit", "created_at", "updated_at",
-                  "dataset_id", "credit"]
-        read_only_fields = ["is_builtin", "duplicated_from", "dataset_id", "credit"]
+                  "dataset_id", "credit", "gif_url"]
+        # GIF link and credit come from the exercise form too (tracker 71a)
+        read_only_fields = ["is_builtin", "duplicated_from", "dataset_id"]
 
     def _url(self, f):
         req = self.context.get("request")
@@ -125,6 +126,15 @@ class ExerciseSerializer(serializers.ModelSerializer):
         if len(v) < 2:
             raise serializers.ValidationError("Enter the exercise name.")
         return v
+
+    def validate_gif_url(self, v):
+        v = (v or "").strip()
+        if v and not v.lower().startswith(("https://", "http://")):
+            raise serializers.ValidationError("Paste a web link to the GIF (https://…).")
+        return v
+
+    def validate_credit(self, v):
+        return " ".join((v or "").split())[:120]
 
     def validate_also_works(self, v):
         if not isinstance(v, list) or len(v) > 8:
@@ -451,8 +461,8 @@ class SetLogSerializer(serializers.ModelSerializer):
         fields = ["id", "program_exercise", "exercise", "exercise_name", "log_type", "set_number", "weight_kg",
                   "reps", "seconds", "bpm", "rpe", "is_bodyweight", "is_warmup", "set_type", "done", "done_at",
                   "is_pr", "volume", "client_key", "bpm_target", "rest_seconds", "rest_planned", "rest_actual",
-                  "rest_coach"]
-        read_only_fields = ["is_pr", "done_at"]
+                  "rest_coach", "logged_on"]
+        read_only_fields = ["is_pr", "done_at", "logged_on"]
 
     def get_rest_coach(self, obj):
         """The rest the coach planned after this set (by its type), so the coach sees when the client changed it:

@@ -410,8 +410,9 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
       ));
       final r = _rate(d);
       if (r != null) body.add(r);
-      // H51a: yesterday: a missed workout can be logged afterwards, a done one edited (H52). Older days only show.
-      final yesterday = DateUtils.isSameDay(d.date, DateTime.now().subtract(const Duration(days: 1)));
+      // H51a / Probid 5 Dec: a past day of this week (on a Monday last Sunday too): a missed workout can be logged
+      // afterwards, a done one edited. Older days only show.
+      final yesterday = editablePastDay(d.date);
       // small buttons like Start workout: Back to today on the left, Edit / Log on the right (Probid 18 Nov)
       final back = CaButton('Back to today', kind: CaBtnKind.out, small: true, expand: false, onPressed: () => this.c.pick(DateTime.now()));
       final Widget? act = d.finished && yesterday

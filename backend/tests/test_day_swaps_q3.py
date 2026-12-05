@@ -29,9 +29,14 @@ def week(db):
     assert pa is not None
     mine = program_day_for(pa, today)
     later = [today + timedelta(days=i) for i in range(1, (sunday - today).days + 1)]
-    other = next((d for d in later if program_day_for(pa, d) != mine), None)
+    # two rest days can not be swapped (nothing to swap), so one of the two must have a workout (a Saturday test
+    # run found only Sunday's rest day left)
+    from apps.training.swaps import _has_workout
+
+    other = next((d for d in later if program_day_for(pa, d) != mine
+                  and (_has_workout(mine) or _has_workout(program_day_for(pa, d)))), None)
     if other is None:
-        pytest.skip("every later day has the same plan")
+        pytest.skip("no later day this week makes a real swap")
     return riya, today, other, pa
 
 

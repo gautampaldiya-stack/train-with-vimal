@@ -22,7 +22,7 @@ import '../../../app/units.dart';
 
 /// Workout History (Probid 19 Nov, Strong's History): a page, not a sheet. Months with their workouts; each workout a
 /// card with its exercises (sets × name) and best set, then time, kg lifted and PRs as coloured pills. Tap a card for
-/// the workout. Only looking here: edit and log are for today / yesterday, from the Train strip.
+/// the workout. Only looking here: edit and log are for this week's days, from the Train strip.
 /// The page frame, the pills and the skeleton are shared with Food → History and Water history.
 
 String _when(DateTime? at, DateTime day) {
@@ -380,11 +380,12 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     }
   }
 
-  /// Only yesterday's workout can still be edited (H52), so only then the bar has a ⋯ with "Edit this workout".
+  /// A past workout of this week (on a Monday last Sunday too) can still be edited (Probid 5 Dec), so only then the
+  /// bar has a ⋯ with "Edit this workout".
   bool get _editable {
     final d = _d;
     if (d == null) return false;
-    return DateUtils.isSameDay(d.row.date, DateTime.now().subtract(const Duration(days: 1)));
+    return editablePastDay(d.row.date);
   }
 
   Widget _menuBtn() => Builder(
@@ -473,7 +474,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
             if (((ci as Map)['rounds'] as List? ?? const []).isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 12), child: CircuitLog(ci, body: d.bodyKg)),
           for (final g in d.groups)
             if (!g.sets.every((s) => circuitExerciseIds(d.j).contains((s['program_exercise'] as num?)?.toInt())))
-              Padding(padding: const EdgeInsets.only(bottom: 12), child: _exercise(g, body: d.bodyKg)),
+              Padding(padding: const EdgeInsets.only(bottom: 12), child: _exercise(g, body: d.bodyKg, day: r.date)),
         ],
         if (d.groups.isEmpty && d.skipped.isEmpty) Text('No sets were ticked in this workout.', style: AppText.s(14, W.w4, color: AppColors.muted)),
         for (final x in d.skipped)
@@ -516,7 +517,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     return r == 1 ? w.round() : (w * (1 + r / 30)).round();
   }
 
-  Widget _exercise(({String name, String logType, bool pr, List<Map<String, dynamic>> sets}) g, {double? body}) {
+  Widget _exercise(({String name, String logType, bool pr, List<Map<String, dynamic>> sets}) g, {double? body, DateTime? day}) {
     final rm = g.logType == 'weight_reps';
     final (icon, bg, fg) = switch (g.logType) {
       'distance' => (AppIcons.heartPulse, AppColors.badBg, AppColors.badText),
@@ -572,6 +573,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
                 Expanded(
                   child: Row(spacing: 8, children: [
                     Flexible(child: Text(PastDetail.setText(g.logType, s, body: body), style: AppText.s(15, W.w5, color: AppColors.text, tabular: true))),
+                    if (day != null) ?loggedLaterTag(s, day),
                     if (best)
                       Container(
                         padding: const EdgeInsets.fromLTRB(6, 2, 8, 2),
@@ -604,6 +606,18 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
       ]),
     );
   }
+}
+
+/// "Added Thu 4 Dec" on a set typed in on a later day than its workout (Probid 5 Dec: a past day of this week edited
+/// or logged later shows the day each set was entered). Client history and the coach's workout log use it.
+Widget? loggedLaterTag(Map s, DateTime day) {
+  final on = DateTime.tryParse('${s['logged_on'] ?? ''}');
+  if (on == null || !on.isAfter(DateUtils.dateOnly(day))) return null;
+  return Container(
+    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+    decoration: BoxDecoration(color: AppColors.purpleBg, borderRadius: BorderRadius.circular(10)),
+    child: Text('Added ${DateFormat('EEE d MMM').format(on)}', style: AppText.s(11.5, W.w7, color: AppColors.purpleText)),
+  );
 }
 
 /// One stat in a [HistStats] card.

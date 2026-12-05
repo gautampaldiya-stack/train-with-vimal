@@ -5,6 +5,7 @@ from datetime import timedelta
 from django.utils import timezone
 
 from apps.training.models import Exercise, WorkoutEdit, WorkoutLog
+from apps.training.services import edit_window_start
 
 W = "/api/v1/me/workouts/"
 
@@ -103,8 +104,8 @@ def test_log_yesterday_only(client_user):
     d = r.json()
     assert d["status"] == "completed" and d["date"] == y.isoformat() and d["duration_seconds"] == 2400
     assert d["sets_done"] == 1
-    # older days can not be logged afterwards
-    old = y - timedelta(days=1)
+    # days before this week (on a Monday: before last Sunday) can not be logged afterwards (Probid 5 Dec)
+    old = edit_window_start() - timedelta(days=1)
     r = client_user.post(f"{W}past/", {**body, "date": old.isoformat()}, format="json")
     assert r.status_code == 400
     # the start must be on that day
@@ -130,7 +131,7 @@ def test_older_workouts_can_not_be_edited(client_user):
     e = _rdl()
     w = _finished(client_user, [{"key": "a", "exercise": e, "set_number": 1, "weight_kg": "60", "reps": 8,
                                  "done": True}])
-    old = timezone.localdate() - timedelta(days=3)
+    old = edit_window_start() - timedelta(days=1)
     WorkoutLog.objects.filter(id=w["id"]).update(date=old)
     start = timezone.make_aware(timezone.datetime(old.year, old.month, old.day, 18, 0))
     r = client_user.put(f"{W}{w['id']}/edit/", {"started_at": start.isoformat(),
@@ -169,5 +170,39 @@ def test_delete_a_workout_logged_by_mistake(client_user):
 def test_an_old_workout_cannot_be_deleted(client_user):
     e = _rdl()
     w = _finished(client_user, [{"key": "a", "exercise": e, "set_number": 1, "weight_kg": "60", "reps": 8, "done": True}])
-    WorkoutLog.objects.filter(id=w["id"]).update(date=timezone.localdate() - timedelta(days=3))
+    WorkoutLog.objects.filter(id=w["id"]).update(date=edit_window_start() - timedelta(days=1))
     assert client_user.post(f"{W}{w['id']}/remove/").status_code == 400
+
+
+def test_edit_window_is_this_week_and_last_sunday_on_monday():
+    """Probid 5 Dec: any day of the current week (Mon-Sun); on a Monday only yesterday (last Sunday) too."""
+    from datetime import date
+
+    mon, tue, thu, sun = date(2026, 11, 30), date(2026, 12, 1), date(2026, 12, 3), date(2026, 12, 6)
+    assert edit_window_start(mon) == date(2026, 11, 29)  # Monday: last Sunday, not the whole past week
+    assert edit_window_start(tue) == mon
+    assert edit_window_start(thu) == mon
+    assert edit_window_start(sun) == mon
+
+
+def test_a_set_added_on_a_later_day_keeps_that_day(client_user):
+    """Probid 5 Dec: a past day edited later shows on which day a set was typed in (logged_on)."""
+    e = _rdl()
+    w = _finished(client_user, [{"key": "a", "exercise": e, "set_number": 1, "weight_kg": "60", "reps": 8,
+                                 "done": True}])
+    today = timezone.localdate()
+    first = w["sets"][0]
+    assert first["logged_on"] == today.isoformat()
+    # pretend the first set was typed in two days ago (same week or not, the rule is about the day typed in)
+    from apps.training.models import SetLog
+    SetLog.objects.filter(id=first["id"]).update(logged_on=today - timedelta(days=2))
+    wl = WorkoutLog.objects.get(id=w["id"])
+    start = wl.finished_at - timedelta(seconds=wl.duration_seconds)
+    r = client_user.put(f"{W}{w['id']}/edit/", {
+        "started_at": start.isoformat(), "finished_at": wl.finished_at.isoformat(),
+        "sets": [{"id": first["id"], "exercise": e, "set_number": 1, "weight_kg": "60", "reps": 8},
+                 {"key": "late", "exercise": e, "set_number": 2, "weight_kg": "50", "reps": 10}]}, format="json")
+    assert r.status_code == 200, r.content
+    by = {s["set_number"]: s for s in r.json()["sets"]}
+    assert by[1]["logged_on"] == (today - timedelta(days=2)).isoformat()  # not changed: keeps its day
+    assert by[2]["logged_on"] == today.isoformat()  # added now: today

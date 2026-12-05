@@ -192,4 +192,61 @@ class RestStepper extends StatelessWidget {
   }
 }
 
+/// The rest editor that opens right under a set's rest line, in the list (Probid 5 Dec: no sheet for a set's rest).
+/// Logger and the Edit / Log workout page use the same panel.
+class InlineRestPanel extends StatelessWidget {
+  const InlineRestPanel({
+    super.key,
+    required this.title,
+    required this.onClose,
+    required this.actions,
+    this.value,
+    this.onChanged,
+    this.note,
+    this.link,
+  });
+
+  final String title;
+  final VoidCallback onClose;
+
+  /// null = no stepper (a locked rest, or a running one)
+  final int? value;
+  final ValueChanged<int>? onChanged;
+  final String? note;
+
+  /// a small text action on the left of the buttons ("Use exercise rest (1:30)")
+  final (String, VoidCallback)? link;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(top: 4, bottom: 8),
+        padding: const EdgeInsets.fromLTRB(12, 8, 8, 12),
+        decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.accentRing)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
+          Row(children: [
+            Expanded(child: Text(title, style: AppText.s(13, W.w8))),
+            CaIconBtn(AppIcons.close, plain: true, size: 30, tooltip: 'Close', onTap: onClose),
+          ]),
+          if (note case final n?) Text(n, style: AppText.s(12.5, W.w5, color: AppColors.text2, h: 1.4)),
+          if (value case final v?) Padding(padding: const EdgeInsets.only(right: 4), child: RestStepper(value: v, onChanged: onChanged ?? (_) {})),
+          Padding(
+            padding: const EdgeInsets.only(right: 4),
+            child: Row(spacing: 8, children: [
+              if (link case (final t, final f))
+                Expanded(
+                  child: Hover(
+                    onTap: f,
+                    builder: (_, h, _) => Text(t, style: AppText.s(12.5, W.w7, color: h ? AppColors.accent : AppColors.accentText)),
+                  ),
+                )
+              else
+                const Spacer(),
+              ...actions,
+            ]),
+          ),
+        ]),
+      );
+}
+
 /// Places a popover under its anchor when it fits, else above it (bottom next to the anchor), inside the screen.

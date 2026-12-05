@@ -87,6 +87,16 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   /// Phone keypad: the active box and what was typed since it opened (the first key replaces the value).
   _Cell? act;
 
+  /// The set whose rest editor is open under its rest line (Probid 5 Dec: inline, no sheet) and its value.
+  String? _restKey;
+
+  /// Reorder by drag (Probid 5 Dec, no sheet): the groups while the exercises are being moved, and the exercise whose
+  /// sets are being moved.
+  List<({String name, List<String> ids})>? _order;
+  String? _setsOrder;
+  bool _restKeyRunning = false;
+  int _restV = 0;
+
   /// The set whose tick shakes (empty box), and a counter so each refused tap shakes again.
   (String, int)? _shake;
 
@@ -122,6 +132,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   }
   String _buf = '';
   bool _fresh = true;
+  DateTime? _lastTap;
 
   RawDialogRoute? _restRoute;
   double? _lifted;
@@ -422,7 +433,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   Widget _logger(WorkoutController c, bool phone) {
     final keypad = phone && act != null;
     final heads = {for (final b in c.blocks) b.idx.first: b};
-    final list = ListView(
+    final list = _order != null ? _reorderView(c, phone) : ListView(
       controller: _scroll,
       padding: EdgeInsets.fromLTRB(0, 10, 0, keypad ? 300 : 24),
       children: [
@@ -609,83 +620,165 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         ]),
       );
 
-  /// Reorder (Probid 2 Dec): the groups in order, each with its exercises; ↑ ↓ move a group, or an exercise inside
-  /// its group (a circuit's exercises change the round order). Save keeps it for this workout and history.
-  void _reorder(WorkoutController c) {
-    setState(() => act = null);
-    final names = {for (final x in c.ex) x.exId: x.name};
-    var groups = [
-      for (final b in c.blocks) (name: b.name, ids: [for (final i in b.idx) c.ex[i].exId]),
-    ];
-    Widget arrow(AppIconData ic, String tip, VoidCallback? on) => Tooltip(
-          message: tip,
-          child: Hover(
-            onTap: on,
-            builder: (_, h, _) => Container(
-              width: 32,
-              height: 30,
+  /// Reorder (Probid 2 Dec; 5 Dec: no sheet). "Reorder" turns the logger into a short list of the groups and their
+  /// exercises; drag ≡ (or long-press a row on a phone) to move a group, or an exercise inside its group (a circuit's
+  /// exercises change the round order). Done keeps it for this workout and history.
+  void _reorder(WorkoutController c) => setState(() {
+        act = null;
+        _restKey = null;
+        _setsOrder = null;
+        _order = [
+          for (final b in c.blocks) (name: b.name, ids: [for (final i in b.idx) c.ex[i].exId]),
+        ];
+      });
+
+  Widget _dragHandle(int index, String label) => ReorderableDragStartListener(
+        index: index,
+        child: Semantics(
+          label: label,
+          child: MouseRegion(
+            cursor: SystemMouseCursors.grab,
+            child: Container(
+              width: 40,
+              height: 40,
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: on != null && h ? AppColors.accentSoft : null, borderRadius: BorderRadius.circular(8)),
-              child: AppIcon(ic, size: 15, color: on == null ? AppColors.line2 : AppColors.text2),
+              child: AppIcon(AppIcons.drag, size: 18, color: AppColors.text2),
             ),
           ),
+        ),
+      );
+
+  Widget _dragProxy(Widget child, int index, Animation<double> a) => AnimatedBuilder(
+        animation: a,
+        builder: (_, ch) => Material(
+          color: AppColors.white,
+          elevation: 0,
+          borderRadius: BorderRadius.circular(10),
+          child: Container(decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), boxShadow: AppShadows.dialogBig), child: ch),
+        ),
+        child: child,
+      );
+
+  Widget _reorderView(WorkoutController c, bool phone) {
+    final groups = _order!;
+    final names = {for (final x in c.ex) x.exId: x.name};
+    final hp = phone ? 14.0 : 28.0;
+    Widget group(int g, ({String name, List<String> ids}) b) => Column(
+          key: ValueKey('g:${b.name}:${b.ids.first}'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              color: AppColors.white,
+              padding: EdgeInsets.only(left: hp, right: hp - 8, top: 10),
+              child: Row(children: [
+                Expanded(
+                  child: Text('${b.name.toUpperCase()}  ·  ${b.ids.length}',
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(11.5, W.w8, color: AppColors.accentText, ls: .6)),
+                ),
+                if (groups.length > 1) _dragHandle(g, 'Drag to move the ${b.name} group'),
+              ]),
+            ),
+            ReorderableListView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              buildDefaultDragHandles: false,
+              itemCount: b.ids.length,
+              proxyDecorator: _dragProxy,
+              onReorderItem: (from, to) => setState(() => b.ids.insert(to, b.ids.removeAt(from))),
+              itemBuilder: (_, k) {
+                final id = b.ids[k];
+                final row = Container(
+                  color: AppColors.white,
+                  padding: EdgeInsets.only(left: hp, right: hp - 8),
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+                    child: Row(spacing: 10, children: [
+                      SizedBox(width: 18, child: Text('${k + 1}', style: AppText.s(12.5, W.w7, color: AppColors.muted, tabular: true))),
+                      Expanded(child: Text(names[id] ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(14.5, W.w6))),
+                      if (b.ids.length > 1) _dragHandle(k, 'Drag to move ${names[id]}'),
+                    ]),
+                  ),
+                );
+                return KeyedSubtree(
+                  key: ValueKey('x:$id'),
+                  child: b.ids.length > 1 ? ReorderableDelayedDragStartListener(index: k, child: row) : row,
+                );
+              },
+            ),
+          ],
         );
-    _ask(
-      title: 'Reorder exercises',
-      sub: 'Do them in the order that suits you today',
-      body: StatefulBuilder(
-        builder: (ctx, set) {
-          void swap<T>(List<T> l, int a, int b) => set(() {
-                final t = l[a];
-                l[a] = l[b];
-                l[b] = t;
-              });
-          // the sheet itself scrolls when the list is long
-          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
-                for (final (g, b) in groups.indexed)
-                  // flat (Probid 2 Dec): no card, no left / right padding; group title, then its exercises with lines
-                  Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    Container(
-                      constraints: const BoxConstraints(minHeight: 36),
-                      alignment: Alignment.centerLeft,
-                      child: Row(children: [
-                        Expanded(
-                          child: Text('${b.name.toUpperCase()}  ·  ${b.ids.length}',
-                              maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(11.5, W.w8, color: AppColors.accentText, ls: .6)),
-                        ),
-                        if (groups.length > 1) ...[
-                          arrow(AppIcons.chevronUpAlt, 'Move group up', g == 0 ? null : () => swap(groups, g, g - 1)),
-                          arrow(AppIcons.chevronDown, 'Move group down', g == groups.length - 1 ? null : () => swap(groups, g, g + 1)),
-                        ],
-                      ]),
-                    ),
-                    for (final (k, id) in b.ids.indexed)
-                      Container(
-                        constraints: const BoxConstraints(minHeight: 42),
-                        alignment: Alignment.centerLeft,
-                        decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
-                        child: Row(spacing: 8, children: [
-                          SizedBox(width: 16, child: Text('${k + 1}', style: AppText.s(12.5, W.w7, color: AppColors.muted, tabular: true))),
-                          Expanded(child: Text(names[id] ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(14, W.w6))),
-                          if (b.ids.length > 1) ...[
-                            arrow(AppIcons.chevronUpAlt, 'Move up', k == 0 ? null : () => swap(b.ids, k, k - 1)),
-                            arrow(AppIcons.chevronDown, 'Move down', k == b.ids.length - 1 ? null : () => swap(b.ids, k, k + 1)),
-                          ],
-                        ]),
-                      ),
-                  ]),
-              ]);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Padding(
+        padding: EdgeInsets.fromLTRB(hp, 14, hp, 6),
+        child: Row(spacing: 8, children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
+              Text('Reorder exercises', style: AppText.s(17, W.w8)),
+              Text('Drag ≡ to move · for today', style: AppText.s(12.5, W.w5, color: AppColors.muted)),
+            ]),
+          ),
+          CaButton('Cancel', kind: CaBtnKind.out, small: true, expand: false, onPressed: () => setState(() => _order = null)),
+          CaButton('Done', small: true, expand: false, icon: AppIcons.check, onPressed: () {
+            final ids = [for (final b in groups) ...b.ids];
+            setState(() => _order = null);
+            c.reorderTo(ids);
+            _toast('Order saved', sub: 'Your coach sees the order you did them in', kind: ToastKind.ok);
+          }),
+        ]),
+      ),
+      Expanded(
+        child: ReorderableListView.builder(
+          buildDefaultDragHandles: false,
+          padding: const EdgeInsets.only(bottom: 24),
+          itemCount: groups.length,
+          proxyDecorator: _dragProxy,
+          onReorderItem: (from, to) => setState(() => groups.insert(to, groups.removeAt(from))),
+          itemBuilder: (_, g) => group(g, groups[g]),
+        ),
+      ),
+    ]);
+  }
+
+  /// The sets of one exercise as short rows to drag (exercise ⋯ → Reorder sets, Probid 5 Dec).
+  Widget _setsReorder(WorkoutController c, int i) {
+    final x = c.ex[i];
+    String text(WSet s) {
+      final v = [
+        for (var j = 0; j < c.cols(x).length; j++)
+          if (c.value(x, s, j) case final n?) c.fmt(x, j, n),
+      ];
+      return v.isEmpty ? 'Empty' : v.join(' × ');
+    }
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
+      ReorderableListView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        buildDefaultDragHandles: false,
+        itemCount: c.sets[i].length,
+        proxyDecorator: _dragProxy,
+        onReorderItem: (from, to) => c.moveSet(i, from, to),
+        itemBuilder: (_, k) {
+          final s = c.sets[i][k];
+          final row = Container(
+            constraints: const BoxConstraints(minHeight: 44),
+            decoration: BoxDecoration(color: s.done ? AppColors.logDoneRow : AppColors.white, border: Border(top: BorderSide(color: AppColors.line))),
+            padding: const EdgeInsets.only(left: 6),
+            child: Row(spacing: 10, children: [
+              SizedBox(width: 28, child: Text(c.label(i, k), style: AppText.s(14, W.w8, tabular: true))),
+              Expanded(child: Text(text(s), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(14, W.w5, color: AppColors.text2, tabular: true))),
+              _dragHandle(k, 'Drag to move set ${c.label(i, k)}'),
+            ]),
+          );
+          return KeyedSubtree(key: ValueKey('s:${s.key}'), child: ReorderableDelayedDragStartListener(index: k, child: row));
         },
       ),
-      buttons: (ctx) => [
-        CaButton('Cancel', kind: CaBtnKind.out, onPressed: () => Navigator.of(ctx).pop()),
-        CaButton('Save order', onPressed: () {
-          Navigator.of(ctx).pop();
-          c.reorderTo([for (final b in groups) ...b.ids]);
-          _toast('Order saved', sub: 'Your coach sees the order you did them in', kind: ToastKind.ok);
-        }),
-      ],
-    );
+      Align(
+        alignment: Alignment.centerRight,
+        child: CaButton('Done', small: true, expand: false, icon: AppIcons.check, onPressed: () => setState(() => _setsOrder = null)),
+      ),
+    ]);
   }
 
   Widget _dotsBtn(VoidCallback onTap, String label) => Semantics(
@@ -843,6 +936,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           Center(child: AppIcon(AppIcons.check, size: 16, color: AppColors.text2, stroke: 2.4)),
         ])),
         const SizedBox(height: 4),
+        if (_setsOrder == x.exId) Padding(padding: pad, child: _setsReorder(c, i)) else
         for (var k = 0; k < c.sets[i].length; k++)
           KeyedSubtree(
             key: ValueKey(c.sets[i][k].key),
@@ -1233,7 +1327,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final extra = c.extraFor(i, k); // the coach's extra timer after this rest (M75)
     final running = c.rest > 0 && c.restAt == (i, k);
     // rest removed (swipe / Off) = no line at all, even if some rest had already run (Probid 17 Nov)
-    if (planned == 0 && extra.secs == 0 && !running) return null;
+    if (planned == 0 && extra.secs == 0 && !running) {
+      // the set menu's "Rest timer for this set" opens the editor here even when the set has no rest yet
+      return _restKey == s.key && !_restKeyRunning ? _restPanel(c, i, k, running: false) : null;
+    }
     final locked = c.ex[i].restLocked;
     final own = s.rest != null;
     // after a skip or the end it keeps showing the set's rest, not "rested 0:02" (Probid 17 Nov);
@@ -1246,14 +1343,16 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       button: true,
       label: running ? 'Rest ${clockText(c.rest)} left, open the rest timer' : 'Rest after set ${c.label(i, k)}: $label',
       child: Hover(
-        onTap: () {
-          setState(() => act = null);
-          if (running) {
-            c.restShow(true);
+        onTap: () => setState(() {
+          act = null;
+          if (_restKey == s.key) {
+            _restKey = null;
           } else {
-            _setRest(c, i, k);
+            _restKey = s.key;
+            _restKeyRunning = running;
+            _restV = planned;
           }
-        },
+        }),
         // Thin and close to the sets (Probid 16 Nov). While it runs: a full-width blue bar that empties from right
         // to left with the time in the middle, like Strong (Probid 17 Nov).
         builder: (_, h, _) => running
@@ -1309,9 +1408,12 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         ),
       ),
     );
-    if (locked && !running) return bar;
+    final open = _restKey == s.key && _restKeyRunning == running;
+    final panel = open ? _restPanel(c, i, k, running: running) : null;
+    Widget withPanel(Widget w) => panel == null ? w : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [w, panel]);
+    if (locked && !running) return withPanel(bar);
     // Swipe left: a running rest is skipped, otherwise there is no rest after this set (Undo).
-    return Dismissible(
+    return withPanel(Dismissible(
       key: ValueKey('rest:${s.key}'),
       direction: DismissDirection.endToStart,
       background: Container(
@@ -1331,51 +1433,53 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         return false;
       },
       child: bar,
-    );
+    ));
   }
 
-  /// Rest line tap, set menu → Rest timer for this set (G45): change this set's rest and / or start it now (Probid 16 Nov).
-  void _setRest(WorkoutController c, int i, int k) {
+  /// The rest editor under a set's rest line (Probid 5 Dec): change this set's rest, start it, or while it runs
+  /// −15 / pause / +15 / skip. It replaces the old sheets for a set's rest.
+  Widget _restPanel(WorkoutController c, int i, int k, {required bool running}) {
     final s = c.sets[i][k];
     final locked = c.ex[i].restLocked;
-    var v = c.restFor(i, k);
-    final own = s.rest != null;
-    _ask(
-      title: 'Rest after set ${c.label(i, k)}',
-      sub: '${c.ex[i].name} · only this set',
-      body: locked
-          ? _p('${c.plan.coachFirst} set this rest: ${_restText(v)}. You can start it now.')
-          : StatefulBuilder(
-              builder: (_, set) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
-                RestStepper(value: v, onChanged: (n) => set(() => v = n)),
-                if (own)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Builder(
-                      builder: (bc) => Hover(
-                        onTap: () {
-                          Navigator.of(bc).pop();
-                          c.setSetRest(i, k, null);
-                        },
-                        builder: (_, h, _) => Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 4),
-                          child: Text('Use exercise rest (${_restText(c.restFor(i, k, own: false))})',
-                              style: AppText.s(13, W.w7, color: h ? AppColors.accent : AppColors.accentText)),
-                        ),
-                      ),
-                    ),
-                  ),
-              ]),
-            ),
-      buttons: (ctx) => [
-        CaButton('Start now', kind: CaBtnKind.out, icon: AppIcons.play, onPressed: () {
-          Navigator.of(ctx).pop();
+    void close() => setState(() => _restKey = null);
+    if (running) {
+      return InlineRestPanel(
+        title: c.restPaused ? 'Rest · paused' : 'Rest after ${c.ex[i].inCircuit ? 'round' : 'set'} ${c.label(i, k)}',
+        onClose: close,
+        actions: [
+          CaButton('−15', kind: CaBtnKind.out, small: true, onPressed: c.restLess),
+          CaButton(c.restPaused ? 'Resume' : 'Pause', kind: CaBtnKind.out, small: true, icon: c.restPaused ? AppIcons.play : AppIcons.pause, onPressed: c.restToggle),
+          CaButton('+15', kind: CaBtnKind.out, small: true, onPressed: () => c.restMore()),
+          CaButton('Skip', small: true, icon: AppIcons.next, onPressed: () {
+            close();
+            c.restSkip();
+          }),
+        ],
+      );
+    }
+    return InlineRestPanel(
+      title: 'Rest after set ${c.label(i, k)} · only this set',
+      onClose: close,
+      note: locked ? '${c.plan.coachFirst} set this rest: ${_restText(_restV)}. You can start it now.' : null,
+      value: locked ? null : _restV,
+      onChanged: (n) => setState(() => _restV = n),
+      link: !locked && s.rest != null
+          ? ('Use exercise rest (${_restText(c.restFor(i, k, own: false))})', () {
+              close();
+              c.setSetRest(i, k, null);
+            })
+          : null,
+      actions: [
+        CaButton('Start now', kind: CaBtnKind.out, small: true, icon: AppIcons.play, onPressed: () {
+          final v = _restV;
+          close();
           if (!locked && v != c.restFor(i, k)) c.setSetRest(i, k, v);
           c.restStart(i, k, v == 0 ? null : v);
         }),
         if (!locked)
-          CaButton('Save', icon: AppIcons.check, onPressed: () {
-            Navigator.of(ctx).pop();
+          CaButton('Save', small: true, icon: AppIcons.check, onPressed: () {
+            final v = _restV;
+            close();
             c.setSetRest(i, k, v);
           }),
       ],
@@ -1549,9 +1653,14 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   void _activate(WorkoutController c, _Cell cell) {
     final (i, k, j) = cell;
     final v = c.value(c.ex[i], c.sets[i][k], j);
+    // one tap = the box opens with the cursor after the digits; a second quick tap = the whole value selected
+    // (Probid 5 Dec, like a text field)
+    final now = DateTime.now();
+    final again = act == cell && _lastTap != null && now.difference(_lastTap!) < const Duration(milliseconds: 400);
+    _lastTap = now;
     setState(() {
       act = cell;
-      _fresh = true;
+      _fresh = again;
       _buf = v == null ? '' : c.fmt(c.ex[i], j, v);
     });
     WidgetsBinding.instance.addPostFrameCallback((_) => _reveal(cell));
@@ -1589,18 +1698,6 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     c.setValue(i, k, j, b.isEmpty || b == '0.' ? null : double.tryParse(b));
   }
 
-  void _step(WorkoutController c, int dir) {
-    final a = act;
-    if (a == null) return;
-    final (i, k, j) = a;
-    c.stepValue(i, k, j, dir);
-    final v = c.value(c.ex[i], c.sets[i][k], j);
-    setState(() {
-      _fresh = true;
-      _buf = v == null ? '' : c.fmt(c.ex[i], j, v);
-    });
-  }
-
   /// NEXT: the next box of this set, then the next set's first box, then the next exercise.
   void _next(WorkoutController c) {
     final a = act;
@@ -1630,13 +1727,13 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final a = act!;
     final x = c.ex[a.$1];
     final dec = c.decimal(x, a.$3);
-    Widget key(String t, {Widget? child, VoidCallback? onTap, String? label, bool tall = false, Color? bg, Color? fg}) => Semantics(
+    Widget key(String t, {Widget? child, VoidCallback? onTap, String? label, double height = 50, Color? bg, Color? fg}) => Semantics(
           button: true,
           label: label ?? t,
           child: Hover(
             onTap: onTap ?? () => _key(c, t),
             builder: (_, h, _) => Container(
-              height: 50,
+              height: height,
               margin: const EdgeInsets.all(3),
               alignment: Alignment.center,
               decoration: BoxDecoration(color: h ? AppColors.pressed : (bg ?? Colors.transparent), borderRadius: BorderRadius.circular(10)),
@@ -1652,15 +1749,6 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     ];
     final sideKeys = [
       key('', label: 'Hide the keypad', bg: AppColors.sub, onTap: () => setState(() => act = null), child: AppIcon(AppIcons.chevronDown, size: 20, color: AppColors.text2)),
-      Container(
-        height: 50,
-        margin: const EdgeInsets.all(3),
-        child: Row(children: [
-          Expanded(child: key('−', label: 'Less', onTap: () => _step(c, -1), child: AppIcon(AppIcons.minus, size: 18, color: AppColors.text))),
-          Expanded(child: key('+', label: 'More', onTap: () => _step(c, 1), child: AppIcon(AppIcons.plus, size: 18, color: AppColors.text))),
-        ]),
-      ),
-      key('RPE', label: 'Set RPE', bg: AppColors.sub, onTap: () => _rpe(c, a.$1, a.$2), child: Text(c.sets[a.$1][a.$2].rpe == null ? 'RPE' : 'RPE ${kg(c.sets[a.$1][a.$2].rpe!)}', style: AppText.s(13, W.w7, color: AppColors.text2))),
     ];
     return Container(
       padding: EdgeInsets.fromLTRB(8, 6, 8, 6 + MediaQuery.paddingOf(context).bottom),
@@ -1673,49 +1761,15 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             Row(children: [
               Expanded(child: dec ? key('.') : const SizedBox(height: 56)),
               Expanded(child: key('0')),
-              Expanded(child: key('⌫', label: 'Delete', child: AppIcon(AppIcons.close, size: 20, color: AppColors.text2))),
+              Expanded(child: key('⌫', label: 'Delete', child: AppIcon(AppIcons.backspace, size: 24, color: AppColors.text2))),
             ]),
           ]),
         ),
         side(Column(children: [
           ...sideKeys,
-          key('NEXT', label: 'Next box', bg: AppColors.accent, onTap: () => _next(c), child: Text('NEXT', style: AppText.s(14, W.w8, color: AppColors.onAccent, ls: 1))),
+          // no − / + and no RPE any more (Probid 5 Dec): Hide + a tall NEXT
+          key('NEXT', label: 'Next box', height: 50 * 3 + 6 * 2, bg: AppColors.accent, onTap: () => _next(c), child: Text('NEXT', style: AppText.s(14, W.w8, color: AppColors.onAccent, ls: 1))),
         ])),
-      ]),
-    );
-  }
-
-  /// RPE of a set: 6 to 10 in halves (tracker: keypad RPE key).
-  void _rpe(WorkoutController c, int i, int k) {
-    final cur = c.sets[i][k].rpe;
-    showAppSheet(
-      context,
-      title: 'RPE for set ${c.label(i, k)}',
-      sub: 'How hard was it? 10 = no reps left',
-      builder: (ctx) => Wrap(spacing: 8, runSpacing: 8, children: [
-        for (var r = 6.0; r <= 10; r += .5)
-          Hover(
-            onTap: () {
-              Navigator.of(ctx).pop();
-              c.setRpe(i, k, r);
-            },
-            builder: (_, h, _) => Container(
-              width: 56,
-              height: 40,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: cur == r ? AppColors.accent : (h ? AppColors.outlineHover : AppColors.white),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: cur == r ? AppColors.accent : AppColors.line),
-              ),
-              child: Text(kg(r), style: AppText.s(14, W.w7, color: cur == r ? AppColors.onAccent : AppColors.text)),
-            ),
-          ),
-        if (cur != null)
-          CaButton('Clear', kind: CaBtnKind.out, small: true, expand: false, onPressed: () {
-            Navigator.of(ctx).pop();
-            c.setRpe(i, k, null);
-          }),
       ]),
     );
   }
@@ -1782,6 +1836,15 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             _mi('Reorder exercises', icon: AppIcons.drag, sub: 'Change the order for today', onTap: () {
               close();
               _reorder(c);
+            }),
+          if (!x.inCircuit && c.sets[i].length > 1)
+            _mi('Reorder sets', icon: AppIcons.drag, sub: 'Drag the sets into a new order', onTap: () {
+              close();
+              setState(() {
+                act = null;
+                _restKey = null;
+                _setsOrder = x.exId;
+              });
             }),
           // a circuit's rest comes from the circuit (between exercises / rounds), not from the exercise (tracker P)
           if (!x.inCircuit)
@@ -1902,15 +1965,14 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               close();
               c.toggleBw(i, k);
             }),
-          if (x.kind == ExKind.weight && !s.wu)
-            _mi(s.rpe == null ? 'RPE' : 'RPE ${kg(s.rpe!)}', icon: AppIcons.pulse, sub: 'How hard the set was', onTap: () {
-              close();
-              _rpe(c, i, k);
-            }),
           if (!x.restLocked)
             _mi('Rest timer for this set', icon: AppIcons.clockAlt, sub: s.rest == null ? 'Now ${_restText(c.restFor(i, k))} (exercise rest)' : 'This set: ${_restText(s.rest!)}', onTap: () {
               close();
-              _setRest(c, i, k);
+              setState(() {
+                _restKey = s.key;
+                _restKeyRunning = false;
+                _restV = c.restFor(i, k);
+              });
             }),
           _mi(vid == null ? 'Form video' : 'Change form video', icon: AppIcons.camera, sub: vid == null ? 'Film this set for ${c.plan.coachFirst}' : vid.name, onTap: () {
             close();
@@ -2580,7 +2642,8 @@ class _NumBoxState extends State<_NumBox> {
   void initState() {
     super.initState();
     _f.addListener(() {
-      if (_f.hasFocus) _c.selection = TextSelection(baseOffset: 0, extentOffset: _c.text.length);
+      // cursor after the digits, not the value selected; a double click selects it all (Probid 5 Dec)
+      if (_f.hasFocus) _c.selection = TextSelection.collapsed(offset: _c.text.length);
       if (mounted) setState(() {});
     });
   }

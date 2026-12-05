@@ -151,7 +151,7 @@ Widget _future(Future<Map> f, Widget Function(Map) done) => FutureBuilder<Map>(
 
 // ─────────────────────────────── Workout
 
-String _setText(Map s, {double? body}) {
+String _setText(Map s, {double? body, DateTime? day}) {
   final kg = double.tryParse('${s['weight_kg'] ?? ''}');
   final reps = s['reps'], secs = s['seconds'], bpm = s['bpm'];
   final bits = <String>[];
@@ -179,7 +179,10 @@ String _setText(Map s, {double? body}) {
   final changed = rc != null && rp != null && rp != rc;
   final rest = '${ra == null ? '' : ' · rest ${mmss(ra)}${rp != null && rp > 0 && !changed ? ' / ${mmss(rp)}' : ''}'}'
       '${changed ? ' · rest changed ${mmss(rc)} → ${rp == 0 ? 'off' : mmss(rp)}' : ''}';
-  return bits.isEmpty ? 'Set ${s['set_number']}$rest' : '$type${bits.join(' · ')}$rpe$rest';
+  // a set typed in on a later day than the workout (a past day of this week edited / logged later, Probid 5 Dec)
+  final on = DateTime.tryParse('${s['logged_on'] ?? ''}');
+  final later = on != null && day != null && on.isAfter(DateUtils.dateOnly(day)) ? ' · added ${DateFormat('EEE d MMM').format(on)}' : '';
+  return bits.isEmpty ? 'Set ${s['set_number']}$rest$later' : '$type${bits.join(' · ')}$rpe$rest$later';
 }
 
 Widget _num(int i, Tone tone) => Container(
@@ -277,7 +280,7 @@ Widget _workout(CpController c, Map r, Map d, _Nav nav) {
           c: c,
           done >= n ? Tone.ok : (done == 0 ? Tone.neutral : Tone.warn),
           Wrap(spacing: 6, runSpacing: 6, children: [
-            for (final s in e.value) _chip(_setText(s, body: (d['body_kg'] as num?)?.toDouble()), s['done'] == true),
+            for (final s in e.value) _chip(_setText(s, body: (d['body_kg'] as num?)?.toDouble(), day: DateTime.tryParse('${d['date'] ?? ''}')), s['done'] == true),
             if (e.value.any(filmed)) const AppBadge('Form video', tone: Tone.info),
             if (added.contains(e.key)) const AppBadge('Added by client', tone: Tone.info),
           ]),

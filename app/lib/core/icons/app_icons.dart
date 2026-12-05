@@ -162,6 +162,8 @@ abstract final class AppIcons {
 
   // Not on any board (full-screen video); same 24 grid and stroke as the board icons.
   static const expand = AppIconData('0 0 24 24', '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>');
+  /// keypad delete key (Probid 5 Dec: a real backspace, not a cross)
+  static const backspace = AppIconData('0 0 24 24', '<path d="M20 5H9.2a1 1 0 0 0-.76.35l-5.1 6a1 1 0 0 0 0 1.3l5.1 6a1 1 0 0 0 .76.35H20a1.5 1.5 0 0 0 1.5-1.5v-11A1.5 1.5 0 0 0 20 5z"/><path d="m11.5 9.5 5 5M16.5 9.5l-5 5"/>');
   static const archive = Ic.i0d0a27; // Programs card menu: Archive
   static const open = Ic.if97013; // Programs card menu: Open
   // Admin dashboard

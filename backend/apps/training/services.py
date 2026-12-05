@@ -1,5 +1,6 @@
 from apps.common import units
 from datetime import timedelta
+from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.db import transaction
@@ -538,6 +539,14 @@ def set_skipped(wl, rows):
     wl.save(update_fields=["skipped", "updated_at"])
 
 
+def _changed_set(a, b):
+    """Two set values as (exercise, kg, reps, secs, bpm, type, bw, done) differ (numbers compared as numbers)."""
+    def norm(t):
+        return tuple(float(x) if isinstance(x, (int, float, Decimal)) and not isinstance(x, bool) else x
+                     for x in t)
+    return norm(a) != norm(b)
+
+
 def save_state(wl, data):
     """The logger saves the whole workout as it is now: timer start / pause and every set.
 
@@ -564,6 +573,8 @@ def save_state(wl, data):
         if s is None:
             s = SetLog(workout=wl, client_key=(row.get("key") or "")[:40])
         was_done = s.done
+        fresh = s.pk is None
+        before = (s.exercise_id, s.weight_kg, s.reps, s.seconds, s.bpm, s.set_type, s.is_bodyweight, s.done)
         s.exercise = row["exercise"]
         pe = row.get("program_exercise")
         s.program_exercise_id = pe if pe in pe_ids else None
@@ -576,6 +587,10 @@ def save_state(wl, data):
             s.done_at = row.get("done_at") or now
         elif not s.done:
             s.done_at = None
+        # the day this set was typed in, so a set added / changed on a later day shows that day (Probid 5 Dec)
+        after = (s.exercise_id, s.weight_kg, s.reps, s.seconds, s.bpm, s.set_type, s.is_bodyweight, s.done)
+        if fresh or _changed_set(before, after):
+            s.logged_on = timezone.localdate()
         s.is_pr = False
         if s.done and not s.is_warmup and s.weight_kg is not None and not s.is_bodyweight:
             prev = (SetLog.objects.filter(workout__client=wl.client, exercise=s.exercise, done=True, is_warmup=False,
@@ -743,6 +758,13 @@ def _json(data):
     return json.loads(json.dumps(data, cls=JSONEncoder))
 
 
+def edit_window_start(today=None):
+    """First day whose finished workout can still be edited, or missed workout logged (Probid 5 Dec): any day of
+    this week (weeks start on Monday). On a Monday only yesterday (last Sunday) too, never the whole past week."""
+    today = today or timezone.localdate()
+    return today - timedelta(days=max(today.weekday(), 1))
+
+
 def _check_times(start, end, *, day=None):
     if start is None or end is None:
         raise ValidationError({"started_at": ["Pick the start and end time."]})
@@ -894,8 +916,8 @@ def remove_workout(wl, *, actor):
     wl = WorkoutLog.objects.select_for_update().get(id=wl.id)
     if wl.status != WorkoutLog.Status.COMPLETED:
         raise ValidationError({"workout": ["Only a finished workout can be deleted."]})
-    if wl.date < timezone.localdate() - timedelta(days=1):
-        raise ValidationError({"workout": ["Only today's and yesterday's workouts can be deleted."]})
+    if wl.date < edit_window_start():
+        raise ValidationError({"workout": ["Only this week's workouts can be deleted."]})
     before = _json({k: v for k, v in WorkoutLogSerializer(wl).data.items() if k != "form_videos"})
     n = (wl.edits.aggregate(m=Max("number"))["m"] or 0) + 1
     WorkoutEdit.objects.create(workout=wl, number=n, by=actor, before=before, changes=["Workout deleted"])

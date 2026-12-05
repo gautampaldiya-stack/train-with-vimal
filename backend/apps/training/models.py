@@ -304,6 +304,9 @@ class SetLog(models.Model):
     set_type = models.CharField(max_length=8, choices=SetType.choices, default=SetType.NORMAL)
     done = models.BooleanField(default=False)
     done_at = models.DateTimeField(null=True, blank=True)
+    # the day the client typed this set in (Probid 5 Dec): a past day of this week edited / logged later shows
+    # "added Thu 4 Dec" on the set; null = sets from before this field
+    logged_on = models.DateField(null=True, blank=True)
     is_pr = models.BooleanField(default=False)
 
     class Meta:

@@ -7,7 +7,6 @@ import 'package:intl/intl.dart';
 
 import '../../../app/services.dart';
 import '../../../app/units.dart';
-import '../../../core/widgets/tooltip.dart' show CutText;
 import '../../../core/api/api_error.dart';
 import '../../../core/icons/app_icons.dart';
 import '../../../core/theme/theme.dart';
@@ -359,38 +358,7 @@ class _EditPageState extends State<_EditPage> {
     }
     WorkoutFeel.setDone();
     setState(() => s.done = true);
-    // like the logger: the rest sheet slides up from the bottom after a tick, with Next up under it (Probid 26 Nov)
-    final left = _ex.any((x) => x.sets.any((y) => !y.done));
-    if (left && (s.rest ?? e.restOf(s.kind)) > 0) _restSheet(e, s, next: true);
-  }
-
-  /// The rest sheet's Next up card (same look as the logger's): exercise number, name, the set waiting.
-  Widget _nextCard() {
-    final i = _ex.indexWhere((x) => x.sets.any((y) => !y.done));
-    final x = i < 0 ? null : _ex[i];
-    final k = x?.sets.indexWhere((y) => !y.done) ?? -1;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(10, 10, 12, 10),
-      decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.line)),
-      child: Row(spacing: 12, children: [
-        Container(
-          width: 40,
-          height: 40,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(color: x == null ? AppColors.okBg : AppColors.accentSoft, borderRadius: BorderRadius.circular(10)),
-          child: x == null
-              ? AppIcon(AppIcons.check, size: 18, color: AppColors.okSolid, stroke: 2.6)
-              : Text('${i + 1}', style: AppText.s(16, W.w8, color: AppColors.accentText)),
-        ),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
-            Text('NEXT UP', style: AppText.s(10.5, W.w8, color: AppColors.muted, ls: .6)),
-            CutText(x?.name ?? 'Save the workout', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(15, W.w8)),
-            if (x != null) Text('Set ${k + 1} of ${x.sets.length}', style: AppText.s(12.5, W.w6, color: AppColors.text2)),
-          ]),
-        ),
-      ]),
-    );
+    // no rest sheet after a tick any more (Probid 5 Dec): the rest line under the set is edited in place
   }
 
   void _refuse(String tag) {
@@ -469,7 +437,7 @@ class _EditPageState extends State<_EditPage> {
       final ok = await confirmAction(
         context,
         title: _past ? 'Log this workout?' : 'Save changes?',
-        body: _past ? '${sets.length} ${sets.length == 1 ? 'set' : 'sets'} will be saved to yesterday.' : 'The workout is updated with what you changed here.',
+        body: _past ? '${sets.length} ${sets.length == 1 ? 'set' : 'sets'} will be saved to ${DateFormat('EEEE, d MMM').format(widget.past!.date)}.' : 'The workout is updated with what you changed here.',
         confirm: _past ? 'Log workout' : 'Save',
         cancel: 'Go back',
         icon: AppIcons.check,
@@ -900,28 +868,37 @@ class _EditPageState extends State<_EditPage> {
         s.dispose(); // the exercise stays, with ADD SET, even when its last set goes (Probid 2026-11-20)
       });
 
-  /// How long the client rested after a set (the logger's rest sheet, without a timer: this workout is over).
-  Future<void> _restSheet(_Ex e, _Set s, {bool next = false}) async {
-    var v = s.rest ?? e.restOf(s.kind);
-    final n = e.sets.indexOf(s) + 1;
-    final r = await showAppSheet<int>(
-      context,
-      title: 'Rest after set $n',
-      sub: '${e.name} · how long you rested',
-      builder: (ctx) => StatefulBuilder(
-          builder: (_, set) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [
-                RestStepper(value: v, onChanged: (x) => set(() => v = x)),
-                if (next) _nextCard(),
-              ])),
-      footer: (ctx) => [
-        if (s.rest != null)
-          CaButton('No rest', kind: CaBtnKind.out, onPressed: () => Navigator.of(ctx).pop(0)),
-        CaButton('Save', icon: AppIcons.check, onPressed: () => Navigator.of(ctx).pop(v)),
-      ],
-    );
-    if (r == null || !mounted) return;
-    setState(() => s.rest = r <= 0 ? null : r);
-  }
+  /// The set whose rest editor is open under it (Probid 5 Dec: inline, no sheet) and its value.
+  _Set? _restOpen;
+  int _restV = 0;
+
+  /// How long the client rested after a set: opens the rest editor under the set (no timer: this workout is over).
+  void _restSheet(_Ex e, _Set s) => setState(() {
+        if (_restOpen == s) {
+          _restOpen = null;
+        } else {
+          _restOpen = s;
+          _restV = s.rest ?? e.restOf(s.kind);
+        }
+      });
+
+  Widget _restPanel(_Ex e, _Set s, int n) => InlineRestPanel(
+        title: 'Rest after set $n · how long you rested',
+        onClose: () => setState(() => _restOpen = null),
+        value: _restV,
+        onChanged: (v) => setState(() => _restV = v),
+        actions: [
+          if (s.rest != null)
+            CaButton('No rest', kind: CaBtnKind.out, small: true, onPressed: () => setState(() {
+                  _restOpen = null;
+                  s.rest = null;
+                })),
+          CaButton('Save', small: true, icon: AppIcons.check, onPressed: () => setState(() {
+                _restOpen = null;
+                s.rest = _restV <= 0 ? null : _restV;
+              })),
+        ],
+      );
 
   /// The thin rest line under a set (the logger's): "1:30" between two lines. Tap = change it; swipe left = no rest.
   Widget _restLine(_Ex e, _Set s, int n) => Dismissible(
@@ -1097,6 +1074,7 @@ class _EditPageState extends State<_EditPage> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               _setRow(e, k),
               if (e.sets[k].rest != null) _restLine(e, e.sets[k], k + 1),
+              if (_restOpen == e.sets[k]) Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: _restPanel(e, e.sets[k], k + 1)),
             ]),
           ),
         const SizedBox(height: 4),

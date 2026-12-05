@@ -1023,7 +1023,7 @@ class MyWorkoutViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewset
     @extend_schema(request=EditWorkoutSerializer)
     @action(detail=True, methods=["get", "put"])
     def edit(self, request, pk=None):
-        """Edit today's or yesterday's finished workout (Train → Edit workout, tracker H51-H53): start, end and every
+        """Edit a finished workout of this week (Train → Edit workout, tracker H51-H53): start, end and every
         set. Saves a new version; time, sets and bests are worked out again; the coach sees the change.
         GET: the workout and, per exercise, the sets of the workout before it (the PREVIOUS column, Probid 19 Nov)."""
         wl = get_object_or_404(WorkoutLog, id=pk, client=request.user, status="completed")
@@ -1036,10 +1036,10 @@ class MyWorkoutViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewset
             })
         s = EditWorkoutSerializer(data=request.data)
         s.is_valid(raise_exception=True)
-        # only today's and yesterday's workouts can be edited (Probid 18 Nov); older ones are history
-        yesterday = timezone.localdate() - timedelta(days=1)
-        if wl.date < yesterday or timezone.localdate(s.validated_data["started_at"]) < yesterday:
-            raise serializers.ValidationError({"started_at": ["Only today's and yesterday's workouts can be edited."]})
+        # any day of this week can be edited, on a Monday last Sunday too (Probid 5 Dec); older ones are history
+        first = services.edit_window_start()
+        if wl.date < first or timezone.localdate(s.validated_data["started_at"]) < first:
+            raise serializers.ValidationError({"started_at": ["Only this week's workouts can be edited."]})
         services.edit_workout(wl, actor=request.user, **s.validated_data)
         return Response(WorkoutLogSerializer(self.get_queryset().get(id=wl.id), context={"request": request}).data)
 
@@ -1053,13 +1053,14 @@ class MyWorkoutViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewset
     @extend_schema(request=PastWorkoutSerializer)
     @action(detail=False, methods=["post"])
     def past(self, request):
-        """Log yesterday's workout afterwards (missed on the day, H51a). Older days can only be looked at."""
+        """Log a missed workout of this week afterwards (H51a, Probid 5 Dec). Older days can only be looked at."""
         s = PastWorkoutSerializer(data=request.data)
         s.is_valid(raise_exception=True)
         d = dict(s.validated_data)
         day = d.pop("date")
-        if day != timezone.localdate() - timedelta(days=1):
-            raise serializers.ValidationError({"date": ["Only yesterday's workout can be logged afterwards."]})
+        # a missed day of this week (on a Monday last Sunday too), Probid 5 Dec; today goes through the logger
+        if not services.edit_window_start() <= day < timezone.localdate():
+            raise serializers.ValidationError({"date": ["Only a missed day of this week can be logged afterwards."]})
         pa, _, _, _ = services.today_plan(request.user, day)
         pd = None
         if d.get("program_day"):

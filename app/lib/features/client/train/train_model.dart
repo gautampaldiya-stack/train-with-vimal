@@ -629,3 +629,17 @@ String clockText(int s) {
 }
 
 String dayUpper(DateTime d) => DateFormat('EEE, d MMM').format(d);
+
+/// First day whose workout can still be edited or logged afterwards (Probid 5 Dec, same rule as the server's
+/// `edit_window_start`): any day of this week (Mon–Sun); on a Monday only yesterday (last Sunday) too.
+DateTime editWindowStart([DateTime? now]) {
+  final t = DateUtils.dateOnly(now ?? DateTime.now());
+  final back = t.weekday - 1 < 1 ? 1 : t.weekday - 1;
+  return t.subtract(Duration(days: back));
+}
+
+/// A past day (before today) whose workout can still be edited or logged afterwards.
+bool editablePastDay(DateTime d, [DateTime? now]) {
+  final day = DateUtils.dateOnly(d), t = DateUtils.dateOnly(now ?? DateTime.now());
+  return !day.isBefore(editWindowStart(t)) && day.isBefore(t);
+}
