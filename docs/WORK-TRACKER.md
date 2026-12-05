@@ -1,6 +1,6 @@
 # Work tracker — kitna hua, kitna baki
 
-Probid ki poori list ek jagah. **Last updated: 2026-11-16** · branch `working`.
+Probid ki poori list ek jagah. **Last updated: 2026-12-05** · branch `working`.
 Isko har kaam ke saath update karo: kaam khatam hone par item **Remaining se Completed me** le jao
 (ya uska mark ✅ karo) aur `changes.md` / `phases/CURRENT.md` me bhi likho.
 
@@ -577,7 +577,7 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
 
 ### M. Admin Panel
 
-71a. ⬜ Exercise form (admin round, Probid 30 Nov "yaad rakhna"): About / Quick guide me jo bhi dikhta hai sab admin exercise form se bhar sake: image / GIF / video / YouTube, body part, category, equipment, level, rest timer, steps, main + also works muscles, form cues, credit.
+71a. ✅ *(5 Dec: GIF URL + Credit fields added; baaki fields pehle se the)* Exercise form (admin round, Probid 30 Nov "yaad rakhna"): About / Quick guide me jo bhi dikhta hai sab admin exercise form se bhar sake: image / GIF / video / YouTube, body part, category, equipment, level, rest timer, steps, main + also works muscles, form cues, credit.
 
 72. ✅ Client profile toggles aur plan editing *(30 Nov: Overview par "What X sees" card; plan se auto, coach on / off, "Follow plan" wapas auto; Weekly off = reminder bhi nahi; Water = gym water habit dena / band karna. Edit plan: header ke Assign plan drawer se "Duplicate current" / "Edit copy" ka event Plans tab khula na hone par kho jata tha; ab event rukta hai aur Plans tab khulta hai)*
     * Toggles: Daily check-in, Weekly check-in, Water habit.
@@ -701,7 +701,7 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
 8. ✅ Photos question type
    * Admin photo slots set kare (front, side, back) aur required ya optional.
    * Admin "No photos this week" checkbox on/off kar sake.
-9. ⬜ Admin preview har sawal bilkul waisa dikhaye jaisa client dekhta hai.
+9. ✅ *(30 Nov / 1 Dec: preview client wale widgets se)* Admin preview har sawal bilkul waisa dikhaye jaisa client dekhta hai.
 
 ### S. Nutrition Additions
 
@@ -716,10 +716,25 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
 
 ### T. History page (Probid 3 Nov, sabse last me)
 
-1. ⬜ History page par har cheez ka saaf sheet preview. Tap karne par bottom sheet me poori detail (jaise Food ka "Preview this meal"):
+1. ✅ *(5 Dec: Probid ne sheet ki jagah poore page bole — workout / meals / check-in page, baaki sheet)* History page par har cheez ka saaf sheet preview. Tap karne par bottom sheet me poori detail (jaise Food ka "Preview this meal"):
    * Meals: foods, portions, macros, photos.
    * Workout: exercises, sets, volume, time.
    * Supplements aur habits: kya kiya, kab, kitna.
+
+### U. Probid 5 Dec list (D-109)
+
+1. ✅ Logger: rest timer set ke neeche inline (rest text wali jagah), sheet nahi.
+2. ✅ Progress → All history: meal / workout / check-in poore page (Food day page, Workout history page, naya Check-in page).
+3. ✅ Privacy + Terms ek page (sheet nahi), admin Settings → General se edit. Theme toggle More page par sab roles me.
+4. ✅ Check-in: sleep pills sahi dikhte (grid), question card ke upar right me chuna hua option nahi.
+5. ✅ Logger keypad: + / − hataye; tap = cursor end; double tap = select all; naya backspace icon.
+6. ✅ Logger sets se RPE hataya.
+7. ✅ Reorder bina sheet: Reorder dabao → drag drop (exercises), "Reorder sets" se sets bhi.
+8. ✅ Is hafte ka koi bhi din edit / log; Monday ko sirf kal (Sunday). Log me dikhe kis din add / edit hua ("Added Thu 4 Dec").
+9. ❓ Message kat gaya tha — Probid se poochna.
+10. ✅ (3 Dec open list) Settings → Regional se "Week starts on" hataya.
+11. ✅ (3 Dec open list) Automation me Package starts / Package ends trigger; Renewal reminder + Packages messages wapas.
+12. ✅ (3 Dec open list) Privacy text admin edit (item 3); Help & support (WhatsApp, hours, phone, email) aur About pehle se Settings se aate hain.
 
 ---
 

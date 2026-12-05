@@ -9,13 +9,14 @@ import '../../../core/widgets/hover.dart';
 
 /// Shared bits of Admin → Automations (boards `Automations`, `AutomationNew`, `AutomationBuilder`, D-51).
 
-/// The 15 triggers in board order: key, name, line under it, group, icon.
+/// The 17 triggers in board order (15 from the board + Package starts / Package ends, Probid 3 Dec): key, name, line under it, group, icon.
 const auTriggers = <(String, String, String, String, AppIconData)>[
   ('client_approved', 'New client approved', 'As soon as they are approved.', 'client', AppIcons.usersAlt),
   ('plan_starts', 'Plan starts', 'A program or meal plan starts.', 'client', AppIcons.target),
   ('plan_ends', 'Plan ends', 'Before a plan ends.', 'client', AppIcons.flag),
-  // Packages are not used for now (Gautam 2026-10-23); the server hides this trigger too (HIDDEN_TRIGGERS).
-  // ('package_ending', 'Package ending', 'Before a package ends.', 'client', AppIcons.clock),
+  // Packages are back (Probid 3 Dec 2026): run on the client's package dates (Package tab).
+  ('package_starts', 'Package starts', 'A client’s package starts.', 'client', AppIcons.calendarAlt),
+  ('package_ending', 'Package ends', 'Before a package ends.', 'client', AppIcons.clock),
   ('birthday', 'Client birthday', 'On the client’s birthday.', 'client', AppIcons.star),
   ('every_week', 'Every week', 'Same day and time each week.', 'schedule', AppIcons.calendarAlt),
   ('every_day', 'Every day', 'Same time every day.', 'schedule', AppIcons.sun),
@@ -209,7 +210,8 @@ String auAudience(Map a) {
 /// Number settings: config key, label, unit, min, max, step.
 const auNumbers = <String, (String, String, String, int, int, int)>{
   'plan_ends': ('days_before', 'Days before the end', 'days', 0, 14, 1),
-  'package_ending': ('days_before', 'Days before the end', 'days', 1, 30, 1),
+  'package_starts': ('days_before', 'Days before the start', 'days', 0, 14, 1),
+  'package_ending': ('days_before', 'Days before the end', 'days', 0, 30, 1),
   'missed_checkin': ('hours', 'Not sent within', 'hours', 6, 72, 6),
   'missed_workouts': ('count', 'Missed in a row', 'workouts', 1, 10, 1),
   'no_activity': ('days', 'No activity for', 'days', 2, 30, 1),
@@ -221,6 +223,7 @@ const auNumbers = <String, (String, String, String, int, int, int)>{
 const auFields = <String, List<String>>{
   'plan_starts': ['plan'],
   'plan_ends': ['num', 'time'],
+  'package_starts': ['num', 'time'],
   'package_ending': ['num', 'time'],
   'birthday': ['time'],
   'every_week': ['day', 'time'],
@@ -234,12 +237,19 @@ const auFields = <String, List<String>>{
   'weight_flat': ['num'],
 };
 
+/// "3 days before" / "On the day" for the days_before triggers.
+String auDaysBefore(int d) => d > 0 ? '$d ${d == 1 ? 'day' : 'days'} before' : 'On the day';
+
+/// Triggers whose day count may be 0 ("On the day").
+const auOnTheDay = {'plan_ends', 'package_starts', 'package_ending'};
+
 /// Starting values for a trigger the admin has just picked.
 Map<String, Object?> auDefaults(String t) {
   final tomorrow = DateTime.now().add(const Duration(days: 4));
   return switch (t) {
     'plan_starts' => {'plan_type': 'any'},
     'plan_ends' => {'days_before': 3, 'time': '09:00'},
+    'package_starts' => {'days_before': 0, 'time': '09:00'},
     'package_ending' => {'days_before': 7, 'time': '09:00'},
     'birthday' => {'time': '08:00'},
     'every_week' => {'weekday': 6, 'time': '09:00'},
@@ -281,7 +291,8 @@ String auStarts(String t, Map c, {String formName = ''}) {
     'client_approved' => 'Right after a client is approved',
     'plan_starts' => 'When a client’s $plan starts',
     'plan_ends' => '${n('days_before') > 0 ? '${n('days_before')} ${n('days_before') == 1 ? 'day' : 'days'} before' : 'On the day'} a client’s plan ends, at ${auClock(c['time'])}',
-    'package_ending' => '${n('days_before')} days before a package ends, at ${auClock(c['time'])}',
+    'package_starts' => '${auDaysBefore(n('days_before'))} a client’s package starts, at ${auClock(c['time'])}',
+    'package_ending' => '${auDaysBefore(n('days_before'))} a client’s package ends, at ${auClock(c['time'])}',
     'birthday' => 'On the client’s birthday at ${auClock(c['time'])}',
     'every_week' => 'Every ${auWeekdays[n('weekday').clamp(0, 6)]} at ${auClock(c['time'])}',
     'every_day' => 'Every day at ${auClock(c['time'])}',

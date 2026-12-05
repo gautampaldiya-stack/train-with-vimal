@@ -761,6 +761,11 @@ class _CkChoiceState extends State<CkChoice> {
                 : (q.maxPicks != null ? 'Pick up to ${q.maxPicks}' : 'Pick at least ${q.minPicks}'),
             style: AppText.descSm)
         : null;
+    // sleep hours: a neat grid of hour buttons, 4 a row on the phone, 7 on the web (`ck-sl`, Probid 5 Dec)
+    if (q.metric == 'sleep_hours' && !_multi && !other) {
+      final cur = sel.isEmpty ? null : '${sel.first}';
+      return CkChoiceGrid(options: q.options, value: cur, onPick: (o) => _tap(o));
+    }
     if (q.compact) {
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
         ?limit,
@@ -872,13 +877,13 @@ class CkPickChip extends StatelessWidget {
       builder: (_, h, _) => Container(
         height: 36,
         padding: const EdgeInsets.symmetric(horizontal: 14),
-        alignment: Alignment.center,
         decoration: BoxDecoration(
           color: on ? AppColors.pickBg : AppColors.white,
           borderRadius: BorderRadius.circular(99),
           border: Border.all(color: on ? AppColors.accent : (h ? AppColors.lineHover : AppColors.line2)),
         ),
-        child: Text(label, style: AppText.s(13, W.w7, color: on ? AppColors.accentText : AppColors.text2)),
+        // only as wide as its text: an aligned Container in a Wrap took the whole row (Probid 5 Dec, sleep pills)
+        child: Center(widthFactor: 1, child: Text(label, style: AppText.s(13, W.w7, color: on ? AppColors.accentText : AppColors.text2))),
       ),
     ),
   );

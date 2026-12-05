@@ -161,3 +161,19 @@ def test_cover_frames_grabbed_from_an_uploaded_video(trainer, tmp_path):
     for f in fr:
         default_storage.delete(f["key"])
     item.file.delete(save=False)
+
+
+def test_exercise_form_sets_gif_and_credit(admin):
+    """Tracker 71a (Probid 30 Nov): the exercise form fills everything the page shows, GIF link and credit too."""
+    r = admin.post(E, {"name": "Cable Fly GIF", "muscle_group": "chest", "equipment": "cable", "level": "beginner",
+                       "log_type": "weight_reps", "default_sets": 3, "default_reps": "12",
+                       "default_rest_seconds": 60, "gif_url": "https://cdn.example.com/fly.gif",
+                       "credit": "  Animation by   Gym visual "}, format="json")
+    assert r.status_code == 201, r.content
+    ex = r.json()
+    assert ex["gif_url"] == "https://cdn.example.com/fly.gif" and ex["credit"] == "Animation by Gym visual"
+    # no video: the GIF is the page's media
+    assert ex["media"]["url"] == "https://cdn.example.com/fly.gif"
+    bad = admin.patch(f"{E}{ex['id']}/", {"gif_url": "javascript:alert(1)"}, format="json")
+    assert bad.status_code == 400 and "gif_url" in bad.json()["error"]["fields"]
+    Exercise.all_objects.filter(id=ex["id"]).delete()

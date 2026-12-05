@@ -2,6 +2,8 @@ from django.db import models
 
 from apps.common.validators import validate_file_size
 
+from .legal import DEFAULT_PRIVACY, DEFAULT_TERMS
+
 
 class GymSettings(models.Model):
     """Singleton: Settings → Gym profile, Regional & defaults, Branding."""
@@ -33,6 +35,12 @@ class GymSettings(models.Model):
     # Body fat estimate (US Navy) coefficients, so the formula can change without an app build (Probid 30 Nov):
     # {"male": {"a", "b", "c"}, "female": {"a", "b", "c"}}; empty = apps.checkins.bodycomp.DEFAULT_FORMULA.
     body_fat_formula = models.JSONField(default=dict, blank=True)  # "Last saved 2 Oct" under Gym profile
+
+    # Privacy policy and Terms of use pages (Probid 5 Dec): the admin edits them in Settings → Legal pages
+    privacy_policy = models.TextField(blank=True, default=DEFAULT_PRIVACY)
+    terms = models.TextField(blank=True, default=DEFAULT_TERMS)
+    privacy_updated_at = models.DateField(null=True, blank=True)
+    terms_updated_at = models.DateField(null=True, blank=True)
 
     logo = models.ImageField(upload_to="branding/", null=True, blank=True, validators=[validate_file_size(5)])
     accent_color = models.CharField(max_length=7, default="#2563EB")

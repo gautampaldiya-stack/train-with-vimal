@@ -18,6 +18,21 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+## 2026-12-05 (38) · 5 Dec list: logger without sheets, this-week edit, history pages, legal pages, package automations
+- **Pehle:** Rest timer, reorder sheet me khulte the; keypad me + / − aur RPE; edit sirf aaj + kal; All history me
+  sab sheet me; Privacy / Terms sheet me aur fixed text; theme Units sheet ke andar; sleep pills poori width; question
+  card ke upar right me chuna hua jawab; automation me package wale trigger chhupe the.
+- **Ab:** Rest panel set ke neeche inline; drag se reorder (exercises + sets); keypad bina + / − / RPE, tap = cursor
+  end, double tap = select all, naya backspace; is hafte ka koi bhi din edit / log (Monday ko sirf Sunday), set par
+  "Added <din>"; All history se workout / meals / check-in poore page; Privacy + Terms page, admin Settings se edit;
+  theme More page par (client, trainer, admin); sleep grid, card header me sirf Required / Optional; exercise form me
+  GIF + Credit; Settings se Week starts on hataya; automation me Package starts / Package ends.
+- **Kyun:** Probid 5 Dec list (1–8) + "baki kaam bache vo bhi karo".
+- **Updated:** app logger (workout_screen, workout_edit, logger_menus, workout_model), train_model / history,
+  progress_pages, checkins_history (CheckinDetailScreen), legal.dart, legal_screen, settings_legal, More screens,
+  automations_common; backend training (logged_on, edit window), gym LegalView, automations engine; tests ·
+  Decision D-109 · **Deploy: migrate training 0018, gym 0006, automations 0003.**
+
 ## 2026-12-02 (37) · Account delete: admin ke 2 options + 14 din baad apne aap
 - **Pehle:** Client Delete account dabata tha, coach / admin ko notice jaata tha, par 14 din baad kuch delete nahi hota
   tha aur admin ke paas koi button nahi tha.

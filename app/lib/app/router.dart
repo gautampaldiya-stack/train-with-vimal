@@ -47,6 +47,7 @@ import '../features/client/library/library_screen.dart';
 import '../features/client/more/about_screen.dart';
 import '../features/client/more/more_screen.dart';
 import '../features/client/more/privacy_screen.dart';
+import '../features/client/more/legal_screen.dart';
 import '../features/client/train/train_history.dart';
 import '../features/client/water/water.dart' show WaterHistoryScreen;
 import '../features/client/train/train_screen.dart';
@@ -80,7 +81,7 @@ const _public = ['/login', '/forgot'];
 
 /// Pages opened from a link (email, SMS, WhatsApp). They work signed in or out, and stay
 /// open after they sign the person in ("Account created", "You’re in").
-const _links = ['/reset-password', '/join', '/start', '/verify-email'];
+const _links = ['/reset-password', '/join', '/start', '/verify-email', '/legal'];
 
 String homeFor(Role role) => role == Role.client ? '/home' : '/dashboard';
 
@@ -115,8 +116,15 @@ final Map<String, Widget Function(GoRouterState)> screens = {
         'water' => WaterHistoryScreen(key: ValueKey(st.uri.toString()), from: st.uri.queryParameters['from']),
         _ => const ClientFoodScreen(),
       },
-  '/food/history/:sub': (st) => FoodDayHistoryScreen(key: ValueKey(st.uri.toString()), date: st.pathParameters['sub']!),
+  '/food/history/:sub': (st) => FoodDayHistoryScreen(key: ValueKey(st.uri.toString()), date: st.pathParameters['sub']!, from: st.uri.queryParameters['from']),
   '/checkins': (_) => const ClientCheckinsScreen(),
+  // one past check-in as a page, like a workout in Workout history (Probid 5 Dec: no sheet)
+  '/checkins/history/:sub': (st) => CheckinDetailScreen(
+        key: ValueKey(st.uri.toString()),
+        id: st.pathParameters['sub']!,
+        tab: st.uri.queryParameters['tab'] ?? 'weekly',
+        from: st.uri.queryParameters['from'],
+      ),
   '/checkins/forms/:sub': (st) => ClientFormScreen(key: ValueKey(st.uri.toString()), id: st.pathParameters['sub']!),
   '/checkins/:id': (st) => st.pathParameters['id'] == 'history' ? const CheckinHistoryScreen() : ClientCheckinsScreen(
         key: ValueKey(st.uri.toString()),
@@ -159,6 +167,9 @@ final Map<String, Widget Function(GoRouterState)> screens = {
       ? const ClientAboutScreen()
       : st.pathParameters['id'] == 'privacy'
       ? const ClientPrivacyScreen()
+      // Privacy policy / Terms of use pages (Probid 5 Dec)
+      : st.pathParameters['id'] == 'policy' || st.pathParameters['id'] == 'terms'
+      ? ClientLegalScreen(key: ValueKey(st.uri.toString()), kind: st.pathParameters['id'] == 'terms' ? 'terms' : 'privacy')
       : ClientMoreScreen(key: ValueKey(st.uri.toString()), view: st.pathParameters['id']!, from: st.uri.queryParameters['from']),
 };
 
@@ -266,6 +277,8 @@ final appRouter = GoRouter(
   routes: [
     GoRoute(path: '/', builder: (_, _) => const SizedBox()),
     GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+    // Privacy policy / Terms of use from the sign-in pages, signed in or not (Probid 5 Dec: a page, not a sheet)
+    GoRoute(path: '/legal/:kind', builder: (_, st) => ClientLegalScreen(kind: st.pathParameters['kind'] == 'terms' ? 'terms' : 'privacy', public: true)),
     GoRoute(path: '/pending', builder: (_, _) => const PendingScreen()),
     // Checklist and done are separate pages, not children of /setup: a child route
     // would keep a hidden step page (and its own load) underneath.

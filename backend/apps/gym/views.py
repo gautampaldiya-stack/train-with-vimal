@@ -1,6 +1,6 @@
 from django.db import transaction
 from django.utils import timezone
-from rest_framework import status
+from rest_framework import serializers, status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -223,3 +223,49 @@ class IntegrationActionView(APIView):
                 "undo": "reconnected"}[op]
         activity_log(f"{verb} {integrations.NAMES[kind]}", "system", actor=request.user)
         return Response(integrations.listing(kind))
+
+
+class LegalView(APIView):
+    """Privacy policy / Terms of use (Probid 5 Dec). GET is public (the sign-in pages link it too); PUT = admin
+    saves new text, which moves "Last updated" to today."""
+
+    allow_inactive_account = True
+
+    def get_permissions(self):
+        return [AllowAny()] if self.request.method == "GET" else [IsAdmin()]
+
+    @staticmethod
+    def _out(g, kind):
+        from .legal import KINDS
+
+        field = "privacy_policy" if kind == "privacy" else "terms"
+        updated = getattr(g, f"{kind}_updated_at")
+        return {"kind": kind, "title": KINDS[kind], "body": getattr(g, field), "updated": updated}
+
+    def get(self, request, kind):
+        from .legal import KINDS
+
+        if kind not in KINDS:
+            return Response({"error": {"code": "not_found", "message": "Page not found.", "fields": {}}},
+                            status=status.HTTP_404_NOT_FOUND)
+        return Response(self._out(GymSettings.load(), kind))
+
+    def put(self, request, kind):
+        from .legal import KINDS, MAX_CHARS
+
+        if kind not in KINDS:
+            return Response({"error": {"code": "not_found", "message": "Page not found.", "fields": {}}},
+                            status=status.HTTP_404_NOT_FOUND)
+        body = request.data.get("body")
+        if not isinstance(body, str) or not body.strip():
+            raise serializers.ValidationError({"body": ["Write the page text."]})
+        body = body.replace("\r\n", "\n").strip()
+        if len(body) > MAX_CHARS:
+            raise serializers.ValidationError({"body": [f"Keep it under {MAX_CHARS:,} characters."]})
+        g = GymSettings.load()
+        field = "privacy_policy" if kind == "privacy" else "terms"
+        setattr(g, field, body)
+        setattr(g, f"{kind}_updated_at", timezone.localdate())
+        g.save(update_fields=[field, f"{kind}_updated_at", "updated_at"])
+        activity_log(f"updated the {KINDS[kind]}", "system", actor=request.user)
+        return Response(self._out(g, kind))

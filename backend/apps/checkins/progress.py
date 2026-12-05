@@ -361,7 +361,8 @@ def history(client, *, rng="week", kind=None, offset=0, limit=7):
                        "sub": f"Sent · {coach} replied" if replied else
                        ("Sent · seen by " + coach if s.reviewed_at else f"Sent · waiting for {coach}"),
                        "badge": "Reply" if replied else "", "badge_color": "green" if replied else "",
-                       "detail": det, "note": f"{coach}: {s.reply}" if replied else "", "id": str(s.id)})
+                       "detail": det, "note": f"{coach}: {s.reply}" if replied else "", "id": str(s.id),
+                       "form_type": s.form_type})
         w = next((x for x in all_w if x.date == d), None)
         if w:
             prev = next((x for x in reversed(all_w) if x.date < d), None)

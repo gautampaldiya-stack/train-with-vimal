@@ -116,7 +116,10 @@ def trigger_line(a):
         "client_approved": "When a new client is approved",
         "plan_starts": "When a plan starts",
         "plan_ends": f"{db} day{'s' if db != 1 else ''} before a plan ends" if db else "On the day a plan ends",
-        "package_ending": f"{c.get('days_before', 7)} days before a package ends",
+        "package_starts": (lambda n: f"{n} day{'s' if n != 1 else ''} before a package starts" if n else
+                           "On the day a package starts")(int(c.get("days_before", 0) or 0)),
+        "package_ending": (lambda n: f"{n} day{'s' if n != 1 else ''} before a package ends" if n else
+                           "On the day a package ends")(int(c.get("days_before", 7) or 0)),
         "birthday": f"On the client\u2019s birthday at {clock(c.get('time'))}",
         "every_week": f"Every {days[int(c.get('weekday', 6))]} at {clock(c.get('time'))}",
         "every_day": f"Every day at {clock(c.get('time', '08:00'))}",

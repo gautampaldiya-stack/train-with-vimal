@@ -4,6 +4,7 @@ TRIGGER_TEXT = {
     "client_approved": "As soon as they are approved.",
     "plan_starts": "A program or meal plan starts.",
     "plan_ends": "Before a plan ends.",
+    "package_starts": "A client's package starts.",
     "package_ending": "Before a package ends.",
     "birthday": "On the client's birthday.",
     "every_week": "Same day and time each week.",
@@ -22,7 +23,8 @@ TRIGGER_TEXT = {
 TRIGGER_CONFIG = {
     "plan_ends": {"days_before": (0, 14, 3), "time": "09:00"},
     "plan_starts": {"plan_type": ["any", "program", "meal_plan"]},
-    "package_ending": {"days_before": (1, 30, 7), "time": "09:00"},
+    "package_starts": {"days_before": (0, 14, 0), "time": "09:00"},
+    "package_ending": {"days_before": (0, 30, 7), "time": "09:00"},
     "birthday": {"time": "09:00"},
     "every_week": {"weekday": (0, 6, 6), "time": "09:00"},
     "every_day": {"time": "08:00"},

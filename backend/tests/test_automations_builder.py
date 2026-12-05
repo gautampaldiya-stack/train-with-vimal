@@ -27,13 +27,13 @@ def test_list_reads_like_the_board(admin):
     assert onb["steps"][4]["summary"].startswith("Task for the assigned trainer: ")
     assert rows["Missed workouts nudge"]["trigger_line"] == "When 3 workouts in a row are missed"
     s = admin.get(URL + "stats/").json()
-    assert s["on"] == 1 and s["total"] == 4 and s["in_flow"] == 2  # Renewal reminder (package) is hidden
+    assert s["on"] == 2 and s["total"] == 5 and s["in_flow"] == 2  # Renewal reminder (package) shows again
 
 
 def test_starters_carry_their_trigger_line(admin):
     cat = admin.get(URL + "catalog/").json()
     st = {s["key"]: s for s in cat["starters"]}
-    assert "renewal" not in st  # packages are not used (D-55)
+    assert st["renewal"]["trigger"] == "package_ending"  # packages are back (Probid 3 Dec)
     plan_ends = next(t for t in cat["triggers"] if t["key"] == "plan_ends")
     assert plan_ends["settings"] == {"days_before": [0, 14, 3], "time": "09:00"}
 
@@ -78,3 +78,40 @@ def test_package_ending_waits_for_its_time(db):
     a.save()
     morning = timezone.localtime().replace(hour=9, minute=5)
     assert list(engine.candidates(a, morning)) == []
+
+
+def _package(client, start, weeks=4, state="on"):
+    from apps.packages.models import ClientPackage
+
+    return ClientPackage.objects.create(client=client, name="Fat loss", weeks=weeks, start_date=start,
+                                        end_date=start + timedelta(weeks=weeks, days=-1), state=state)
+
+
+def test_package_starts_and_ends_follow_the_package_dates(db):
+    """Probid 3 Dec: automation "Send it" has Package starts / Package ends, on the client's package dates."""
+    client = User.objects.filter(role="client", status="active").first()
+    today = timezone.localdate()
+    p = _package(client, today + timedelta(days=2))
+    _package(client, today, state="draft")  # a draft never fires
+    now = timezone.localtime().replace(hour=9, minute=5)
+    starts = Automation.objects.create(name="Welcome to the package", trigger="package_starts",
+                                       trigger_config={"days_before": 2, "time": "09:00"})
+    assert list(engine.candidates(starts, now)) == [(client, f"pkstart:{p.id}")]
+    starts.trigger_config = {"days_before": 0, "time": "09:00"}
+    assert list(engine.candidates(starts, now)) == []  # nothing that is on starts today
+    ends = Automation.objects.create(name="Package ends", trigger="package_ending",
+                                     trigger_config={"days_before": (p.end_date - today).days, "time": "09:00"})
+    assert list(engine.candidates(ends, now)) == [(client, f"pkend:{p.id}")]
+    assert list(engine.candidates(ends, now.replace(hour=15))) == []  # waits for its time
+
+
+def test_package_triggers_read_well(admin):
+    cat = admin.get(URL + "catalog/").json()
+    keys = [t["key"] for t in cat["triggers"]]
+    assert "package_starts" in keys and "package_ending" in keys
+    pk = next(t for t in cat["triggers"] if t["key"] == "package_starts")
+    assert pk["settings"] == {"days_before": [0, 14, 0], "time": "09:00"}
+    r = admin.post(URL, {"name": "Package day", "trigger": "package_starts",
+                         "trigger_config": {"days_before": 0, "time": "09:00"}}, format="json")
+    assert r.status_code == 201, r.content
+    assert r.json()["trigger_line"] == "On the day a package starts"

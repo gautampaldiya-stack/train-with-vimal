@@ -58,8 +58,9 @@ class _ClientCheckinsScreenState extends State<ClientCheckinsScreen> {
     final id = widget.id;
     if (_opened || !mounted || id == null || id == 'daily' || id == 'weekly') return;
     _opened = true;
+    // the check-in's own page (Probid 5 Dec: like a workout in Workout history, no sheet)
     final i = c.rows.indexWhere((r) => r.id == id);
-    if (i >= 0) showPastCheckin(context, c, i);
+    if (i >= 0) context.go('/checkins/history/$id?tab=${c.tab}');
   }
 
   @override
@@ -673,7 +674,7 @@ Future<void> showPastCheckin(BuildContext context, CheckinsController c, int ind
     titleOf: title,
     subOf: sub,
     footerStretch: true,
-    builder: (ctx) => _PastBody(key: ValueKey(cur().id ?? cur().j['date']), c: c, row: cur(), weekly: weekly),
+    builder: (ctx) => CheckinPastBody(key: ValueKey(cur().id ?? cur().j['date']), c: c, row: cur(), weekly: weekly),
     footer: (ctx) => [
       Row(
         spacing: 8,
@@ -690,16 +691,16 @@ Future<void> showPastCheckin(BuildContext context, CheckinsController c, int ind
   ).whenComplete(at.dispose);
 }
 
-class _PastBody extends StatefulWidget {
-  const _PastBody({super.key, required this.c, required this.row, required this.weekly});
+class CheckinPastBody extends StatefulWidget {
+  const CheckinPastBody({super.key, required this.c, required this.row, required this.weekly});
   final CheckinsController c;
   final CkRow row;
   final bool weekly;
   @override
-  State<_PastBody> createState() => _PastBodyState();
+  State<CheckinPastBody> createState() => CheckinPastBodyState();
 }
 
-class _PastBodyState extends State<_PastBody> {
+class CheckinPastBodyState extends State<CheckinPastBody> {
   Map<String, dynamic>? _detail;
   int _pose = 0;
 

@@ -320,8 +320,8 @@ class _AutomationSimpleScreenState extends State<AutomationSimpleScreen> {
           return drField(
             nf.$2,
             NuStep(
-              value: v == 0 && trigger == 'plan_ends' ? 'On the day' : '$v',
-              unit: v == 0 && trigger == 'plan_ends' ? '' : nf.$3,
+              value: v == 0 && auOnTheDay.contains(trigger) ? 'On the day' : '$v',
+              unit: v == 0 && auOnTheDay.contains(trigger) ? '' : nf.$3,
               number: v.toDouble(),
               min: nf.$4.toDouble(),
               max: nf.$5.toDouble(),

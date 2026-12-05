@@ -303,17 +303,20 @@ class _ProgressHistoryScreenState extends State<ProgressHistoryScreen> {
                     style: AppText.s(12, W.w8, color: d.score! >= 90 ? AppColors.okText : (d.score! < 75 ? AppColors.amberText : AppColors.text2))),
             ]),
           ),
-          // each log opens on its own (Probid 19 Nov): a workout as its page (like Train → History), a meal, check-in
-          // or weigh-in in a short sheet
           // one card per log, like Workout / Food / Check-in history (Probid 19 Nov)
           for (final e in d.entries)
             Semantics(
               button: true,
               label: 'Open ${e.title}',
               child: Hover(
-                onTap: () => e.type == 'workout' && e.id.isNotEmpty
-                    ? context.go('/train/history/${e.id}?from=progress')
-                    : showHistoryEntry(context, d, e),
+                // workout, meal day and check-in open their own pages, as in Workout / Food / Check-in history
+                // (Probid 5 Dec: no sheets); a weigh-in keeps its short sheet
+                onTap: () => switch (e.type) {
+                  'workout' when e.id.isNotEmpty => context.go('/train/history/${e.id}?from=progress'),
+                  'meal' => context.go('/food/history/${DateFormat('yyyy-MM-dd').format(d.date)}?from=progress'),
+                  'checkin' when e.id.isNotEmpty => context.go('/checkins/history/${e.id}?tab=${e.j['form_type'] ?? 'weekly'}&from=progress'),
+                  _ => showHistoryEntry(context, d, e),
+                },
                 builder: (_, hv, _) => Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   decoration: BoxDecoration(

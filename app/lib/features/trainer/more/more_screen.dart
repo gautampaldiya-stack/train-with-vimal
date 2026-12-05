@@ -4,9 +4,12 @@ import 'package:go_router/go_router.dart';
 import '../../../app/router.dart' show confirmLogOut;
 import '../../../app/services.dart';
 import '../../../app/shell/page.dart';
+import '../../../core/api/api_error.dart';
 import '../../../core/icons/app_icons.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/hover.dart';
+import '../../../core/widgets/overlays.dart';
+import '../../../core/widgets/tabs.dart';
 import '../../../core/widgets/tooltip.dart';
 
 /// More tab (board `TrainerMoreMobile`, phone only — wider screens have the sidebar): the profile card
@@ -42,6 +45,8 @@ class TrainerMoreScreen extends StatelessWidget {
             MoreRow('My profile', sub: 'Details, documents and your activity', icon: AppIcons.person, onTap: () => context.go('/me')),
             MoreRow('Calendar', sub: 'Sessions and check-in days', icon: AppIcons.calendar, bg: AppColors.mbAmberBg, fg: AppColors.mbAmberFg, onTap: () => context.go('/calendar')),
           ]),
+          // the theme switch right here, no need to open My profile (Probid 5 Dec)
+          const MoreGroup('Appearance', [StaffThemeRow()]),
           MoreGroup(null, [MoreRow('Log out', icon: AppIcons.logout, red: true, onTap: () => confirmLogOut(context))]),
           Padding(
             padding: const EdgeInsets.only(top: 4),
@@ -167,5 +172,61 @@ class MoreRow extends StatelessWidget {
             ]),
           ),
         ),
+      );
+}
+
+
+/// Light / Dark / Like my phone for a coach or the admin. Saved at once; the whole app switches (AppTheme listens
+/// to the session). More page (Probid 5 Dec) and My profile → Account use it.
+Future<void> setStaffTheme(BuildContext context, String v) async {
+  final was = Services.session.me?.theme ?? 'light';
+  if (v == was) return;
+  Services.session.patchMe({'theme': v});
+  try {
+    await Services.api.patch<Map<String, dynamic>>('auth/me/', {'theme': v});
+  } on ApiError catch (e) {
+    Services.session.patchMe({'theme': was});
+    if (context.mounted) showToast(context, 'Could not change it', sub: e.message, kind: ToastKind.err);
+  }
+}
+
+/// The Appearance row on the staff More page: icon, title and the three choices under it.
+class StaffThemeRow extends StatelessWidget {
+  const StaffThemeRow({super.key});
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Services.session,
+        builder: (context, _) {
+          final v = Services.session.me?.theme ?? 'light';
+          return Container(
+            color: AppColors.white,
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
+              Row(spacing: 12, children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: AppColors.accentSoft, borderRadius: BorderRadius.circular(9)),
+                  child: AppIcon(v == 'dark' ? AppIcons.moon : AppIcons.sun, size: 18, color: AppColors.accent),
+                ),
+                Expanded(
+                  child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
+                    Text('Theme', style: AppText.s(14, W.w6)),
+                    Text('Only on your own screens', style: AppText.s(12, W.w5, color: AppColors.muted)),
+                  ]),
+                ),
+              ]),
+              SegmentedTabs<String>(
+                expand: true,
+                byLabel: true, // "Like my phone" gets the room it needs on a 390 phone
+                items: const [TabItem('light', 'Light'), TabItem('dark', 'Dark'), TabItem('system', 'Like my phone')],
+                value: v,
+                onChanged: (x) => setStaffTheme(context, x),
+              ),
+            ]),
+          );
+        },
       );
 }

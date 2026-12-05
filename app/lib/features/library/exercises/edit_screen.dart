@@ -75,6 +75,9 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
   String? nameErr, formErr, ytErr, coverErr;
 
   final name = TextEditingController(), reps = TextEditingController(text: '8–12'), tempo = TextEditingController(), yt = TextEditingController();
+  // GIF link and credit (tracker 71a, Probid 30 Nov): everything the exercise page shows is filled here
+  final gif = TextEditingController(), credit = TextEditingController();
+  String? gifErr;
   String equipment = 'barbell', level = 'intermediate', lt = 'w', primary = 'Chest';
   int sets = 3, rest = 90, rpe = 0;
   final steps = <TextEditingController>[], cues = <TextEditingController>[];
@@ -114,7 +117,7 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
     LeaveGuard.unregister(this);
     _unwatch();
     _ytDebounce?.cancel();
-    for (final c in [name, reps, tempo, yt, ...steps, ...cues, ...notes.values]) {
+    for (final c in [name, reps, tempo, yt, gif, credit, ...steps, ...cues, ...notes.values]) {
       c.dispose();
     }
     for (final f in _focus.values) {
@@ -198,6 +201,8 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
       lv[m] = a['level'] == 'strong' ? 'strong' : 'light';
       notes[m] = _line('${a['note'] ?? ''}');
     }
+    gif.text = '${x['gif_url'] ?? ''}';
+    credit.text = '${x['credit'] ?? ''}';
     final link = '${x['youtube_url'] ?? ''}';
     if (x['video'] == null && link.isNotEmpty) {
       vsrc = 'yt';
@@ -392,6 +397,8 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
       'youtube_url': vsrc == 'yt' ? yt.text.trim() : '',
       'cover_frame': cover == 'frame' && frames.isNotEmpty ? (frameKey ?? '') : '',
       if (cover == 'frame' && _frameAt != null) 'cover_at_seconds': _frameAt,
+      'gif_url': gif.text.trim(),
+      'credit': credit.text.trim(),
     };
     setState(() => saving = true);
     try {
@@ -420,7 +427,8 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
       setState(() {
         saving = false;
         nameErr = e.field('name');
-        formErr = nameErr == null ? e.message : null;
+        gifErr = e.field('gif_url');
+        formErr = nameErr == null && gifErr == null ? e.message : null;
       });
       if (formErr != null) showToast(context, 'Could not save the exercise', sub: formErr, kind: ToastKind.err);
     }
@@ -733,6 +741,22 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
         _drop(phone),
       if (coverErr != null) Text(coverErr!, style: AppText.s(12, W.w6, color: AppColors.badText)),
       Text('The cover shows in the exercise library, the program builder and the client app.', style: AppText.cap),
+      Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: _field(
+          'GIF (optional)',
+          AppTextField(controller: gif, placeholder: 'Paste a link to a .gif', keyboard: TextInputType.url, onChanged: (_) {
+            if (gifErr != null) _set(() => gifErr = null);
+          }),
+          error: gifErr,
+          hint: 'Loops on the exercise page when there is no video.',
+        ),
+      ),
+      _field(
+        'Credit (optional)',
+        AppTextField(controller: credit, placeholder: 'e.g. Video by Gym visual'),
+        hint: 'Shows under the video or GIF.',
+      ),
     ]);
   }
 

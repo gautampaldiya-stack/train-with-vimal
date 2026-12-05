@@ -155,8 +155,8 @@ class MessageTemplateViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         """Built-in messages in the board's order, then custom ones oldest first."""
         order = Case(*[When(key=k, then=Value(i)) for i, (k, *_r) in enumerate(TEMPLATES)], default=Value(len(TEMPLATES)))
-        # Packages group (Renewal reminder) hidden: packages are not used for now (Gautam 2026-10-23).
-        return MessageTemplate.objects.exclude(group=TemplateGroup.PACKAGES).order_by(order, "created_at")
+        # Packages group (Renewal reminder) shows again: packages are back (Probid 3 Dec 2026).
+        return MessageTemplate.objects.order_by(order, "created_at")
 
     def get_serializer_context(self):
         ctx = super().get_serializer_context()

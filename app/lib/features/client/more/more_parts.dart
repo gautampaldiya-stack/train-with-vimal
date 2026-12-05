@@ -379,3 +379,35 @@ Widget moEmpty(String title, String sub, {AppIconData icon = AppIcons.bell}) => 
         ),
       ]),
     );
+
+
+/// More → Appearance right on the page (Probid 5 Dec: no need to open Units & preferences): Light / Dark / Like
+/// my phone, saved at once.
+class MoThemeRow extends StatelessWidget {
+  const MoThemeRow({super.key, required this.value, required this.onPick});
+  final String value;
+  final ValueChanged<String> onPick;
+  static const opts = [('light', 'Light'), ('dark', 'Dark'), ('system', 'Like my phone')];
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
+        decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
+          Row(spacing: 12, children: [
+            MoIc(value == 'dark' ? AppIcons.moon : AppIcons.sun),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
+                Text('Appearance', style: AppText.s(14, W.w7)),
+                Text('Light, dark or like your phone', style: AppText.s(12.5, W.w4, color: AppColors.muted)),
+              ]),
+            ),
+          ]),
+          MoSeg(
+            options: [for (final o in opts) o.$2],
+            index: opts.indexWhere((o) => o.$1 == value).clamp(0, opts.length - 1),
+            onPick: (i) => onPick(opts[i].$1),
+          ),
+        ]),
+      );
+}

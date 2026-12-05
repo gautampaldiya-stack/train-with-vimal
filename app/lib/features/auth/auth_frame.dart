@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:twv/core/widgets/twv_logo.dart';
 
 import '../../core/icons/app_icons.dart';
@@ -295,9 +296,9 @@ class _Legal extends StatelessWidget {
     if (short) return Text('© ${DateTime.now().year} Train With Vimal', style: s);
     return Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, children: [
       Text('© ${DateTime.now().year} Train With Vimal ·', style: s),
-      CaLink('Terms', onTap: () => showTermsSheet(context), size: 12.5, color: AppColors.muted, weight: W.w6),
+      CaLink('Terms', onTap: () => context.push('/legal/terms'), size: 12.5, color: AppColors.muted, weight: W.w6),
       Text('·', style: s),
-      CaLink('Privacy', onTap: () => showTermsSheet(context), size: 12.5, color: AppColors.muted, weight: W.w6),
+      CaLink('Privacy', onTap: () => context.push('/legal/privacy'), size: 12.5, color: AppColors.muted, weight: W.w6),
       Text('·', style: s),
       CaLink('Help', onTap: () => showHelpSheet(context), size: 12.5, color: AppColors.muted, weight: W.w6),
     ]);

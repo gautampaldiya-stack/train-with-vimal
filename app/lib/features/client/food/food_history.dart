@@ -239,8 +239,11 @@ class _FoodHistoryScreenState extends State<FoodHistoryScreen> {
 // ─────────────────────────────── One day
 
 class FoodDayHistoryScreen extends StatefulWidget {
-  const FoodDayHistoryScreen({super.key, required this.date});
+  const FoodDayHistoryScreen({super.key, required this.date, this.from});
   final String date;
+
+  /// 'progress' = opened from All history: back goes there (Probid 5 Dec: a page, not a sheet)
+  final String? from;
   @override
   State<FoodDayHistoryScreen> createState() => _FoodDayHistoryScreenState();
 }
@@ -292,8 +295,8 @@ class _FoodDayHistoryScreenState extends State<FoodDayHistoryScreen> {
       context,
       title: DateFormat('EEEE d MMMM').format(_date),
       sub: 'Food · what you ate',
-      backTip: 'Food history',
-      onBack: () => context.go('/food/history'),
+      backTip: widget.from == 'progress' ? 'All history' : 'Food history',
+      onBack: () => context.go(widget.from == 'progress' ? '/progress/history' : '/food/history'),
       children: children,
     );
   }

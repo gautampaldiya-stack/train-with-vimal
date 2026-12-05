@@ -10,7 +10,6 @@ import '../../../core/widgets/client.dart';
 import '../../../core/widgets/overlays.dart';
 import '../../../core/widgets/responsive.dart';
 import '../../../core/widgets/skeleton.dart';
-import '../../auth/sheets.dart' show showTermsSheet;
 import '../../trainer/me/me_account.dart' show showChangePassword;
 import '../home/home_model.dart' show dayShort;
 import 'more_model.dart';
@@ -137,8 +136,9 @@ class _ClientPrivacyScreenState extends State<ClientPrivacyScreen> {
           sub: 'Profile, workouts, food, check-ins and photos · emailed to ${d.email.isEmpty ? 'you' : d.email}',
           onTap: _export,
         ),
-        MoMenuRow(icon: AppIcons.shield, title: 'Privacy policy', sub: 'How we keep your data safe', onTap: () => showTermsSheet(context, readOnly: true)),
-        MoMenuRow(icon: AppIcons.file, title: 'Terms of use', sub: 'What you agree to', onTap: () => showTermsSheet(context, readOnly: true)),
+        // whole pages now, the admin's text (Probid 5 Dec: not a sheet)
+        MoMenuRow(icon: AppIcons.shield, title: 'Privacy policy', sub: 'How we keep your data safe', onTap: () => context.go('/more/policy')),
+        MoMenuRow(icon: AppIcons.file, title: 'Terms of use', sub: 'What you agree to', onTap: () => context.go('/more/terms')),
       ]),
       moSec('Account'),
       _list([

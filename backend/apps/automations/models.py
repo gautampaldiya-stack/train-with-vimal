@@ -8,7 +8,8 @@ class Trigger(models.TextChoices):
     CLIENT_APPROVED = "client_approved", "New client approved"
     PLAN_STARTS = "plan_starts", "Plan starts"
     PLAN_ENDS = "plan_ends", "Plan ends"
-    PACKAGE_ENDING = "package_ending", "Package ending"
+    PACKAGE_STARTS = "package_starts", "Package starts"
+    PACKAGE_ENDING = "package_ending", "Package ends"
     BIRTHDAY = "birthday", "Client birthday"
     EVERY_WEEK = "every_week", "Every week"
     EVERY_DAY = "every_day", "Every day"
@@ -22,12 +23,12 @@ class Trigger(models.TextChoices):
     WEIGHT_FLAT = "weight_flat", "Weight not changing"
 
 
-# Packages are not used for now (Gautam 2026-10-23): the "Package ending" trigger, the Package filter and the
-# Renewal reminder starter are hidden and never run. Remove a key here to bring it back.
-HIDDEN_TRIGGERS = {"package_ending"}
+# Triggers kept in the code but not offered. Packages are back (Probid 3 Dec 2026): "Package starts" and
+# "Package ends" run on the client's package (ClientPackage) dates, so nothing is hidden now.
+HIDDEN_TRIGGERS: set[str] = set()
 
 TRIGGER_GROUPS = {
-    "client": ["client_approved", "plan_starts", "plan_ends", "birthday"],  # "package_ending" hidden
+    "client": ["client_approved", "plan_starts", "plan_ends", "package_starts", "package_ending", "birthday"],
     "schedule": ["every_week", "every_day", "on_date"],
     "activity": ["missed_checkin", "missed_workouts", "no_activity", "form_sent", "workout_streak"],
     "progress": ["goal_weight", "weight_flat"],

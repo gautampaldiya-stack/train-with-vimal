@@ -487,15 +487,14 @@ class _RoundStep extends StatelessWidget {
 
 Future<void> showUnitsSheet(BuildContext context, MoreController c) {
   final me = Services.session.me!;
-  // Week starts on is gone: plans and packages run Monday to Sunday (D-101, Probid 2 Dec). Appearance is the dark
-  // theme (D-107): light, dark or like the phone.
-  final was = {'unit_weight': me.unitWeight, 'unit_length': me.unitLength, 'unit_water': me.unitWater, 'theme': me.theme};
+  // Week starts on is gone: plans and packages run Monday to Sunday (D-101, Probid 2 Dec). Appearance moved to its
+  // own row on More (Probid 5 Dec).
+  final was = {'unit_weight': me.unitWeight, 'unit_length': me.unitLength, 'unit_water': me.unitWater};
   final draft = ValueNotifier(Map<String, String>.of(was));
   const groups = [
     ('Weight', 'unit_weight', [('kg', 'kg'), ('lb', 'lb')]),
     ('Height and measurements', 'unit_length', [('cm', 'cm'), ('in', 'in')]),
     ('Water', 'unit_water', [('l', 'litres'), ('oz', 'fl oz')]),
-    ('Appearance', 'theme', [('light', 'Light'), ('dark', 'Dark'), ('system', 'Like my phone')]),
   ];
   final d = c.data!;
   final kg = (d.goal?['now_kg'] as num?)?.toDouble();
@@ -503,7 +502,7 @@ Future<void> showUnitsSheet(BuildContext context, MoreController c) {
   return showAppSheet(
     context,
     title: 'Units & preferences',
-    sub: 'How weights, sizes, water and the app’s colours show',
+    sub: 'How weights, sizes and water show',
     listen: draft,
     footerStretch: true,
     builder: (_) {
@@ -548,7 +547,6 @@ Future<void> showUnitsSheet(BuildContext context, MoreController c) {
           if (kg != null) moKg(kg, v['unit_weight']!),
           moHeight(d.heightCm, v['unit_length']!),
           moWater(water, v['unit_water']!),
-          switch (v['theme']) { 'dark' => 'dark', 'system' => 'like my phone', _ => 'light' },
         ];
         showToast(context, 'Preferences saved', sub: bits.join(' · '), kind: ToastKind.ok, action: 'Undo',
             onAction: () => c.setPrefs({for (final k in ch.keys) k: was[k]}));

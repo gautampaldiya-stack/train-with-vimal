@@ -24,6 +24,7 @@ import '../../../core/widgets/tooltip.dart';
 import '../../trainer/me/me_pick.dart';
 import 'settings_access.dart';
 import 'settings_common.dart';
+import 'settings_legal.dart';
 
 /// Admin → Settings (boards `Settings` + `SettingsMobile`, D-53). Four tabs:
 /// - General: the gym profile (name, contact, address, link) and the defaults every new client starts with.
@@ -316,16 +317,7 @@ class _GeneralTabState extends State<_GeneralTab> {
             },
           ),
         ),
-        StRow(
-          phone: phone,
-          title: 'Week starts on',
-          sub: 'Calendar, weekly check-ins and habit streaks',
-          control: SegmentedTabs<String>(
-            items: const [TabItem('mon', 'Monday'), TabItem('sun', 'Sunday')],
-            value: '${gym['week_start'] ?? 'mon'}',
-            onChanged: (v) => _patch({'week_start': v}),
-          ),
-        ),
+        // Week starts on removed (Probid 3 Dec): plans, packages and weekly numbers always run Monday to Sunday.
         // Hidden for now (Gautam 2026-10-23): the gym runs on IST and the app is English only.
         // StRow(phone: phone, stretch: true, title: 'Timezone', sub: 'Reminders and automations run on this clock', control: select(tz, 'timezone')),
         // StRow(phone: phone, stretch: true, title: 'App language', sub: 'Menus and default messages', control: select(langs, 'language')),
@@ -344,7 +336,8 @@ class _GeneralTabState extends State<_GeneralTab> {
         ]),
       ]),
     );
-    return stGrid(cw, [profile, regional], side);
+    // Privacy policy and Terms of use pages, edited here (Probid 5 Dec)
+    return stGrid(cw, [profile, regional], Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [side, const LegalPagesCard()]));
   }
 }
 

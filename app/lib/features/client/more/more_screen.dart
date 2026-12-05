@@ -453,6 +453,11 @@ class _ClientMoreScreenState extends State<ClientMoreScreen> {
           sub: _unitsLine(),
           onTap: () => showUnitsSheet(context, c),
         ),
+        // the theme switch sits on More itself (Probid 5 Dec)
+        MoThemeRow(value: Services.session.me?.theme ?? 'light', onPick: (v) {
+          if (v == (Services.session.me?.theme ?? 'light')) return;
+          c.setPrefs({'theme': v});
+        }),
         if (!web) MoMenuRow(icon: AppIcons.pulse, title: 'My activity', sub: 'Everything you logged, newest first', onTap: () => context.go('/more/activity')),
         MoMenuRow(
           icon: AppIcons.bellRing,
@@ -464,11 +469,8 @@ class _ClientMoreScreenState extends State<ClientMoreScreen> {
         MoMenuRow(icon: AppIcons.info, title: 'About', sub: 'App version, what’s new', onTap: () => context.go('/more/about')),
       ];
 
-  /// 'kg · cm · litres · light' under Units & preferences.
-  String _unitsLine() {
-    final t = switch (Services.session.me?.theme) { 'dark' => 'dark', 'system' => 'like my phone', _ => 'light' };
-    return '${U.w} · ${U.len} · ${U.oz ? 'fl oz' : 'litres'} · $t';
-  }
+  /// 'kg · cm · litres' under Units & preferences (the theme has its own row now).
+  String _unitsLine() => '${U.w} · ${U.len} · ${U.oz ? 'fl oz' : 'litres'}';
 
   /// Sound and vibration on "set complete" and "rest is over" (tracker G50). Kept on this phone.
   Future<void> _workoutFeel() async {

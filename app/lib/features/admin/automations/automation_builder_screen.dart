@@ -396,8 +396,8 @@ class _AutomationBuilderScreenState extends State<AutomationBuilderScreen> {
           return drField(
             nf.$2,
             NuStep(
-              value: v == 0 && trigger == 'plan_ends' ? 'On the day' : '$v',
-              unit: v == 0 && trigger == 'plan_ends' ? '' : nf.$3,
+              value: v == 0 && auOnTheDay.contains(trigger) ? 'On the day' : '$v',
+              unit: v == 0 && auOnTheDay.contains(trigger) ? '' : nf.$3,
               onLess: v > nf.$4 ? () => set(nf.$1, (v - nf.$6).clamp(nf.$4, nf.$5)) : null,
               onMore: v < nf.$5 ? () => set(nf.$1, (v + nf.$6).clamp(nf.$4, nf.$5)) : null,
             ),

@@ -9,6 +9,11 @@ Status: **Done** (built and checked in a browser against the board, phone and de
 
 ## Client
 
+> **2026-12-05 (D-109):** Privacy / Terms are pages now (`/more/policy`, `/more/terms`, public `/legal/<kind>`),
+> not the board's sheets. Check-in history card → page `/checkins/history/<id>` (Newer / Older) instead of the Past
+> check-in sheet. Logger rest timer and reorder are inline (no sheets); keypad has no + / − / RPE. Theme row on More.
+> Checked 390, 600, 768, 1024, 1280.
+
 | Board | Status | Note |
 |---|---|---|
 | ClientAbout | Done | `/more/about` (More → Help & about → About Train With Vimal; no board links here). App card with logo, tagline, Version 1.0.0 (1) chip (copies, toast), head coach card (name, role, intro, 3 stats), Contact (WhatsApp, Call, Email, Website open the apps with board toasts; Support hours info row), App (What’s new sheet + New pill, Rate the app → Play Store, Terms / Privacy sheets, Open-source licences sheet), footer. Contact and coach words come from gym settings (`gym/`, D-29). Checked 390 on 2026-10-16. |

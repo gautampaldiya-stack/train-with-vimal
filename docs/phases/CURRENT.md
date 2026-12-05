@@ -2,11 +2,16 @@
 
 Updated with every push, so anyone (another Claude session, local Claude Code, a developer) can pick up from here.
 
-**Last updated:** 2026-12-02 · branch `working`
+**Last updated:** 2026-12-05 · branch `working`
 
 **Full list of done / remaining work: [../WORK-TRACKER.md](../WORK-TRACKER.md)** (update it with every push).
 
 ## Done
+- 2026-12-05 (latest): D-109 Probid's 5 Dec list 1–8 (logger rest inline, keypad without + / − / RPE, drag
+  reorder for exercises and sets, edit / log any day of this week with "Added <day>", All history opens full pages,
+  Privacy / Terms pages edited in Settings, theme on More for all roles, check-in sleep grid) + remaining: exercise
+  GIF / credit, Week starts on removed from Settings, Package starts / Package ends automations.
+  **Deploy: migrate training 0018, gym 0006, automations 0003.** Item 9 of the list was cut off: ask Probid.
 - 2026-12-02 (latest): D-106 Book session on the client profile (coach + admin, Calendar drawer with the client
   picked); client web pages in two centred widths (main 1080, inner 760) with one back-link header, Compare weeks
   cards short. No migration. **Next:** light / dark theme + brand colour.

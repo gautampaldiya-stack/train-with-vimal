@@ -6,7 +6,7 @@ import '../../../app/services.dart';
 import '../../../app/shell/page.dart';
 import '../../../core/icons/app_icons.dart';
 import '../../../core/theme/theme.dart';
-import '../../trainer/more/more_screen.dart' show MoreGroup, MoreMeCard, MoreRow;
+import '../../trainer/more/more_screen.dart' show MoreGroup, MoreMeCard, MoreRow, StaffThemeRow;
 
 /// More tab (board `AdminMoreMobile`, phone only — wider screens have the sidebar): the owner card (→ Settings),
 /// the sidebar pages the bottom bar has no room for, and Log out.
@@ -49,6 +49,8 @@ class AdminMoreScreen extends StatelessWidget {
             MoreGroup(label, [
               for (final (t, path, icon, bg, fg) in rows) MoreRow(t, icon: icon, bg: bg, fg: fg, onTap: () => context.go(path)),
             ]),
+          // the theme switch right here (Probid 5 Dec)
+          const MoreGroup('Appearance', [StaffThemeRow()]),
           MoreGroup(null, [MoreRow('Log out', icon: AppIcons.logout, red: true, onTap: () => confirmLogOut(context))]),
         ]),
       ],

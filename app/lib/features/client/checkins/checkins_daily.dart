@@ -335,9 +335,11 @@ class _DailyCheckinState extends State<DailyCheckin> {
         ],
       );
     }
-    final label = v == null ? (q.required ? 'Pick one' : 'Optional') : (q.type == 'scale' ? (q.show(v, short: true) ?? 'Pick one') : (q.show(v) ?? '$v'));
+    // the card's top right only says Required / Optional, never the picked answer: a long answer there pushed the
+    // question title around (Probid 5 Dec). The pick shows in the options themselves.
+    final label = _tag(q);
     if (q.type == 'date' || q.type == 'phone') {
-      return CkQCard(title: title, sub: q.help, label: v == null ? (q.required ? 'Add it' : 'Optional') : label, got: v != null, children: [
+      return CkQCard(title: title, sub: q.help, label: label, children: [
         q.type == 'date' ? CkDate(q: q, value: v, onPick: (d) => _set(q, d)) : CkPhone(q: q, value: v, onChanged: (x) => _set(q, x)),
       ]);
     }
@@ -345,8 +347,7 @@ class _DailyCheckinState extends State<DailyCheckin> {
       return CkQCard(
         title: title,
         sub: q.help,
-        label: q.type == 'multiple' && v == null ? (q.required ? 'Pick one or more' : 'Optional') : label,
-        got: v != null,
+        label: label,
         children: [CkChoice(q: q, value: v, onChanged: (x) => _set(q, x))],
       );
     }
@@ -355,7 +356,6 @@ class _DailyCheckinState extends State<DailyCheckin> {
         title: title,
         sub: q.help,
         label: label,
-        got: v != null,
         children: [CkScaleAnswer(q: q, value: v, onChanged: (n) => _set(q, n))],
       );
     }

@@ -65,13 +65,14 @@ def test_from_address_part_before_at(admin):
     assert Integration.from_email() == "coach@prowavetech.in"
 
 
-def test_packages_are_hidden(admin):
+def test_packages_show_again(admin):
+    """Packages are back (Probid 3 Dec): package triggers, the Renewal starter and its message show."""
     rows = admin.get("/api/v1/automations/").json()
     rows = rows.get("results", rows) if isinstance(rows, dict) else rows
-    assert all(a["trigger"] != "package_ending" for a in rows)
+    assert any(a["trigger"] == "package_ending" for a in rows)
     cat = admin.get("/api/v1/automations/catalog/").json()
-    assert "package_ending" not in [t["key"] for t in cat["triggers"]]
-    assert all(s["trigger"] != "package_ending" for s in cat["starters"])
+    assert {"package_starts", "package_ending"} <= {t["key"] for t in cat["triggers"]}
+    assert any(s["trigger"] == "package_ending" for s in cat["starters"])
     tpls = admin.get("/api/v1/message-templates/").json()
     tpls = tpls.get("results", tpls) if isinstance(tpls, dict) else tpls
-    assert all(t["group"] != "packages" for t in tpls)
+    assert any(t["group"] == "packages" for t in tpls)

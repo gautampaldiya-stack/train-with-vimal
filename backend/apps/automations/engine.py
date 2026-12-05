@@ -266,11 +266,19 @@ def candidates(automation, now):
         for c in _clients().filter(date_of_birth__month=today.month, date_of_birth__day=today.day):
             yield c, f"bday:{today.year}"
     elif t in HIDDEN_TRIGGERS:
-        return  # packages are not used for now (Gautam 2026-10-23)
-    elif t == "package_ending" and _in_window(now, cfg.get("time", "09:00")):
-        target = today + timedelta(days=int(cfg.get("days_before", 7)))
-        for c in _clients().filter(client_profile__package_ends_on=target):
-            yield c, f"pkg:{target}"
+        return
+    elif t in ("package_starts", "package_ending") and _in_window(now, cfg.get("time", "09:00")):
+        # the client's package (Package tab): starts = N days before its first day (0 = on the day),
+        # ends = N days before its last day. Only a package that is on (scheduled or running) counts.
+        from apps.packages.models import ClientPackage
+
+        starts = t == "package_starts"
+        target = today + timedelta(days=int(cfg.get("days_before", 0 if starts else 7)))
+        rows = ClientPackage.objects.filter(state="on", **{"start_date" if starts else "end_date": target},
+                                            client__role="client", client__status="active",
+                                            client__client_profile__removed_at__isnull=True)
+        for cp in rows.select_related("client__client_profile"):
+            yield cp.client, f"{'pkstart' if starts else 'pkend'}:{cp.id}"
     elif t == "plan_ends" and _in_window(now, cfg.get("time", "09:00")):
         target = today + timedelta(days=int(cfg.get("days_before", 3)))
         if cfg.get("plan_type", "any") in ("any", "program"):
