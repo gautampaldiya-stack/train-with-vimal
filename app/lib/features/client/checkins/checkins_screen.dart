@@ -692,10 +692,14 @@ Future<void> showPastCheckin(BuildContext context, CheckinsController c, int ind
 }
 
 class CheckinPastBody extends StatefulWidget {
-  const CheckinPastBody({super.key, required this.c, required this.row, required this.weekly});
+  const CheckinPastBody({super.key, required this.c, required this.row, required this.weekly, this.page = false});
   final CheckinsController c;
   final CkRow row;
   final bool weekly;
+
+  /// On the check-in page (Probid 5 Dec): no summary cells (the answers already have them) and the answers as a
+  /// flat list, question above its answer, no card box.
+  final bool page;
   @override
   State<CheckinPastBody> createState() => CheckinPastBodyState();
 }
@@ -736,7 +740,7 @@ class CheckinPastBodyState extends State<CheckinPastBody> {
         if (lab('mood') != null) (lab('mood')!, 'Mood'),
         if (r.steps != null) (r.stepsText, 'Steps'),
       ];
-      if (cells.length >= 2) kids.add(HkCells(cells));
+      if (cells.length >= 2 && !widget.page) kids.add(HkCells(cells));
     }
     if (r.reply.isNotEmpty) {
       final when = r.reviewedAt;
@@ -818,7 +822,22 @@ class CheckinPastBodyState extends State<CheckinPastBody> {
         );
       }
     }
-    if (qa.isNotEmpty) {
+    if (qa.isNotEmpty && widget.page) {
+      kids.addAll([
+        hkSec('Your answers'),
+        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (final (i, (q, a)) in qa.indexed)
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: AppColors.line))),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 3, children: [
+                Text(q, style: AppText.s(12.5, W.w6, color: AppColors.muted, h: 1.35)),
+                Text(a, style: AppText.s(15.5, W.w7, h: 1.35)),
+              ]),
+            ),
+        ]),
+      ]);
+    } else if (qa.isNotEmpty) {
       kids.addAll([
         hkSec('Your answers'),
         Container(

@@ -723,13 +723,13 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
 
 ### U. Probid 5 Dec list (D-109)
 
-1. ✅ Logger: rest timer set ke neeche inline (rest text wali jagah), sheet nahi.
-2. ✅ Progress → All history: meal / workout / check-in poore page (Food day page, Workout history page, naya Check-in page).
+1. ✅ Logger: rest timer set ke neeche inline (rest text wali jagah), sheet nahi. *(shaam: Strong jaisa, rest line hi time box + keypad)*
+2. ✅ Progress → All history: meal / workout / check-in poore page (Food day page, Workout history page, naya Check-in page; Newer / Older nahi, jawab card box ke bina).
 3. ✅ Privacy + Terms ek page (sheet nahi), admin Settings → General se edit. Theme toggle More page par sab roles me.
 4. ✅ Check-in: sleep pills sahi dikhte (grid), question card ke upar right me chuna hua option nahi.
 5. ✅ Logger keypad: + / − hataye; tap = cursor end; double tap = select all; naya backspace icon.
 6. ✅ Logger sets se RPE hataya.
-7. ✅ Reorder bina sheet: Reorder dabao → drag drop (exercises), "Reorder sets" se sets bhi.
+7. ✅ Reorder bina sheet: exercise naam long press → naam ki list, upar-neeche karke chhodo. Sets reorder hataya (Probid shaam). ADD EXERCISES page ke bottom me, last exercise ke neeche line nahi.
 8. ✅ Is hafte ka koi bhi din edit / log; Monday ko sirf kal (Sunday). Log me dikhe kis din add / edit hua ("Added Thu 4 Dec").
 9. ❓ Message kat gaya tha — Probid se poochna.
 10. ✅ (3 Dec open list) Settings → Regional se "Week starts on" hataya.

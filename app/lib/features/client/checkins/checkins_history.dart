@@ -7,7 +7,6 @@ import '../../../core/theme/theme.dart';
 import '../../../core/widgets/client.dart';
 import '../../../core/widgets/hover.dart';
 import '../home/home_model.dart' show dayShort, clock;
-import '../../../core/widgets/overlays.dart' show showToast, ToastKind;
 import 'checkins_daily.dart' show dayShortNoYear;
 import '../train/train_history.dart' show HistPill, HistSkeleton, HistStat, HistStats, histPage, histTile;
 import 'checkins_model.dart';
@@ -15,7 +14,7 @@ import 'checkins_screen.dart' show CheckinPastBody, dayLine, weekLine;
 
 /// Check-in history (Probid 19 Nov): a page in place of the Past check-ins card on Check-ins. Weekly and Daily tabs
 /// (tap or swipe), the totals as coloured cells, then months of check-ins as cards with a coloured status tile, the
-/// numbers as pills and the coach's reply. Tap one for the whole check-in (Newer / Older walk the list).
+/// numbers as pills and the coach's reply. Tap one for the whole check-in page.
 class CheckinHistoryScreen extends StatefulWidget {
   const CheckinHistoryScreen({super.key});
   @override
@@ -294,7 +293,7 @@ String checkinPage(CkRow r, String tab, {String? from}) =>
     '/checkins/history/${r.id ?? 'd-${DateFormat('yyyy-MM-dd').format(r.date)}'}?tab=$tab${from == null ? '' : '&from=$from'}';
 
 /// One past check-in as a page (Probid 5 Dec): the same page look as a workout in Workout history, opened from
-/// Check-in history and from All history (Progress). Newer / Older walk the list.
+/// Check-in history and from All history (Progress). No Newer / Older (Probid 5 Dec).
 class CheckinDetailScreen extends StatefulWidget {
   const CheckinDetailScreen({super.key, required this.id, required this.tab, this.from});
   final String id, tab;
@@ -335,18 +334,6 @@ class _CheckinDetailScreenState extends State<CheckinDetailScreen> {
 
   void _back() => context.go(_progress ? '/progress/history' : '/checkins/history');
 
-  Future<void> _step(int d) async {
-    final i = c.rows.indexWhere(_is);
-    final j = i + d;
-    if (j >= c.rows.length && c.hasMore) await c.loadMore();
-    if (!mounted) return;
-    if (i < 0 || j < 0 || j >= c.rows.length) {
-      showToast(context, d < 0 ? 'This is the newest one' : 'No older check-ins here', kind: ToastKind.info);
-      return;
-    }
-    context.go(checkinPage(c.rows[j], c.tab, from: widget.from));
-  }
-
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: c,
@@ -370,7 +357,6 @@ class _CheckinDetailScreenState extends State<CheckinDetailScreen> {
             ]);
           }
           final title = weekly ? 'Week ${r.week ?? '—'} check-in' : 'Daily check-in';
-          final first = c.rows.indexWhere(_is) == 0;
           final s = r.sentAt;
           final sub = r.missed
               ? '${dayShortNoYear(r.date)} · not sent'
@@ -384,12 +370,7 @@ class _CheckinDetailScreenState extends State<CheckinDetailScreen> {
             backTip: back,
             onBack: _back,
             children: [
-              CheckinPastBody(key: ValueKey(r.id ?? r.j['date']), c: c, row: r, weekly: weekly),
-              const SizedBox(height: 18),
-              Row(spacing: 8, children: [
-                if (!first) Expanded(child: CaButton('Newer', kind: CaBtnKind.out, icon: AppIcons.chevronLeft, onPressed: () => _step(-1))),
-                Expanded(child: CaButton('Older', kind: CaBtnKind.out, trailingIcon: AppIcons.chevronRight, onPressed: () => _step(1))),
-              ]),
+              CheckinPastBody(key: ValueKey(r.id ?? r.j['date']), c: c, row: r, weekly: weekly, page: true),
             ],
           );
         },

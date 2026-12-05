@@ -44,3 +44,13 @@
 
 ## Deploy
 `migrate` runs by itself: training 0018, gym 0006, automations 0003.
+
+## Changed the same evening (Probid's comments on the screenshots + Strong screenshots)
+- Rest on the phone: tapping a set's rest line turns that line into a blue-edged time box (time selected) and the
+  keypad types it from the right ("45" = 0:45, "130" = 1:30); NEXT / hide closes it. No panel. A running rest
+  still opens its −15 / Pause / +15 / Skip panel. Web and the Edit / Log page keep the small inline panel.
+- Keypad: Hide on top, NEXT one key high at the bottom.
+- Reorder: long-press an exercise name → the logger folds to the names, the pressed one follows the finger inside
+  its group, letting go saves (toast "Order saved"). "Reorder sets" removed. The group "Reorder" link stays.
+- ADD EXERCISES sits at the bottom of the page (room above it), no line under the last exercise.
+- Check-in page: no Newer / Older, no summary cells; answers as a flat list (question above answer), no card box.

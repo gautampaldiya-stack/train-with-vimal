@@ -1477,21 +1477,6 @@ class WorkoutController extends SafeNotifier {
     changed();
   }
 
-  /// Reorder sets (Probid 5 Dec, drag in the exercise): moves set [from] to [to] and numbers them again. A rest or
-  /// hold that runs stays on its own set.
-  void moveSet(int i, int from, int to) {
-    if (from == to || from < 0 || to < 0 || from >= sets[i].length || to >= sets[i].length) return;
-    final xs = sets[i];
-    final restKey = restAt.$1 == i && restAt.$2 >= 0 && restAt.$2 < xs.length ? xs[restAt.$2].key : null;
-    final h = hold;
-    final holdKey = h != null && h.$1 == i && h.$2 < xs.length ? xs[h.$2].key : null;
-    xs.insert(to, xs.removeAt(from));
-    _renumber(i);
-    if (restKey != null) restAt = (i, xs.indexWhere((s) => s.key == restKey));
-    if (h != null && holdKey != null) hold = (i, xs.indexWhere((s) => s.key == holdKey), h.$3);
-    changed();
-  }
-
   /// Set menu: Warm up / Drop set / Failure, or back to a work set when the same type is picked again.
   void setKind(int i, int k, SetKind kind) {
     final s = sets[i][k];

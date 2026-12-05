@@ -93,7 +93,16 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   /// Reorder by drag (Probid 5 Dec, no sheet): the groups while the exercises are being moved, and the exercise whose
   /// sets are being moved.
   List<({String name, List<String> ids})>? _order;
-  String? _setsOrder;
+
+  /// Long-press an exercise name (Strong, Probid 5 Dec): the logger folds to the exercise names, the pressed one
+  /// follows the finger up / down inside its group, and letting go keeps the order. [_pressIds] = the names in
+  /// order, [_pressRange] = where the pressed one may go, [_pressDy] = finger minus row centre at the start.
+  String? _pressId;
+  List<String> _pressIds = const [];
+  (int, int) _pressRange = (0, 0);
+  double? _pressDy;
+  final _pressKey = GlobalKey();
+  static const _pressRowH = 56.0;
   bool _restKeyRunning = false;
   int _restV = 0;
 
@@ -433,10 +442,12 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   Widget _logger(WorkoutController c, bool phone) {
     final keypad = phone && act != null;
     final heads = {for (final b in c.blocks) b.idx.first: b};
-    final list = _order != null ? _reorderView(c, phone) : ListView(
+    final list = _pressId != null ? _pressView(c, phone) : _order != null ? _reorderView(c, phone) : CustomScrollView(
       controller: _scroll,
-      padding: EdgeInsets.fromLTRB(0, 10, 0, keypad ? 300 : 24),
-      children: [
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.only(top: 10),
+          sliver: SliverList.list(children: [
         Padding(padding: EdgeInsets.symmetric(horizontal: phone ? 14 : 28), child: _title(c)),
         // a line between exercises (Probid 30 Nov); a circuit's exercises are one card, round by round (tracker P)
         for (final (n, i) in [
@@ -448,14 +459,21 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           if (heads[i] case final b? when !c.ex[i].inCircuit) _blockHead(c, b, phone, first: n == 0),
           if (c.ex[i].inCircuit && !c.isSkipped(i)) _circuit(c, i, web: !phone) else _exercise(c, i, web: !phone),
         ],
-        // the last exercise has its line too, then ADD EXERCISES at the very end (Probid 30 Nov)
-        if (c.ex.isNotEmpty) Padding(padding: EdgeInsets.only(top: 18), child: Divider(height: 1, thickness: 1, color: AppColors.line)),
-        const SizedBox(height: 8),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: phone ? 14 : 28),
-          child: addExercisesBtn(() => _addExercises(c)),
+          ]),
         ),
-        const SizedBox(height: 12),
+        // ADD EXERCISES at the bottom of the page, with room above it and no line under the last exercise
+        // (Probid 5 Dec); on a long workout it comes after the last exercise
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+            const SizedBox(height: 40),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: phone ? 14 : 28),
+              child: addExercisesBtn(() => _addExercises(c)),
+            ),
+            SizedBox(height: keypad ? 300 : 24),
+          ]),
+        ),
       ],
     );
     final body = phone
@@ -466,7 +484,15 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       child: ColoredBox(color: AppColors.white, child: Stack(children: [
         Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           _top(c, phone),
-          Expanded(child: GestureDetector(onTap: act == null ? null : () => setState(() => act = null), behavior: HitTestBehavior.translucent, child: body)),
+          Expanded(
+            child: Listener(
+              // the long-press reorder keeps following the same finger after the list has folded
+              onPointerMove: (e) => _pressMove(e.position.dy),
+              onPointerUp: (_) => _pressEnd(c),
+              onPointerCancel: (_) => _pressEnd(c),
+              child: GestureDetector(onTap: act == null ? null : () => setState(() => act = null), behavior: HitTestBehavior.translucent, child: body),
+            ),
+          ),
           _cancelLink(c, phone),
         ]),
         if (keypad) Positioned(left: 0, right: 0, bottom: 0, child: _keypad(c)),
@@ -626,7 +652,6 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   void _reorder(WorkoutController c) => setState(() {
         act = null;
         _restKey = null;
-        _setsOrder = null;
         _order = [
           for (final b in c.blocks) (name: b.name, ids: [for (final i in b.idx) c.ex[i].exId]),
         ];
@@ -740,45 +765,72 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     ]);
   }
 
-  /// The sets of one exercise as short rows to drag (exercise ⋯ → Reorder sets, Probid 5 Dec).
-  Widget _setsReorder(WorkoutController c, int i) {
-    final x = c.ex[i];
-    String text(WSet s) {
-      final v = [
-        for (var j = 0; j < c.cols(x).length; j++)
-          if (c.value(x, s, j) case final n?) c.fmt(x, j, n),
-      ];
-      return v.isEmpty ? 'Empty' : v.join(' × ');
-    }
+  void _pressStart(WorkoutController c, int i) {
+    if (c.ex.length < 2) return;
+    final b = c.blocks.firstWhere((b) => b.idx.contains(i));
+    HapticFeedback.mediumImpact();
+    setState(() {
+      act = null;
+      _restKey = null;
+      _pressIds = [for (final x in c.ex) x.exId];
+      _pressRange = (b.idx.first, b.idx.last);
+      _pressId = c.ex[i].exId;
+      _pressDy = null;
+    });
+  }
 
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
-      ReorderableListView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        buildDefaultDragHandles: false,
-        itemCount: c.sets[i].length,
-        proxyDecorator: _dragProxy,
-        onReorderItem: (from, to) => c.moveSet(i, from, to),
-        itemBuilder: (_, k) {
-          final s = c.sets[i][k];
-          final row = Container(
-            constraints: const BoxConstraints(minHeight: 44),
-            decoration: BoxDecoration(color: s.done ? AppColors.logDoneRow : AppColors.white, border: Border(top: BorderSide(color: AppColors.line))),
-            padding: const EdgeInsets.only(left: 6),
-            child: Row(spacing: 10, children: [
-              SizedBox(width: 28, child: Text(c.label(i, k), style: AppText.s(14, W.w8, tabular: true))),
-              Expanded(child: Text(text(s), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(14, W.w5, color: AppColors.text2, tabular: true))),
-              _dragHandle(k, 'Drag to move set ${c.label(i, k)}'),
+  void _pressMove(double y) {
+    final id = _pressId;
+    final box = _pressKey.currentContext?.findRenderObject() as RenderBox?;
+    if (id == null || box == null || !box.attached) return;
+    final top = box.localToGlobal(Offset.zero).dy;
+    final at = _pressIds.indexOf(id);
+    _pressDy ??= y - (top + at * _pressRowH + _pressRowH / 2);
+    final to = ((y - _pressDy! - top - _pressRowH / 2) / _pressRowH).round().clamp(_pressRange.$1, _pressRange.$2);
+    if (to == at) return;
+    HapticFeedback.selectionClick();
+    final ids = [..._pressIds];
+    ids.insert(to, ids.removeAt(at));
+    setState(() => _pressIds = ids);
+  }
+
+  void _pressEnd(WorkoutController c) {
+    if (_pressId == null) return;
+    final ids = _pressIds;
+    final moved = ids.indexed.any((e) => c.ex[e.$1].exId != e.$2);
+    setState(() => _pressId = null);
+    if (moved) {
+      c.reorderTo(ids);
+      _toast('Order saved', sub: 'Your coach sees the order you did them in', kind: ToastKind.ok);
+    }
+  }
+
+  /// The folded logger while an exercise is long-pressed: only the names, the pressed one lifted (Strong).
+  Widget _pressView(WorkoutController c, bool phone) {
+    final names = {for (final x in c.ex) x.exId: x.name};
+    final hp = phone ? 14.0 : 28.0;
+    return SingleChildScrollView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.only(top: 90, bottom: 24),
+      child: Column(key: _pressKey, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final id in _pressIds)
+          AnimatedContainer(
+            key: ValueKey('p:$id'),
+            duration: const Duration(milliseconds: 120),
+            height: _pressRowH,
+            padding: EdgeInsets.symmetric(horizontal: hp),
+            alignment: Alignment.centerLeft,
+            decoration: BoxDecoration(
+              color: id == _pressId ? AppColors.accentSoft : AppColors.white,
+              boxShadow: id == _pressId ? AppShadows.dialogBig : null,
+            ),
+            child: Row(children: [
+              Expanded(child: Text(names[id] ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(17, W.w7, color: AppColors.accentText))),
+              AppIcon(AppIcons.dots, size: 18, color: AppColors.accentText),
             ]),
-          );
-          return KeyedSubtree(key: ValueKey('s:${s.key}'), child: ReorderableDelayedDragStartListener(index: k, child: row));
-        },
-      ),
-      Align(
-        alignment: Alignment.centerRight,
-        child: CaButton('Done', small: true, expand: false, icon: AppIcons.check, onPressed: () => setState(() => _setsOrder = null)),
-      ),
-    ]);
+          ),
+      ]),
+    );
   }
 
   Widget _dotsBtn(VoidCallback onTap, String label) => Semantics(
@@ -894,8 +946,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           Expanded(
             child: Semantics(
               button: true,
-              label: '${x.name}: history and records',
-              child: Hover(
+              label: '${x.name}: history and records, long-press to move',
+              child: GestureDetector(
+                onLongPressStart: (_) => _pressStart(c, i),
+                child: Hover(
                 // the name opens Exercise details like Strong; "How to do it" is in ⋯ and on Overview (Probid 26 Nov)
                 onTap: () => showExerciseDetails(context, exerciseId: x.exId, name: x.name),
                 builder: (_, h, _) => Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
@@ -905,6 +959,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   ]),
                   if (sub.isNotEmpty && !x.isAdded) Text(sub, style: AppText.s(12.5, W.w5, color: AppColors.muted)),
                 ]),
+              ),
               ),
             ),
           ),
@@ -936,7 +991,6 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           Center(child: AppIcon(AppIcons.check, size: 16, color: AppColors.text2, stroke: 2.4)),
         ])),
         const SizedBox(height: 4),
-        if (_setsOrder == x.exId) Padding(padding: pad, child: _setsReorder(c, i)) else
         for (var k = 0; k < c.sets[i].length; k++)
           KeyedSubtree(
             key: ValueKey(c.sets[i][k].key),
@@ -1329,6 +1383,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     // rest removed (swipe / Off) = no line at all, even if some rest had already run (Probid 17 Nov)
     if (planned == 0 && extra.secs == 0 && !running) {
       // the set menu's "Rest timer for this set" opens the editor here even when the set has no rest yet
+      if (act == (i, k, -1)) return _restField(c, i, k);
       return _restKey == s.key && !_restKeyRunning ? _restPanel(c, i, k, running: false) : null;
     }
     final locked = c.ex[i].restLocked;
@@ -1343,7 +1398,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       button: true,
       label: running ? 'Rest ${clockText(c.rest)} left, open the rest timer' : 'Rest after set ${c.label(i, k)}: $label',
       child: Hover(
-        onTap: () => setState(() {
+        onTap: () => !running && context.isPhone ? _activateRest(c, i, k) : setState(() {
           act = null;
           if (_restKey == s.key) {
             _restKey = null;
@@ -1408,6 +1463,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         ),
       ),
     );
+    if (!running && act == (i, k, -1)) return _restField(c, i, k);
     final open = _restKey == s.key && _restKeyRunning == running;
     final panel = open ? _restPanel(c, i, k, running: running) : null;
     Widget withPanel(Widget w) => panel == null ? w : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [w, panel]);
@@ -1434,6 +1490,55 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       },
       child: bar,
     ));
+  }
+
+  /// Rest digits typed on the keypad → seconds, like Strong: "45" = 0:45, "130" = 1:30.
+  static int _restSecs(String b) {
+    final n = int.tryParse(b) ?? 0;
+    return b.length <= 2 ? n : (n ~/ 100) * 60 + n % 100;
+  }
+
+  static String _restDigits(int secs) => secs <= 0 ? '' : secs < 60 ? '$secs' : '${secs ~/ 60}${(secs % 60).toString().padLeft(2, '0')}';
+
+  /// Phone: tap a set's rest line = the line itself becomes the time box and the keypad types the time (Strong,
+  /// Probid 5 Dec screenshot). The whole time is selected, the first key replaces it.
+  void _activateRest(WorkoutController c, int i, int k) {
+    if (c.ex[i].restLocked) {
+      _toast('Rest set by ${c.plan.coachFirst}', sub: 'This rest cannot be changed', kind: ToastKind.info);
+      return;
+    }
+    setState(() {
+      _restKey = null;
+      act = (i, k, -1);
+      _fresh = true;
+      _buf = _restDigits(c.restFor(i, k));
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _reveal((i, k, -1)));
+  }
+
+  /// The rest line while it is being typed: a blue-edged box across the row with the time (Strong).
+  Widget _restField(WorkoutController c, int i, int k) {
+    final t = clockText(_restSecs(_buf));
+    final style = AppText.s(17, W.w7, color: AppColors.accentText, tabular: true, h: 1);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Container(
+        height: 34,
+        width: double.infinity,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: AppColors.accentSoft,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: AppColors.accent, width: 1.5),
+        ),
+        child: Semantics(
+          label: 'Rest after set ${c.label(i, k)}: $t',
+          child: _fresh
+              ? Container(padding: const EdgeInsets.symmetric(horizontal: 3), color: AppColors.accentRing, child: Text(t, style: style))
+              : Row(mainAxisSize: MainAxisSize.min, children: [Text(t, style: style), const _Caret()]),
+        ),
+      ),
+    );
   }
 
   /// The rest editor under a set's rest line (Probid 5 Dec): change this set's rest, start it, or while it runs
@@ -1680,6 +1785,23 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final a = act;
     if (a == null) return;
     final (i, k, j) = a;
+    if (j < 0) {
+      // rest box: digits fill from the right (m:ss), up to 4 digits; an empty box keeps the old rest
+      var b = _fresh ? '' : _buf;
+      if (key == '⌫') {
+        b = b.isEmpty ? '' : b.substring(0, b.length - 1);
+      } else if (key != '.') {
+        if (b.length >= 4) return;
+        b = '$b$key'.replaceFirst(RegExp(r'^0+'), '');
+      }
+      setState(() {
+        _buf = b;
+        _fresh = false;
+      });
+      final v = _restSecs(b).clamp(0, 3600);
+      if (v > 0) c.setSetRest(i, k, v);
+      return;
+    }
     final x = c.ex[i];
     var b = _fresh ? '' : _buf;
     if (key == '⌫') {
@@ -1703,6 +1825,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final a = act;
     if (a == null) return;
     var (i, k, j) = a;
+    if (j < 0) {
+      setState(() => act = null);
+      return;
+    }
     final n = c.cols(c.ex[i]).length;
     if (j + 1 < n) {
       _activate(c, (i, k, j + 1));
@@ -1726,7 +1852,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   Widget _keypad(WorkoutController c) {
     final a = act!;
     final x = c.ex[a.$1];
-    final dec = c.decimal(x, a.$3);
+    final dec = a.$3 >= 0 && c.decimal(x, a.$3);
     Widget key(String t, {Widget? child, VoidCallback? onTap, String? label, double height = 50, Color? bg, Color? fg}) => Semantics(
           button: true,
           label: label ?? t,
@@ -1767,8 +1893,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         ),
         side(Column(children: [
           ...sideKeys,
-          // no − / + and no RPE any more (Probid 5 Dec): Hide + a tall NEXT
-          key('NEXT', label: 'Next box', height: 50 * 3 + 6 * 2, bg: AppColors.accent, onTap: () => _next(c), child: Text('NEXT', style: AppText.s(14, W.w8, color: AppColors.onAccent, ls: 1))),
+          // no − / + and no RPE any more (Probid 5 Dec): Hide on top, NEXT one key high at the bottom (Strong)
+          const SizedBox(height: 50 * 2 + 6 * 2),
+          key('NEXT', label: 'Next box', bg: AppColors.accent, onTap: () => _next(c), child: Text('NEXT', style: AppText.s(14, W.w8, color: AppColors.onAccent, ls: 1))),
         ])),
       ]),
     );
@@ -1836,15 +1963,6 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             _mi('Reorder exercises', icon: AppIcons.drag, sub: 'Change the order for today', onTap: () {
               close();
               _reorder(c);
-            }),
-          if (!x.inCircuit && c.sets[i].length > 1)
-            _mi('Reorder sets', icon: AppIcons.drag, sub: 'Drag the sets into a new order', onTap: () {
-              close();
-              setState(() {
-                act = null;
-                _restKey = null;
-                _setsOrder = x.exId;
-              });
             }),
           // a circuit's rest comes from the circuit (between exercises / rounds), not from the exercise (tracker P)
           if (!x.inCircuit)
@@ -1968,6 +2086,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           if (!x.restLocked)
             _mi('Rest timer for this set', icon: AppIcons.clockAlt, sub: s.rest == null ? 'Now ${_restText(c.restFor(i, k))} (exercise rest)' : 'This set: ${_restText(s.rest!)}', onTap: () {
               close();
+              if (context.isPhone) return _activateRest(c, i, k);
               setState(() {
                 _restKey = s.key;
                 _restKeyRunning = false;

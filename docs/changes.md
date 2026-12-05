@@ -18,6 +18,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+## 2026-12-05 (39) · Strong jaisa rest box, long press reorder, check-in page saaf
+- **Pehle:** Rest line tap = panel (stepper + buttons); Reorder = drag list; sets reorder; tall NEXT; ADD EXERCISES last exercise se chipka; check-in page par Newer / Older aur card box.
+- **Ab:** Rest line hi time box, keypad se time; exercise naam long press → naam ki list, upar-neeche, chhodo = save; sets reorder nahi; NEXT ek key jitna; ADD EXERCISES bottom me; check-in jawab flat list.
+- **Kyun:** Probid ke screenshot comments + Strong screenshots (5 Dec shaam).
+- **Updated:** workout_screen.dart, workout_model.dart (moveSet hataya), checkins_screen / checkins_history · Decision D-109
+
 ## 2026-12-05 (38) · 5 Dec list: logger without sheets, this-week edit, history pages, legal pages, package automations
 - **Pehle:** Rest timer, reorder sheet me khulte the; keypad me + / − aur RPE; edit sirf aaj + kal; All history me
   sab sheet me; Privacy / Terms sheet me aur fixed text; theme Units sheet ke andar; sleep pills poori width; question
