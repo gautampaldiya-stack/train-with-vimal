@@ -725,7 +725,7 @@ E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur clie
 
 1. ✅ Logger: rest timer set ke neeche inline (rest text wali jagah), sheet nahi. *(shaam: Strong jaisa, rest line hi time box + keypad)*
 2. ✅ Progress → All history: meal / workout / check-in poore page (Food day page, Workout history page, naya Check-in page; Newer / Older nahi, jawab card box ke bina).
-3. ✅ Privacy + Terms ek page (sheet nahi), admin Settings → General se edit. Theme toggle More page par sab roles me.
+3. ✅ Privacy + Terms ek page (sheet nahi), admin Settings → General se edit. Theme toggle More page par sab roles me. 6 Dec: Privacy/Terms page par card nahi, white background (Probid).
 4. ✅ Check-in: sleep pills sahi dikhte (grid), question card ke upar right me chuna hua option nahi.
 5. ✅ Logger keypad: + / − hataye; tap = cursor end; double tap = select all; naya backspace icon.
 6. ✅ Logger sets se RPE hataya.

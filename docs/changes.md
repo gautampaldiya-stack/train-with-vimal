@@ -18,6 +18,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+### 2026-12-06 · Privacy / Terms pages — plain white page, no card
+- **Pehle:** Web par Privacy policy / Terms of use ka text ek bordered white card me tha, page grey.
+- **Ab:** Card hata diya; page aur phone ka top bar white, text seedha page par (web + phone).
+- **Kyun:** Probid 6 Dec (screenshot comment): "ye card me na ho, background white rakho".
+- **Updated:** app/lib/features/client/more/legal_screen.dart
+
 ## 2026-12-05 (40) · Live changes, choice pills, rest box everywhere
 - **Pehle:** Coach / admin ka plan ya form change client ko app dobara kholne par dikhta tha; choice sawal (5 se kam ya lambe options) radio list ban jaate the; web aur Edit page par rest ka panel; onboarding summary me sirf "3 photos".
 - **Ab:** Change turant client app (Train, Home, Food, Habits, Check-ins, More) aur doosre staff ke client profile me reload; choice options pills ki grid; rest line hi time box (keyboard); summary me teeno photo.

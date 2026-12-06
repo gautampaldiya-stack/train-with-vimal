@@ -42,9 +42,14 @@ class _ClientLegalScreenState extends State<ClientLegalScreen> {
   Widget _page(BuildContext context) {
     final body = LegalBody(kind: widget.kind, onTitle: (d) => setState(() => _d = d));
     final sub = _d?.updatedText ?? 'Train With Vimal';
+    // a plain white page, no card around the text (Probid 6 Dec)
+    return ColoredBox(color: AppColors.white, child: _layout(context, body, sub));
+  }
+
+  Widget _layout(BuildContext context, Widget body, String sub) {
     if (context.isPhone) {
       return CaPinned(
-        head: CaTopBar(title: _title, backTip: _backTip, onBack: _back),
+        head: CaTopBar(title: _title, backTip: _backTip, onBack: _back, bg: AppColors.white),
         body: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [
@@ -67,11 +72,7 @@ class _ClientLegalScreenState extends State<ClientLegalScreen> {
                 CaBackBtn(tooltip: _backTip, onTap: _back),
                 Expanded(child: CaPageTitle(_title, sub: sub)),
               ]),
-              Container(
-                padding: const EdgeInsets.fromLTRB(22, 20, 22, 12),
-                decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.line)),
-                child: body,
-              ),
+              body,
             ]),
           ),
         ),
