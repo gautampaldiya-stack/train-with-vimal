@@ -458,22 +458,38 @@ class LogoutOthersView(APIView):
 
 class DeleteAccountView(APIView):
     """Client More → Delete account. Data is removed after a 14-day grace period
-    (the design shows "Cancel deletion" after asking)."""
+    (the design shows "Cancel deletion" after asking).
+
+    A trainer asks the same way (My profile → Account, store rule: every account can ask from inside the app). Their
+    clients have to move to another coach first, so nothing is deleted by a job: the owner gets the request and
+    removes the trainer from Trainers. The owner's own account is the gym itself and cannot be asked away."""
 
     from apps.clients.deletion import GRACE_DAYS
 
     def post(self, request):
-        if not request.user.is_client:
-            return Response({"error": {"code": "not_allowed", "message": "Ask the admin to remove staff accounts."}},
+        user = request.user
+        if user.is_admin:
+            return Response({"error": {"code": "not_allowed",
+                                       "message": "The owner account runs the gym. Write to support to close the gym."}},
                             status=403)
-        request.user.deletion_requested_at = timezone.now()
-        request.user.save(update_fields=["deletion_requested_at"])
-        activity_log("asked to delete their account", "client", actor=request.user, client=request.user)
+        user.deletion_requested_at = timezone.now()
+        user.save(update_fields=["deletion_requested_at"])
+        if not user.is_client:
+            from apps.notifications.models import Channel
+            from apps.notifications.services import notify
+
+            activity_log("asked to delete their account", "system", actor=user)
+            owners = list(User.objects.filter(role="admin", is_active=True))
+            notify(owners, "trainer_deletion", f"{user.full_name} asked to delete their account",
+                   "Move their clients to another coach, then remove them from Trainers.", actor=user,
+                   channels=[Channel.IN_APP, Channel.PUSH], data={"route": "/trainers"})
+            return Response({"deletion_requested_at": user.deletion_requested_at, "grace_days": None})
+        activity_log("asked to delete their account", "client", actor=user, client=user)
         from apps.notifications.staff import coach_notice
 
-        coach_notice(request.user, "client_deletion", f"{request.user.full_name} asked to delete their account",
+        coach_notice(user, "client_deletion", f"{user.full_name} asked to delete their account",
                      f"Their data goes in {self.GRACE_DAYS} days unless they cancel.", owners=True, push=True)
-        return Response({"deletion_requested_at": request.user.deletion_requested_at, "grace_days": self.GRACE_DAYS})
+        return Response({"deletion_requested_at": user.deletion_requested_at, "grace_days": self.GRACE_DAYS})
 
     def delete(self, request):
         request.user.deletion_requested_at = None

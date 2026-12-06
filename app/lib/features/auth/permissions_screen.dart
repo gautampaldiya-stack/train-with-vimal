@@ -130,8 +130,10 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
     setState(() => _busy = true);
     PermissionStatus st;
     try {
-      // Browsers pick photos through the file picker, no permission needed.
-      st = _web && _k == PermKind.photos ? PermissionStatus.granted : await _perm.request();
+      // Browsers pick photos through the file picker and Android through the system photo picker: no permission
+      // needed, and Play Store does not give the whole-gallery permission to an app like this one (6 Dec).
+      final picker = _web || defaultTargetPlatform == TargetPlatform.android;
+      st = picker && _k == PermKind.photos ? PermissionStatus.granted : await _perm.request();
     } catch (_) {
       st = PermissionStatus.granted; // platform without this permission (desktop)
     }

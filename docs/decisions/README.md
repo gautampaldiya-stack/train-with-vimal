@@ -4,6 +4,7 @@ One file per decision. Add a new file for every new decision (next number), and 
 
 | # | Decision | Date |
 |---|---|---|
+| [D-111](0111-store-readiness.md) | Store readiness: no gallery permission (photo picker), release keystore, public Delete your account page, trainer can ask to delete, iPhone back swipe, text size cap, haptics | 2026-12-06 |
 | [D-01](0001-flutter-for-android-ios-and-web.md) | Flutter for Android, iOS and web | 2026-10-14 |
 | [D-02](0002-django-drf-postgresql-celery-redis-channels.md) | Django + DRF + PostgreSQL + Celery/Redis + Channels | 2026-10-14 |
 | [D-03](0003-login-with-email-or-mobile-password-always.md) | Login with email **or** mobile, password always | 2026-10-14 |

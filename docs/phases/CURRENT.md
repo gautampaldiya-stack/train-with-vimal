@@ -7,6 +7,10 @@ Updated with every push, so anyone (another Claude session, local Claude Code, a
 **Full list of done / remaining work: [../WORK-TRACKER.md](../WORK-TRACKER.md)** (update it with every push).
 
 ## Done
+- 2026-12-06: D-111 store readiness (photo picker instead of gallery permission, release keystore via
+  `android/key.properties`, public `/legal/delete-account`, trainer delete request, iPhone back swipe, text size
+  cap 1.3x, haptics). Privacy / Terms page white without a card. No migration. Phone test still needed for the
+  Android back gesture, the photo picker and the iPhone swipe. Open: min age, iPad, iOS push / privacy manifest.
 - 2026-12-05 night: D-110 live changes (tracker 80), choice pills grid, rest time box on web + Edit page,
   onboarding photos in the summary. No migration. Known date-dependent test failures on Sundays:
   test_coach_notices::test_missed_workout_and_plan_end, test_meal_adherence_copy (fail without these changes too).

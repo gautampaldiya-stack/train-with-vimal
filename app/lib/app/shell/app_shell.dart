@@ -379,7 +379,10 @@ class _BottomBar extends StatelessWidget {
             for (final it in items)
               Expanded(
                 child: Hover(
-                  onTap: () => context.go(it.path),
+                  onTap: () {
+                    if (!_active(location, it.path)) HapticFeedback.selectionClick();
+                    context.go(it.path);
+                  },
                   builder: (_, h, _) {
                     // Pages opened from More (Habits, Check-ins…) keep More lit, like the boards.
                     final on = _active(location, it.path) || (it.path == '/more' && !items.any((x) => _active(location, x.path)));

@@ -6,7 +6,7 @@ Generated from the Django URL config. Base: `/api/v1/`. Full request/response sh
 
 | Path | Methods | View | Notes |
 |---|---|---|---|
-| `auth/account/delete/` | POST, DELETE | DeleteAccountView | Client More → Delete account. Data is removed after a 14-day grace period |
+| `auth/account/delete/` | POST, DELETE | DeleteAccountView | Client More → Delete account. Data is removed after a 14-day grace period. A trainer asks the same way: the owner is told, nothing is auto-deleted (D-111). Owner: 403 |
 | `auth/email/cancel-change/` | POST | CancelEmailChangeView |  |
 | `auth/email/change/` | POST | ChangeEmailView | Verify email screen → Change email: the old link stops working. |
 | `auth/email/resend/` | POST | ResendVerifyEmailView |  |

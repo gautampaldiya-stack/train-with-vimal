@@ -44,6 +44,7 @@ const _licences = [
   ('shared_preferences', 'BSD-3-Clause · Flutter team'),
   ('Plus Jakarta Sans', 'SIL Open Font License'),
   ('unDraw illustrations', 'unDraw licence · Katerina Limpitsouni'),
+  ('Exercise pictures', '© Gym visual · gymvisual.com, used with permission'),
 ];
 
 class _ClientAboutScreenState extends State<ClientAboutScreen> {

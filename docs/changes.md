@@ -18,6 +18,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+### 2026-12-06 · Store readiness — permissions, signing, account deletion, native feel (D-111)
+- **Pehle:** Android poori gallery ki permission maangta tha, release build debug key se sign hota tha, account delete sirf client ke liye aur sirf app ke andar tha, iPhone par back swipe nahi tha, phone ki font size par koi limit nahi thi.
+- **Ab:** `READ_MEDIA_IMAGES` hata (system photo picker), `key.properties` se release signing, public `/legal/delete-account` page, trainer "Ask to delete my account" (owner ko notice), Android predictive back on, iPhone par Cupertino page (edge swipe), text scale 1.3x tak, switch aur tab par haptic, Info.plist me encryption flag + portrait.
+- **Kyun:** Probid 6 Dec: Play Store / App Store ke rules check karke jo abhi ho sake wo karo.
+- **Updated:** AndroidManifest.xml, android/app/build.gradle.kts, ios/Runner/Info.plist, app/lib/app/{router,app}.dart, legal_screen.dart, me_account.dart, permissions_screen.dart, input.dart, app_shell.dart, about_screen.dart, backend accounts/views.py + test · Decision D-111
+
 ### 2026-12-06 · Privacy / Terms pages — plain white page, no card
 - **Pehle:** Web par Privacy policy / Terms of use ka text ek bordered white card me tha, page grey.
 - **Ab:** Card hata diya; page aur phone ka top bar white, text seedha page par (web + phone).

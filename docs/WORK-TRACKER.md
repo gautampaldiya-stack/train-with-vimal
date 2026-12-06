@@ -763,6 +763,18 @@ Remaining me ye **abhi code me nahi** hai (`bpm`, `Circuit`, `Swap days`, `Send 
 - Invite link per trainer (`is_main`) nahi (item 78).
 - Packages D-55 se hidden hain, naya Package spec bana nahi (N).
 
+### V. Store readiness (Probid 6 Dec, D-111)
+
+1. ✅ Android: gallery permission hatayi (photo picker), release signing `key.properties` se.
+2. ✅ Public "Delete your account" page (`/legal/delete-account`); trainer "Ask to delete my account".
+3. ✅ iOS Info.plist: encryption flag, iPhone portrait. iPhone back swipe (Cupertino page).
+4. ✅ Android predictive back on; text size 1.3x tak; switch / tab par haptic; About me Gym visual licence.
+5. ⬜ Phone par test: Android back gesture, photo picker, haptics; iPhone swipe (Monday iOS test).
+6. ⬜ iOS: push (APNs), GoogleService-Info.plist, privacy manifest, Live Activity (Mac + paid account chahiye).
+7. ⬜ Android themed icon (artwork chahiye), har field par sahi keyboard.
+8. ❓ Kam se kam umar 18+? iPad ya sirf iPhone? Play account personal ya organization?
+9. ⬜ Probid: Play Console / Apple account, keystore, store listing, forms (Data safety, Health apps, foreground service video), demo logins.
+
 ## Rollback ka asar
 28 Oct ko `working` ko `develop` (`4ccacdd`) par wapas kiya gaya. D-61 … D-79 ka kaam (logger D-75, rest D-79, activity detail D-69, invite links D-70, meal-plan totals D-71, form config D-68, Progress weeks D-74, dark theme D-78, ...) sirf `/mnt/project-files/backup-oct28/working-before-rollback-d059df1.bundle` me hai. Jo items upar ⬜ hain par pehle bane the, unhe bundle se wapas laya ja sakta hai (Probid ki haan par).
 

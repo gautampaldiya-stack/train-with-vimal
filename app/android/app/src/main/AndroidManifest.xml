@@ -1,9 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- ClientPermissions board: notifications, camera, photos -->
+    <!-- ClientPermissions board: notifications, camera, photos. Photos need no permission on Android 13+: the app
+         opens the system photo picker (Play Store photo policy), so READ_MEDIA_IMAGES is not asked for. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.CAMERA"/>
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>
     <!-- exact "Rest is over" time when the phone allows it; else a few seconds late (tracker G48) -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
@@ -15,6 +15,7 @@
     <application
         android:label="Train With Vimal"
         android:name="${applicationName}"
+        android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher">
         <activity
             android:name=".MainActivity"

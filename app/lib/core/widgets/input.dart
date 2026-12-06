@@ -191,7 +191,13 @@ class AppCheckbox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => GestureDetector(
-        onTap: onChanged == null ? null : () => onChanged!(!value),
+        // a small tick under the finger, like the phone's own switches
+        onTap: onChanged == null
+            ? null
+            : () {
+                HapticFeedback.selectionClick();
+                onChanged!(!value);
+              },
         child: MouseRegion(
           cursor: onChanged == null ? MouseCursor.defer : SystemMouseCursors.click,
           child: Container(

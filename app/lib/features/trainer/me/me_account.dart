@@ -204,7 +204,53 @@ class _MeAccountTabState extends State<MeAccountTab> {
         ),
       ),
     );
-    return MeColumns(leftFlex: 16, rightFlex: 10, left: [pw, devices], right: [nts, look]);
+    // Store rule: every account can ask for its deletion from inside the app. The owner's account is the gym.
+    final me = Services.session.me;
+    final asked = me?.json['deletion_requested_at'] != null;
+    final del = MeCard(
+      title: 'Delete account',
+      sub: asked ? 'You asked. The owner moves your clients to another coach, then removes your account.' : 'The owner moves your clients to another coach, then removes your account and login.',
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: asked
+              ? AppButton('Cancel my request', expand: phone, onPressed: () => _delete(false))
+              : AppButton('Ask to delete my account', kind: BtnKind.danger, expand: phone, onPressed: () => _delete(true)),
+        ),
+      ),
+    );
+    return MeColumns(leftFlex: 16, rightFlex: 10, left: [pw, devices, if (me?.role == Role.trainer) del], right: [nts, look]);
+  }
+
+  bool _deleting = false;
+  Future<void> _delete(bool ask) async {
+    if (_deleting) return;
+    if (ask &&
+        !await confirmAction(context,
+            title: 'Ask to delete your account?',
+            body: 'The owner gets your request. Your clients move to another coach first, then your account and login are removed.',
+            confirm: 'Ask to delete',
+            danger: true)) {
+      return;
+    }
+    _deleting = true;
+    try {
+      if (ask) {
+        final r = await Services.api.post<Map<String, dynamic>>('auth/account/delete/');
+        Services.session.patchMe({'deletion_requested_at': r['deletion_requested_at']});
+      } else {
+        await Services.api.delete('auth/account/delete/');
+        Services.session.patchMe({'deletion_requested_at': null});
+      }
+      if (!mounted) return;
+      setState(() {});
+      showToast(context, ask ? 'Request sent' : 'Request cancelled', sub: ask ? 'The owner will get back to you' : 'Your account stays', kind: ToastKind.ok);
+    } on ApiError catch (e) {
+      if (mounted) showToast(context, 'Could not do it', sub: e.message, kind: ToastKind.err);
+    } finally {
+      _deleting = false;
+    }
   }
 
   /// Saved at once; the whole app switches (AppTheme listens to the session).

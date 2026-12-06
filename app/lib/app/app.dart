@@ -23,7 +23,11 @@ class TwvApp extends StatelessWidget {
         // a mouse wheel over a chips / tabs row scrolls it sideways (Probid 1 Dec)
         scrollBehavior: const AppScrollBehavior(),
         // The tab title follows the page ("My clients · Train With Vimal"); this Title sits under the app's own, so it wins.
-        builder: (context, child) => _PageTitle(child: ToastHost(child: NotificationToasts(child: child ?? const SizedBox()))),
+        // The phone's "bigger text" setting is followed up to 1.3x; past that the rows and buttons break (store check).
+        builder: (context, child) => MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.3,
+          child: _PageTitle(child: ToastHost(child: NotificationToasts(child: child ?? const SizedBox()))),
+        ),
       ),
       );
 }

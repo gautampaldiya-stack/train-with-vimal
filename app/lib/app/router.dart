@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/cupertino.dart' show CupertinoPage;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -278,7 +280,7 @@ final appRouter = GoRouter(
     GoRoute(path: '/', builder: (_, _) => const SizedBox()),
     GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
     // Privacy policy / Terms of use from the sign-in pages, signed in or not (Probid 5 Dec: a page, not a sheet)
-    GoRoute(path: '/legal/:kind', builder: (_, st) => ClientLegalScreen(kind: st.pathParameters['kind'] == 'terms' ? 'terms' : 'privacy', public: true)),
+    GoRoute(path: '/legal/:kind', builder: (_, st) => ClientLegalScreen(kind: const {'terms': 'terms', 'delete-account': 'delete'}[st.pathParameters['kind']] ?? 'privacy', public: true)),
     GoRoute(path: '/pending', builder: (_, _) => const PendingScreen()),
     // Checklist and done are separate pages, not children of /setup: a child route
     // would keep a hidden step page (and its own load) underneath.
@@ -356,6 +358,12 @@ Widget _statusSafe(GoRouterState st, Widget child) {
 Page<void> _page(GoRouterState st, Widget child) {
   final sub = st.uri.pathSegments.length > 1;
   if (!sub) _tabMove(st);
+  // iPhone: a page opened over another is the system's own page, so a swipe from the left edge goes back (and a
+  // page with unsaved changes, PopScope, still stops it). Tabs and every other platform keep the app's slide.
+  if (sub && !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS && _phoneWide()) {
+    final bg = Services.session.me?.role == Role.client ? AppColors.caBg : AppColors.panel;
+    return CupertinoPage<void>(key: ValueKey(st.matchedLocation), child: ColoredBox(color: bg, child: _statusSafe(st, child)));
+  }
   return CustomTransitionPage<void>(
     // one key per place: go_router's own key is the pattern (`/:section`), so every tab was the same page and a tab
     // change swapped it in place with no transition at all (the blink, Probid 18 Nov)
