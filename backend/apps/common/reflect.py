@@ -139,6 +139,44 @@ def _send(clients, actor):
             send_to_user(sid, "client_changed", {"client": str(cid), "kinds": k})
 
 
+# Probid 2026-12-07: what a client logs (food, water, workout, check-in, habit, weight, photos…) shows at once on
+# their other devices and in their coach's / the admin's screens. Paths under /me/ that are not news to anyone:
+_QUIET = {"account", "exercise-prefs", "home", "reminders", "data-export", "staff-notifications", "activity",
+          "library", "compare", "report", "trainer", "sessions"}
+
+
+def client_wrote(request, response):
+    """End of a client's successful write under /api/v1/me/: `data_changed` {kinds} to the client (every device,
+    the one that wrote it too: its other pages reload) and `client_changed` {client, kinds} to their trainer and
+    the admins. Best effort, never breaks the request."""
+    try:
+        if request.method in ("GET", "HEAD", "OPTIONS") or response is None or response.status_code >= 400:
+            return
+        parts = request.path.split("/me/", 1)
+        if len(parts) != 2 or not parts[0].endswith("/api/v1"):
+            return
+        u = getattr(request, "user", None)
+        if not getattr(u, "is_authenticated", False) or getattr(u, "role", "") != "client":
+            return
+        head = parts[1].split("/", 1)[0]
+        if not head or head in _QUIET:
+            return
+        kind = {"food": "food", "food-log": "food", "foods": "food", "workouts": "workout", "train": "workout",
+                "checkins": "checkin", "submissions": "checkin", "forms": "checkin", "habits": "habit",
+                "supplements": "habit", "measurements": "progress", "weights": "progress", "photos": "progress",
+                "progress": "progress", "onboarding": "profile", "package": "package"}.get(head, head)
+        from apps.accounts.models import User
+        from apps.notifications.realtime import send_to_user
+
+        send_to_user(u.id, "data_changed", {"kinds": [kind]})
+        prof = getattr(u, "client_profile", None)
+        admins = set(User.objects.filter(role="admin", status="active").values_list("id", flat=True))
+        for sid in admins | ({prof.trainer_id} if prof is not None and prof.trainer_id else set()):
+            send_to_user(sid, "client_changed", {"client": str(u.id), "kinds": [kind]})
+    except Exception:
+        log.exception("reflect: client_wrote")
+
+
 # ─────────────────────────────── which saves count
 
 def _connect():

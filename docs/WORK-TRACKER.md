@@ -775,6 +775,16 @@ Remaining me ye **abhi code me nahi** hai (`bpm`, `Circuit`, `Swap days`, `Send 
 8. ❓ Kam se kam umar 18+? iPad ya sirf iPhone? Play account personal ya organization?
 9. ⬜ Probid: Play Console / Apple account, keystore, store listing, forms (Data safety, Health apps, foreground service video), demo logins.
 
+### W. Live state + offline + Replace + splash (Probid 7 Dec, D-112)
+1. ✅ Kuch bhi log / change ho (client, coach, admin): Home, Food, Progress, Habits, Check-ins, Train turant update; coach / admin client profile live.
+2. ✅ Save fail: "not saved" bar + Retry / Discard + toast + phone notification; kabhi "logged" nahi jab save nahi hua (offline par "Saved offline").
+3. ✅ Food "Opens at 4:30 pm" lock hataya, koi bhi meal kabhi bhi.
+4. ✅ Food: Skip + "Replace with another food" (skip + naya food ek save me).
+5. ✅ Offline: food, water, workout, check-in, habits phone par save; "Saved offline" bar (aaj / kal) + badge; net aate hi sync.
+6. ✅ Bug fix: cache se khule page par "Ate this" read-only error se chupchap fail.
+7. ✅ Start splash: logo + loading ring + text, smooth fade.
+8. ⬜ Phone par test (Android notification, offline airplane mode); splash text Probid confirm kare.
+
 ## Rollback ka asar
 28 Oct ko `working` ko `develop` (`4ccacdd`) par wapas kiya gaya. D-61 … D-79 ka kaam (logger D-75, rest D-79, activity detail D-69, invite links D-70, meal-plan totals D-71, form config D-68, Progress weeks D-74, dark theme D-78, ...) sirf `/mnt/project-files/backup-oct28/working-before-rollback-d059df1.bundle` me hai. Jo items upar ⬜ hain par pehle bane the, unhe bundle se wapas laya ja sakta hai (Probid ki haan par).
 

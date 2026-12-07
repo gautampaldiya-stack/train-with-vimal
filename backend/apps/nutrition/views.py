@@ -667,8 +667,6 @@ class MyMealActionView(APIView):
         today = timezone.localdate()
         if op in ("portions", "swap", "option") and day < today - timedelta(days=1):
             raise serializers.ValidationError("Swaps and portions only apply to today.")
-        if op not in ("unlog", "unskip", "photo"):  # undo and photos only touch what was already logged
-            services.check_meal_open(meal, day)
         plan = mp.followed
         if op == "eat":
             # optional: pictures of the meal as data URLs (works offline); `photos` (up to 4, Probid 2026-10-31) or one `photo`
@@ -855,7 +853,11 @@ class MyFoodLogViewSet(mixins.CreateModelMixin, mixins.DestroyModelMixin, viewse
         if food and not d.get("unit") and name and name != "g":  # Undo of a deleted entry sends the unit by name
             d["unit"] = food.units.filter(name=name).first()
         day = sync_day(request.data.get("date"))
-        e = services.log_food(request.user, day=day, **{k: v for k, v in d.items()})
+        replaces = d.pop("replaces", None)
+        if replaces:
+            e = services.replace_food(request.user, day=day, item_id=replaces, **d)
+        else:
+            e = services.log_food(request.user, day=day, **{k: v for k, v in d.items()})
         if request.data.get("logged_at"):
             e.logged_at = sync_time(request.data["logged_at"])
             e.save(update_fields=["logged_at"])

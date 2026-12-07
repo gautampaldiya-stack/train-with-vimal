@@ -25,8 +25,13 @@ import 'food_sheets.dart' show fdError;
 /// foods and yours, + adds one to the picked meal at once (through the outbox, so it works offline). Quick add
 /// takes just the numbers; Create custom food saves one to My foods. Every number can be typed.
 class FoodLogScreen extends StatefulWidget {
-  const FoodLogScreen({super.key, this.meal, this.at, this.date});
+  const FoodLogScreen({super.key, this.meal, this.at, this.date, this.replace, this.replaceName});
   final String? meal;
+
+  /// Replace (Probid 7 Dec 2026, `?replace=<meal item id>&rname=Curd`): the first food added takes that planned
+  /// food's place; the server skips it in the same save.
+  final int? replace;
+  final String? replaceName;
 
   /// "Other time" (`?meal=Evening chai&at=16:30`): eaten outside the meal times.
   final String? at;
@@ -80,6 +85,7 @@ class _FoodLogScreenState extends State<FoodLogScreen> {
   String _tab = 'All';
   bool _all = false;
   String? _meal;
+  int? _replace; // the planned food still to be replaced (cleared once the first food is sent)
   bool _off = false;
 
   /// Add to → Other time: the time it was eaten (today), and [_meal] is its name. Always off-plan.
@@ -117,6 +123,7 @@ class _FoodLogScreenState extends State<FoodLogScreen> {
   void initState() {
     super.initState();
     _meal = widget.meal;
+    _replace = widget.replace;
     final hm = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(widget.at ?? '');
     if (hm != null) {
       final n = DateTime.now();
@@ -180,18 +187,12 @@ class _FoodLogScreenState extends State<FoodLogScreen> {
 
   FMeal? _mealOf(String name) => day.data?.meals.where((m) => m.name == name).firstOrNull;
 
-  bool _isLocked(String name) {
-    final m = _mealOf(name);
-    return m != null && m.open && m.locked;
-  }
-
   String get meal {
     if (_at != null) return _meal ?? 'Other time';
-    // a meal not open yet (Log more from its card, ?meal=) is never the target: the next open one is (Probid 2026-11-03)
-    if (_meal != null && _mealNames.contains(_meal) && !_isLocked(_meal!)) return _meal!;
+    if (_meal != null && _mealNames.contains(_meal)) return _meal!;
     final ms = day.data?.meals ?? const <FMeal>[];
-    // the first meal still open and not locked; else the latest one already open (logged), never a locked one
-    final open = ms.where((m) => m.open && !m.locked).firstOrNull ?? ms.where((m) => !m.locked).lastOrNull;
+    // the first meal still open; else the last one (Probid 7 Dec 2026: any meal, any time)
+    final open = ms.where((m) => m.open).firstOrNull ?? ms.lastOrNull;
     return open?.name ?? (ms.isNotEmpty ? ms.first.name : (_meal ?? 'Snack'));
   }
 
@@ -289,9 +290,24 @@ class _FoodLogScreenState extends State<FoodLogScreen> {
       if (at != null) ...{'other_time': true, 'logged_at': at.toUtc().toIso8601String()},
       ...body,
     };
+    final rep = _at == null ? _replace : null;
+    if (rep != null) full['replaces'] = rep;
     try {
       final send = {...full}..removeWhere((k, _) => k.startsWith('_'));
+      // what the Food page shows for it while it waits offline (the server ignores it)
+      send['preview'] = {
+        'name': body['name'] ?? title.replaceFirst(RegExp(r' added to .*$'), ''),
+        'quantity': body['quantity'] ?? 1,
+        'unit': body['unit_name'] ?? 'serving',
+        'kcal': body['_kcal'] ?? body['kcal'] ?? 0,
+        'protein': body['_protein'] ?? body['protein'] ?? 0,
+        'carbs': body['_carbs'] ?? body['carbs'] ?? 0,
+        'fat': body['_fat'] ?? body['fat'] ?? 0,
+        'source': _offNow ? 'off_plan' : 'quick_add',
+        if (rep != null) 'swapped_from': widget.replaceName ?? '',
+      };
       final r = await Services.outbox.enqueue('POST', 'me/food-log/', send, tag: 'food:log:add');
+      if (rep != null) _replace = null; // sent (or saved offline): the next foods are just added
       if (!mounted) return null;
       FEntry? added;
       if (r is Map) {
@@ -314,6 +330,7 @@ class _FoodLogScreenState extends State<FoodLogScreen> {
           'source': _offNow ? 'off_plan' : 'quick_add',
           'reason': _offNow ? _why : '',
           'food': body['food'],
+          if (rep != null) 'swapped_from': widget.replaceName ?? '',
         });
         _pending.add(added);
       }
@@ -334,11 +351,6 @@ class _FoodLogScreenState extends State<FoodLogScreen> {
   Future<void> _addSelected() async {
     if (_sel.isEmpty) return;
     final m = meal, picks = [..._sel];
-    if (_at == null && _isLocked(m)) {
-      // every meal still locked: say when, keep the picked foods
-      showToast(context, '$m ${_mealOf(m)!.opensLine.toLowerCase()}', sub: 'Your foods stay picked. Add them then, or pick Other time.', kind: ToastKind.info);
-      return;
-    }
     // a meal already logged: ask before adding to it (Probid 2026-11-03)
     if (_at == null && (_mealOf(m)?.logged ?? false)) {
       final n = picks.length, k = picks.fold(0, (a, x) => a + x.kcal);
@@ -363,7 +375,8 @@ class _FoodLogScreenState extends State<FoodLogScreen> {
     if (!mounted) return;
     final k = picks.fold(0, (a, x) => a + x.kcal);
     setState(() {});
-    showToast(context, picks.length == 1 ? '${picks.first.name} added to $m' : '${picks.length} foods added to $m',
+    final replaced = widget.replace != null && _replace == null ? widget.replaceName : null;
+    showToast(context, replaced != null ? '$replaced replaced with ${picks.length == 1 ? picks.first.name : '${picks.length} foods'}' : (picks.length == 1 ? '${picks.first.name} added to $m' : '${picks.length} foods added to $m'),
         sub: '+${inNum(k)} kcal${_offNow ? ' · marked off-plan' : ''}', kind: ToastKind.ok, action: 'Undo', onAction: () {
       for (final e in done) {
         _remove(e, toast: false);
@@ -709,6 +722,14 @@ class _FoodLogScreenState extends State<FoodLogScreen> {
             ),
           ),
         ),
+        if (_replace != null && (widget.replaceName ?? '').isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Row(mainAxisSize: MainAxisSize.min, spacing: 5, children: [
+              AppIcon(AppIcons.swap, size: 13, color: AppColors.accentText),
+              Flexible(child: CutText('Replacing ${widget.replaceName} · it will be skipped', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12, W.w6, color: AppColors.accentText))),
+            ]),
+          ),
         if (_at != null)
           Hover(
             onTap: _otherSheet,
@@ -725,7 +746,6 @@ class _FoodLogScreenState extends State<FoodLogScreen> {
     final add = _added(name, other: false);
     if (add.isNotEmpty) return '${inNum(add.fold(0, (a, e) => a + e.kcal))} kcal added now';
     final m = _mealOf(name);
-    if (m != null && m.open && m.locked) return '${m.opensLine} · you can add to it from then';
     return m == null ? 'Nothing added yet' : 'Plan: ${m.foods}';
   }
 
@@ -788,11 +808,6 @@ class _FoodLogScreenState extends State<FoodLogScreen> {
   }
 
   void _pickMeal(String n) {
-    final m = _mealOf(n);
-    if (m != null && m.open && m.locked) {
-      showToast(context, '$n ${m.opensLine.toLowerCase()}', sub: 'Pick another meal, or Other time for something eaten outside your meals.', kind: ToastKind.info);
-      return;
-    }
     _setMeal(n);
   }
 

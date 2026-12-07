@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/api/api_error.dart';
 import '../../../core/icons/app_icons.dart';
 import '../../../core/theme/theme.dart';
+import '../../../core/widgets/sync_bar.dart';
 import '../../../core/widgets/animated_rows.dart';
 import '../../../core/widgets/client.dart';
 import '../../../core/widgets/skeleton.dart';
@@ -694,8 +695,7 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
         : m.partly
         ? '${ateLine[0].toUpperCase()}${ateLine.substring(1)} so far'
         : m.line;
-    final lock = d.isToday && m.open && m.locked;
-    final swaps = today && m.open && d.allowSwaps && !lock;
+    final swaps = today && m.open && d.allowSwaps;
     final (AppIconData, Color, Color) tile = m.logged
         ? (AppIcons.checkCircle, AppColors.okBg, AppColors.okText)
         : m.skipped || (_past(d) && !m.logged)
@@ -721,10 +721,16 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
               Text(m.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(15.5, W.w8)),
               Text(m.logged || m.skipped || m.partly ? line : '${mealTime(m.timeRaw)} · ${inNum(m.kcal)} kcal',
                   maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.s(12.5, W.w5, color: AppColors.muted)),
+              // logged / skipped on this phone while offline: it syncs when the phone is back online
+              OfflineWatch(
+                pathPart: 'me/food/meals/${m.id}/',
+                day: ymd(d.date),
+                builder: (_, w) => w ? const Padding(padding: EdgeInsets.only(top: 4), child: OfflinePill(small: true)) : const SizedBox.shrink(),
+              ),
             ]),
           ),
           fdPill(pill),
-          if (today) CaIconBtn(AppIcons.dots, tooltip: 'Meal options', onTap: () => lock ? _lockedToast(m) : _menu(m)),
+          if (today) CaIconBtn(AppIcons.dots, tooltip: 'Meal options', onTap: () => _menu(m)),
         ]),
         // what the meal gives, as three small coloured chips (not one grey line)
         if (!m.logged && !m.skipped && !m.partly)
@@ -751,10 +757,8 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
             for (final p in m.photos) FdPhoto(p, name: m.name, size: 44, group: m.photos),
             Expanded(child: Text('${m.photos.length} ${m.photos.length == 1 ? 'photo' : 'photos'}', style: AppText.s(12, W.w6, color: AppColors.muted))),
           ]),
-        // Before 30 min ahead of the meal nothing can be logged, skipped or changed (Probid 2026-10-30).
-        if (lock)
-          _lockedBar(m)
-        else if (today && m.open)
+        // Any meal can be logged at any time (Probid 7 Dec 2026: no "Opens at" lock any more).
+        if (today && m.open)
           Row(spacing: 8, children: [
             Expanded(child: fdBtn('Edit portions', () => showPortionsSheet(context, c, m), icon: AppIcons.edit)),
             Expanded(
@@ -809,6 +813,10 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
             // on its own line, never cut off next to the Edited badge (Probid 2026-11-03)
             if (it.swappedFrom.isNotEmpty)
               Text('Swapped from ${it.swappedFrom}', style: AppText.s(12, W.w6, color: AppColors.accentText)),
+            // Replace: the food logged in its place (Probid 7 Dec 2026)
+            if (it.state == 'skipped')
+              for (final r in d.log.where((e) => e.swappedFrom == it.name && e.mealName == m.name))
+                Text('Replaced with ${r.name}', style: AppText.s(12, W.w6, color: AppColors.accentText)),
           ]),
         ),
         // a logged meal shows Eaten on each food it counted too (Probid 2026-10-30)
@@ -826,23 +834,13 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
   }
 
   /// A meal not open yet: what she sees in place of Edit portions · Mark as eaten.
-  Widget _lockedBar(FMeal m) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-    decoration: BoxDecoration(color: AppColors.sub, borderRadius: BorderRadius.circular(10)),
-    child: Row(spacing: 8, children: [
-      AppIcon(AppIcons.lock, size: 15, color: AppColors.muted),
-      Expanded(child: Text('${m.opensLine} · you can log it from then', style: AppText.s(12.5, W.w6, color: AppColors.text2))),
-    ]),
-  );
-
-  void _lockedToast(FMeal m) => showToast(context, '${m.name} ${m.opensLine.toLowerCase()}', sub: 'You can log, skip or change it from 30 min before its time.', kind: ToastKind.info);
 
   /// One food, like a food on Log food (Probid 2026-10-30): the amount (a stepper on today, Save portion when
   /// changed), what the coach planned, four macro boxes, then on today what she can do with it: Ate this · Skip this
   /// food · Not logged yet · Set to default · Swap food · Had something else.
   void _itemMenu(FoodDay d, FMeal m, FItem it, {required bool swaps}) {
     final q = ValueNotifier(it.quantity);
-    final canEdit = (d.isToday || d.isYesterday) && !m.skipped && !(m.open && m.locked);
+    final canEdit = (d.isToday || d.isYesterday) && !m.skipped;
     showAppSheet(
       context,
       listen: q,
@@ -883,16 +881,15 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
               })),
             ]),
         ]);
-        if (!(d.isToday || d.isYesterday) || (m.open && m.locked)) {
-          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
-            details,
-            if (d.isToday) fdCap('${m.opensLine}. You can log, skip or swap it from then.'),
-          ]);
-        }
+        if (!(d.isToday || d.isYesterday)) return details;
       void go(Future<void> Function() f) {
         Navigator.of(ctx).pop();
-        f().catchError((Object e) {
-          if (mounted && e is ApiError) fdError(context, e);
+        f().catchError((Object e, StackTrace st) {
+          if (mounted && e is ApiError) {
+            fdError(context, e);
+          } else {
+            debugPrint('Food action failed: $e\n$st'); // never silent (Probid 7 Dec 2026)
+          }
         });
       }
 
@@ -927,10 +924,12 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
         details,
         const SizedBox(height: 6),
         for (final (i, r) in rows.indexed) FdMenuItem(first: i == 0, icon: r.$1, title: r.$2, sub: r.$3, danger: r.$4, onTap: () => go(r.$5)),
-        FdMenuItem(icon: AppIcons.search, title: 'Had something else', sub: 'Log what you ate instead', onTap: () {
+        // Replace (Probid 7 Dec 2026): pick another food; it is logged in this meal and this one is skipped, in one
+        // save on the server (before, a separate skip went first and could be lost on its own).
+        FdMenuItem(icon: AppIcons.replace, title: 'Replace with another food', sub: '${it.name} is skipped, the food you pick is added', onTap: () {
           Navigator.of(ctx).pop();
-          if (it.state != 'skipped') _item(m, it, 'skip').catchError((_) {});
-          context.go('/food/log?meal=${Uri.encodeComponent(m.name)}');
+          context.go('/food/log?meal=${Uri.encodeComponent(m.name)}${d.isYesterday ? '&date=${ymd(d.date)}' : ''}'
+              '&replace=${it.item}&rname=${Uri.encodeComponent(it.name)}');
         }),
       ]);
     },
@@ -1092,7 +1091,7 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
           ], strike: true),
         if (xs.isNotEmpty)
           group('Added outside the plan', AppColors.amberBg, AppColors.amberText, AppColors.amberSolid, [
-            for (final e in xs) (e.name, '${e.amount}${e.reason.isEmpty ? '' : ' · ${e.reason}'}', e.kcal, e.protein, e.carbs, e.fat, e.source == 'off_plan' ? 'Off-plan' : null),
+            for (final e in xs) (e.name, '${e.amount}${e.swappedFrom.isEmpty ? '' : ' · instead of ${e.swappedFrom}'}${e.reason.isEmpty ? '' : ' · ${e.reason}'}', e.kcal, e.protein, e.carbs, e.fat, e.source == 'off_plan' ? 'Off-plan' : null),
           ]),
         if (m.photos.isNotEmpty)
           Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
@@ -1257,11 +1256,12 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
                           Flexible(child: CutText(e.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13.5, W.w7))),
                           if (e.source == 'off_plan') fdTag('Off-plan', amber: true),
                         ]),
-                        CutText('${e.amount}${e.reason.isEmpty ? '' : ' · ${e.reason}'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12, W.w4, color: AppColors.muted)),
+                        CutText('${e.amount}${e.swappedFrom.isEmpty ? '' : ' · instead of ${e.swappedFrom}'}${e.reason.isEmpty ? '' : ' · ${e.reason}'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12, W.w4, color: AppColors.muted)),
                         fdMacros(e.protein, e.carbs, e.fat),
                       ]),
                     ),
-                    fdPill('Eaten', small: true),
+                    // added offline, still on its way (Probid 7 Dec 2026)
+                    if (e.id.startsWith('local-')) const OfflinePill(small: true) else fdPill('Eaten', small: true),
                     Text('${inNum(e.kcal)} kcal', style: AppText.s(12, W.w7, color: AppColors.text2)),
                   ]),
                 ),

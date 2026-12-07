@@ -1277,11 +1277,10 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
           const Spacer(),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(color: m.locked ? AppColors.sub : AppColors.accentSoft, borderRadius: BorderRadius.circular(99)),
+            decoration: BoxDecoration(color: AppColors.accentSoft, borderRadius: BorderRadius.circular(99)),
             child: Row(mainAxisSize: MainAxisSize.min, spacing: 4, children: [
-              AppIcon(AppIcons.clock, size: 12, color: m.locked ? AppColors.muted : AppColors.accentText),
-              Text(m.locked ? 'Opens ${clock(m.opensAt!)}' : mealTime(m.time),
-                  style: AppText.s(11.5, W.w7, color: m.locked ? AppColors.muted : AppColors.accentText)),
+              AppIcon(AppIcons.clock, size: 12, color: AppColors.accentText),
+              Text(mealTime(m.time), style: AppText.s(11.5, W.w7, color: AppColors.accentText)),
             ]),
           ),
         ]),
@@ -1311,7 +1310,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
               Flexible(child: Text('$logged of ${d.meals.length} logged', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(11.5, W.w6, color: AppColors.muted))),
             ]),
           ),
-          chSm(m.locked ? 'View meal' : 'Ate it', go, icon: m.locked ? null : AppIcons.check, kind: m.locked ? CaBtnKind.out : CaBtnKind.dark),
+          chSm('Ate it', go, icon: AppIcons.check, kind: CaBtnKind.dark),
         ]),
       ]),
     );

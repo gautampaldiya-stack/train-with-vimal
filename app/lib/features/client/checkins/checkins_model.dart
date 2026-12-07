@@ -8,11 +8,14 @@ import '../../../app/services.dart';
 import '../../../core/api/api_error.dart';
 import '../home/home_model.dart' show clock, dayShort, inNum, litres;
 import '../../../app/units.dart';
+import '../../../core/live/fresh.dart';
 
 /// Check-ins page (`GET me/checkins/?tab=&before=`): the daily and weekly cards, the numbers on top and
 /// past check-ins. Sending, editing and Undo go through the outbox, so they work offline too.
 class CheckinsController extends SafeNotifier {
   CheckinsController() {
+    // saved anywhere (another page, another device, the coach), or the app back in front: load again (Probid 7 Dec 2026)
+    _fresh = Fresh.on(load);
     _sent = () {
       if (Services.outbox.pending.value == 0 && _dirty) {
         _dirty = false;
@@ -27,6 +30,8 @@ class CheckinsController extends SafeNotifier {
       if (r.error == null && data != null) load();
     });
   }
+
+  late final StreamSubscription<String> _fresh;
 
   static const _cacheKey = 'me/checkins';
   late final VoidCallback _sent;
@@ -96,6 +101,7 @@ class CheckinsController extends SafeNotifier {
 
   @override
   void dispose() {
+    _fresh.cancel();
     Services.outbox.pending.removeListener(_sent);
     _plan?.cancel();
     _results.cancel();

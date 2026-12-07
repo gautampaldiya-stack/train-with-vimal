@@ -393,6 +393,8 @@ class LogFoodSerializer(serializers.Serializer):
     reason = serializers.ChoiceField(choices=["", "Ate out", "Party", "Travelling"], required=False, default="")
     # Add to → Other time: meal_name is the name the client gave ("Evening chai"), logged_at the time they picked
     other_time = serializers.BooleanField(required=False, default=False)
+    # Replace (Probid 2026-12-07): the planned food (MealItem id) this one replaces: it is skipped in the same save
+    replaces = serializers.IntegerField(required=False, allow_null=True, min_value=1)
 
     def validate(self, attrs):
         if not attrs.get("food") and not attrs.get("kcal"):

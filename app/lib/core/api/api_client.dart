@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
+import '../live/fresh.dart';
 import 'api_error.dart';
 import 'config.dart';
 import 'token_store.dart';
@@ -106,27 +107,34 @@ class Api {
     }
   }
 
+  /// A write: once it went through, the pages that show data load again (Probid 7 Dec 2026).
+  Future<T> _write<T>(String path, Future<Response> Function() f) async {
+    final r = await _run<T>(f);
+    Fresh.ping('write:$path');
+    return r;
+  }
+
   Future<T> get<T>(String path, {Map<String, dynamic>? query}) => _run(() => _dio.get(path, queryParameters: _clean(query)));
 
-  Future<T> post<T>(String path, [Object? data, String? idempotencyKey, bool auth = true]) => _run(() => _dio.post(path,
+  Future<T> post<T>(String path, [Object? data, String? idempotencyKey, bool auth = true]) => _write(path, () => _dio.post(path,
       data: data, options: Options(headers: {'Idempotency-Key': ?idempotencyKey}, extra: {'auth': auth})));
 
   /// A file upload that reports how far it got (0 → 1).
-  Future<T> upload<T>(String path, Object data, {void Function(double)? onProgress}) => _run(() => _dio.post(path,
+  Future<T> upload<T>(String path, Object data, {void Function(double)? onProgress}) => _write(path, () => _dio.post(path,
       data: data, onSendProgress: onProgress == null ? null : (sent, total) => total > 0 ? onProgress(sent / total) : null));
 
   Future<T> put<T>(String path, [Object? data, String? idempotencyKey]) =>
-      _run(() => _dio.put(path, data: data, options: Options(headers: {'Idempotency-Key': ?idempotencyKey})));
+      _write(path, () => _dio.put(path, data: data, options: Options(headers: {'Idempotency-Key': ?idempotencyKey})));
 
   Future<T> patch<T>(String path, [Object? data, String? idempotencyKey]) =>
-      _run(() => _dio.patch(path, data: data, options: Options(headers: {'Idempotency-Key': ?idempotencyKey})));
+      _write(path, () => _dio.patch(path, data: data, options: Options(headers: {'Idempotency-Key': ?idempotencyKey})));
 
   Future<T> delete<T>(String path, [Object? data, String? idempotencyKey]) =>
-      _run(() => _dio.delete(path, data: data, options: Options(headers: {'Idempotency-Key': ?idempotencyKey})));
+      _write(path, () => _dio.delete(path, data: data, options: Options(headers: {'Idempotency-Key': ?idempotencyKey})));
 
   /// Raw request used by the offline outbox (keeps its own key).
   Future<dynamic> send(String method, String path, Object? data, String key) =>
-      _run(() => _dio.request(path, data: data, options: Options(method: method, headers: {'Idempotency-Key': key})));
+      _write(path, () => _dio.request(path, data: data, options: Options(method: method, headers: {'Idempotency-Key': key})));
 
   Future<Response<List<int>>> download(String path, {Map<String, dynamic>? query}) =>
       _dio.get<List<int>>(path, queryParameters: _clean(query), options: Options(responseType: ResponseType.bytes));

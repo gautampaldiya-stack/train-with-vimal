@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:sembast/sembast.dart';
 
 import 'local_db.dart';
@@ -6,9 +8,13 @@ import 'local_db.dart';
 class ReadCache {
   final _store = stringMapStoreFactory.store('cache');
 
+  /// A fresh, changeable copy: sembast hands back read-only maps, and pages change what they show at once (a meal
+  /// marked eaten). On a page opened offline from this copy that threw "read only" and the tap was lost, while the
+  /// toast already said "logged" (Probid 7 Dec 2026).
   Future<dynamic> read(String key) async {
     final r = await _store.record(key).get(await LocalDb.open());
-    return r?['v'];
+    final v = r?['v'];
+    return v == null ? null : jsonDecode(jsonEncode(v));
   }
 
   Future<void> write(String key, dynamic value) async =>

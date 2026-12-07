@@ -8,11 +8,14 @@ import 'package:intl/intl.dart';
 import '../../../app/services.dart';
 import '../../../core/api/api_error.dart';
 import '../home/home_model.dart' show hoursMin, inNum, litres;
+import '../../../core/live/fresh.dart';
 
 /// Habits & supplements (`GET me/habits/?date=`): the picked day, its Mon–Sun week grid and every
 /// write the page makes. Writes change the screen at once and go through the outbox (offline too).
 class HabitsController extends SafeNotifier {
   HabitsController() {
+    // saved anywhere (another page, another device, the coach), or the app back in front: load again (Probid 7 Dec 2026)
+    _fresh = Fresh.on(load);
     _sent = () {
       if (Services.outbox.pending.value == 0 && _dirty) {
         _dirty = false;
@@ -21,6 +24,8 @@ class HabitsController extends SafeNotifier {
     };
     Services.outbox.pending.addListener(_sent);
   }
+
+  late final StreamSubscription<String> _fresh;
 
   static const _cacheKey = 'me/habits';
   late final VoidCallback _sent;
@@ -37,6 +42,7 @@ class HabitsController extends SafeNotifier {
 
   @override
   void dispose() {
+    _fresh.cancel();
     Services.outbox.pending.removeListener(_sent);
     _plan?.cancel();
     super.dispose();
@@ -75,8 +81,14 @@ class HabitsController extends SafeNotifier {
     load();
   }
 
+  bool _again = false;
+
   Future<void> load() async {
-    if (_busy) return;
+    if (isDisposed) return;
+    if (_busy) {
+      _again = true; // asked again while loading: once more after this one, never keep the older answer
+      return;
+    }
     _busy = true;
     final d = day;
     try {
@@ -95,6 +107,10 @@ class HabitsController extends SafeNotifier {
       if (d == day) {
         _busy = false;
         notifyListeners();
+        if (_again) {
+          _again = false;
+          unawaited(load());
+        }
       }
     }
   }

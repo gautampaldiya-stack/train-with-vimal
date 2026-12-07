@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../core/api/api_client.dart';
 import '../core/api/api_error.dart';
 import '../core/api/token_store.dart';
+import '../core/live/fresh.dart';
 import '../core/offline/cache.dart';
 import '../core/offline/outbox.dart';
 import '../core/push/push.dart';
@@ -174,6 +175,8 @@ class Session extends ChangeNotifier {
     _syncRealtime();
     // Vimal changed this trainer's access: menus and buttons follow at once, no reload.
     _accessSub ??= Services.realtime.events.listen((e) {
+      // this client's data changed on another device / by the coach: pages load again (Probid 7 Dec 2026)
+      if (const {'data_changed', 'plan_updated', 'checkin_reviewed', 'session_booked'}.contains(e.event)) Fresh.ping('server:${e.event}');
       if (e.event == 'notification' && const ['access_changed', 'access_request_decided'].contains(e.payload['event']) && signedIn) {
         refreshMe().catchError((_) {});
       }

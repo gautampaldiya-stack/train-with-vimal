@@ -8,14 +8,19 @@ import '../../../app/services.dart';
 import '../../../app/units.dart';
 import '../../../core/api/api_error.dart';
 import '../home/home_model.dart';
+import '../../../core/live/fresh.dart';
 
 /// Data of the Train tab (`GET me/train/`): the week, today's workout with targets, last time and
 /// PRs, and the workout that is running. Kept in the read cache so the tab opens offline.
 class TrainController extends SafeNotifier {
   TrainController() {
+    // saved anywhere (another page, another device, the coach), or the app back in front: load again (Probid 7 Dec 2026)
+    _fresh = Fresh.on(load);
     _sub = Services.realtime.events.where((e) => _reloadOn.contains(e.event)).listen((_) => load());
     Services.outbox.pending.addListener(_sent);
   }
+
+  late final StreamSubscription<String> _fresh;
 
   /// Workout saves waiting in the outbox reached the server: reload so the tab shows them.
   int _pending = Services.outbox.pending.value;
@@ -63,6 +68,7 @@ class TrainController extends SafeNotifier {
 
   @override
   void dispose() {
+    _fresh.cancel();
     Services.outbox.pending.removeListener(_sent);
     _sub?.cancel();
     super.dispose();
@@ -77,8 +83,14 @@ class TrainController extends SafeNotifier {
     await load();
   }
 
+  bool _again = false;
+
   Future<void> load() async {
-    if (_busy) return;
+    if (isDisposed) return;
+    if (_busy) {
+      _again = true; // asked again while loading: once more after this one, never keep the older answer
+      return;
+    }
     _busy = true;
     try {
       final d = day;
@@ -95,6 +107,10 @@ class TrainController extends SafeNotifier {
     } finally {
       _busy = false;
       notifyListeners();
+      if (_again) {
+        _again = false;
+        unawaited(load());
+      }
     }
   }
 }

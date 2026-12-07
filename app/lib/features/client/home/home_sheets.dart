@@ -119,8 +119,6 @@ Future<void> showLogFoodSheet(BuildContext context, HomeController c, void Funct
                 Expanded(child: ChTwoLine(m.foods, '${m.name}, ${mealTime(m.time)} · ${inNum(m.kcal)} kcal', size: 13.5)),
                 if (m.eaten)
                   const ChOk('Logged')
-                else if (m.open && m.locked)
-                  Text('Opens ${clock(m.opensAt!)}', style: AppText.s(12, W.w6, color: AppColors.muted))
                 else if (m.open)
                   chSm('Ate it', () => eat(m)),
               ]),

@@ -132,28 +132,25 @@ def test_assigned_stays_the_planned_amount_after_a_portion_change(client_user):
     assert m["assigned"]["kcal"] == before and m["kcal"] > before  # "ate X of 259": the of stays what was assigned
 
 
-def test_a_meal_cannot_be_logged_before_it_opens(client_user, settings):
-    """Probid 2026-10-30: nothing before the meal's time; it opens 30 minutes before."""
-    from datetime import datetime, timedelta
+def test_a_meal_can_be_logged_any_time(client_user):
+    """Probid 2026-12-07: no "Opens at 4:30 pm" lock any more; a meal later today can be logged, skipped or added to."""
+    from datetime import timedelta
 
     from django.utils import timezone
 
     from apps.nutrition.models import Meal
 
-    settings.MEAL_OPEN_BEFORE_MINUTES = 30
     meal = _meal(client_user, n=1)
-    later = (timezone.localtime() + timedelta(hours=2)).time().replace(second=0, microsecond=0)
-    if later < timezone.localtime().time():  # past midnight: no "later today" to test with
-        return
+    later = (timezone.localtime() + timedelta(hours=3)).time().replace(second=0, microsecond=0)
     Meal.objects.filter(id=meal["id"]).update(time=later)
-    r = client_user.post(f"/api/v1/me/food/meals/{meal['id']}/eat/", {"date": _today()}, format="json")
-    assert r.status_code == 400 and "opens at" in str(r.json()).lower()
-    m = next(x for x in _day(client_user)["meals"] if x["id"] == meal["id"])
-    opens = datetime.fromisoformat(m["opens_at"].replace("Z", "+00:00"))
-    assert abs((timezone.localtime(opens) - (timezone.localtime() + timedelta(hours=2) - timedelta(minutes=30))).total_seconds()) < 120
-    Meal.objects.filter(id=meal["id"]).update(time=(timezone.localtime() + timedelta(minutes=20)).time())
-    if (timezone.localtime() + timedelta(minutes=20)).date() == timezone.localdate():
-        _act(client_user, meal, "eat")  # 20 minutes before: open
+    _, m = _act(client_user, meal, "eat")
+    assert m["pill"] == "logged" and "opens_at" not in m
+    _act(client_user, meal, "unlog")
+    _, m = _act(client_user, meal, "skip")
+    assert m["pill"] == "skipped"
+    r = client_user.post("/api/v1/me/food-log/", {"meal_name": meal["name"], "name": "Apple", "kcal": 80,
+                                                   "date": _today()}, format="json")
+    assert r.status_code == 201, r.content
 
 
 def test_swapped_food_planned_is_the_assigned_portion_not_the_food_default(client_user):

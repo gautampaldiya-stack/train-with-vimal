@@ -14,7 +14,9 @@ import '../../core/widgets/hover.dart';
 import '../../core/widgets/overlays.dart';
 import '../../core/widgets/responsive.dart';
 import '../../core/widgets/tooltip.dart';
+import '../../core/live/fresh.dart';
 import '../../core/live/live_notice.dart';
+import '../../core/widgets/sync_bar.dart';
 import '../../features/client/train/train_model.dart' show clockText;
 import '../../features/client/train/workout_model.dart' show WorkoutController, WorkoutFeel;
 import '../../features/client/train/workout_screen.dart' show WorkoutPanel, WorkoutScreen, openWorkout;
@@ -73,13 +75,29 @@ class _AppShellState extends State<AppShell> {
       };
     }
     ToastHost.sheets.addListener(_barChanged); // any bottom sheet open hides the tabs (Probid 2026-11-03, A1)
-    // A change saved offline that the server refused later: say so, it is not kept (before it went silently).
-    _refused = Services.outbox.results.where((r) => r.late && r.error != null && !r.error!.offline).listen((r) {
-      if (mounted) showToast(context, 'A change you made offline was not saved', sub: r.error!.message, kind: ToastKind.err);
+    // A change the server refused later or kept failing (Probid 7 Dec 2026): never silent. A toast with Retry, the
+    // sync bar keeps it until Retry / Discard, and the phone gets a notification (also when the app is in the back).
+    Services.outbox.onFailed = (it) {
+      if (mounted) {
+        showToast(context, '${it.label} not saved', sub: it.message, kind: ToastKind.err, action: 'Retry', onAction: () => Services.outbox.retry(it.id));
+      }
+      LiveNotice.message(title: '${it.label} not saved', body: '${it.message} Open the app and tap Retry.', route: it.route);
+    };
+    // Offline: the page may already have said "logged"; say what really happened (Probid 7 Dec 2026).
+    Services.outbox.onQueued = (it) {
+      if (!it.loud) return;
+      Timer(const Duration(milliseconds: 450), () {
+        if (mounted) showToast(context, 'Saved offline', sub: '${it.label} · it syncs when you are back online', kind: ToastKind.info);
+      });
+    };
+    // Back to the app (another app, the phone was locked): pages load again and waiting writes go.
+    _life = AppLifecycleListener(onResume: () {
+      Services.outbox.flush();
+      Fresh.ping('resume');
     });
   }
 
-  StreamSubscription? _refused;
+  AppLifecycleListener? _life;
 
   void _barChanged() {
     if (mounted) setState(() {});
@@ -89,7 +107,9 @@ class _AppShellState extends State<AppShell> {
   void dispose() {
     hideBottomBar.removeListener(_barChanged);
     ToastHost.sheets.removeListener(_barChanged);
-    _refused?.cancel();
+    _life?.dispose();
+    Services.outbox.onFailed = null;
+    Services.outbox.onQueued = null;
     super.dispose();
   }
 
@@ -172,7 +192,11 @@ class _AppShellState extends State<AppShell> {
             bar: bar,
             tab: AppBack.isTab(widget.location, me.role),
             nav: _BottomBar(items: bottomFor(me.role), location: widget.location),
-            page: (bottomSafe) => SafeArea(bottom: bottomSafe, top: top, child: widget.child),
+            page: (bottomSafe) => SafeArea(
+              bottom: bottomSafe,
+              top: top,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: widget.child), const SyncBar()]),
+            ),
           ),
         );
       }
@@ -217,6 +241,7 @@ class _AppShellState extends State<AppShell> {
                 child: isClient
                     ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                         Expanded(child: widget.child),
+                        const SyncBar(),
                         WorkoutMiniBar(location: widget.location, safeBottom: false),
                       ])
                     : widget.child,

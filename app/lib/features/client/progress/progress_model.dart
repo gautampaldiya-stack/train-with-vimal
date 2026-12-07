@@ -7,6 +7,7 @@ import '../../../app/services.dart';
 import '../../../core/api/api_error.dart';
 import '../food/food_model.dart' show DateUtils0, ymd;
 import '../../../app/units.dart';
+import '../../../core/live/fresh.dart';
 
 /// Client Progress tab (boards `ClientProgress` / `ClientProgressWeb`): `GET me/progress/` in one answer.
 /// The weight chart's range (4 wk / 12 wk / 6 mo / All) is filtered here, so switching it needs no request.
@@ -295,10 +296,14 @@ class PxData {
 /// Loads `me/progress/` (cached for offline) and does the tab's writes through the outbox.
 class ProgressController extends SafeNotifier {
   ProgressController() {
+    // saved anywhere (another page, another device, the coach), or the app back in front: load again (Probid 7 Dec 2026)
+    _fresh = Fresh.on(load);
     _results = Services.outbox.results.listen((r) {
       if (r.error == null && data != null && (r.tag.startsWith('progress:') || r.tag.startsWith('checkin'))) load();
     });
   }
+
+  late final StreamSubscription<String> _fresh;
 
   static const _cacheKey = 'me/progress';
   late final StreamSubscription _results;
@@ -310,6 +315,7 @@ class ProgressController extends SafeNotifier {
 
   @override
   void dispose() {
+    _fresh.cancel();
     _results.cancel();
     super.dispose();
   }

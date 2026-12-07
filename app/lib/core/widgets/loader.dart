@@ -67,8 +67,13 @@ class LoaderState<T> extends State<Loader<T>> {
     await reload();
   }
 
+  bool _again = false;
+
   Future<void> reload() async {
-    if (_busy) return;
+    if (_busy) {
+      _again = true; // a change came in while loading: load once more after this one (Probid 7 Dec 2026)
+      return;
+    }
     _busy = true;
     try {
       final j = await widget.fetch();
@@ -83,6 +88,10 @@ class LoaderState<T> extends State<Loader<T>> {
       if (mounted) setState(() => _error = e);
     } finally {
       _busy = false;
+      if (_again && mounted) {
+        _again = false;
+        unawaited(reload());
+      }
     }
   }
 

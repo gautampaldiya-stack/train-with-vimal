@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../../app/services.dart';
 import '../../../core/api/api_error.dart';
+import '../../../core/live/fresh.dart';
 
 DateTime? _d(dynamic v) => v == null ? null : DateTime.tryParse('$v')?.toLocal();
 double? _n(dynamic v) => v == null ? null : (v as num).toDouble();
@@ -133,6 +134,8 @@ const moReminderKeys = [
 
 class MoreController extends SafeNotifier {
   MoreController() {
+    // saved anywhere (another page, another device, the coach), or the app back in front: load again (Probid 7 Dec 2026)
+    _fresh = Fresh.on(load);
     _rt = Services.realtime.events.where((e) => e.event == 'notification' || e.event == 'unread').listen((_) {
       load();
       if (notices != null) loadNotices();
@@ -141,6 +144,8 @@ class MoreController extends SafeNotifier {
       if (activity != null) loadActivity(actKind);
     });
   }
+
+  late final StreamSubscription<String> _fresh;
 
   static const _cacheKey = 'me/account', _noticesKey = 'me/notifications';
   late final StreamSubscription _rt, _results;
@@ -163,6 +168,7 @@ class MoreController extends SafeNotifier {
 
   @override
   void dispose() {
+    _fresh.cancel();
     _rt.cancel();
     _plan?.cancel();
     _results.cancel();

@@ -5,6 +5,7 @@ import 'app_theme.dart';
 import 'services.dart';
 import '../core/widgets/app_scroll_behavior.dart';
 import '../core/widgets/overlays.dart';
+import '../core/widgets/start_splash.dart';
 import 'page_title.dart';
 import 'router.dart';
 import 'unread.dart';
@@ -26,7 +27,7 @@ class TwvApp extends StatelessWidget {
         // The phone's "bigger text" setting is followed up to 1.3x; past that the rows and buttons break (store check).
         builder: (context, child) => MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.3,
-          child: _PageTitle(child: ToastHost(child: NotificationToasts(child: child ?? const SizedBox()))),
+          child: StartSplash(child: _PageTitle(child: ToastHost(child: NotificationToasts(child: child ?? const SizedBox())))),
         ),
       ),
       );

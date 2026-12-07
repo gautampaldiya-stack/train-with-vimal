@@ -6,11 +6,16 @@ import 'package:intl/intl.dart';
 import '../../../app/services.dart';
 import '../../../core/api/api_error.dart';
 import '../home/home_model.dart' show clock, inNum;
+import '../../../core/live/fresh.dart';
 
 /// Food tab (`GET me/food/?date=`): the day's ring and macros, the plan's meals, the food log, water and the
 /// week. Every write goes through the outbox, so it works offline; the screen changes at once.
 class FoodController extends SafeNotifier {
   FoodController() {
+    // saved anywhere (another page, another device, the coach), or the app back in front: load again (Probid 7 Dec 2026)
+    _fresh = Fresh.on(load);
+    // a food added offline on Log food (or sent since): show the waiting ones with their badge, drop the sent ones
+    Services.outbox.waiting.addListener(_waitingChanged);
     // Something sent from another page (Log food, Home): show it here too.
     _results = Services.outbox.results.listen((r) {
       if (data == null) return;
@@ -30,6 +35,8 @@ class FoodController extends SafeNotifier {
       }
     });
   }
+
+  late final StreamSubscription<String> _fresh;
 
   static const _cacheKey = 'me/food';
   late final StreamSubscription _results;
@@ -63,8 +70,17 @@ class FoodController extends SafeNotifier {
   /// The coach or admin changed this client's plan / forms / package: reload (tracker 80).
   StreamSubscription? _plan;
 
+  void _waitingChanged() {
+    final d = data;
+    if (d == null || isDisposed) return;
+    data = _mk(d.j);
+    notifyListeners();
+  }
+
   @override
   void dispose() {
+    _fresh.cancel();
+    Services.outbox.waiting.removeListener(_waitingChanged);
     _results.cancel();
     _plan?.cancel();
     super.dispose();
@@ -74,7 +90,7 @@ class FoodController extends SafeNotifier {
     _plan ??= Services.realtime.events.where((e) => e.event == 'plan_updated').listen((_) => load());
     final c = await Services.cache.read(_cacheKey);
     if (c is Map && data == null) {
-      final d = FoodDay(c.cast<String, dynamic>());
+      final d = _mk(c.cast<String, dynamic>());
       if (DateUtils0.same(d.date, today)) {
         data = d;
         notifyListeners();
@@ -88,7 +104,7 @@ class FoodController extends SafeNotifier {
   Future<void> _apply(Map<String, dynamic> j) async {
     if (data != null && await Services.outbox.hasPending('food:day')) return;
     if (DateUtils0.same(DateTime.parse('${j['date']}'), today)) unawaited(Services.cache.write(_cacheKey, j));
-    data = FoodDay(j);
+    data = _mk(j);
     error = null;
     notifyListeners();
   }
@@ -101,7 +117,7 @@ class FoodController extends SafeNotifier {
       if (n != _seq) return;
       if (DateUtils0.same(d, today) && data != null && DateUtils0.same(data!.date, d) && await Services.outbox.hasPending('food:day')) return;
       if (DateUtils0.same(d, today)) unawaited(Services.cache.write(_cacheKey, j));
-      data = FoodDay(j);
+      data = _mk(j);
       _days[ymd(d)] = j;
       error = null;
       _prefetch(d);
@@ -113,12 +129,42 @@ class FoodController extends SafeNotifier {
     notifyListeners();
   }
 
+  /// The server's day plus the foods added on this phone that still wait to be sent (offline): they show in their
+  /// meal with a "Saved offline" badge and count in the ring until the server has them (Probid 7 Dec 2026).
+  FoodDay _mk(Map<String, dynamic> j) {
+    final d = FoodDay(j);
+    final on = '${j['date']}'.length >= 10 ? '${j['date']}'.substring(0, 10) : ymd(today);
+    // entries deleted on this phone whose delete still waits: keep them gone
+    final gone = {
+      for (final w in Services.outbox.waiting.value)
+        if (w.method == 'DELETE' && w.path.startsWith('me/food-log/')) w.path.split('/').where((x) => x.isNotEmpty).last,
+    };
+    if (gone.isNotEmpty) d.log.removeWhere((e) => gone.contains(e.id));
+    for (final w in Services.outbox.waiting.value) {
+      if (w.method != 'POST' || w.path != 'me/food-log/' || (w.day ?? ymd(today)) != on) continue;
+      final p = w.data['preview'];
+      if (p is! Map) continue;
+      final id = 'local-${w.id}';
+      if (d.log.any((e) => e.id == id)) continue;
+      d.log.add(FEntry({
+        ...p.cast<String, dynamic>(),
+        'id': id,
+        'meal_name': w.data['meal_name'],
+        'time': w.data['logged_at'],
+        'other_time': w.data['other_time'] == true,
+        'reason': w.data['reason'] ?? '',
+        'food': w.data['food'],
+      }));
+    }
+    return d;
+  }
+
   void pick(DateTime d) {
     if (data != null) _days[ymd(data!.date)] = data!.j;
     _day = DateUtils0.same(d, today) ? null : d;
     weekSel = null;
     final seen = _days[ymd(day)];
-    if (seen != null) data = FoodDay(seen);
+    if (seen != null) data = _mk(seen);
     switching = seen == null;
     notifyListeners();
     load();
@@ -219,6 +265,11 @@ class FoodController extends SafeNotifier {
     data!.log.remove(e);
     data!.relog();
     notifyListeners();
+    if (e.id.startsWith('local-')) {
+      // added offline and not sent yet: just take it out of the queue
+      await Services.outbox.discard(int.tryParse(e.id.substring(6)) ?? -1);
+      return e;
+    }
     try {
       await Services.outbox.enqueue('DELETE', 'me/food-log/${e.id}/', {}, tag: 'food:day:delete');
     } on ApiError {
@@ -405,11 +456,6 @@ class FMeal {
   bool get skipped => j['status'] == 'skipped';
   bool get open => !logged && !skipped;
 
-  /// When the meal can be logged, skipped or changed: its time minus 30 min (Probid 2026-10-30). The server says
-  /// it; before then every action is off and the card reads "Opens at 7:30 am".
-  DateTime? get opensAt => DateTime.tryParse('${j['opens_at']}')?.toLocal();
-  bool get locked => opensAt != null && DateTime.now().isBefore(opensAt!);
-  String get opensLine => 'Opens at ${fdClock(opensAt!)}';
 
   /// Meal total: the server's (from the unrounded item values, D-82) plus any change made on the phone since.
   List<double> get _total {

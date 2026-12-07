@@ -29,11 +29,14 @@ class RequestContextMiddleware:
     def __call__(self, request):
         _local.request = request
         units.reset()
+        response = None
         try:
-            return self.get_response(request)
+            response = self.get_response(request)
+            return response
         finally:
             from . import reflect
 
+            reflect.client_wrote(request, response)  # a client's own log reaches their coach and other devices
             reflect.flush()  # what this request changed, to the client and the other staff (tracker 80)
             _local.request = None
             units.reset()

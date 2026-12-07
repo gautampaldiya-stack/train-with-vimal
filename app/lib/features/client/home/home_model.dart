@@ -7,14 +7,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../app/services.dart';
 import '../../../core/api/api_error.dart';
 import '../../../app/units.dart';
+import '../../../core/live/fresh.dart';
 
 /// Data of the client Home (`GET me/home/`) and every write it makes. Writes change the
 /// numbers on screen at once and go through the outbox, so they also work offline.
 class HomeController extends SafeNotifier {
   HomeController() {
     _sub = Services.realtime.events.where((e) => _reloadOn.contains(e.event)).listen((_) => load());
-    // A check-in, workout or meal sent from another page: refresh the cards.
-    _synced = Services.outbox.results.where((r) => r.error == null && !r.tag.startsWith('home:')).listen((_) => load());
+    // Anything saved anywhere (a check-in, workout, meal, water, weight from another page or device), the app back
+    // in front: refresh the cards (Probid 7 Dec 2026). Home's own quick writes reload themselves.
+    _synced = Fresh.on(load);
   }
 
   static const _cacheKey = 'me/home';
@@ -54,8 +56,14 @@ class HomeController extends SafeNotifier {
     await load();
   }
 
+  bool _again = false;
+
   Future<void> load() async {
-    if (_busy) return;
+    if (isDisposed) return;
+    if (_busy) {
+      _again = true; // asked again while loading: load once more after this one, never keep the older answer
+      return;
+    }
     _busy = true;
     try {
       final j = await Services.api.get<Map<String, dynamic>>('me/home/');
@@ -67,6 +75,10 @@ class HomeController extends SafeNotifier {
     } finally {
       _busy = false;
       notifyListeners();
+      if (_again) {
+        _again = false;
+        unawaited(load());
+      }
     }
   }
 
@@ -256,7 +268,6 @@ class HomeMeal {
         name = '${j['name']}',
         time = '${j['time'] ?? ''}',
         pill = '${j['pill'] ?? ''}',
-        opensAt = DateTime.tryParse('${j['opens_at']}')?.toLocal(),
         foods = '${j['foods'] ?? ''}',
         kcal = _n(j['kcal']),
         protein = _n(j['protein']),
@@ -266,9 +277,6 @@ class HomeMeal {
   final String name, time, foods;
   String pill;
 
-  /// Before this the meal cannot be logged (30 min before its time, Probid 2026-10-30).
-  final DateTime? opensAt;
-  bool get locked => opensAt != null && DateTime.now().isBefore(opensAt!);
   final num kcal, protein, carbs, fat;
   bool get eaten => pill == 'logged';
   bool get open => pill != 'logged' && pill != 'skipped';

@@ -2,11 +2,15 @@
 
 Updated with every push, so anyone (another Claude session, local Claude Code, a developer) can pick up from here.
 
-**Last updated:** 2026-12-05 (night) · branch `working`
+**Last updated:** 2026-12-07 · branch `working`
 
 **Full list of done / remaining work: [../WORK-TRACKER.md](../WORK-TRACKER.md)** (update it with every push).
 
 ## Done
+- 2026-12-07: D-112 data fresh on every page after any change (Fresh stream + server `data_changed` /
+  `client_changed`), Saved offline bar + badges, not-saved writes with Retry / Discard + phone notification (outbox never
+  blocks), read-only cache bug fixed (offline "Ate this" was lost), no meal Opens-at lock, food Replace, start splash.
+  No migration. Phone test still needed (notification, airplane mode). Not deployed.
 - 2026-12-06: D-111 store readiness (photo picker instead of gallery permission, release keystore via
   `android/key.properties`, public `/legal/delete-account`, trainer delete request, iPhone back swipe, text size
   cap 1.3x, haptics). Privacy / Terms page white without a card. No migration. Phone test still needed for the

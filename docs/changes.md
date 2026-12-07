@@ -5,6 +5,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 **Naya entry ka format (copy karo):**
 
 ```md
+### 2026-12-07 · Data fresh everywhere, offline badge, not-saved Retry, food Replace, no meal lock, splash (D-112)
+- **Pehle:** Offline ya cache se khule Food page par "Ate this" chupchap fail hota tha (toast "logged" bolta tha, server tak kuch nahi gaya). Outbox ek atke 5xx write par hamesha rukta tha, baaki writes bhi ruk jaate the; refresh se bhi update nahi hota tha. Home ek load chalte waqt aaya reload chhod deta tha. Meal "Opens at 4:30 pm" se pehle log nahi hota tha. "Had something else" alag se skip bhejta tha. App khulte hi page achanak aata tha.
+- **Ab:** cache copy changeable; outbox 4 try ke baad "not saved" (Retry / Discard bar + toast + phone notification), queue kabhi nahi rukti; "Saved offline · N changes (today, yesterday)" bar aur meal / food par "Saved offline" badge, net aate hi sync; har write / server event / app front par Home, Food, Progress, Habits, Check-ins, Train, More reload; client ka log coach / admin ki screen par live (`client_changed`). Meal lock hata. "Replace with another food": purana food skip + naya add ek hi save me. Start splash: logo + loading ring + text, phir fade.
+- **Kyun:** Probid 7 Dec: "state achhe se manage ho, log kiya to har jagah turant dikhe, fail ho to notification aur retry, offline badge, smooth splash".
+- **Updated:** backend apps/common/reflect.py, middleware.py, apps/nutrition/services.py, views.py, serializers.py, activity/dashboard.py, settings; tests test_live_sync_dec7.py, test_food_phase3.py · app core/offline/outbox.dart, cache.dart, core/live/fresh.dart, core/widgets/sync_bar.dart, start_splash.dart, loader.dart, api_client.dart, app_shell.dart, app.dart, services.dart, router.dart, client food / home / progress / habits / checkins / train / more models and food screens · Decision D-112
+
 ### 2026-10-15 · Responsive — tablet never gets the phone layout; Log out
 - **Pehle:** Login / account pages 1000 px se chhoti width par phone layout dikhate the, isliye tablet aur chhoti browser window me mobile screen khulti thi. Login ke baad Log out ka koi button nahi tha.
 - **Ab:** Phone layout sirf 600 se kam par. 600–899 par web layout (logo upar, page white card me). 900 se upar side panel page ke saath, window ke saath chhota-bada hota hai (360–520), chhoti height par picture chhoti. Settings (admin), My profile (trainer), My account (client) par Log out button, board ka "Log out?" confirm ke saath.

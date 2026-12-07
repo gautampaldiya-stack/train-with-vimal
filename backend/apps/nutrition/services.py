@@ -526,10 +526,6 @@ def log_food(client, *, meal_name, food=None, quantity=1, unit=None, name="", kc
     day = day or timezone.localdate()
     off_plan = off_plan or other_time
     mp = _active_plan(client, day)
-    if mp and not other_time:  # adding to a planned meal waits until it opens, like logging it (Probid 2026-10-30)
-        meal = next((m for m in meals_on(mp.followed, day.weekday()) if m.name == meal_name), None)
-        if meal is not None:
-            check_meal_open(meal, day)
     if food is not None:
         grams = Decimal(str(quantity)) * (unit.grams if unit else Decimal(1))
         m = food_macros(food, grams)
@@ -554,6 +550,33 @@ def log_food(client, *, meal_name, food=None, quantity=1, unit=None, name="", kc
                                        other_time=other_time,
                                        source=FoodLogEntry.Source.OFF_PLAN if off_plan
                                        else FoodLogEntry.Source.QUICK_ADD)
+
+
+@transaction.atomic
+def replace_food(client, *, day, item_id, **fields):
+    """Replace (Probid 2026-12-07): a planned food is skipped and the food she picked is logged in its place, in one
+    save, so the two never go apart (one sent, the other lost). The new entry says what it replaced."""
+    mp = _active_plan(client, day)
+    meal = None
+    if mp:
+        meal = next((m for m in meals_on(mp.followed, day.weekday())
+                     if m.options.filter(items__id=item_id).exists()), None)
+    if meal is None:
+        raise ValidationError({"replaces": ["This food is not in your meal plan for that day."]})
+    item = MealItem.objects.select_related("food").get(id=item_id)
+    state = MealDayState.objects.filter(client=client, date=day, meal=meal).first()
+    _, items = _items(meal, state)
+    if item.id not in {it.id for it in items}:
+        raise ValidationError({"replaces": ["This food is not in today's meal."]})
+    fields.pop("other_time", None)
+    fields["meal_name"] = meal.name
+    old = item.food.name
+    item_action(client, meal, day, item, "skip")
+    e = log_food(client, day=day, **fields)
+    e.swapped_from = old
+    e.save(update_fields=["swapped_from"])
+    meal_edit(client, day, meal.name, f"replaced {old.lower()}", old, old, e.name)
+    return e
 
 
 def _same_time(at, day, now):
@@ -721,31 +744,6 @@ def sync_water_habit(client, day, ml):
                                           defaults={"value": value, "done": bool(h.target) and value >= h.target})
 
 
-def meal_opens_at(meal, day):
-    """When a planned meal can be logged, skipped or changed: its time minus settings.MEAL_OPEN_BEFORE_MINUTES
-    (Probid 2026-10-30: nothing before the meal's time)."""
-    from django.conf import settings
-
-    before = timedelta(minutes=getattr(settings, "MEAL_OPEN_BEFORE_MINUTES", 30))
-    return timezone.make_aware(datetime.combine(day, meal.time)) - before
-
-
-def check_meal_open(meal, day, now=None):
-    """Refuses a change to a meal of today (or later) before it opens; earlier days are only synced late writes."""
-    from rest_framework.exceptions import ValidationError
-
-    today = timezone.localdate()
-    if day < today:
-        return
-    at = meal_opens_at(meal, day)
-    if day > today or (now or timezone.now()) < at:
-        when = timezone.localtime(at)
-        from apps.common.utils import dfmt
-
-        raise ValidationError({"meal": [f"{meal.name} opens at {dfmt(when, '%-I:%M %p').lower()}"
-                                        + ("" if day == today else f" on {dfmt(when, '%a %-d %b')}") + "."]})
-
-
 def pill_for(meal, state, day, now):
     """Logged / Next / To log / Planned / Missed / Skipped."""
     today = timezone.localdate()
@@ -828,8 +826,6 @@ def day_view(client, day, request=None):
                 "items": items, **_shown(nutrition_totals(exact), whole=True), "_kcal": nutrition_totals(exact)["kcal"],
                 # what she ate of it (the logged entries), next to the planned total above
                 "assigned": _shown(nutrition_totals(assigned), whole=True),
-                # before this a meal of today cannot be logged, skipped or changed (Probid 2026-10-30)
-                "opens_at": meal_opens_at(meal, day),
                 "eaten": _shown(nutrition_totals([e for e in entries if e.meal_id == meal.id
                                                   and e.source == FoodLogEntry.Source.PLAN]), whole=True),
                 "logged_at": st.logged_at if st else None, "photo": url(st.photo) if st else None,
