@@ -356,10 +356,8 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
                   : 'Missed on $day. Its workout (${d.dayName}) was done on $onDay.',
               style: AppText.s(13, W.w6, color: AppColors.okText)),
         ),
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          CaButton('Back to today', kind: CaBtnKind.out, small: true, expand: false, onPressed: () => c.pick(DateTime.now())),
-          CaButton('Edit workout', icon: AppIcons.edit, small: true, expand: false, onPressed: () => _edit(d)),
-        ]),
+        // no Edit here (Probid 9 Dec): the workout is edited on the day it was done
+        CaButton('Back to today', kind: CaBtnKind.out, small: true, expand: false, onPressed: () => c.pick(DateTime.now())),
       ]),
     );
   }
@@ -498,10 +496,12 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
             Text('$doneN of $n exercises done', style: AppText.s(12.5, W.w6, color: AppColors.muted)),
             ChBar(n == 0 ? 0 : doneN / n, color: AppColors.okSolid),
           ]),
-          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            CaButton('Edit workout', icon: AppIcons.edit, kind: CaBtnKind.out, small: true, expand: false, onPressed: () => _edit(d)),
-            CaButton(label, icon: AppIcons.play, small: true, expand: false, onPressed: n == 0 ? null : () => _go(d)),
-          ]),
+          // one button (Probid 9 Dec): today Edit workout opens the logger again (add / change sets); a past day's
+          // Edit workout opens the edit page
+          Align(
+            alignment: Alignment.centerRight,
+            child: CaButton('Edit workout', icon: AppIcons.edit, small: true, expand: false, onPressed: n == 0 ? null : () => _go(d)),
+          ),
         ] else
           Row(spacing: 14, children: [
             Expanded(

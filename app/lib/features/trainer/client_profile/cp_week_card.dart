@@ -6,7 +6,9 @@ import 'package:intl/intl.dart';
 import '../../../app/services.dart';
 import '../../../core/api/api_error.dart';
 import '../../../core/live/fresh.dart';
+import '../../../core/icons/app_icons.dart';
 import '../../../core/theme/theme.dart';
+import '../../../core/widgets/button.dart';
 import '../../../core/widgets/badge.dart';
 import '../../../core/widgets/card.dart';
 
@@ -22,6 +24,9 @@ class CpWeekCard extends StatefulWidget {
 
 class _CpWeekCardState extends State<CpWeekCard> {
   Map<String, dynamic>? _j;
+
+  /// 0 = this week, 1 = last week … (Probid 9 Dec: see what was left undone in earlier weeks)
+  int _back = 0;
   String? _error;
   late final StreamSubscription<String> _fresh;
 
@@ -40,11 +45,19 @@ class _CpWeekCardState extends State<CpWeekCard> {
 
   Future<void> _load() async {
     try {
-      final j = await Services.api.get<Map<String, dynamic>>('clients/${widget.clientId}/train/week/');
+      final back = _back;
+      final j = await Services.api.get<Map<String, dynamic>>('clients/${widget.clientId}/train/week/',
+          query: {if (back > 0) 'week': DateFormat('yyyy-MM-dd').format(DateTime.now().subtract(Duration(days: 7 * back)))});
+      if (back != _back) return;
       if (mounted) setState(() => (_j = j, _error = null));
     } on ApiError catch (e) {
       if (mounted) setState(() => _error = e.message);
     }
+  }
+
+  void _go(int back) {
+    setState(() => (_back = back, _j = null));
+    _load();
   }
 
   static String _day(dynamic v) => DateFormat('EEEE').format(DateTime.parse('$v'));
@@ -59,6 +72,7 @@ class _CpWeekCardState extends State<CpWeekCard> {
       );
     }
     final planned = (j['planned'] as num? ?? 0).toInt(), done = (j['done'] as num? ?? 0).toInt();
+    final past = j['past'] == true;
     final rem = [for (final x in (j['remaining'] as List? ?? const [])) (x as Map).cast<String, dynamic>()];
     final days = [for (final x in (j['days'] as List? ?? const [])) (x as Map).cast<String, dynamic>()];
     Widget head(String t) => Padding(
@@ -76,6 +90,7 @@ class _CpWeekCardState extends State<CpWeekCard> {
         'done_for' => ('${x['done_name']}', '${_day(x['done_for'])}’s workout', AppBadge('Done · for ${short(x['done_for'])}', tone: Tone.ok)),
         'moved' => ('No workout', '$planned done on ${_day(x['done_on'])}', AppBadge('Moved to ${short(x['done_on'])}', tone: Tone.info)),
         'missed' => (planned, 'In Remaining until Sunday', const AppBadge('Missed', tone: Tone.bad)),
+        'not_done' => (planned, 'Left undone, not carried to next week', const AppBadge('Not done', tone: Tone.bad)),
         'pushed' => (planned, 'Moved to Remaining', const AppBadge('Remaining', tone: Tone.warn)),
         'today' => (planned, null, const AppBadge('Today', tone: Tone.info)),
         'upcoming' => (planned, null, const AppBadge('Upcoming', tone: Tone.neutral)),
@@ -101,17 +116,25 @@ class _CpWeekCardState extends State<CpWeekCard> {
     return AppCard(
       padded: true,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Expanded(child: Text('This week', style: AppText.h3)),
+        Row(spacing: 6, children: [
+          Expanded(
+            child: Text(
+                past ? 'Week of ${DateFormat('d MMM').format(DateTime.parse('${j['from']}'))}' : 'This week',
+                style: AppText.h3),
+          ),
           AppBadge('$done of $planned done', tone: done >= planned && planned > 0 ? Tone.ok : Tone.info),
+          AppIconButton(AppIcons.chevronLeft, small: true, tooltip: 'Earlier week', onPressed: () => _go(_back + 1)),
+          AppIconButton(AppIcons.chevronRight, small: true, tooltip: 'Later week', onPressed: _back == 0 ? null : () => _go(_back - 1)),
         ]),
         const SizedBox(height: 2),
-        Text('What ${widget.first} did on each day. Any workout of this week can be done on another day, one a day.', style: AppText.cap),
+        Text(past
+            ? 'What ${widget.first} did on each day of that week. Workouts left undone were not carried to the next week.'
+            : 'What ${widget.first} did on each day. Any workout of this week can be done on another day, one a day.', style: AppText.cap),
         const SizedBox(height: 10),
         for (final x in days) dayRow(x),
-        head('Remaining · ${rem.length}'),
+        head('${past ? 'Not done that week' : 'Remaining'} · ${rem.length}'),
         if (rem.isEmpty)
-          Text('Nothing remaining this week.', style: AppText.s(13, W.w5, color: AppColors.muted))
+          Text(past ? 'Every workout of that week was done.' : 'Nothing remaining this week.', style: AppText.s(13, W.w5, color: AppColors.muted))
         else
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final x in rem)

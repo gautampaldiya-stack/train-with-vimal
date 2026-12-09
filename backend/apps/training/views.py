@@ -1372,7 +1372,10 @@ class ClientWeekView(APIView):
             from django.http import Http404
 
             raise Http404
-        return Response(services.week_status(c))
+        from django.utils.dateparse import parse_date
+
+        # ?week=yyyy-mm-dd: an earlier week (what was left undone, Probid 9 Dec)
+        return Response(services.week_status(c, week_of=parse_date(request.query_params.get("week") or "")))
 
 
 class ClientSwapsView(APIView):

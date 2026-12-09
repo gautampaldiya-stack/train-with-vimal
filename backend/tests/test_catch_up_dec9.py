@@ -56,7 +56,7 @@ def test_missed_day_done_today_counts_for_that_day(setup):
     assert t["completed_today"]["id"] == wid and t["can_catch_up"] is False
     assert yday in services.done_days(u, yday, today) and today not in services.done_days(u, today, today)
     strip = {s["date"]: s for s in c.get("/api/v1/me/train/").json()["strip"]}
-    assert strip[yday.isoformat()]["done"] is True
+    assert strip[yday.isoformat()]["done"] is False  # its workout moved to today: no tick there (Probid 9 Dec)
     # Probid 9 Dec: today's card shows the workout done today (yesterday's), done; today is ticked in the strip
     tt = c.get("/api/v1/me/train/").json()
     assert tt["completed_today"]["id"] == wid and tt["done_for"] == yday.isoformat() and tt["day"]["id"] == pd.id
@@ -178,3 +178,16 @@ def test_staff_week_days_show_what_was_done_on_each_date(setup, trainer):
     assert len(days) == 7
     assert days[today.isoformat()]["status"] == "done_for" and days[today.isoformat()]["done_for"] == yday.isoformat()
     assert days[yday.isoformat()]["status"] == "moved" and days[yday.isoformat()]["done_on"] == today.isoformat()
+
+
+def test_staff_past_week_shows_what_was_left_undone(setup, trainer):
+    c, u, today, pd = setup
+    last = today - timedelta(days=7)
+    j = trainer.get(f"/api/v1/clients/{u.id}/train/week/", {"week": last.isoformat()}).json()
+    assert j["past"] is True and len(j["days"]) == 7
+    monday = today - timedelta(days=today.weekday())
+    assert j["to"] < monday.isoformat()
+    undone = [x["date"] for x in j["days"] if x["status"] == "not_done"]
+    assert sorted(undone) == sorted(x["date"] for x in j["remaining"])
+    # this week asked as ?week= stays the live week
+    assert trainer.get(f"/api/v1/clients/{u.id}/train/week/", {"week": today.isoformat()}).json()["past"] is False

@@ -15,6 +15,15 @@
 - Done workouts of this week can still be edited (Edit workout), as before.
 - Swap day is gone from the client app (Remaining does the same, more freely). The coach's Swap days stays.
 
+## Follow-ups (Probid 9 Dec, same day)
+- The day whose workout moved: no Edit workout there, and no tick in the strip (the strip ticks the dates a workout
+  was really finished on).
+- Remaining page: no info banner; a disabled Start as today says why in a toast on tap.
+- Today's finished card: ONE button, **Edit workout**, which opens the logger again (add / change sets). A past
+  day's Edit workout opens the edit page. ("Log more sets" removed.)
+- Remaining never carries to next week; admin / coach see earlier weeks with ‹ › on "This week" (`?week=`): days
+  left undone show "Not done", and a "Not done that week" list.
+
 ## API
 - `GET me/train/?date=`: `done_for` (another day's workout shown on this day), `today_done`, `can_catch_up` now for
   any other day of this week (not today) when today has no finished workout and nothing is running. A day whose own

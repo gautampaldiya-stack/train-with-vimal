@@ -10,7 +10,7 @@ import '../../../core/icons/app_icons.dart';
 import '../../../core/live/fresh.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/client.dart';
-import '../home/home_parts.dart' show ChNote;
+import '../../../core/widgets/overlays.dart' show showToast, ToastKind;
 import 'train_history.dart' show histPage, histTile, HistSkeleton;
 import 'workout_screen.dart' show openWorkout;
 
@@ -94,20 +94,6 @@ class _RemainingScreenState extends State<RemainingScreen> {
           child: CaEmpty(icon: AppIcons.checkCircle, title: 'Nothing remaining', sub: 'Every workout of this week is done or still on its day.'),
         )
       else ...[
-        Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: ChNote(
-            icon: _todayDone ? AppIcons.checkCircle : AppIcons.calendarAlt,
-            bg: _todayDone ? AppColors.okBg : AppColors.accentSoft,
-            fg: _todayDone ? AppColors.okText : AppColors.sessText,
-            child: Text(
-              _todayDone
-                  ? 'You did today’s workout. One workout a day: start these on another day of this week.'
-                  : 'Do any of these today. It counts for its own day and shows on today. Only this week.',
-              style: AppText.s(13, W.w6, color: _todayDone ? AppColors.okText : AppColors.sessText),
-            ),
-          ),
-        ),
         for (final x in items) Padding(padding: const EdgeInsets.only(bottom: 12), child: _card(x)),
       ],
     ];
@@ -141,8 +127,17 @@ class _RemainingScreenState extends State<RemainingScreen> {
                 style: AppText.s(12.5, W.w5, color: AppColors.muted)),
           ]),
         ),
-        CaButton('Start as today', icon: AppIcons.play, small: true, expand: false,
-            onPressed: can ? () => openWorkout(context, '?start=${x.dayId}&for=${DateFormat('yyyy-MM-dd').format(x.date)}') : null),
+        // disabled, but a tap says why in a toast (Probid 9 Dec)
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: can
+              ? null
+              : () => showToast(context, _live ? 'A workout is running' : 'You did today’s workout',
+                  sub: _live ? 'Finish or end it first.' : 'One workout a day. Start this one on another day of this week.',
+                  kind: ToastKind.info),
+          child: CaButton('Start as today', icon: AppIcons.play, small: true, expand: false,
+              onPressed: can ? () => openWorkout(context, '?start=${x.dayId}&for=${DateFormat('yyyy-MM-dd').format(x.date)}') : null),
+        ),
       ]),
     );
   }

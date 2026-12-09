@@ -442,8 +442,8 @@ def today_plan(client, day=None):
     # two weeks (Probid 30 Nov): last week and this week, Monday first, whatever day is picked
     today = timezone.localdate()
     monday = today - timedelta(days=today.weekday() + 7)
-    done = done_days(client, monday, monday + timedelta(days=13))
-    # a day where another day's workout was done shows done too (Probid 9 Dec)
+    # the strip ticks the dates a workout was really finished on (Probid 9 Dec): Wednesday with Thursday's workout
+    # done is ticked, Thursday (its workout moved) is not
     worked = set(WorkoutLog.objects.filter(client=client, status=WorkoutLog.Status.COMPLETED, date__gte=monday,
                                            date__lte=monday + timedelta(days=13)).values_list("date", flat=True))
     from apps.clients.metrics import swap_map
@@ -454,7 +454,7 @@ def today_plan(client, day=None):
         d = monday + timedelta(days=i)
         pd = program_day_for(pa, d)
         strip.append({"date": d, "name": pd.name if pd else "", "is_rest": (pd is None) or pd.is_rest,
-                      "done": d in done or d in worked, "today": d == day, "swapped_with": swapped.get(d)})
+                      "done": d in worked, "today": d == day, "swapped_with": swapped.get(d)})
     pd = program_day_for(pa, day)
     week = (day - pa.start_date).days // 7 + 1 if pa else None
     return pa, pd, strip, week
@@ -555,14 +555,32 @@ def remaining_workouts(client, today=None):
     return out, busy
 
 
-def week_status(client, today=None):
+def week_status(client, today=None, week_of=None):
     """Client profile → Plans → Workout, "This week" (Probid 9 Dec): planned workouts done / remaining, and which
-    were done on another day (moved: "Thu's Lower A done on Wed")."""
+    were done on another day (moved: "Thu's Lower A done on Wed"). [week_of] = any day of an earlier week: what was
+    left undone that week ("not_done": nothing carries to the next week)."""
     from apps.clients.metrics import active_program, program_day_for
 
     today = today or timezone.localdate()
     lo, hi = catch_up_window(today)
-    remaining, busy = remaining_workouts(client, today)
+    past = False
+    if week_of is not None:
+        wlo, whi = catch_up_window(week_of)
+        if whi < lo:
+            lo, hi, past = wlo, whi, True
+    if past:
+        busy = False
+        done_set = done_days(client, lo, hi)
+        remaining = []
+        for i in range(7):
+            d = lo + timedelta(days=i)
+            pd = program_day_for(active_program(client, d), d)
+            if d not in done_set and pd is not None and pd.has_workout and pd.exercises.exists():
+                rows = list(pd.exercises.all())
+                remaining.append({"date": d, "program_day": pd.id, "name": pd.title, "exercises": len(rows),
+                                  "sets": sum(e.sets for e in rows), "past": True, "today": False})
+    else:
+        remaining, busy = remaining_workouts(client, today)
     planned = 0
     for i in range(7):
         d = lo + timedelta(days=i)
@@ -591,6 +609,8 @@ def week_status(client, today=None):
             st = "moved"
         elif not has:
             st = "rest"
+        elif past:
+            st = "not_done"  # the week ended with it undone (never carried to the next week)
         elif d < today:
             st = "missed"  # still in Remaining until Sunday
         elif d == today:
@@ -601,7 +621,7 @@ def week_status(client, today=None):
                      "done_name": on.name if on else "", "done_for": on.for_date if on else None,
                      "done_on": away.date if away and on is None else None, "workout": str(on.id) if on else None})
     return {"from": lo, "to": hi, "planned": planned, "done": len(done_days(client, lo, hi)),
-            "remaining": remaining, "moved": moved, "today_done": busy, "days": days}
+            "remaining": remaining, "moved": moved, "today_done": busy, "days": days, "past": past}
 
 
 def start_workout(client, *, program_day=None, name="", for_date=None):
