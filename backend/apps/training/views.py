@@ -753,14 +753,23 @@ class ClientWorkoutLogViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, 
 
 
 def _catch_up_date(user, raw, pd, today=None):
-    """`for_date` of a catch-up workout (Vimal 9 Dec 2026): a missed planned day of THIS week (Monday on, before
-    today), done today. It must be that day's own planned workout and not done yet. None when not asked."""
+    """`for_date` of a "Start as today" workout (Vimal / Probid 9 Dec 2026): another day of THIS week (Monday to
+    Sunday, earlier or later), done today. It must be that day's own planned workout, not done yet, and today must
+    have no finished workout yet (one a day). None when not asked."""
+    today = today or timezone.localdate()
     if not raw:
+        # today's own workout after another day's was done today: it went to Remaining (one a day)
+        _, own, _, _ = services.today_plan(user, today)
+        if pd is not None and own is not None and pd.id == own.id and WorkoutLog.objects.filter(
+                client=user, date=today, for_date__isnull=False, status="completed").exists():
+            raise serializers.ValidationError({"for_date": ["You already did a workout today. This one is in Remaining."]})
         return None
     day = parse_date(str(raw)[:10])
     lo, hi = services.catch_up_window(today)
-    if day is None or not (lo <= day <= hi):
-        raise serializers.ValidationError({"for_date": ["Only a missed workout of this week can be done today."]})
+    if day is None or day == today or not (lo <= day <= hi):
+        raise serializers.ValidationError({"for_date": ["Only a workout of this week can be done today."]})
+    if services.worked_on(user, today):
+        raise serializers.ValidationError({"for_date": ["You already did a workout today. Do this one another day."]})
     _, planned, _, _ = services.today_plan(user, day)
     if pd is None or planned is None or planned.id != pd.id or not pd.has_workout:
         raise serializers.ValidationError({"for_date": ["That is not the workout planned for that day."]})
@@ -770,6 +779,18 @@ def _catch_up_date(user, raw, pd, today=None):
 
 
 # ---------------------------------------------------------------- client app
+class MyRemainingView(APIView):
+    """Train → Remaining (Probid 9 Dec 2026): this week's workouts not done yet, each with Start as today.
+    `today_done` = a workout was finished today, so none can start today (one a day)."""
+
+    permission_classes = [IsClient]
+
+    def get(self, request):
+        items, busy = services.remaining_workouts(request.user)
+        live = WorkoutLog.objects.filter(client=request.user, status="in_progress").exists()
+        return Response({"items": items, "today_done": busy, "in_progress": live})
+
+
 class MyTrainView(APIView):
     """Train tab: week strip, today's workout with targets, last time and PRs, the running workout."""
 
@@ -786,12 +807,16 @@ class MyTrainView(APIView):
         day = parse_date(request.query_params.get("date") or "") or timezone.localdate()
         pa, pd, strip, week = services.today_plan(u, day)
         exercises, rows = [], []
-        # the day's own workout, or a missed day of it done later (catch-up, `for_date`); a catch-up done on this
-        # day belongs to the day it covers, not to this one (Vimal 9 Dec 2026)
-        done_today = (WorkoutLog.objects.filter(client=u, date=day, for_date__isnull=True, status="completed")
-                      .prefetch_related("sets").first()
-                      or WorkoutLog.objects.filter(client=u, for_date=day, status="completed")
-                      .prefetch_related("sets").first())
+        # What this day shows (Vimal / Probid 9 Dec 2026, flexible week):
+        # 1. its own workout done on it; 2. else another day's workout done on it ("Start as today"): the card shows
+        # THAT workout, done, and the day's own one goes to Remaining; 3. else its own workout done on another day
+        # ("Done on Wed").
+        done_qs = WorkoutLog.objects.filter(client=u, status="completed").prefetch_related("sets")
+        own_on = done_qs.filter(date=day, for_date__isnull=True).first()
+        other_on = None if own_on else done_qs.filter(date=day, for_date__isnull=False).first()
+        done_today = own_on or other_on or done_qs.filter(for_date=day).exclude(date=day).first()
+        if other_on and other_on.program_day_id:
+            pd = other_on.program_day
         in_progress = (WorkoutLog.objects.filter(client=u, status="in_progress").prefetch_related("sets").first())
         here = in_progress if in_progress and (in_progress.for_date or in_progress.date) == day else done_today
         lo, hi = services.catch_up_window()
@@ -850,13 +875,14 @@ class MyTrainView(APIView):
                     "minutes": _day_minutes(rows)} if pd else None,
             "exercises": exercises,
             "completed_today": WorkoutRowSerializer(done_today).data if done_today else None,
-            # catch-ups done on this day for earlier days: "Today you did Tue's workout" (Probid 9 Dec)
-            "caught_up": [{"id": str(w.id), "for_date": w.for_date, "name": w.name}
-                          for w in WorkoutLog.objects.filter(client=u, date=day, for_date__isnull=False,
-                                                             status="completed").order_by("for_date")],
+            # another day's workout done on this day, shown on this card: "Tuesday's workout, done today"
+            "done_for": other_on.for_date if other_on else None,
+            # a workout was finished today (one a day): no Start as today anywhere
+            "today_done": services.worked_on(u, timezone.localdate()),
             # a missed day of this week whose workout can be done today (Start today)
             "can_catch_up": bool(pd and rows and pd.has_workout and not done_today and lo <= day <= hi
-                                 and not (in_progress and in_progress.for_date == day)),
+                                 and day != timezone.localdate() and not in_progress
+                                 and not services.worked_on(u, timezone.localdate())),
             # Start sheet: "Last performed: 3 September" (this day of the plan, else a workout of the same name)
             "last_performed": _last_performed(u, pd, day) if pd and rows else None,
             "in_progress": live,
@@ -1331,6 +1357,22 @@ class MySwapView(APIView):
             raise PermissionDenied("Your coach made this swap. Ask them to undo it.")
         swaps.undo(s, actor=request.user)
         return Response(_swap_page(request.user))
+
+
+class ClientWeekView(APIView):
+    """Client profile → Plans → Workout → This week (Probid 9 Dec): done / remaining workouts and the ones done on
+    another day. Vimal and the client's coach only."""
+
+    permission_classes = [IsStaff]
+
+    def get(self, request, client_pk):
+        try:
+            c = get_visible_client(request.user, client_pk)
+        except Exception:
+            from django.http import Http404
+
+            raise Http404
+        return Response(services.week_status(c))
 
 
 class ClientSwapsView(APIView):

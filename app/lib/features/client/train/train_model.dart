@@ -161,21 +161,26 @@ class TrainData {
   int get exercisesDone => exercises.where((e) => e.done).length;
   bool get finished => completed != null;
 
-  /// Vimal 9 Dec (D-113): a missed workout of an earlier day of this week can be done today. It counts for that
-  /// day, but is logged on today's date. Only this week (Monday on), never last week; the rest day does not move.
+  /// D-113 / D-114 (Vimal, Probid 9 Dec): another day's workout of this week (earlier or later) can be done today
+  /// ("Start as today"). It counts for that day and is logged on today. Never last week; one workout a day.
   bool get canCatchUp => json['can_catch_up'] == true;
 
-  /// Earlier days of this week whose workout was done on this day (Probid 9 Dec: "Today you did Tue's workout").
-  List<DateTime> get caughtUp => [
-        for (final x in (json['caught_up'] as List? ?? const [])) ?DateTime.tryParse('${(x as Map)['for_date']}'),
-      ];
+  /// This day's card shows another day's workout, done on this day (D-114): "Tuesday's workout, done today".
+  DateTime? get doneFor => json['done_for'] == null ? null : DateTime.tryParse('${json['done_for']}');
+
+  /// A workout was finished today: one a day, so nothing else starts today (Probid 9 Dec).
+  bool get todayDone => json['today_done'] == true;
 
   /// A done workout that was a catch-up: the real day it was done (null = done on its own day).
   DateTime? get doneOn {
     final c = completed;
     if (c == null || c['for_date'] == null) return null;
-    return DateTime.tryParse('${c['date']}');
+    final on = DateTime.tryParse('${c['date']}');
+    return on == null || DateUtils.isSameDay(on, date) ? null : on;
   }
+
+  /// This day's own workout was done on another day (Probid 9 Dec): its card stays empty with one line.
+  bool get moved => doneOn != null;
 
   /// The day shown is today (the strip can show another day).
   bool get isToday => DateUtils.isSameDay(date, DateTime.now());

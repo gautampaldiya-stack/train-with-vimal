@@ -792,6 +792,15 @@ Remaining me ye **abhi code me nahi** hai (`bpm`, `Circuit`, `Swap days`, `Send 
 4. ✅ "Contact the gym" → "Contact to the Management".
 5. ⬜ Phone par test.
 
+### Y. Flexible week + Remaining + admin This week (Probid 9 Dec, D-114)
+1. ✅ Is hafte ka koi bhi workout (aage / peeche) aaj "Start as today"; aaj ka "Start today".
+2. ✅ Ek din ek workout; sirf complete hone par badle.
+3. ✅ Remaining page (History ke paas) list + Start as today.
+4. ✅ Jis din ka workout doosre din hua, uska card khali + message ("Wednesday ko kiya").
+5. ✅ Swap day client se hataya.
+6. ✅ Admin / coach: Package → Workout "This week" (har date, Remaining, Moved), Logs "For Thu".
+7. ⬜ Phone par test.
+
 ## Rollback ka asar
 28 Oct ko `working` ko `develop` (`4ccacdd`) par wapas kiya gaya. D-61 … D-79 ka kaam (logger D-75, rest D-79, activity detail D-69, invite links D-70, meal-plan totals D-71, form config D-68, Progress weeks D-74, dark theme D-78, ...) sirf `/mnt/project-files/backup-oct28/working-before-rollback-d059df1.bundle` me hai. Jo items upar ⬜ hain par pehle bane the, unhe bundle se wapas laya ja sakta hai (Probid ki haan par).
 

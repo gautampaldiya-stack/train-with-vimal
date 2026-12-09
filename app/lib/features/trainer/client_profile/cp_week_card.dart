@@ -1,0 +1,129 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import '../../../app/services.dart';
+import '../../../core/api/api_error.dart';
+import '../../../core/live/fresh.dart';
+import '../../../core/theme/theme.dart';
+import '../../../core/widgets/badge.dart';
+import '../../../core/widgets/card.dart';
+
+/// Client profile → Plans → Workout → "This week" (Probid 9 Dec 2026, D-114), for Vimal and the coach: how many of
+/// this week's workouts are done, which are remaining (the client sees the same list on Train → Remaining), and
+/// which were done on another day ("Thursday's Lower A, done on Wednesday"). Kept short: three plain sections.
+class CpWeekCard extends StatefulWidget {
+  const CpWeekCard({super.key, required this.clientId, required this.first});
+  final String clientId, first;
+  @override
+  State<CpWeekCard> createState() => _CpWeekCardState();
+}
+
+class _CpWeekCardState extends State<CpWeekCard> {
+  Map<String, dynamic>? _j;
+  String? _error;
+  late final StreamSubscription<String> _fresh;
+
+  @override
+  void initState() {
+    super.initState();
+    _fresh = Fresh.on(_load);
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _fresh.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final j = await Services.api.get<Map<String, dynamic>>('clients/${widget.clientId}/train/week/');
+      if (mounted) setState(() => (_j = j, _error = null));
+    } on ApiError catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    }
+  }
+
+  static String _day(dynamic v) => DateFormat('EEEE').format(DateTime.parse('$v'));
+
+  @override
+  Widget build(BuildContext context) {
+    final j = _j;
+    if (j == null) {
+      return AppCard(
+        padded: true,
+        child: Text(_error ?? 'Loading this week…', style: AppText.cap),
+      );
+    }
+    final planned = (j['planned'] as num? ?? 0).toInt(), done = (j['done'] as num? ?? 0).toInt();
+    final rem = [for (final x in (j['remaining'] as List? ?? const [])) (x as Map).cast<String, dynamic>()];
+    final days = [for (final x in (j['days'] as List? ?? const [])) (x as Map).cast<String, dynamic>()];
+    Widget head(String t) => Padding(
+          padding: const EdgeInsets.only(top: 16, bottom: 4),
+          child: Text(t.toUpperCase(), style: AppText.s(11, W.w8, color: AppColors.muted, ls: .6)),
+        );
+    String short(dynamic v) => DateFormat('EEE').format(DateTime.parse('$v'));
+    // one line per date, as the week really went
+    Widget dayRow(Map<String, dynamic> x) {
+      final st = '${x['status']}';
+      final date = DateTime.parse('${x['date']}');
+      final planned = '${x['planned']}';
+      final (String name, String? sub, AppBadge badge) = switch (st) {
+        'done' => ('${x['done_name']}', null, const AppBadge('Done', tone: Tone.ok)),
+        'done_for' => ('${x['done_name']}', '${_day(x['done_for'])}’s workout', AppBadge('Done · for ${short(x['done_for'])}', tone: Tone.ok)),
+        'moved' => ('No workout', '$planned done on ${_day(x['done_on'])}', AppBadge('Moved to ${short(x['done_on'])}', tone: Tone.info)),
+        'missed' => (planned, 'In Remaining until Sunday', const AppBadge('Missed', tone: Tone.bad)),
+        'pushed' => (planned, 'Moved to Remaining', const AppBadge('Remaining', tone: Tone.warn)),
+        'today' => (planned, null, const AppBadge('Today', tone: Tone.info)),
+        'upcoming' => (planned, null, const AppBadge('Upcoming', tone: Tone.neutral)),
+        _ => ('Rest', null, const AppBadge('Rest', tone: Tone.neutral)),
+      };
+      return Container(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+        child: Row(spacing: 12, children: [
+          SizedBox(width: 64, child: Text(DateFormat('EEE d').format(date), style: AppText.s(13, W.w7))),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
+              Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: AppText.s(13.5, W.w6, color: st == 'rest' || st == 'moved' ? AppColors.muted : AppColors.text)),
+              if (sub != null) Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.cap),
+            ]),
+          ),
+          badge,
+        ]),
+      );
+    }
+
+    return AppCard(
+      padded: true,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(child: Text('This week', style: AppText.h3)),
+          AppBadge('$done of $planned done', tone: done >= planned && planned > 0 ? Tone.ok : Tone.info),
+        ]),
+        const SizedBox(height: 2),
+        Text('What ${widget.first} did on each day. Any workout of this week can be done on another day, one a day.', style: AppText.cap),
+        const SizedBox(height: 10),
+        for (final x in days) dayRow(x),
+        head('Remaining · ${rem.length}'),
+        if (rem.isEmpty)
+          Text('Nothing remaining this week.', style: AppText.s(13, W.w5, color: AppColors.muted))
+        else
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final x in rem)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                    color: x['past'] == true ? AppColors.badBg : AppColors.sub, borderRadius: BorderRadius.circular(8)),
+                child: Text('${x['today'] == true ? 'Today' : short(x['date'])} · ${x['name']}',
+                    style: AppText.s(12.5, W.w6, color: x['past'] == true ? AppColors.badText : AppColors.text2)),
+              ),
+          ]),
+      ]),
+    );
+  }
+}

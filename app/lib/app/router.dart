@@ -51,6 +51,7 @@ import '../features/client/more/more_screen.dart';
 import '../features/client/more/privacy_screen.dart';
 import '../features/client/more/legal_screen.dart';
 import '../features/client/train/train_history.dart';
+import '../features/client/train/train_remaining.dart';
 import '../features/client/water/water.dart' show WaterHistoryScreen;
 import '../features/client/train/train_screen.dart';
 import '../features/client/train/workout_screen.dart';
@@ -156,6 +157,9 @@ final Map<String, Widget Function(GoRouterState)> screens = {
   '/train/history/:sub': (st) => WorkoutDetailScreen(key: ValueKey(st.uri.toString()), id: st.pathParameters['sub']!, from: st.uri.queryParameters['from']),
   '/train/:id': (st) => st.pathParameters['id'] == 'history'
       ? const WorkoutHistoryScreen()
+      // Remaining workouts of this week (Probid 9 Dec, D-114)
+      : st.pathParameters['id'] == 'remaining'
+      ? const RemainingScreen()
       : WorkoutScreen(
         key: ValueKey(st.uri.toString()),
         start: int.tryParse(st.uri.queryParameters['start'] ?? ''),

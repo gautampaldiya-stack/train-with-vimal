@@ -14,7 +14,6 @@ import '../../../core/widgets/responsive.dart';
 import '../home/home_model.dart' show clock;
 import '../home/home_parts.dart';
 import 'exercise_details.dart' show showExerciseDetails;
-import 'swap_sheet.dart';
 import 'train_model.dart';
 import 'train_parts.dart';
 import 'workout_edit.dart';
@@ -133,6 +132,8 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
         // Strong (Probid 18 Nov): the bar keeps only the History icon, the title scrolls with the page
         head: CaTopBar(title: 'Train', actions: [
           // a named button like Log food / Log weight, not an icon alone (Probid 19 Nov)
+          // Remaining workouts of this week (Probid 9 Dec, D-114), next to History
+          CaBarText('Remaining', icon: AppIcons.calendarAlt, onTap: () => context.go('/train/remaining')),
           CaBarText('History', icon: AppIcons.clock, onTap: () => context.go('/train/history')),
         ]),
         body: RefreshIndicator(
@@ -145,8 +146,8 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
             Padding(padding: const EdgeInsets.only(bottom: 4), child: CaPageTitle('Train', sub: d.programLine)),
             if (d.strip.isNotEmpty) _week(d, web: false),
             _today(d),
-            if (!c.switching) ?_note(d, web: false),
-            if (!c.switching) for (final b in d.blocks) _block(d, b),
+            if (!c.switching && !d.moved) ?_note(d, web: false),
+            if (!c.switching && !d.moved) for (final b in d.blocks) _block(d, b),
           ]),
         ),
       ),
@@ -181,8 +182,8 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
                 constraints: const BoxConstraints(maxWidth: 1080),
                 child: LayoutBuilder(builder: (context, box) {
                   final two = box.maxWidth >= 680;
-                  final left = [if (!c.switching) for (final b in d.blocks) _block(d, b)];
-                  final right = [_today(d), if (!c.switching) ?_note(d, web: true)];
+                  final left = [if (!c.switching && !d.moved) for (final b in d.blocks) _block(d, b)];
+                  final right = [_today(d), if (!c.switching && !d.moved) ?_note(d, web: true)];
                   return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 18, children: [
                     if (d.live != null) _liveBanner(d, d.live!),
                     if (d.strip.isNotEmpty) _week(d, web: (box.maxWidth - 10) / 7 >= 92),
@@ -213,26 +214,23 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
               if (d.programLine.isNotEmpty) Text(d.programLine, style: AppText.s(13, W.w6, color: AppColors.muted)),
             ]),
           ),
+          chSm('Remaining', () => context.go('/train/remaining'), icon: AppIcons.calendarAlt),
           chSm('History', () => context.go('/train/history'), icon: AppIcons.clock),
         ]),
       );
 
-  /// Swap day (tracker Q3): today's workout with a later day of this week. It was in a ⋯ menu next to History; Probid
-  /// 9 Dec moved it onto today's card, next to Start workout.
-  /// "Today you did Tuesday's workout": a missed day's workout done today (D-113, Probid 9 Dec).
-  Widget _caughtNote(List<DateTime> days) => ChNote(
+  /// "Tuesday's workout, done today": today's card shows another day's workout done today (D-114, Probid 9 Dec).
+  /// Swap day is gone from the client app: Remaining + Start as today do the same, more freely (Probid 9 Dec).
+  Widget _doneForNote(DateTime day) => ChNote(
         icon: AppIcons.checkCircle,
         bg: AppColors.okBg,
         fg: AppColors.okText,
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
-        child: Text('Today you did ${days.map((x) => '${DateFormat('EEEE').format(x)}’s').join(' and ')} workout',
-            style: AppText.s(13, W.w6, color: AppColors.okText)),
+        child: Text('${DateFormat('EEEE').format(day)}’s workout, done today', style: AppText.s(13, W.w6, color: AppColors.okText)),
       );
 
-  Widget _swapBtn() => CaButton('Swap day', icon: AppIcons.swap, kind: CaBtnKind.out, small: true, expand: false, onPressed: () async {
-        final ch = await showSwapDaysSheet(context);
-        if (ch == true && mounted) c.load();
-      });
+  Widget _startAsToday(TrainData d) => CaButton('Start as today', icon: AppIcons.play, small: true, expand: false,
+      onPressed: () => openWorkout(context, '?start=${d.dayId}&for=${DateFormat('yyyy-MM-dd').format(d.date)}'));
 
   // ─────────────────────────────── Week (`tn-week`)
 
@@ -336,7 +334,38 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
     if (await showEditWorkout(context, id)) c.load();
   }
 
+  /// A day whose own workout was done on another day (Probid 9 Dec): empty, one line where it went.
+  /// Tuesday done on Wednesday: "Missed on Tuesday, done on Wednesday". Thursday done on Wednesday: "Done early".
+  Widget _movedCard(TrainData d) {
+    final on = d.doneOn!;
+    final day = DateFormat('EEEE').format(d.date), onDay = DateFormat('EEEE d MMM').format(on);
+    final early = on.isBefore(d.date);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.line)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
+        Text(dayUpper(d.date).toUpperCase(), style: AppText.s(11.5, W.w8, color: AppColors.text2, ls: .575)),
+        Text('Done on ${DateFormat('EEEE').format(on)}', style: AppText.s(20, W.w8, ls: -0.2)),
+        ChNote(
+          icon: AppIcons.checkCircle,
+          bg: AppColors.okBg,
+          fg: AppColors.okText,
+          child: Text(
+              early
+                  ? '$day’s workout (${d.dayName}) was done early, on $onDay.'
+                  : 'Missed on $day. Its workout (${d.dayName}) was done on $onDay.',
+              style: AppText.s(13, W.w6, color: AppColors.okText)),
+        ),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          CaButton('Back to today', kind: CaBtnKind.out, small: true, expand: false, onPressed: () => c.pick(DateTime.now())),
+          CaButton('Edit workout', icon: AppIcons.edit, small: true, expand: false, onPressed: () => _edit(d)),
+        ]),
+      ]),
+    );
+  }
+
   Widget _today(TrainData d) {
+    if (d.moved) return _movedCard(d);
     // a strip day not loaded yet: its shape while it comes (Probid 30 Nov)
     if (c.switching) return const Skeleton(child: Column(spacing: 12, children: [SkelCard(lines: 3), SkelCard(lines: 4)]));
     if (!d.hasPlan) {
@@ -397,8 +426,14 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
         fg: AppColors.text2,
         child: Text(d.note.isNotEmpty ? d.note : 'Rest helps your muscles grow. A short walk and some stretching is enough.', style: AppText.s(13, W.w4, color: AppColors.text2)),
       ));
-      if (d.isToday && d.caughtUp.isNotEmpty) body.add(_caughtNote(d.caughtUp));
-      if (d.isToday && live == null) body.add(Align(alignment: Alignment.centerRight, child: _swapBtn()));
+      // a rest day today: a remaining workout of this week can be done instead (Probid 9 Dec)
+      if (d.isToday && live == null && !d.todayDone) {
+        body.add(Align(
+          alignment: Alignment.centerRight,
+          child: CaButton('Remaining workouts', icon: AppIcons.calendarAlt, kind: CaBtnKind.out, small: true, expand: false,
+              onPressed: () => context.go('/train/remaining')),
+        ));
+      }
     } else if (!d.isToday) {
       // Another day picked in the strip: what was done, or what is planned. Only today starts.
       final c = d.completed;
@@ -413,8 +448,10 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
               : (d.isPast
                   ? (d.canCatchUp
                       ? 'Missed. Do it today, it counts for ${DateFormat('EEEE').format(d.date)}.'
-                      : 'Not done')
-                  : 'Planned for ${dayUpper(d.date)}. You can start it on the day.'),
+                      : (d.todayDone && n > 0 ? 'Not done. You did a workout today, do this one another day.' : 'Not done'))
+                  : (d.canCatchUp
+                      ? 'Planned for ${DateFormat('EEEE').format(d.date)}. You can do it today too, it counts for ${DateFormat('EEEE').format(d.date)}.'
+                      : 'Planned for ${dayUpper(d.date)}.')),
           style: AppText.s(13, W.w6, color: d.finished ? AppColors.okText : (d.isPast ? AppColors.text2 : AppColors.sessText)),
         ),
       ));
@@ -425,7 +462,8 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
       final yesterday = editablePastDay(d.date);
       // small buttons like Start workout: Back to today on the left, Edit / Log on the right (Probid 18 Nov)
       final back = CaButton('Back to today', kind: CaBtnKind.out, small: true, expand: false, onPressed: () => this.c.pick(DateTime.now()));
-      final Widget? act = d.finished && yesterday
+      // a later day of this week done today (D-114) can be edited too
+      final Widget? act = d.finished && (yesterday || d.doneOn != null)
           ? CaButton('Edit workout', icon: AppIcons.edit, small: true, expand: false, onPressed: () => _edit(d))
           : (yesterday && n > 0
               ? CaButton('Log this workout', icon: AppIcons.plus, small: true, expand: false, onPressed: () async {
@@ -433,24 +471,25 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
                 })
               : null);
       if (d.canCatchUp && !d.finished && n > 0 && live == null) {
-        // D-113 (Vimal 9 Dec): a missed day of this week, done today. Start today is the main button; Log for <day>
-        // (done that day but not logged) next to it. One row (Probid 9 Dec): Today in the strip goes back.
+        // D-113 / D-114 (Vimal, Probid 9 Dec): another day of this week, done today. Start as today is the main
+        // button; a missed day also has Log for <day> (done that day but not logged), a later day Back to today.
         body.add(Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          CaButton('Log for ${DateFormat('EEE').format(d.date)}', icon: AppIcons.plus, kind: CaBtnKind.out, small: true, expand: false, onPressed: () async {
-            if (await showLogPastWorkout(context, d)) this.c.load();
-          }),
-          CaButton('Start today', icon: AppIcons.play, small: true, expand: false,
-              onPressed: () => openWorkout(context, '?start=${d.dayId}&for=${DateFormat('yyyy-MM-dd').format(d.date)}')),
+          d.isPast
+              ? CaButton('Log for ${DateFormat('EEE').format(d.date)}', icon: AppIcons.plus, kind: CaBtnKind.out, small: true, expand: false, onPressed: () async {
+                  if (await showLogPastWorkout(context, d)) this.c.load();
+                })
+              : back,
+          _startAsToday(d),
         ]));
       } else {
         body.add(Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [back, ?act]));
       }
     } else {
-      final label = live != null ? 'Continue workout' : (d.finished ? 'Log more sets' : 'Start workout');
-      final caught = d.caughtUp;
+      final label = live != null ? 'Continue workout' : (d.finished ? 'Log more sets' : 'Start today');
+      final doneFor = d.doneFor;
       body.addAll([
-        // Probid 9 Dec: a missed day's workout done today shows here too, not only on that day
-        if (caught.isNotEmpty) _caughtNote(caught),
+        // Probid 9 Dec: another day's workout done today shows on today's card, done
+        if (doneFor != null) _doneForNote(doneFor),
         if (live == null && _rate(d) != null) _rate(d)!,
         // today's finished workout: Edit workout (the Strong edit page) on the left, Log more sets on the right, small,
         // one row (Probid 19 Nov); else the progress on the left of the button (Probid 18 Nov)
@@ -461,16 +500,6 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
           ]),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             CaButton('Edit workout', icon: AppIcons.edit, kind: CaBtnKind.out, small: true, expand: false, onPressed: () => _edit(d)),
-            CaButton(label, icon: AppIcons.play, small: true, expand: false, onPressed: n == 0 ? null : () => _go(d)),
-          ]),
-        ] else if (live == null) ...[
-          // Probid 9 Dec: Swap day out of the ⋯ menu, on the card: progress on top, Swap day left, Start workout right
-          Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 6, children: [
-            Text('$doneN of $n exercises done', style: AppText.s(12.5, W.w6, color: AppColors.muted)),
-            ChBar(n == 0 ? 0 : doneN / n, color: AppColors.okSolid),
-          ]),
-          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            _swapBtn(),
             CaButton(label, icon: AppIcons.play, small: true, expand: false, onPressed: n == 0 ? null : () => _go(d)),
           ]),
         ] else

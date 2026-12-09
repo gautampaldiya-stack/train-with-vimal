@@ -7,6 +7,9 @@ Updated with every push, so anyone (another Claude session, local Claude Code, a
 **Full list of done / remaining work: [../WORK-TRACKER.md](../WORK-TRACKER.md)** (update it with every push).
 
 ## Done
+- 2026-12-09: D-114 flexible week: any workout of this week Start as today (one a day, only on finish), Remaining page,
+  moved day card empty with one line, Swap day removed for clients, admin / coach "This week" card + Logs "For Thu".
+  No new migration (uses training 0019). Not deployed.
 - 2026-12-09: D-113 missed workout of this week done later = logged on the real day, counts for the planned day
   (`WorkoutLog.for_date`, **deploy needs `migrate` training 0019**, runs on its own at api start); Train past day
   "Start today" + "Log for <day>"; Swap day button on today's card (⋯ removed); "Contact to the Management" wording.

@@ -5,6 +5,7 @@ from decimal import Decimal
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import Max
+from django.db import models
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
@@ -442,6 +443,9 @@ def today_plan(client, day=None):
     today = timezone.localdate()
     monday = today - timedelta(days=today.weekday() + 7)
     done = done_days(client, monday, monday + timedelta(days=13))
+    # a day where another day's workout was done shows done too (Probid 9 Dec)
+    worked = set(WorkoutLog.objects.filter(client=client, status=WorkoutLog.Status.COMPLETED, date__gte=monday,
+                                           date__lte=monday + timedelta(days=13)).values_list("date", flat=True))
     from apps.clients.metrics import swap_map
 
     swapped = swap_map(client.id, monday, monday + timedelta(days=13))  # tracker Q3
@@ -450,7 +454,7 @@ def today_plan(client, day=None):
         d = monday + timedelta(days=i)
         pd = program_day_for(pa, d)
         strip.append({"date": d, "name": pd.name if pd else "", "is_rest": (pd is None) or pd.is_rest,
-                      "done": d in done, "today": d == day, "swapped_with": swapped.get(d)})
+                      "done": d in done or d in worked, "today": d == day, "swapped_with": swapped.get(d)})
     pd = program_day_for(pa, day)
     week = (day - pa.start_date).days // 7 + 1 if pa else None
     return pa, pd, strip, week
@@ -514,9 +518,90 @@ def done_days(client, lo=None, hi=None):
 
 
 def catch_up_window(today=None):
-    """Missed days that can be done today: this week only (Monday on), never last week (Vimal 9 Dec 2026)."""
+    """Days whose workout can be done today: any day of THIS week (Monday to Sunday) but today; never last week
+    (Vimal 9 Dec 2026; Probid 9 Dec: "flexible", earlier and later days). Today itself is excluded by callers."""
     today = today or timezone.localdate()
-    return today - timedelta(days=today.weekday()), today - timedelta(days=1)
+    monday = today - timedelta(days=today.weekday())
+    return monday, monday + timedelta(days=6)
+
+
+def worked_on(client, day):
+    """A workout was finished on this day (its own or another day's). One workout a day (Probid 9 Dec)."""
+    return WorkoutLog.objects.filter(client=client, date=day, status=WorkoutLog.Status.COMPLETED).exists()
+
+
+def remaining_workouts(client, today=None):
+    """Remaining page (Probid 9 Dec): this week's planned workouts not done yet, Monday to Sunday. Today's own one
+    is on today's card, so it is listed only once another day's workout was done today (it was pushed out)."""
+    from apps.clients.metrics import active_program, program_day_for
+
+    today = today or timezone.localdate()
+    lo, hi = catch_up_window(today)
+    done = done_days(client, lo, hi)
+    busy = worked_on(client, today)
+    out = []
+    for i in range(7):
+        d = lo + timedelta(days=i)
+        if d in done or (d == today and not busy):
+            continue
+        pd = program_day_for(active_program(client, d), d)
+        if pd is None or not pd.has_workout:
+            continue
+        rows = list(pd.exercises.all())
+        if not rows:
+            continue
+        out.append({"date": d, "program_day": pd.id, "name": pd.title, "exercises": len(rows),
+                    "sets": sum(e.sets for e in rows), "past": d < today, "today": d == today})
+    return out, busy
+
+
+def week_status(client, today=None):
+    """Client profile → Plans → Workout, "This week" (Probid 9 Dec): planned workouts done / remaining, and which
+    were done on another day (moved: "Thu's Lower A done on Wed")."""
+    from apps.clients.metrics import active_program, program_day_for
+
+    today = today or timezone.localdate()
+    lo, hi = catch_up_window(today)
+    remaining, busy = remaining_workouts(client, today)
+    planned = 0
+    for i in range(7):
+        d = lo + timedelta(days=i)
+        pd = program_day_for(active_program(client, d), d)
+        if pd is not None and pd.has_workout and pd.exercises.exists():
+            planned += 1
+    moved = [{"id": str(w.id), "name": w.name, "for_date": w.for_date, "date": w.date}
+             for w in WorkoutLog.objects.filter(client=client, status=WorkoutLog.Status.COMPLETED,
+                                                for_date__range=(lo, hi)).order_by("date")]
+    # each date of the week as it really went (Probid 9 Dec): what was done ON it (its own, or another day's
+    # workout: "Thursday's Lower A"), or where its own went ("done on Wed"), else missed / remaining / upcoming / rest
+    logs = list(WorkoutLog.objects.filter(client=client, status=WorkoutLog.Status.COMPLETED)
+                .filter(models.Q(date__range=(lo, hi)) | models.Q(for_date__range=(lo, hi))))
+    rem_dates = {r["date"] for r in remaining}
+    days = []
+    for i in range(7):
+        d = lo + timedelta(days=i)
+        pd = program_day_for(active_program(client, d), d)
+        has = pd is not None and pd.has_workout and pd.exercises.exists()
+        on = next((w for w in logs if w.date == d and w.for_date is None), None) or next(
+            (w for w in logs if w.date == d and w.for_date), None)
+        away = next((w for w in logs if w.for_date == d and w.date != d), None)
+        if on is not None:
+            st = "done_for" if on.for_date else "done"
+        elif away is not None:
+            st = "moved"
+        elif not has:
+            st = "rest"
+        elif d < today:
+            st = "missed"  # still in Remaining until Sunday
+        elif d == today:
+            st = "pushed" if d in rem_dates else "today"  # pushed = another day's workout was done today
+        else:
+            st = "upcoming"
+        days.append({"date": d, "planned": (pd.title if has else ""), "status": st,
+                     "done_name": on.name if on else "", "done_for": on.for_date if on else None,
+                     "done_on": away.date if away and on is None else None, "workout": str(on.id) if on else None})
+    return {"from": lo, "to": hi, "planned": planned, "done": len(done_days(client, lo, hi)),
+            "remaining": remaining, "moved": moved, "today_done": busy, "days": days}
 
 
 def start_workout(client, *, program_day=None, name="", for_date=None):

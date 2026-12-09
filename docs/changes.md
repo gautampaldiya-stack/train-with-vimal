@@ -5,6 +5,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 **Naya entry ka format (copy karo):**
 
 ```md
+### 2026-12-09 · Flexible week, Remaining page, admin "This week" (D-114)
+- **Pehle:** Sirf chhoote (pichhle) din ka workout aaj ho sakta tha; aage ke din ka nahi. Swap day button tha. Admin ko pata nahi chalta tha kaunsa workout kis din hua aur kya baaki hai.
+- **Ab:** Is hafte ka koi bhi workout (peeche ya aage) aaj "Start as today". Ek din ek workout. Complete karne par hi: aaj ke card par wahi workout done, aaj ka apna Remaining me, us din ka card khali + "Wednesday ko kiya". Train par Remaining page (History ke paas). Swap day client se hata. Admin / coach: Package → Workout me "This week" (har date par kya hua, Remaining, Moved); Logs me "For Thu".
+- **Kyun:** Probid 9 Dec (Vimal se baat karke): "flexible rakhna hai, ekdam flexible", admin ko bhi exact pata chale.
+- **Updated:** backend training services (`remaining_workouts`, `week_status`, `worked_on`) / views (`MyRemainingView`, `ClientWeekView`, MyTrainView, `_catch_up_date`) / urls, notifications reminders; tests test_catch_up_dec9.py · app train_model, train_screen, train_remaining.dart (new), router, trainer cp_week_card.dart (new), cp_plans, cp_logs · Decision D-114
+
 ### 2026-12-09 · Missed workout done later logs on the real day, Swap day button, Contact to the Management (D-113)
 - **Pehle:** Monday ka workout Tuesday ko karna ho to sirf "Log this workout" tha, jo Monday ki date par log hota tha. Swap day ⋯ menu ke andar chhupa tha. Help me "contact the gym" / "Gym front desk" likha tha.
 - **Ab:** Is hafte ka chhoota din (aaj se pehle): "Start today" se aaj karo, log aaj ki date par, Monday done gina jaata hai (strip, adherence, reminders, coach review). Rest day nahi khiskta, pichhla hafta nahi. "Log for Mon" bhi hai. Aaj ke card par "Today you did Tuesday's workout". Doosre din ke card par progress bar nahi (kam clutter). Swap day button aaj ke card par Start workout ke saath. "Contact to the Management" / "the management".

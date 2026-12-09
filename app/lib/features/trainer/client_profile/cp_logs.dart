@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../../app/services.dart';
 import '../../../core/api/api_error.dart';
@@ -242,7 +243,14 @@ class _CpLogsTabState extends State<CpLogsTab> {
     String time(Map r) => (r['duration_seconds'] ?? 0) == 0 ? '—' : '${((r['duration_seconds'] as num) / 60).round()} min';
     Widget badge(Map r) {
       final (l, t) = _wStatus['${r['status']}'] ?? ('${r['status']}', Tone.neutral);
-      return _withEdited(AppBadge(l, tone: t), r);
+      final b = _withEdited(AppBadge(l, tone: t), r);
+      // another day's workout done on this date (D-114): "For Thu"
+      final f = r['for_date'] == null ? null : DateTime.tryParse('${r['for_date']}');
+      if (f == null) return b;
+      return Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        b,
+        AppBadge('For ${DateFormat('EEE').format(f)}', tone: Tone.info),
+      ]);
     }
 
     if (phone) {

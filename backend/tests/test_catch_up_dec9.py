@@ -57,11 +57,10 @@ def test_missed_day_done_today_counts_for_that_day(setup):
     assert yday in services.done_days(u, yday, today) and today not in services.done_days(u, today, today)
     strip = {s["date"]: s for s in c.get("/api/v1/me/train/").json()["strip"]}
     assert strip[yday.isoformat()]["done"] is True
-    # today's own card is not marked done by it
+    # Probid 9 Dec: today's card shows the workout done today (yesterday's), done; today is ticked in the strip
     tt = c.get("/api/v1/me/train/").json()
-    assert not tt["completed_today"] or tt["completed_today"]["id"] != wid
-    # but it says which earlier day was done today
-    assert [x["id"] for x in tt["caught_up"]] == [wid] and tt["caught_up"][0]["for_date"] == yday.isoformat()
+    assert tt["completed_today"]["id"] == wid and tt["done_for"] == yday.isoformat() and tt["day"]["id"] == pd.id
+    assert tt["today_done"] is True and strip[today.isoformat()]["done"] is True
 
 
 def test_catch_up_refuses_last_week_another_days_workout_and_twice(setup):
@@ -76,7 +75,7 @@ def test_catch_up_refuses_last_week_another_days_workout_and_twice(setup):
     r = c.post("/api/v1/me/workouts/", {"program_day": pd.id, "for_date": yday.isoformat()}, format="json")
     _finish(c, r.json()["id"])
     r = c.post("/api/v1/me/workouts/", {"program_day": pd.id, "for_date": yday.isoformat()}, format="json")
-    assert r.status_code == 400  # already done
+    assert r.status_code == 400  # already done (and today already has a workout)
 
 
 def test_staff_log_shows_real_date_and_no_missed_row(setup, trainer):
@@ -89,3 +88,93 @@ def test_staff_log_shows_real_date_and_no_missed_row(setup, trainer):
     mine = [x for x in rows if x.get("id") == r.json()["id"]]
     assert mine and mine[0]["date"] == today.isoformat() and mine[0]["for_date"] == yday.isoformat()
     assert not [x for x in rows if x["status"] == "missed" and x["date"] == yday.isoformat()]
+
+
+def _other_day(u, today, later):
+    """Another planned workout day of this week, later (or earlier) than today."""
+    monday = today - timedelta(days=today.weekday())
+    for i in range(7):
+        d = monday + timedelta(days=i)
+        if (d > today) if later else (d < today):
+            pd = program_day_for(active_program(u, d), d)
+            if pd is not None and pd.has_workout and pd.exercises.exists():
+                return d, pd
+    return None, None
+
+
+def test_later_day_can_start_as_today_and_one_workout_a_day(setup, monkeypatch):
+    c, u, today, pd = setup
+    d, dpd = _other_day(u, today, later=True)
+    if d is None:  # pick a fake today earlier in a week that still has a workout day after it
+        real = today
+        for off in range(-14, 15):
+            t = real + timedelta(days=off)
+            d, dpd = _other_day(u, t, later=True)
+            if d is not None and t.weekday() > 0:
+                today = t
+                break
+        else:
+            pytest.skip("no later workout day in the demo program")
+        monkeypatch.setattr(timezone, "localdate", lambda *a, **k: today)
+        WorkoutLog.objects.filter(client=u).filter(date__gte=today - timedelta(days=7)).delete()
+        pd = None
+    t = c.get("/api/v1/me/train/", {"date": d.isoformat()}).json()
+    assert t["can_catch_up"] is True
+    r = c.post("/api/v1/me/workouts/", {"program_day": dpd.id, "for_date": d.isoformat()}, format="json")
+    assert r.status_code == 201, r.content
+    _finish(c, r.json()["id"])
+    t = c.get("/api/v1/me/train/", {"date": d.isoformat()}).json()
+    assert t["completed_today"]["id"] == r.json()["id"]  # "Done on <today>" on that later day
+    # one a day: nothing else starts today, not yesterday's, not today's own (it went to Remaining)
+    yday = today - timedelta(days=1)
+    assert c.get("/api/v1/me/train/", {"date": yday.isoformat()}).json()["can_catch_up"] is False
+    if pd is not None:
+        r2 = c.post("/api/v1/me/workouts/", {"program_day": pd.id, "for_date": yday.isoformat()}, format="json")
+        assert r2.status_code == 400
+    _, own, _, _ = services.today_plan(u, today)
+    if own is not None and own.has_workout:
+        r3 = c.post("/api/v1/me/workouts/", {"program_day": own.id}, format="json")
+        assert r3.status_code == 400
+
+
+def test_remaining_lists_this_weeks_not_done_workouts(setup):
+    c, u, today, pd = setup
+    yday = today - timedelta(days=1)
+    j = c.get("/api/v1/me/train/remaining/").json()
+    dates = [x["date"] for x in j["items"]]
+    assert yday.isoformat() in dates and today.isoformat() not in dates and j["today_done"] is False
+    item = next(x for x in j["items"] if x["date"] == yday.isoformat())
+    assert item["program_day"] == pd.id and item["past"] is True and item["exercises"] > 0
+    r = c.post("/api/v1/me/workouts/", {"program_day": pd.id, "for_date": yday.isoformat()}, format="json")
+    _finish(c, r.json()["id"])
+    j = c.get("/api/v1/me/train/remaining/").json()
+    dates = [x["date"] for x in j["items"]]
+    assert yday.isoformat() not in dates and j["today_done"] is True
+    _, own, _, _ = services.today_plan(u, today)
+    if own is not None and own.has_workout and own.exercises.exists():
+        assert today.isoformat() in dates  # today's own was pushed to Remaining
+    monday = today - timedelta(days=today.weekday())
+    assert all(monday.isoformat() <= x <= (monday + timedelta(days=6)).isoformat() for x in dates)
+
+
+def test_staff_week_shows_remaining_and_moved(setup, trainer, client_user):
+    c, u, today, pd = setup
+    yday = today - timedelta(days=1)
+    r = c.post("/api/v1/me/workouts/", {"program_day": pd.id, "for_date": yday.isoformat()}, format="json")
+    _finish(c, r.json()["id"])
+    j = trainer.get(f"/api/v1/clients/{u.id}/train/week/").json()
+    assert j["moved"][0]["for_date"] == yday.isoformat() and j["moved"][0]["date"] == today.isoformat()
+    assert j["done"] >= 1 and j["planned"] >= j["done"] and j["today_done"] is True
+    assert yday.isoformat() not in [x["date"] for x in j["remaining"]]
+    assert client_user.get(f"/api/v1/clients/{u.id}/train/week/").status_code in (403, 404)
+
+
+def test_staff_week_days_show_what_was_done_on_each_date(setup, trainer):
+    c, u, today, pd = setup
+    yday = today - timedelta(days=1)
+    r = c.post("/api/v1/me/workouts/", {"program_day": pd.id, "for_date": yday.isoformat()}, format="json")
+    _finish(c, r.json()["id"])
+    days = {x["date"]: x for x in trainer.get(f"/api/v1/clients/{u.id}/train/week/").json()["days"]}
+    assert len(days) == 7
+    assert days[today.isoformat()]["status"] == "done_for" and days[today.isoformat()]["done_for"] == yday.isoformat()
+    assert days[yday.isoformat()]["status"] == "moved" and days[yday.isoformat()]["done_on"] == today.isoformat()

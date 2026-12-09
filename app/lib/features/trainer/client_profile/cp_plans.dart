@@ -23,6 +23,7 @@ import 'cp_plans_meal_edit.dart';
 import 'cp_plans_model.dart';
 import 'cp_plans_parts.dart';
 import 'cp_plans_supp_edit.dart';
+import 'cp_week_card.dart';
 
 export 'cp_plans_assign.dart' show showAssignPlan;
 
@@ -407,7 +408,8 @@ class _CpPlansTabState extends State<CpPlansTab> {
           ),
       ]),
     );
-    return _cols([card], side);
+    // what was done on each date this week, Remaining, moved days (Probid 9 Dec, D-114): first, easy to see
+    return _cols([CpWeekCard(clientId: c.id, first: c.first), card], side);
   }
 
   (String, String, String) _wHistRow(Map a, List<Map> all) {

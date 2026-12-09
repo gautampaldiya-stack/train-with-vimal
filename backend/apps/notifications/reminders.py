@@ -366,9 +366,10 @@ def coach_daily_notices(today=None):
         pd = program_day_for(active_program(c, yday), yday)
         if pd is None or not pd.has_workout:
             continue
-        from apps.training.services import done_days
+        from apps.training.services import done_days, worked_on
 
-        if yday in done_days(c, yday, yday):
+        # its own workout done (any day), or another day's workout done on it (one a day, Probid 9 Dec)
+        if yday in done_days(c, yday, yday) or worked_on(c, yday):
             continue
         if Session.objects.filter(client=c, start__date=yday).exclude(status="cancelled").exists():
             continue
