@@ -165,6 +165,11 @@ class TrainData {
   /// day, but is logged on today's date. Only this week (Monday on), never last week; the rest day does not move.
   bool get canCatchUp => json['can_catch_up'] == true;
 
+  /// Earlier days of this week whose workout was done on this day (Probid 9 Dec: "Today you did Tue's workout").
+  List<DateTime> get caughtUp => [
+        for (final x in (json['caught_up'] as List? ?? const [])) ?DateTime.tryParse('${(x as Map)['for_date']}'),
+      ];
+
   /// A done workout that was a catch-up: the real day it was done (null = done on its own day).
   DateTime? get doneOn {
     final c = completed;

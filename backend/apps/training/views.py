@@ -850,6 +850,10 @@ class MyTrainView(APIView):
                     "minutes": _day_minutes(rows)} if pd else None,
             "exercises": exercises,
             "completed_today": WorkoutRowSerializer(done_today).data if done_today else None,
+            # catch-ups done on this day for earlier days: "Today you did Tue's workout" (Probid 9 Dec)
+            "caught_up": [{"id": str(w.id), "for_date": w.for_date, "name": w.name}
+                          for w in WorkoutLog.objects.filter(client=u, date=day, for_date__isnull=False,
+                                                             status="completed").order_by("for_date")],
             # a missed day of this week whose workout can be done today (Start today)
             "can_catch_up": bool(pd and rows and pd.has_workout and not done_today and lo <= day <= hi
                                  and not (in_progress and in_progress.for_date == day)),

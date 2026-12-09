@@ -60,6 +60,8 @@ def test_missed_day_done_today_counts_for_that_day(setup):
     # today's own card is not marked done by it
     tt = c.get("/api/v1/me/train/").json()
     assert not tt["completed_today"] or tt["completed_today"]["id"] != wid
+    # but it says which earlier day was done today
+    assert [x["id"] for x in tt["caught_up"]] == [wid] and tt["caught_up"][0]["for_date"] == yday.isoformat()
 
 
 def test_catch_up_refuses_last_week_another_days_workout_and_twice(setup):

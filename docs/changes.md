@@ -7,7 +7,7 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 ```md
 ### 2026-12-09 · Missed workout done later logs on the real day, Swap day button, Contact to the Management (D-113)
 - **Pehle:** Monday ka workout Tuesday ko karna ho to sirf "Log this workout" tha, jo Monday ki date par log hota tha. Swap day ⋯ menu ke andar chhupa tha. Help me "contact the gym" / "Gym front desk" likha tha.
-- **Ab:** Is hafte ka chhoota din (aaj se pehle): "Start today" se aaj karo, log aaj ki date par, Monday done gina jaata hai (strip, adherence, reminders, coach review). Rest day nahi khiskta, pichhla hafta nahi. "Log for Mon" bhi hai. Swap day button aaj ke card par Start workout ke saath. "Contact to the Management" / "the management".
+- **Ab:** Is hafte ka chhoota din (aaj se pehle): "Start today" se aaj karo, log aaj ki date par, Monday done gina jaata hai (strip, adherence, reminders, coach review). Rest day nahi khiskta, pichhla hafta nahi. "Log for Mon" bhi hai. Aaj ke card par "Today you did Tuesday's workout". Doosre din ke card par progress bar nahi (kam clutter). Swap day button aaj ke card par Start workout ke saath. "Contact to the Management" / "the management".
 - **Kyun:** Vimal (9 Dec), Probid ke jawab: rest nahi khiskega, purana log rahe, sirf is hafte.
 - **Updated:** backend training models / migration 0019 / services (`done_days`, `catch_up_window`) / views / serializers, activity trainer_home, checkins review / client_page / progress, clients metrics, notifications reminders, automations engine; tests test_catch_up_dec9.py · app train_model, train_screen, workout_model, workout_screen, router, app_shell, client more sheets / screen, auth sheets / join · Decision D-113
 

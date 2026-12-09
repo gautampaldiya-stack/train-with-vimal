@@ -24,10 +24,13 @@ and Monday's planned workout counts as done. Probid's answers:
 
 ## App
 - Train, a missed past day of this week: "Not done. You can do it today: it counts for Tuesday and shows on today's
-  date." + **Log for Tue** (out) and **Start today** (primary) + Back to today. Start today opens the start sheet with
+  date." + **Log for Tue** (out) and **Start today** (primary). Start today opens the start sheet with
   that day's workout and a note "Tuesday's workout. It counts for Tuesday and is logged on today, Wed 9 Dec."
   (`/train/workout?start=<day>&for=yyyy-mm-dd`). Offline it is kept on the phone with today's date and `for_date`.
-- A past day done later shows "Done on Wed 9 Dec · 30 min · N sets".
+- A past day done later shows "Done on Wed 9 Dec · 30 min · N sets". The day it was done (today's card) shows
+  "Today you did Tuesday's workout" (`GET me/train/` field `caught_up` [{id, for_date, name}]).
+- Less clutter (Probid 9 Dec): another day's card has no "N of M exercises done" bar; the missed card says "Missed.
+  Do it today, it counts for Tuesday." with Log for Tue + Start today in one row (Today in the strip goes back).
 - **Swap day**: out of the ⋯ menu (removed) onto today's card: progress on top, Swap day left, Start workout right.
   On a rest day today it sits under the rest note. Hidden while a workout runs or after today's is done.
 - Client Help & support / login help: "contact the gym", "Gym front desk", "Call the gym", "front desk",
