@@ -5,6 +5,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 **Naya entry ka format (copy karo):**
 
 ```md
+### 2026-12-09 · Missed workout done later logs on the real day, Swap day button, Contact to the Management (D-113)
+- **Pehle:** Monday ka workout Tuesday ko karna ho to sirf "Log this workout" tha, jo Monday ki date par log hota tha. Swap day ⋯ menu ke andar chhupa tha. Help me "contact the gym" / "Gym front desk" likha tha.
+- **Ab:** Is hafte ka chhoota din (aaj se pehle): "Start today" se aaj karo, log aaj ki date par, Monday done gina jaata hai (strip, adherence, reminders, coach review). Rest day nahi khiskta, pichhla hafta nahi. "Log for Mon" bhi hai. Swap day button aaj ke card par Start workout ke saath. "Contact to the Management" / "the management".
+- **Kyun:** Vimal (9 Dec), Probid ke jawab: rest nahi khiskega, purana log rahe, sirf is hafte.
+- **Updated:** backend training models / migration 0019 / services (`done_days`, `catch_up_window`) / views / serializers, activity trainer_home, checkins review / client_page / progress, clients metrics, notifications reminders, automations engine; tests test_catch_up_dec9.py · app train_model, train_screen, workout_model, workout_screen, router, app_shell, client more sheets / screen, auth sheets / join · Decision D-113
+
 ### 2026-12-07 · Data fresh everywhere, offline badge, not-saved Retry, food Replace, no meal lock, splash (D-112)
 - **Pehle:** Offline ya cache se khule Food page par "Ate this" chupchap fail hota tha (toast "logged" bolta tha, server tak kuch nahi gaya). Outbox ek atke 5xx write par hamesha rukta tha, baaki writes bhi ruk jaate the; refresh se bhi update nahi hota tha. Home ek load chalte waqt aaya reload chhod deta tha. Meal "Opens at 4:30 pm" se pehle log nahi hota tha. "Had something else" alag se skip bhejta tha. App khulte hi page achanak aata tha.
 - **Ab:** cache copy changeable; outbox 4 try ke baad "not saved" (Retry / Discard bar + toast + phone notification), queue kabhi nahi rukti; "Saved offline · N changes (today, yesterday)" bar aur meal / food par "Saved offline" badge, net aate hi sync; har write / server event / app front par Home, Food, Progress, Habits, Check-ins, Train, More reload; client ka log coach / admin ki screen par live (`client_changed`). Meal lock hata. "Replace with another food": purana food skip + naya add ek hi save me. Start splash: logo + loading ring + text, phir fade.

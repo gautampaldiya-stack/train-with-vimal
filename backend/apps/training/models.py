@@ -226,6 +226,9 @@ class WorkoutLog(TimeStampedModel):
     program_day = models.ForeignKey(ProgramDay, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     name = models.CharField(max_length=80, blank=True, default="")
     date = models.DateField(default=timezone.localdate, db_index=True)
+    # Catch-up (Vimal 9 Dec 2026): a missed day of this week done on a later day. [date] is the day it was really
+    # done (shown in history), [for_date] the planned day it covers (that day counts as done, not missed).
+    for_date = models.DateField(null=True, blank=True, db_index=True)
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.IN_PROGRESS, db_index=True)
     started_at = models.DateTimeField(default=timezone.now)
     finished_at = models.DateTimeField(null=True, blank=True)

@@ -1452,7 +1452,8 @@ One workout the client did (or is doing) — the logger screen.
 | `assignment` | ForeignKey | → ProgramAssignment; optional; indexed |
 | `program_day` | ForeignKey | → ProgramDay; optional; indexed |
 | `name` | CharField |  |
-| `date` | DateField | indexed |
+| `date` | DateField | indexed; the day it was really done |
+| `for_date` | DateField | optional; indexed. D-113 catch-up: the earlier planned day of this week this workout covers (counts done there) |
 | `status` | CharField | choices: in_progress, completed, discarded; indexed |
 | `started_at` | DateTimeField |  |
 | `finished_at` | DateTimeField | optional |

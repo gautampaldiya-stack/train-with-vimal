@@ -311,8 +311,9 @@ def candidates(automation, now):
             if not pa:
                 continue
             planned = planned_workout_days(pa, today - timedelta(days=21), today - timedelta(days=1))
-            done = set(WorkoutLog.objects.filter(client=c, status="completed", date__gte=today - timedelta(days=21))
-                       .values_list("date", flat=True))
+            from apps.training.services import done_days
+
+            done = done_days(c, today - timedelta(days=21))
             streak = 0
             for d in reversed(planned):
                 if d in done:

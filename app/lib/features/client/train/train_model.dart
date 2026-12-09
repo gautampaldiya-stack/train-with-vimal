@@ -161,6 +161,17 @@ class TrainData {
   int get exercisesDone => exercises.where((e) => e.done).length;
   bool get finished => completed != null;
 
+  /// Vimal 9 Dec (D-113): a missed workout of an earlier day of this week can be done today. It counts for that
+  /// day, but is logged on today's date. Only this week (Monday on), never last week; the rest day does not move.
+  bool get canCatchUp => json['can_catch_up'] == true;
+
+  /// A done workout that was a catch-up: the real day it was done (null = done on its own day).
+  DateTime? get doneOn {
+    final c = completed;
+    if (c == null || c['for_date'] == null) return null;
+    return DateTime.tryParse('${c['date']}');
+  }
+
   /// The day shown is today (the strip can show another day).
   bool get isToday => DateUtils.isSameDay(date, DateTime.now());
   bool get isPast => !isToday && date.isBefore(DateTime.now());

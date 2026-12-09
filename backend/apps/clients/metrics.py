@@ -138,7 +138,6 @@ def plan_adherence(client, start, end, now=None):
     from apps.checkins.models import Form, Submission
     from apps.habits.models import Habit, HabitAssignment, HabitLog
     from apps.nutrition.models import MealDayState, meals_on
-    from apps.training.models import WorkoutLog
 
     now = now or timezone.localtime()
     today = now.date()
@@ -153,8 +152,9 @@ def plan_adherence(client, start, end, now=None):
 
     # Workouts: planned non-rest days; today's only once it is done.
     planned_w = set(planned_days(client, start, end))
-    done_w = set(WorkoutLog.objects.filter(client=client, status=WorkoutLog.Status.COMPLETED, date__range=(start, end))
-                 .values_list("date", flat=True)) & planned_w
+    from apps.training.services import done_days
+
+    done_w = done_days(client, start, end) & planned_w
     if today in planned_w and today not in done_w:
         planned_w.discard(today)
     parts.append(("workouts", "Workouts", len(done_w), len(planned_w)))

@@ -34,7 +34,7 @@ Future<void> showHelpSheet(BuildContext context) async {
     final uri = await uriOf();
     if (!context.mounted) return;
     if (uri == null) {
-      showToast(context, missing, sub: 'Ask at the front desk', kind: ToastKind.info);
+      showToast(context, missing, sub: 'Ask the management', kind: ToastKind.info);
       return;
     }
     final ok = await launchUrl(uri, mode: LaunchMode.externalApplication).catchError((_) => false);
@@ -51,13 +51,13 @@ Future<void> showHelpSheet(BuildContext context) async {
         CaMenuRow(
           divider: false,
           lead: const CaIconTile(icon: AppIcons.phone),
-          title: 'Call the gym',
-          sub: 'Front desk · 9 am – 9 pm',
+          title: 'Contact to the Management',
+          sub: 'Management · 9 am – 9 pm',
           trailing: AppIcon(AppIcons.arrowRight, size: 16, color: AppColors.muted),
           onTap: () => open(ctx, () async {
             final phone = await phoneOf();
             return phone.isEmpty ? null : Uri(scheme: 'tel', path: phone);
-          }, 'Calling Train With Vimal…', (_) => 'The front desk picks up in a minute',
+          }, 'Calling Train With Vimal…', (_) => 'The management picks up in a minute',
               'No gym phone number yet'),
         ),
         CaMenuRow(
@@ -82,7 +82,7 @@ Future<void> showHelpSheet(BuildContext context) async {
           }, 'Email draft opened', (u) => 'To ${u.path}', 'No support email yet'),
         ),
       ]),
-      const CaCaption('Most login problems are a pending approval or a missing invite. The gym team can check both.'),
+      const CaCaption('Most login problems are a pending approval or a missing invite. The management can check both.'),
     ]),
   );
 }
@@ -135,7 +135,7 @@ Future<void> showSupportSheet(BuildContext context) async {
   Future<void> open(BuildContext ctx, Uri? uri, String toast) async {
     Navigator.of(ctx).pop();
     if (uri == null) {
-      showToast(context, 'Not set up yet', sub: 'Ask at the front desk', kind: ToastKind.info);
+      showToast(context, 'Not set up yet', sub: 'Ask the management', kind: ToastKind.info);
       return;
     }
     showToast(context, toast, sub: 'Train With Vimal support', kind: ToastKind.info);

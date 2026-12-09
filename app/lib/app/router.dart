@@ -159,6 +159,7 @@ final Map<String, Widget Function(GoRouterState)> screens = {
       : WorkoutScreen(
         key: ValueKey(st.uri.toString()),
         start: int.tryParse(st.uri.queryParameters['start'] ?? ''),
+        forDate: DateTime.tryParse(st.uri.queryParameters['for'] ?? ''),
         reopen: st.uri.queryParameters['reopen'],
         review: st.uri.queryParameters['review'],
         then: st.uri.queryParameters['then'],

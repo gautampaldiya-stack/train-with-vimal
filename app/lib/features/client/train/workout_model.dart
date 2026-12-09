@@ -199,6 +199,10 @@ class WorkoutController extends SafeNotifier {
 
   String name = '';
   DateTime date = DateTime.now();
+
+  /// D-113 (Vimal 9 Dec): a catch-up = the planned workout of an earlier day of this week, done today. It counts for
+  /// [forDate]; [date] stays the real day it was done.
+  DateTime? forDate;
   DateTime startedAt = DateTime.now();
   DateTime? pausedAt;
   List<List<WSet>> sets = [];
@@ -508,8 +512,9 @@ class WorkoutController extends SafeNotifier {
   }
 
   /// [start] = program day to start; [reopen] = finished workout to log more sets on.
-  Future<void> open({int? start, String? reopen, String? review}) async {
+  Future<void> open({int? start, String? reopen, String? review, DateTime? forDate}) async {
     _hook();
+    this.forDate = forDate;
     if (review != null) return _openReview(review);
     await LiveNotice.init();
     await WorkoutFeel.load();
@@ -640,7 +645,10 @@ class WorkoutController extends SafeNotifier {
 
   Future<void> _start(int dayId) async {
     try {
-      final j = await Services.api.post<Map<String, dynamic>>('me/workouts/', {'program_day': dayId});
+      final j = await Services.api.post<Map<String, dynamic>>('me/workouts/', {
+        'program_day': dayId,
+        if (forDate != null) 'for_date': DateFormat('yyyy-MM-dd').format(forDate!),
+      });
       _fromServer(j);
     } on ApiError catch (e) {
       if (!e.offline) rethrow;
@@ -648,7 +656,7 @@ class WorkoutController extends SafeNotifier {
       local = true;
       id = null;
       name = plan.dayName;
-      date = plan.date;
+      date = forDate != null ? DateTime.now() : plan.date; // a catch-up is logged on the day it is done
       startedAt = DateTime.now();
       sets = [for (final x in ex) [for (var n = 1; n <= x.sets; n++) _fresh(x, n)]];
     }
@@ -816,6 +824,7 @@ class WorkoutController extends SafeNotifier {
     local = false;
     name = '${j['name'] ?? plan.dayName}';
     date = DateTime.tryParse('${j['date']}') ?? plan.date;
+    forDate = j['for_date'] == null ? null : DateTime.tryParse('${j['for_date']}');
     startedAt = DateTime.tryParse('${j['started_at']}')?.toLocal() ?? DateTime.now();
     pausedAt = j['paused_at'] == null ? null : DateTime.tryParse('${j['paused_at']}')?.toLocal();
     reopened = j['reopened_at'] != null;
@@ -852,6 +861,7 @@ class WorkoutController extends SafeNotifier {
     local = j['local'] == true;
     name = '${j['name'] ?? plan.dayName}';
     date = DateTime.tryParse('${j['date']}') ?? plan.date;
+    forDate = j['for_date'] == null ? null : DateTime.tryParse('${j['for_date']}');
     startedAt = DateTime.tryParse('${j['started_at']}')?.toLocal() ?? DateTime.now();
     pausedAt = j['paused_at'] == null ? null : DateTime.tryParse('${j['paused_at']}')?.toLocal();
     final raw = (j['sets'] as List? ?? const []);
@@ -895,6 +905,7 @@ class WorkoutController extends SafeNotifier {
         'local': local,
         'name': name,
         'date': DateFormat('yyyy-MM-dd').format(date),
+        if (forDate != null) 'for_date': DateFormat('yyyy-MM-dd').format(forDate!),
         'started_at': startedAt.toUtc().toIso8601String(),
         'paused_at': pausedAt?.toUtc().toIso8601String(),
         'rest_used': restUsed,
@@ -1993,6 +2004,7 @@ class WorkoutController extends SafeNotifier {
         {
           'date': DateFormat('yyyy-MM-dd').format(date),
           'program_day': plan.dayId,
+          if (forDate != null) 'for_date': DateFormat('yyyy-MM-dd').format(forDate!),
           'name': name,
           'started_at': startedAt.toUtc().toIso8601String(),
           'finished_at': startedAt.add(Duration(seconds: finalSeconds)).toUtc().toIso8601String(),

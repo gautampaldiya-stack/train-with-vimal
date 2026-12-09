@@ -695,7 +695,7 @@ class _WorkoutPanelHostState extends State<_WorkoutPanelHost> with SingleTickerP
               child: MediaQuery.removePadding(
                 context: context,
                 removeTop: true,
-                child: WorkoutScreen(key: _screen, start: int.tryParse(q['start'] ?? ''), then: q['then']),
+                child: WorkoutScreen(key: _screen, start: int.tryParse(q['start'] ?? ''), forDate: DateTime.tryParse(q['for'] ?? ''), then: q['then']),
               ),
             ),
           if (shown && !preview)
@@ -745,6 +745,7 @@ class _WorkoutPanelHostState extends State<_WorkoutPanelHost> with SingleTickerP
                   child: WorkoutScreen(
                     key: _screen,
                     start: int.tryParse(q['start'] ?? ''),
+                    forDate: DateTime.tryParse(q['for'] ?? ''),
                     reopen: q['reopen'],
                     review: q['review'],
                     then: q['then'],

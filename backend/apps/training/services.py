@@ -441,9 +441,7 @@ def today_plan(client, day=None):
     # two weeks (Probid 30 Nov): last week and this week, Monday first, whatever day is picked
     today = timezone.localdate()
     monday = today - timedelta(days=today.weekday() + 7)
-    done = set(WorkoutLog.objects.filter(client=client, status=WorkoutLog.Status.COMPLETED,
-                                         date__range=(monday, monday + timedelta(days=13)))
-               .values_list("date", flat=True))
+    done = done_days(client, monday, monday + timedelta(days=13))
     from apps.clients.metrics import swap_map
 
     swapped = swap_map(client.id, monday, monday + timedelta(days=13))  # tracker Q3
@@ -501,7 +499,27 @@ def personal_bests(client, exercise_ids):
 
 
 @transaction.atomic
-def start_workout(client, *, program_day=None, name=""):
+def done_days(client, lo=None, hi=None):
+    """Planned days that are done: a finished workout on that day, or a missed day caught up later (its
+    `for_date`, Vimal 9 Dec 2026). A catch-up does not count for the day it was done on."""
+    from django.db.models.functions import Coalesce
+
+    q = WorkoutLog.objects.filter(client=client, status=WorkoutLog.Status.COMPLETED).annotate(
+        plan_date=Coalesce("for_date", "date"))
+    if lo is not None:
+        q = q.filter(plan_date__gte=lo)
+    if hi is not None:
+        q = q.filter(plan_date__lte=hi)
+    return set(q.values_list("plan_date", flat=True))
+
+
+def catch_up_window(today=None):
+    """Missed days that can be done today: this week only (Monday on), never last week (Vimal 9 Dec 2026)."""
+    today = today or timezone.localdate()
+    return today - timedelta(days=today.weekday()), today - timedelta(days=1)
+
+
+def start_workout(client, *, program_day=None, name="", for_date=None):
     open_one = WorkoutLog.objects.filter(client=client, status=WorkoutLog.Status.IN_PROGRESS).first()
     if open_one:
         return open_one, False  # "Leaving this screen does not stop it"
@@ -513,7 +531,7 @@ def start_workout(client, *, program_day=None, name=""):
         planned_sets = sum(e.sets for e in program_day.exercises.all())
         name = name or program_day.title
     wl = WorkoutLog.objects.create(client=client, assignment=pa, program_day=program_day, name=name or "Workout",
-                                   sets_planned=planned_sets)
+                                   sets_planned=planned_sets, for_date=for_date, date=timezone.localdate())
     if program_day is not None:
         sets = []
         for e in program_day.exercises.select_related("exercise"):

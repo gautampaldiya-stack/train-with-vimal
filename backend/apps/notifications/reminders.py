@@ -355,7 +355,7 @@ def coach_daily_notices(today=None):
     (once per plan, 7 days before; bell and push)."""
     from apps.clients.metrics import active_program, program_day_for
     from apps.scheduling.models import Session
-    from apps.training.models import AssignmentStatus, ProgramAssignment, WorkoutLog
+    from apps.training.models import AssignmentStatus, ProgramAssignment
 
     from .staff import coach_notice
 
@@ -366,7 +366,9 @@ def coach_daily_notices(today=None):
         pd = program_day_for(active_program(c, yday), yday)
         if pd is None or not pd.has_workout:
             continue
-        if WorkoutLog.objects.filter(client=c, date=yday, status=WorkoutLog.Status.COMPLETED).exists():
+        from apps.training.services import done_days
+
+        if yday in done_days(c, yday, yday):
             continue
         if Session.objects.filter(client=c, start__date=yday).exclude(status="cancelled").exists():
             continue

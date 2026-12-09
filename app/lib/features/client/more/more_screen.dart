@@ -465,7 +465,7 @@ class _ClientMoreScreenState extends State<ClientMoreScreen> {
           sub: '${WorkoutFeel.sound ? 'Sound on' : 'Sound off'} · ${WorkoutFeel.haptics ? 'vibration on' : 'vibration off'}',
           onTap: _workoutFeel,
         ),
-        MoMenuRow(icon: AppIcons.help, title: 'Help & support', sub: 'Report a problem, contact the gym', onTap: () => _help()),
+        MoMenuRow(icon: AppIcons.help, title: 'Help & support', sub: 'Report a problem, contact the management', onTap: () => _help()),
         MoMenuRow(icon: AppIcons.info, title: 'About', sub: 'App version, what’s new', onTap: () => context.go('/more/about')),
       ];
 

@@ -35,7 +35,7 @@ String weekdayDayMonth(DateTime d) => '${_days[d.weekday - 1]}, ${d.day} ${_mont
 Future<void> messageCoach(BuildContext context, String fullName, String phone) async {
   final digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
   if (digits.isEmpty) {
-    showToast(context, 'No number for $fullName', sub: 'Ask at the front desk', kind: ToastKind.info);
+    showToast(context, 'No number for $fullName', sub: 'Ask the management', kind: ToastKind.info);
     return;
   }
   showToast(context, 'Opening WhatsApp', sub: 'Message to $fullName · ${phone.trim()}', kind: ToastKind.info);

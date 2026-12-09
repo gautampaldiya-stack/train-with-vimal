@@ -120,10 +120,10 @@ def _adherence(client, today):
     if not pa:
         return out
     from apps.clients.metrics import planned_workout_days
-    from apps.training.models import WorkoutLog
 
-    done_days = set(WorkoutLog.objects.filter(client=client, status="completed", date__gte=pa.start_date)
-                    .values_list("date", flat=True))
+    from apps.training.services import done_days as _done_days
+
+    done_days = _done_days(client, pa.start_date)
     planned = planned_workout_days(pa, pa.start_date, today - timedelta(days=1))
     pd = program_day_for(pa, today)
     out.update({

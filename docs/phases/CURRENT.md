@@ -2,11 +2,15 @@
 
 Updated with every push, so anyone (another Claude session, local Claude Code, a developer) can pick up from here.
 
-**Last updated:** 2026-12-07 · branch `working`
+**Last updated:** 2026-12-09 · branch `working`
 
 **Full list of done / remaining work: [../WORK-TRACKER.md](../WORK-TRACKER.md)** (update it with every push).
 
 ## Done
+- 2026-12-09: D-113 missed workout of this week done later = logged on the real day, counts for the planned day
+  (`WorkoutLog.for_date`, **deploy needs `migrate` training 0019**, runs on its own at api start); Train past day
+  "Start today" + "Log for <day>"; Swap day button on today's card (⋯ removed); "Contact to the Management" wording.
+  Not deployed.
 - 2026-12-07: D-112 data fresh on every page after any change (Fresh stream + server `data_changed` /
   `client_changed`), Saved offline bar + badges, not-saved writes with Retry / Discard + phone notification (outbox never
   blocks), read-only cache bug fixed (offline "Ate this" was lost), no meal Opens-at lock, food Replace, start splash.

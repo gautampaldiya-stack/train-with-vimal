@@ -517,11 +517,11 @@ class WorkoutLogSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = WorkoutLog
-        fields = ["id", "assignment", "program_day", "name", "date", "status", "started_at", "finished_at",
+        fields = ["for_date", "id", "assignment", "program_day", "name", "date", "status", "started_at", "finished_at",
                   "duration_seconds", "time_breakdown", "effort", "note", "sets_done", "sets_planned", "auto_saved",
                   "paused_at", "reopened_at", "segments", "sets", "form_videos", "edits", "body_kg", "skipped",
                   "extra_exercises", "circuits", "order"]
-        read_only_fields = ["status", "finished_at", "sets_done", "sets_planned", "auto_saved", "assignment",
+        read_only_fields = ["for_date", "status", "finished_at", "sets_done", "sets_planned", "auto_saved", "assignment",
                             "started_at", "paused_at", "reopened_at", "segments", "skipped", "order"]
 
     def get_circuits(self, obj):
@@ -575,7 +575,7 @@ class WorkoutRowSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = WorkoutLog
-        fields = ["id", "name", "date", "status", "duration_seconds", "effort", "sets_done", "sets_planned",
+        fields = ["for_date", "id", "name", "date", "status", "duration_seconds", "effort", "sets_done", "sets_planned",
                   "started_at", "finished_at", "note", "program_day", "exercises", "has_pr", "edited", "prs",
                   "volume", "summary"]
 

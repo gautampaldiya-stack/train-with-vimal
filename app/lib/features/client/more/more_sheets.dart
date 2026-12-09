@@ -667,7 +667,7 @@ Future<void> showHelpAboutSheet(BuildContext context, MoreController c, {String?
       return;
     }
     if (ctx.mounted) Navigator.of(ctx).pop();
-    if (context.mounted) showToast(context, 'Thanks, report sent', sub: 'The gym team replies by email within 2 days', kind: ToastKind.ok);
+    if (context.mounted) showToast(context, 'Thanks, report sent', sub: 'The management replies by email within 2 days', kind: ToastKind.ok);
   }
 
   Widget row(AppIconData icon, String title, String sub, VoidCallback onTap, {bool first = false}) =>
@@ -677,7 +677,7 @@ Future<void> showHelpAboutSheet(BuildContext context, MoreController c, {String?
     context,
     listen: s,
     titleOf: () => s.report ? 'Report a problem' : 'Help & support',
-    subOf: () => s.report ? 'The gym team replies by email' : 'Report a problem or contact the gym',
+    subOf: () => s.report ? 'The management replies by email' : 'Report a problem or contact the management',
     footerStretch: true,
     builder: (ctx) {
       if (s.report) {
@@ -707,11 +707,11 @@ Future<void> showHelpAboutSheet(BuildContext context, MoreController c, {String?
       // No common questions here any more (Probid 30 Nov): report a problem and the gym's contact rows.
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
         Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          row(AppIcons.flag, 'Report a problem', 'Something broken or wrong? Tell the gym team', () => s.set(() => s.report = true), first: true),
-          row(AppIcons.phone, 'Gym front desk', [if (phone.isNotEmpty) prettyPhone(phone), if ('${d.gym['hours'] ?? ''}'.trim().isNotEmpty) '${d.gym['hours']}'].join(' · '), () async {
+          row(AppIcons.flag, 'Report a problem', 'Something broken or wrong? Tell the management', () => s.set(() => s.report = true), first: true),
+          row(AppIcons.phone, 'Contact to the Management', [if (phone.isNotEmpty) prettyPhone(phone), if ('${d.gym['hours'] ?? ''}'.trim().isNotEmpty) '${d.gym['hours']}'].join(' · '), () async {
             final n = phone.replaceAll(RegExp(r'[^0-9+]'), '');
             if (n.isEmpty) {
-              showToast(context, 'Gym front desk', sub: 'Ask ${d.coachFirst} at your next session', kind: ToastKind.info);
+              showToast(context, 'Contact to the Management', sub: 'Ask ${d.coachFirst} at your next session', kind: ToastKind.info);
               return;
             }
             await launchUrl(Uri.parse('tel:$n')).catchError((_) => false);

@@ -141,13 +141,13 @@ def _week_counts(client, monday):
     """Workouts done / planned and the share of planned meals logged, Monday to Sunday."""
     from apps.clients.metrics import active_meal_plan, planned_days, planned_meals
     from apps.nutrition.models import MealDayState
-    from apps.training.models import WorkoutLog
 
     sunday = monday + timedelta(days=6)
     end = min(sunday, timezone.localdate())
     planned = len(planned_days(client, monday, sunday))
-    done = (WorkoutLog.objects.filter(client=client, status=WorkoutLog.Status.COMPLETED, date__range=(monday, end))
-            .values("date").distinct().count())
+    from apps.training.services import done_days
+
+    done = len(done_days(client, monday, end))
     mp = active_meal_plan(client, end)
     meals = None
     if mp:

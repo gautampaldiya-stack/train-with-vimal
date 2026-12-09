@@ -30,8 +30,11 @@ import 'workout_model.dart';
 /// (W / D / F), focus metric, ⌄ to the mini bar, Cancel workout at the end and the Congratulations page.
 /// [start] = program day to start (the Start sheet shows first), [reopen] = finished workout to log more sets on.
 class WorkoutScreen extends StatefulWidget {
-  const WorkoutScreen({super.key, this.start, this.reopen, this.review, this.then});
+  const WorkoutScreen({super.key, this.start, this.reopen, this.review, this.then, this.forDate});
   final int? start;
+
+  /// D-113: start the planned workout of this earlier day of the week today (a catch-up, `?for=yyyy-mm-dd`).
+  final DateTime? forDate;
   final String? reopen;
 
   /// A finished workout whose effort / note for the coach is not sent yet: opens its Congratulations page
@@ -162,7 +165,12 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       _attach(have);
       return;
     }
-    await train.start();
+    if (widget.forDate != null) {
+      train.day = widget.forDate; // that day's plan, not today's
+      await train.load();
+    } else {
+      await train.start();
+    }
     final d = train.data;
     if (!mounted) return;
     if (d == null) {
@@ -188,7 +196,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final c = WorkoutController(d)..toast = _toast;
     c.addListener(_onW);
     setState(() => w = c);
-    await c.open(start: widget.start, reopen: widget.reopen, review: widget.review);
+    await c.open(start: widget.start, reopen: widget.reopen, review: widget.review, forDate: widget.forDate);
     if (!mounted) return;
     setState(() {});
     _then(c);
@@ -384,6 +392,14 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         ]),
         Text(last == null ? 'First time doing this workout' : 'Last performed: ${DateFormat('d MMMM y').format(last)}',
             style: AppText.s(13, W.w5, color: AppColors.muted)),
+        if (widget.forDate != null)
+          ChNote(
+            icon: AppIcons.calendarAlt,
+            bg: AppColors.accentSoft,
+            fg: AppColors.sessText,
+            child: Text('${DateFormat('EEEE').format(widget.forDate!)}’s workout. It counts for ${DateFormat('EEEE').format(widget.forDate!)} and is logged on today, ${DateFormat('EEE d MMM').format(DateTime.now())}.',
+                style: AppText.s(13, W.w6, color: AppColors.sessText)),
+          ),
         Flexible(
           child: SingleChildScrollView(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

@@ -785,6 +785,13 @@ Remaining me ye **abhi code me nahi** hai (`bpm`, `Circuit`, `Swap days`, `Send 
 7. ✅ Start splash: logo + loading ring + text, smooth fade.
 8. ⬜ Phone par test (Android notification, offline airplane mode); splash text Probid confirm kare.
 
+### X. Missed workout baad me + Swap button + Management text (Vimal / Probid 9 Dec, D-113)
+1. ✅ Is hafte ka chhoota workout aaj karo ("Start today"): log aaj ki date par, planned din done gina jaata hai.
+2. ✅ Rest day nahi khiskta; pichhle hafte ka nahi; purana "Log for <day>" bhi rahe.
+3. ✅ Swap day ⋯ se nikal kar aaj ke card par Start workout ke saath.
+4. ✅ "Contact the gym" → "Contact to the Management".
+5. ⬜ Phone par test.
+
 ## Rollback ka asar
 28 Oct ko `working` ko `develop` (`4ccacdd`) par wapas kiya gaya. D-61 … D-79 ka kaam (logger D-75, rest D-79, activity detail D-69, invite links D-70, meal-plan totals D-71, form config D-68, Progress weeks D-74, dark theme D-78, ...) sirf `/mnt/project-files/backup-oct28/working-before-rollback-d059df1.bundle` me hai. Jo items upar ⬜ hain par pehle bane the, unhe bundle se wapas laya ja sakta hai (Probid ki haan par).
 

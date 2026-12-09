@@ -5,7 +5,7 @@ from django.db import transaction
 from django.db.models import Count, Prefetch, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
-from django.utils.dateparse import parse_datetime
+from django.utils.dateparse import parse_date, parse_datetime
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, serializers, status, viewsets
 from rest_framework.decorators import action
@@ -730,8 +730,9 @@ class ClientWorkoutLogViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, 
                 "volume": round(sum(set_volume(x, body(w.date)) for x in sets)), "duration_seconds": w.duration_seconds,
                 "effort": w.effort, "exercises": len({x.exercise_id for x in sets if x.done}),
                 "edited": w.edit_count,  # times the client changed it after finishing (M73: "Edited" badge)
+                "for_date": w.for_date,  # a missed day done on this date (catch-up)
             })
-        logged = {w.date for w in logs}
+        logged = {w.date for w in logs if not w.for_date} | {w.for_date for w in logs if w.for_date}
         for pa in ProgramAssignment.objects.filter(client=client, start_date__lte=end).filter(
                 Q(end_date__isnull=True) | Q(end_date__gte=start)).select_related("program", "custom_program"):
             last = min(end, pa.end_date or end, today - timedelta(days=1))
@@ -751,6 +752,23 @@ class ClientWorkoutLogViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, 
         return Response(page_of(rows, request.query_params))
 
 
+def _catch_up_date(user, raw, pd, today=None):
+    """`for_date` of a catch-up workout (Vimal 9 Dec 2026): a missed planned day of THIS week (Monday on, before
+    today), done today. It must be that day's own planned workout and not done yet. None when not asked."""
+    if not raw:
+        return None
+    day = parse_date(str(raw)[:10])
+    lo, hi = services.catch_up_window(today)
+    if day is None or not (lo <= day <= hi):
+        raise serializers.ValidationError({"for_date": ["Only a missed workout of this week can be done today."]})
+    _, planned, _, _ = services.today_plan(user, day)
+    if pd is None or planned is None or planned.id != pd.id or not pd.has_workout:
+        raise serializers.ValidationError({"for_date": ["That is not the workout planned for that day."]})
+    if day in services.done_days(user, day, day):
+        raise serializers.ValidationError({"for_date": ["That day's workout is already done."]})
+    return day
+
+
 # ---------------------------------------------------------------- client app
 class MyTrainView(APIView):
     """Train tab: week strip, today's workout with targets, last time and PRs, the running workout."""
@@ -768,10 +786,15 @@ class MyTrainView(APIView):
         day = parse_date(request.query_params.get("date") or "") or timezone.localdate()
         pa, pd, strip, week = services.today_plan(u, day)
         exercises, rows = [], []
-        done_today = (WorkoutLog.objects.filter(client=u, date=day, status="completed")
+        # the day's own workout, or a missed day of it done later (catch-up, `for_date`); a catch-up done on this
+        # day belongs to the day it covers, not to this one (Vimal 9 Dec 2026)
+        done_today = (WorkoutLog.objects.filter(client=u, date=day, for_date__isnull=True, status="completed")
+                      .prefetch_related("sets").first()
+                      or WorkoutLog.objects.filter(client=u, for_date=day, status="completed")
                       .prefetch_related("sets").first())
         in_progress = (WorkoutLog.objects.filter(client=u, status="in_progress").prefetch_related("sets").first())
-        here = in_progress if in_progress and in_progress.date == day else done_today
+        here = in_progress if in_progress and (in_progress.for_date or in_progress.date) == day else done_today
+        lo, hi = services.catch_up_window()
         if pd:  # a rest day can carry optional light work from the coach (Probid 1 Dec)
             rows = list(pd.exercises.select_related("exercise", "exercise__video"))
             ids = [e.exercise_id for e in rows]
@@ -827,6 +850,9 @@ class MyTrainView(APIView):
                     "minutes": _day_minutes(rows)} if pd else None,
             "exercises": exercises,
             "completed_today": WorkoutRowSerializer(done_today).data if done_today else None,
+            # a missed day of this week whose workout can be done today (Start today)
+            "can_catch_up": bool(pd and rows and pd.has_workout and not done_today and lo <= day <= hi
+                                 and not (in_progress and in_progress.for_date == day)),
             # Start sheet: "Last performed: 3 September" (this day of the plan, else a workout of the same name)
             "last_performed": _last_performed(u, pd, day) if pd and rows else None,
             "in_progress": live,
@@ -954,7 +980,9 @@ class MyWorkoutViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewset
             pa, today_pd, _, _ = services.today_plan(request.user)
             pd = get_object_or_404(ProgramDay, id=request.data["program_day"],
                                    week__program__in=[pa.effective_program] if pa else [])
-        wl, created = services.start_workout(request.user, program_day=pd, name=request.data.get("name", ""))
+        for_date = _catch_up_date(request.user, request.data.get("for_date"), pd)
+        wl, created = services.start_workout(request.user, program_day=pd, name=request.data.get("name", ""),
+                                             for_date=for_date)
         wl = self.get_queryset().get(id=wl.id)
         return Response(WorkoutLogSerializer(wl).data, status=201 if created else 200)
 
@@ -1212,12 +1240,14 @@ class MyWorkoutViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewset
         if d.get("program_day"):
             pd = ProgramDay.objects.filter(id=d["program_day"],
                                            week__program=pa.effective_program if pa else None).first()
+        for_date = _catch_up_date(request.user, d.get("for_date"), pd, today=day)
         fin = FinishSerializer(data={k: d[k] for k in ("effort", "note", "duration_seconds", "time_breakdown")
                                      if k in d})
         fin.is_valid(raise_exception=True)
         with transaction.atomic():
             wl = WorkoutLog.objects.create(client=request.user, assignment=pa, program_day=pd,
                                            name=(d.get("name") or (pd.name if pd else "Workout"))[:80], date=day,
+                                           for_date=for_date,
                                            started_at=sync_time(d.get("started_at")),
                                            sets_planned=sum(e.sets for e in pd.exercises.all()) if pd else 0)
             for row in sets:

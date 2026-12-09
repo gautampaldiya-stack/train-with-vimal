@@ -73,7 +73,6 @@ def _daily_view(sub):
     from apps.clients.metrics import active_meal_plan, active_program, meals_per_day, program_day_for
     from apps.habits.models import HabitLog
     from apps.nutrition.models import MealDayState, WaterLog
-    from apps.training.models import WorkoutLog
 
     from .models import Submission
 
@@ -86,7 +85,9 @@ def _daily_view(sub):
 
     pa = active_program(c, d)
     pd = program_day_for(pa, d) if pa else None
-    if WorkoutLog.objects.filter(client=c, date=d, status="completed").exists():
+    from apps.training.services import done_days
+
+    if d in done_days(c, d, d):
         workout = "Done"
     elif pd is None or not pd.has_workout:
         workout = "Rest day"
@@ -153,7 +154,6 @@ def review_view(sub):
         return _daily_view(sub)
     from apps.clients.metrics import active_meal_plan, planned_days, planned_meals
     from apps.nutrition.models import MealDayState
-    from apps.training.models import WorkoutLog
 
     from .models import Submission
 
@@ -166,7 +166,9 @@ def review_view(sub):
     w, pw = _n(m.get("weight")), _n((prev.metrics or {}).get("weight")) if prev else None
 
     planned = planned_days(c, a, b)
-    done = WorkoutLog.objects.filter(client=c, status="completed", date__range=(a, b)).values("date").distinct().count()
+    from apps.training.services import done_days
+
+    done = len(done_days(c, a, b))
     mp = active_meal_plan(c, b)
     meals = 0
     if mp:

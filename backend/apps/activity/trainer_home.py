@@ -138,8 +138,9 @@ def clients_who_need_you(user, now):
             planned = planned_workout_days(pa, monday, today - timedelta(days=1))
             if pa:
                 week_all = planned_workout_days(pa, monday, monday + timedelta(days=6))
-                done = set(WorkoutLog.objects.filter(client=u, status="completed", date__range=(monday, today))
-                           .values_list("date", flat=True))
+                from apps.training.services import done_days
+
+                done = done_days(u, monday, today)
                 missed = [d for d in planned if d not in done]
                 if len(missed) >= 2:
                     out.append({**base, "kind": "miss", "action": "remind",
