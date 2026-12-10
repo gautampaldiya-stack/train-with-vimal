@@ -387,7 +387,7 @@ class MoThemeRow extends StatelessWidget {
   const MoThemeRow({super.key, required this.value, required this.onPick});
   final String value;
   final ValueChanged<String> onPick;
-  static const opts = [('light', 'Light'), ('dark', 'Dark'), ('system', 'Like my phone')];
+  static const opts = [('light', 'Light'), ('dark', 'Dark'), ('system', 'System')];
 
   @override
   Widget build(BuildContext context) => Container(

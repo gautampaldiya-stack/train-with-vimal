@@ -5,6 +5,24 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 **Naya entry ka format (copy karo):**
 
 ```md
+### 2026-12-10 · Home: scroll par app bar, bada illustration, no plan card
+- **Pehle:** Home ka blue hero scroll ke saath upar chala jata tha; illustration chhota; bina plan wale din par grey box me ek line.
+- **Ab:** Upar scroll karne par blue hero ek app bar ban jata hai (naam, date, bell) jo upar ruka rehta hai; neeche aane par pehle jaisa. Illustration bada. Bina plan: grey nahi, gol calendar ke saath "Starts <din>" ya "Your plan is on its way".
+- **Kyun:** Probid 10 Dec.
+- **Updated:** app client/home/home_screen (`_heroBar`, `_phoneScroll`), core/widgets/week_dial, client/train/train_screen · D-115, D-116
+
+### 2026-12-10 · My profile: Appearance Overview tab me, "System"
+- **Pehle:** Admin / trainer My profile me Appearance card Account tab me tha; teesra option "Like my phone" tha.
+- **Ab:** Appearance card Overview tab me (right side, sabse upar). Option ka naam "System" (client aur staff More me bhi). Saved value `system` hi hai, backend same.
+- **Kyun:** Probid 10 Dec.
+- **Updated:** app trainer/me/me_overview (`MeAppearanceCard`), me_account, trainer/more, client/more labels
+
+### 2026-12-10 · Week strip dial jaisi: card nahi, kinare tak (D-116)
+- **Pehle:** Home, Food aur Train ki week strip ek white card me thi, border aur left right margin ke saath.
+- **Ab:** Phone par strip card nahi hai: kinare se kinare tak, chuna hua din kaale gol me, left aur right kinare halke dhundle (fade). Horizontal hi hai; Food aur Train me pichhla hafta swipe se. Home par strip hero ke theek neeche. Web same.
+- **Kyun:** Probid 10 Dec: "card ki tarah mat rakhna, left right border aur margin hatao, dial jaisa, end me blur".
+- **Updated:** app core/widgets/week_dial.dart (new), home_screen, food_screen, train_screen · Decision D-116
+
 ### 2026-12-09 · Phone Train page as a week list (D-115)
 - **Pehle:** Phone par week strip, din ka card, coach note card aur exercise blocks alag alag the.
 - **Ab:** Phone par "This week · N of M done" line + har date ki ek row (Done / Missed + Start as today / Done on Wed / Rest days). Din par tap karo to uska card wahi khulta hai (white card, blue border; exercises, coach note, buttons), aaram se khulta hai aur page us par aa jata hai. Rate ek simple line. Purana layout code me hai (`_weekListLayout` switch). Web same. Rows aur khula card kinare se kinare tak, bina left right margin (`_weekListEdge` switch). History ke paas ⋮ se Layout 1 (purana) / Layout 2 (naya), sirf us phone me save. Card ka main button chhota, right me. Din badalne par purana card row banta hai aur naya saath me khulta hai (animation). "Log for <day>" hata.

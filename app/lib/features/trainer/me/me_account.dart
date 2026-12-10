@@ -11,12 +11,11 @@ import '../../../core/widgets/card.dart';
 import '../../../core/widgets/input.dart';
 import '../../../core/widgets/overlays.dart';
 import '../../../core/widgets/responsive.dart';
-import '../../../core/widgets/tabs.dart';
 import 'me_common.dart';
 import 'me_model.dart';
 
 /// Account tab: Password (Change password), Where you are logged in (Log out, Log out of all others, 5 a page),
-/// Notifications (saved as you switch), Appearance (Light / Dark / Like my phone, D-107 part 2).
+/// Notifications (saved as you switch). Appearance moved to the Overview tab (Probid 10 Dec).
 class MeAccountTab extends StatefulWidget {
   const MeAccountTab(this.c, {super.key});
   final MeController c;
@@ -190,20 +189,6 @@ class _MeAccountTabState extends State<MeAccountTab> {
               ]),
       ),
     );
-    final theme = Services.session.me?.theme ?? 'light';
-    final look = MeCard(
-      title: 'Appearance',
-      sub: 'Only on your own screens',
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        child: SegmentedTabs<String>(
-          expand: true,
-          items: const [TabItem('light', 'Light'), TabItem('dark', 'Dark'), TabItem('system', 'Like my phone')],
-          value: theme,
-          onChanged: _theme,
-        ),
-      ),
-    );
     // Store rule: every account can ask for its deletion from inside the app. The owner's account is the gym.
     final me = Services.session.me;
     final asked = me?.json['deletion_requested_at'] != null;
@@ -220,7 +205,7 @@ class _MeAccountTabState extends State<MeAccountTab> {
         ),
       ),
     );
-    return MeColumns(leftFlex: 16, rightFlex: 10, left: [pw, devices, if (me?.role == Role.trainer) del], right: [nts, look]);
+    return MeColumns(leftFlex: 16, rightFlex: 10, left: [pw, devices, if (me?.role == Role.trainer) del], right: [nts]);
   }
 
   bool _deleting = false;
@@ -254,21 +239,6 @@ class _MeAccountTabState extends State<MeAccountTab> {
   }
 
   /// Saved at once; the whole app switches (AppTheme listens to the session).
-  Future<void> _theme(String v) async {
-    final was = Services.session.me?.theme ?? 'light';
-    if (v == was) return;
-    Services.session.patchMe({'theme': v});
-    setState(() {});
-    try {
-      await Services.api.patch<Map<String, dynamic>>('auth/me/', {'theme': v});
-    } on ApiError catch (e) {
-      Services.session.patchMe({'theme': was});
-      if (mounted) {
-        setState(() {});
-        showToast(context, 'Could not change it', sub: e.message, kind: ToastKind.err);
-      }
-    }
-  }
 }
 
 /// "Change password" modal: Current, New (8+ with a letter and a number), Type it again. Other devices log out.

@@ -8,6 +8,8 @@ import '../../../core/theme/theme.dart';
 import '../../../core/widgets/avatar.dart';
 import '../../../core/widgets/badge.dart';
 import '../../../core/widgets/hover.dart';
+import '../../../core/widgets/overlays.dart';
+import '../../../core/widgets/tabs.dart';
 import 'me_common.dart';
 import 'me_model.dart';
 import '../../../core/widgets/tooltip.dart';
@@ -25,7 +27,8 @@ class MeOverviewTab extends StatelessWidget {
         leftFlex: 16,
         rightFlex: 10,
         left: [_pro(), _contact(), _certs()],
-        right: [_week(), _attention(context), _MeRecent(c, onAll: () => onTab('activity'))],
+        // Appearance sits here now, not in Account (Probid 10 Dec)
+        right: [const MeAppearanceCard(), _week(), _attention(context), _MeRecent(c, onAll: () => onTab('activity'))],
       );
 
   Widget _pro() {
@@ -246,6 +249,46 @@ class _MeRecentState extends State<_MeRecent> {
                           );
                         }(),
                     ]),
+        ),
+      );
+}
+
+/// Appearance: Light / Dark / System (D-107 part 2). Saved at once; the whole app switches.
+class MeAppearanceCard extends StatefulWidget {
+  const MeAppearanceCard({super.key});
+  @override
+  State<MeAppearanceCard> createState() => _MeAppearanceCardState();
+}
+
+class _MeAppearanceCardState extends State<MeAppearanceCard> {
+  Future<void> _theme(String v) async {
+    final was = Services.session.me?.theme ?? 'light';
+    if (v == was) return;
+    Services.session.patchMe({'theme': v});
+    setState(() {});
+    try {
+      await Services.api.patch<Map<String, dynamic>>('auth/me/', {'theme': v});
+    } on ApiError catch (e) {
+      Services.session.patchMe({'theme': was});
+      if (mounted) {
+        setState(() {});
+        showToast(context, 'Could not change it', sub: e.message, kind: ToastKind.err);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => MeCard(
+        title: 'Appearance',
+        sub: 'Only on your own screens',
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: SegmentedTabs<String>(
+            expand: true,
+            items: const [TabItem('light', 'Light'), TabItem('dark', 'Dark'), TabItem('system', 'System')],
+            value: Services.session.me?.theme ?? 'light',
+            onChanged: _theme,
+          ),
         ),
       );
 }

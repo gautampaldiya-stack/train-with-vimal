@@ -7,6 +7,8 @@ Updated with every push, so anyone (another Claude session, local Claude Code, a
 **Full list of done / remaining work: [../WORK-TRACKER.md](../WORK-TRACKER.md)** (update it with every push).
 
 ## Done
+- 2026-12-10: D-116 phone week strip as a dial on Home, Food, Train Layout 1 (no card, edge to edge, ends fade).
+  Also D-115 follow-ups: Layout 1 / 2 dropdown, row expands in place, rest days own rows. Not deployed.
 - 2026-12-09: D-115 phone Train page as a week list (design B): a row per date, tapped day opens its card (white,
   brand edge), Rate it as a line, smooth open + scroll; old strip layout kept behind `_weekListLayout`. Web same.
   No migration. Not deployed.

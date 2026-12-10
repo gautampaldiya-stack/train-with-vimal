@@ -11,6 +11,7 @@ import '../../../app/unread.dart';
 import '../../../core/api/api_error.dart';
 import '../../../core/icons/app_icons.dart';
 import '../../../core/theme/theme.dart';
+import '../../../core/widgets/week_dial.dart';
 import '../../../core/widgets/skeleton.dart';
 import '../../../core/widgets/badge.dart';
 import '../../../core/widgets/client.dart';
@@ -226,9 +227,66 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
           : _phoneBody(d);
 
   // the status bar turns dark on the page colour once the hero has scrolled away (Probid 2026-11-03)
+  // Probid 10 Dec: scrolling up, the blue hero turns into an app bar that stays on top; scrolling back down the
+  // hero is as before. The status bar stays light over the blue bar.
   Widget _phoneBody(HomeData d) => HeroStatus(
         bg: AppColors.caBg,
-        builder: (scroll) => RefreshIndicator(
+        after: double.infinity,
+        builder: (scroll) => Stack(children: [
+          Positioned.fill(child: _phoneScroll(d, scroll)),
+          Positioned(left: 0, right: 0, top: 0, child: _heroBar(d, scroll)),
+        ]),
+      );
+
+  /// The hero folded into a bar: blue like the hero, the greeting, the bell. Comes in as the hero leaves.
+  Widget _heroBar(HomeData d, ScrollController scroll) {
+    final top = MediaQuery.paddingOf(context).top;
+    return ListenableBuilder(
+      listenable: scroll,
+      builder: (context, _) {
+        final off = scroll.hasClients ? scroll.offset : 0.0;
+        // the hero's greeting is gone at about 110; the bar is fully there 50 later
+        final t = ((off - 70) / 50).clamp(0.0, 1.0);
+        if (t == 0) return const SizedBox.shrink();
+        return Opacity(
+          opacity: t,
+          child: Transform.translate(
+            offset: Offset(0, -10 * (1 - t)),
+            child: Container(
+              padding: EdgeInsets.fromLTRB(18, top, 10, 0),
+              height: top + 54,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(begin: Alignment(-0.35, -1), end: Alignment(0.35, 1), colors: AppColors.homeHero, stops: [0, .55, 1]),
+                borderRadius: const BorderRadius.vertical(bottom: Radius.circular(18)),
+                boxShadow: [BoxShadow(color: AppColors.weekShadow, blurRadius: 14, offset: const Offset(0, 4))],
+              ),
+              child: Row(spacing: 8, children: [
+                Expanded(
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    CutText('$_greet, ${d.firstName}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(17, W.w8, color: AppColors.onAccent, ls: -0.2)),
+                    CutText(dayShort(d.date), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(11.5, W.w6, color: AppColors.homeHeroSub)),
+                  ]),
+                ),
+                CaBarIcon(
+                  tooltip: 'Notifications',
+                  onTap: () => context.go('/more/notifications?from=home'),
+                  icon: UnreadCount(
+                    fallback: d.unread,
+                    builder: (_, n) => Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
+                      const AppIcon(AppIcons.bell, size: 21, color: AppColors.onAccent),
+                      if (n > 0) Positioned(top: -6, right: -8, child: BellCount(n, ring: AppColors.homeHeroDotRing)),
+                    ]),
+                  ),
+                ),
+              ]),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _phoneScroll(HomeData d, ScrollController scroll) => RefreshIndicator(
           onRefresh: c.load,
           color: AppColors.accent,
           child: SingleChildScrollView(
@@ -242,88 +300,71 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
-                    DecoratedBox(
-                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), boxShadow: [BoxShadow(color: AppColors.weekShadow, blurRadius: 18, offset: Offset(0, 6))]),
-                      child: _week(d, web: false),
-                    ),
+                    // the strip as a dial, edge to edge, no card (Probid 10 Dec); it sits under the hero now
+                    Padding(padding: const EdgeInsets.only(top: 38), child: _dial(d)),
                     ..._phoneCards(d),
                   ]),
                 ),
               ),
             ]),
           ),
-        ),
       );
 
+  /// "Good morning" before noon, "Good afternoon" until 5 pm, then "Good evening".
+  String get _greet {
+    final h = DateTime.now().hour;
+    return h < 12 ? 'Good morning' : (h < 17 ? 'Good afternoon' : 'Good evening');
+  }
+
+  /// The blue top (Probid 10 Dec): lower than before. Only the date, the bell and a greeting for the time of day:
+  /// no workout name, no "x of y done", no "Week 7 of 8". The runner stands on the hero's bottom edge (cut at the
+  /// feet) and its head reaches up to the bell's line.
   Widget _hero(HomeData d) {
     final top = MediaQuery.paddingOf(context).top;
-    final today = d.todayIndex >= 0 && d.todayIndex < d.strip.length ? d.strip[d.todayIndex] : null;
-    final planned = d.strip.where((x) => !x.rest).length;
-    final done = d.strip.where((x) => !x.rest && x.done).length;
-    final line1 = d.strip.isEmpty
-        ? 'Your coach is setting up your plan.'
-        : today != null && today.noPlan
-            ? 'Your coach is setting up your plan.'
-            : today == null || today.rest
-            ? 'Rest day today.'
-            : today.restWork
-            ? 'Rest day today: ${today.name}.'
-            : '${today.name.isEmpty ? (today.cardio ? 'Cardio' : 'Strength') : today.name} today.';
-    final line2 = planned == 0 ? '' : '\n$done of $planned workout${planned == 1 ? '' : 's'} done this week.';
-    return Container(
-      padding: EdgeInsets.fromLTRB(18, top + 4, 18, 46),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(begin: Alignment(-0.35, -1), end: Alignment(0.35, 1), colors: AppColors.homeHero, stops: [0, .55, 1]),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        SizedBox(
-          height: 44,
-          child: Row(spacing: 8, children: [
-            Expanded(
-              child: CutText('${dayShort(d.date)}${d.week != null && d.weeks != null ? ' · Week ${d.week} of ${d.weeks}' : ''}',
-                  maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12.5, W.w6, color: AppColors.homeHeroSub)),
-            ),
-            // the bare bell like More's top bar, no box behind it; a round splash on tap (Probid 19 Nov)
-            CaBarIcon(
-              tooltip: 'Notifications',
-              onTap: () => context.go('/more/notifications?from=home'), // a page, not a sheet (Probid 2026-11-20)
-              icon: UnreadCount(
-                fallback: d.unread,
-                builder: (_, n) => Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
-                  const AppIcon(AppIcons.bell, size: 21, color: AppColors.onAccent),
-                  if (n > 0) Positioned(top: -6, right: -8, child: BellCount(n, ring: AppColors.homeHeroDotRing)),
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(begin: Alignment(-0.35, -1), end: Alignment(0.35, 1), colors: AppColors.homeHero, stops: [0, .55, 1]),
+        ),
+        child: Stack(children: [
+          Positioned(
+            right: 34,
+            bottom: -12,
+            child: ExcludeSemantics(child: SvgPicture.asset('assets/ill/hero_run.svg', width: 150, height: 136, fit: BoxFit.contain)),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(18, top + 4, 18, 50),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              SizedBox(
+                height: 44,
+                child: Row(spacing: 8, children: [
+                  Expanded(child: CutText(dayShort(d.date), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12.5, W.w6, color: AppColors.homeHeroSub))),
+                  // the bare bell like More's top bar, no box behind it; a round splash on tap (Probid 19 Nov)
+                  CaBarIcon(
+                    tooltip: 'Notifications',
+                    onTap: () => context.go('/more/notifications?from=home'), // a page, not a sheet (Probid 2026-11-20)
+                    icon: UnreadCount(
+                      fallback: d.unread,
+                      builder: (_, n) => Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
+                        const AppIcon(AppIcons.bell, size: 21, color: AppColors.onAccent),
+                        if (n > 0) Positioned(top: -6, right: -8, child: BellCount(n, ring: AppColors.homeHeroDotRing)),
+                      ]),
+                    ),
+                  ),
                 ]),
               ),
-            ),
-          ]),
-        ),
-        Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.end, spacing: 8, children: [
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                CutText('Hey ${d.firstName}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(28, W.w8, ls: -0.56, color: AppColors.onAccent, h: 1.2)),
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text('$line1$line2', style: AppText.s(13, W.w4, color: AppColors.homeHeroSub, h: 1.45)),
-                ),
-              ]),
-            ),
-            // 128 × 116 picture with margin 0 -6 -10 0: it takes 122 of the row and hangs 6 past the edge, 10 below.
-            SizedBox(
-              width: 122,
-              height: 106,
-              child: OverflowBox(
-                alignment: Alignment.topLeft,
-                maxWidth: 128,
-                maxHeight: 116,
-                child: SvgPicture.asset('assets/ill/hero_run.svg', width: 128, height: 116, fit: BoxFit.contain),
+              Padding(
+                padding: const EdgeInsets.only(top: 2, right: 150),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('$_greet,', maxLines: 1, style: AppText.s(14, W.w6, color: AppColors.homeHeroSub)),
+                  CutText(d.firstName, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(28, W.w8, ls: -0.56, color: AppColors.onAccent, h: 1.2)),
+                ]),
               ),
-            ),
-          ]),
-        ),
-      ]),
+            ]),
+          ),
+        ]),
+      ),
     );
   }
 
@@ -964,6 +1005,18 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
         return _weekStrip(d, web: web && (box.maxWidth - 12) / 7 >= 62);
       });
 
+  Widget _dial(HomeData d) {
+    final sel = _day ?? d.todayIndex;
+    return WeekDial(
+      days: [
+        for (final day in d.strip)
+          DialDay(day.date, done: (day.date.isBefore(d.date) || day.today) && day.done, dashed: day.rest, today: day.today, label: dayShort(day.date)),
+      ],
+      selected: sel,
+      onTap: (i) => setState(() => _day = i),
+    );
+  }
+
   Widget _weekStrip(HomeData d, {required bool web}) {
     final sel = _day ?? d.todayIndex;
     return Container(
@@ -1032,7 +1085,8 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
 
     // Hero
     final (colors, label, icon) = day.noPlan
-        ? (AppColors.heroGray, 'No plan', AppIcons.calendarAlt)
+        // no grey behind a day with no plan (Probid 10 Dec): plain white
+        ? ([AppColors.white, AppColors.white], 'No plan', AppIcons.calendarAlt)
         : day.rest
         ? (AppColors.heroGray, 'Rest day', AppIcons.moon)
         : day.restWork
@@ -1054,7 +1108,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
           AppIcon(icon, size: 15, color: AppColors.text2),
           const SizedBox(width: 6),
           Expanded(child: Text(label.toUpperCase(), style: AppText.s(11.5, W.w8, color: AppColors.text2, ls: .575))),
-          Text(dayShort(day.date), style: AppText.s(12.5, W.w7, color: AppColors.muted)),
+          if (!day.noPlan) Text(dayShort(day.date), style: AppText.s(12.5, W.w7, color: AppColors.muted)), // no date with no plan (Probid 10 Dec)
         ]),
         Text(day.noPlan ? 'Plan not assigned yet' : (day.rest ? 'Rest and recover' : day.name), style: AppText.s(22, W.w8, ls: -0.22)),
         Wrap(spacing: 6, runSpacing: 6, children: [
@@ -1144,19 +1198,28 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
       ));
     }
     if (day.noPlan) {
+      // when the plan starts, said nicely: a round calendar, the day in bold, the package under it; no grey box
+      final ps = d.packageStarts;
       body.add(Padding(
-        padding: const EdgeInsets.only(top: 10),
-        child: ChNote(
-          top: true,
-          bg: AppColors.sub,
-          fg: AppColors.text2,
-          child: Text(
-            d.packageStarts == null
-                ? '${d.coachFirst} has not assigned your workout plan yet. It shows up here as soon as it is ready.'
-                : 'Your plan starts on ${dayShort(d.packageStarts!.starts)} with ${d.packageStarts!.name}.',
-            style: AppText.s(13, W.w4, color: AppColors.text2),
+        padding: const EdgeInsets.only(top: 12, bottom: 2),
+        child: Row(spacing: 12, children: [
+          Container(
+            width: 40,
+            height: 40,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: AppColors.accentSoft, shape: BoxShape.circle),
+            child: AppIcon(AppIcons.calendarAlt, size: 19, color: AppColors.accentText),
           ),
-        ),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
+              Text(ps == null ? 'Your plan is on its way' : 'Starts ${dayShort(ps.starts)}', style: AppText.s(15, W.w7)),
+              Text(
+                ps == null ? '${d.coachFirst} has not assigned your workout plan yet. It shows up here as soon as it is ready.' : 'Your plan begins with ${ps.name}.',
+                style: AppText.s(13, W.w5, color: AppColors.muted, h: 1.4),
+              ),
+            ]),
+          ),
+        ]),
       ));
     } else if (day.rest) {
       body.add(Padding(

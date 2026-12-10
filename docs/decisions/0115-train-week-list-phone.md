@@ -40,6 +40,14 @@
   of the other state, no placeholder lines). Details of a day already seen are shown at once and refreshed.
 - The ⋮ layout menu is a **small dropdown under the button, not a sheet**, on the phone too
   (`showAppMenu(..., sheetOnPhone: false)`).
+- **No plan** (Probid 10 Dec): Layout 2 shows one card "No workout plan yet" (coach has not given a plan), never a
+  list of empty days and no "N of M workouts done" line. The **Remaining** button is off without a plan (phone
+  bar: greyed; web: hidden).
+  Final look (same day): Layout 2 = three plain placeholder rows that fade away, nothing drawn in them, the first
+  says "No plan is assigned to you yet". Layout 1 (and web) = the soft card with the round icon, no border, white
+  at 50%, its edge melting into the page.
+  Then: the Layout 2 rows carry skeleton lines (100 / 80 / 55 / 30%), the first with its skeleton very faint
+  behind the words.
 
 ## API
 - `GET me/train/` adds `this_week` {planned, done, remaining, days}. Each day (from `week_status`) now also has

@@ -176,7 +176,7 @@ class MoreRow extends StatelessWidget {
 }
 
 
-/// Light / Dark / Like my phone for a coach or the admin. Saved at once; the whole app switches (AppTheme listens
+/// Light / Dark / System for a coach or the admin. Saved at once; the whole app switches (AppTheme listens
 /// to the session). More page (Probid 5 Dec) and My profile → Account use it.
 Future<void> setStaffTheme(BuildContext context, String v) async {
   final was = Services.session.me?.theme ?? 'light';
@@ -220,8 +220,8 @@ class StaffThemeRow extends StatelessWidget {
               ]),
               SegmentedTabs<String>(
                 expand: true,
-                byLabel: true, // "Like my phone" gets the room it needs on a 390 phone
-                items: const [TabItem('light', 'Light'), TabItem('dark', 'Dark'), TabItem('system', 'Like my phone')],
+                byLabel: true, // "System" gets the room it needs on a 390 phone
+                items: const [TabItem('light', 'Light'), TabItem('dark', 'Dark'), TabItem('system', 'System')],
                 value: v,
                 onChanged: (x) => setStaffTheme(context, x),
               ),

@@ -6,7 +6,7 @@ import '../core/theme/colors.dart';
 import 'services.dart';
 
 /// Light / dark and the gym's brand colour (D-107).
-/// - Dark is for the client app only: More → Units & preferences → Appearance (Light / Dark / Like my phone,
+/// - Dark is for the client app only: More → Units & preferences → Appearance (Light / Dark / System,
 ///   `me.theme`); coach and admin pick it in My profile → Account → Appearance (part 2). Signed out (log in, join,
 ///   reset password) the app follows the phone.
 /// - The brand colour is the admin's (Settings → Branding, `gym/` `accent_color`), on client and staff screens.

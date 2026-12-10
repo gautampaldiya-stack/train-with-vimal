@@ -197,11 +197,8 @@ class TrainData {
   String get coachFirst => coachFull.split(' ').first;
   String get coachInitials => '${coach?['initials'] ?? ''}';
 
-  /// "Fat Loss Phase 1 · week 6 of 12".
-  String get programLine => [
-        if (program.isNotEmpty) program,
-        if (week != null && weeks != null) 'week $week of $weeks',
-      ].join(' · ');
+  /// Only the workout plan's name under "Train" (Probid 10 Dec: no "week 6 of 12" there).
+  String get programLine => program;
 
   /// "Treadmill, kettlebell, mat": what to have ready.
   String get kit {

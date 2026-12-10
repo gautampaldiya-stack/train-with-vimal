@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/api/api_error.dart';
 import '../../../core/icons/app_icons.dart';
 import '../../../core/theme/theme.dart';
+import '../../../core/widgets/week_dial.dart';
 import '../../../core/widgets/sync_bar.dart';
 import '../../../core/widgets/animated_rows.dart';
 import '../../../core/widgets/client.dart';
@@ -137,7 +138,7 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
           Padding(padding: const EdgeInsets.only(bottom: 4), child: CaPageTitle('Food', sub: _topSub(d))),
-          _strip(d, web: false),
+          _dial(d),
           ..._left(d),
           _tabs(d),
           // a flick left / right switches My plan ⇄ Food log (Probid 18 Nov)
@@ -294,6 +295,31 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
   }
 
   ScrollController? _stripCtl;
+
+  /// Phone: the strip as a dial, edge to edge, no card (Probid 10 Dec). Same 14 days and the same start.
+  Widget _dial(FoodDay d) {
+    final monday = DateUtils0.dateOnly(c.today.subtract(Duration(days: c.today.weekday - 1)));
+    final all = [...d.strip, ...d.week];
+    final days = [
+      for (var i = 0; i < 14; i++)
+        () {
+          final day = monday.add(Duration(days: i - 7));
+          final w = all.where((x) => DateUtils0.same(DateTime.parse('${x['date']}'), day)).firstOrNull;
+          final done = w?['done'] == true;
+          return DialDay(day, done: done, dashed: day.isAfter(c.today), today: DateUtils0.same(day, c.today),
+              label: '${fdDay(day)}${done ? ', all meals logged' : ''}');
+        }(),
+    ];
+    return LayoutBuilder(builder: (_, b) {
+      final start = c.today.weekday == 1 ? 5 : 7;
+      return WeekDial(
+        days: days,
+        selected: days.indexWhere((x) => DateUtils0.same(x.date, c.day)),
+        controller: _stripCtl ??= ScrollController(initialScrollOffset: WeekDial.offsetFor(start, b.maxWidth + 32)),
+        onTap: (i) => c.pick(days[i].date),
+      );
+    });
+  }
 
   Widget _day(FoodDay d, DateTime day, {required bool web, required bool narrow}) {
     // the picked day lights up at once, not when its data is back (taps felt missed, Probid 30 Nov)
@@ -515,7 +541,7 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
           ]),
       ]),
       SizedBox(
-        height: 120,
+        height: 132,
         child: Stack(children: [
           Row(children: [
             for (var i = 0; i < wk.length; i++)
@@ -528,24 +554,32 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
                     onTap: () => c.pickWeek(i),
                     builder: (_, h, _) {
                       final on = i == sel, today = i == todayAt, none = kc[i] <= 0, hi = !none && tg > 0 && kc[i] > tg * 1.03;
-                      final color = hi ? (on ? AppColors.amberSolid : AppColors.wkHi) : (on ? AppColors.accent : (today ? AppColors.wkToday : AppColors.wkBar));
+                      // Probid 10 Dec (nicer bars): every logged day in the brand colour, soft unless picked; over
+                      // the target in amber; rounded blocks, not thin pills; today's empty track has a brand edge.
+                      final color = hi ? (on ? AppColors.amberSolid : AppColors.wkHi) : (on ? AppColors.accent : AppColors.accent.withValues(alpha: .38));
                       return Opacity(
                         opacity: last[i] && !on ? .5 : 1,
                         child: Column(spacing: 6, children: [
                           Expanded(
                             child: LayoutBuilder(builder: (_, b) {
-                              final w = (b.maxWidth * .55).clamp(10.0, 24.0);
-                              final hh = none ? 0.0 : (kc[i] / top * b.maxHeight).clamp(w, b.maxHeight);
+                              final w = (b.maxWidth * .62).clamp(12.0, 30.0);
+                              final hh = none ? 0.0 : (kc[i] / top * b.maxHeight).clamp(12.0, b.maxHeight);
                               // a soft full-height track, the day's calories filling it from the bottom
                               return Container(
                                 width: w,
-                                decoration: BoxDecoration(color: h && !on ? AppColors.outlineHover : AppColors.sub, borderRadius: BorderRadius.circular(99)),
+                                clipBehavior: Clip.antiAlias,
+                                decoration: BoxDecoration(
+                                  color: h && !on ? AppColors.outlineHover : AppColors.sub,
+                                  borderRadius: BorderRadius.circular(9),
+                                  border: today && none ? Border.all(color: AppColors.accentRing, width: 1.5) : null,
+                                ),
                                 alignment: Alignment.bottomCenter,
                                 child: AnimatedContainer(
                                   duration: const Duration(milliseconds: 300),
+                                  curve: Curves.easeOutCubic,
                                   width: w,
                                   height: hh,
-                                  decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(99)),
+                                  decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(9)),
                                 ),
                               );
                             }),

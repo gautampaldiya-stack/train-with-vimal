@@ -817,7 +817,37 @@ Remaining me ye **abhi code me nahi** hai (`bpm`, `Circuit`, `Swap days`, `Send 
 5h. ✅ Animation ek hi motion me: khulte card me pehle halki lines, spinner nahi (10 Dec).
 5i. ✅ Row khud poori border ke saath expand hoti hai (kata card / ghost / halki lines nahi) (10 Dec).
 5j. ✅ ⋮ par chhota dropdown (sheet nahi): Layout 1 / Layout 2 (10 Dec).
+5k. ✅ Plan na ho to "No workout plan yet" card; "workouts done" line nahi; Remaining band (10 Dec).
+5l. ✅ Bina plan: Layout 2 me 3 khali dhundli rows + message; Layout 1 me bina border ka halka (50%) card (10 Dec).
 6. ⬜ Phone par test; Probid ka final OK.
+
+### AA. Week strip dial jaisi (Probid 10 Dec, D-116)
+1. ✅ Home, Food, Train (Layout 1) phone strip: card nahi, border / margin nahi, kinare tak.
+2. ✅ Chuna hua din kaale gol me; left right kinare halke dhundle.
+3. ⬜ Probid ka OK design par; phone par test.
+4. ✅ Strip ke peeche white patti.
+5. ✅ Train ke upar weeks nahi, sirf plan ka naam.
+6. ✅ Train Layout 1 ka din wala card behtar (tags, "You need").
+7. ✅ Theme option "System" (client, trainer, admin).
+8. ✅ Strip: upar niche ki line hatayi, white halka, kinaro par dhundla.
+
+### AB. My profile Appearance (Probid 10 Dec)
+1. ✅ Appearance card Account se Overview tab me.
+2. ✅ "Like my phone" ki jagah "System" (sab jagah).
+
+### AC. Home sudhar (Probid 10 Dec)
+1. ✅ Illustration bada.
+2. ✅ Scroll par blue hero app bar ban jaye, wapas aane par pehle jaisa.
+3. ✅ Bina plan card: grey hataya, "Starts <din>" accha dikhe.
+4. ✅ Week strip: upar niche blur, zyada white. Train bina plan: sirf yahi week.
+5. ✅ Train Layout 2 bina plan: skeleton rows.
+6. ✅ Home hero chhota; sirf time wali greeting; workout naam, "x of y done", "Week of" hataye.
+7. ✅ Home no plan card se date hatayi.
+8. ✅ Train Layout 1 bina plan: skeleton placeholder par message.
+9. ✅ Week strip: white zyada, gol, blur sirf kinare par.
+10. ✅ Week strip final: seedhi white patti, left right dhundla, upar niche halka blur (gol nahi).
+11. ✅ Train bina plan: message skeleton ke upar alag jagah.
+12. ✅ Food "This week" bars behtar.
 
 ## Rollback ka asar
 28 Oct ko `working` ko `develop` (`4ccacdd`) par wapas kiya gaya. D-61 … D-79 ka kaam (logger D-75, rest D-79, activity detail D-69, invite links D-70, meal-plan totals D-71, form config D-68, Progress weeks D-74, dark theme D-78, ...) sirf `/mnt/project-files/backup-oct28/working-before-rollback-d059df1.bundle` me hai. Jo items upar ⬜ hain par pehle bane the, unhe bundle se wapas laya ja sakta hai (Probid ki haan par).

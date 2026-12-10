@@ -5,7 +5,7 @@ import 'package:flutter/painting.dart';
 /// Every colour in the app. Values come from design/screens/twv.css (:root) and docs/design.md §1.1.
 /// Widgets never use a hex value directly — always one of these.
 abstract final class AppColors {
-  /// Dark palette on (D-107: the client app in Dark, or Like my phone with the phone dark). Staff screens stay light.
+  /// Dark palette on (D-107: the client app in Dark, or System with the phone dark). Staff screens stay light.
   static bool get isDark => _dark;
   static bool _dark = false;
 

@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/icons/app_icons.dart';
 import '../../../core/theme/theme.dart';
+import '../../../core/widgets/week_dial.dart';
 import '../../../core/widgets/client.dart';
 import '../../../core/widgets/skeleton.dart';
 import '../../../core/widgets/hover.dart';
@@ -129,7 +130,8 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
 
   Widget _phone(TrainData d) {
     final live = d.live;
-    final list = _weekListLayout && d.weekRows.isNotEmpty;
+    // no plan: never a list of empty days, one clear message instead (Probid 10 Dec)
+    final list = _weekListLayout && d.weekRows.isNotEmpty && d.hasPlan;
     final edge = list && _weekListEdge; // rows and the open card run edge to edge
     final rows = list ? _weekList(d) : const <Widget>[];
     Widget side(Widget w) => edge ? Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: w) : w;
@@ -139,7 +141,7 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
         head: CaTopBar(title: 'Train', actions: [
           // a named button like Log food / Log weight, not an icon alone (Probid 19 Nov)
           // Remaining workouts of this week (Probid 9 Dec, D-114), next to History
-          CaBarText('Remaining', icon: AppIcons.calendarAlt, onTap: () => context.go('/train/remaining')),
+          CaBarText('Remaining', icon: AppIcons.calendarAlt, onTap: d.hasPlan ? () => context.go('/train/remaining') : null), // off with no plan (Probid 10 Dec)
           CaBarText('History', icon: AppIcons.clock, onTap: () => context.go('/train/history')),
           _layoutMenu(),
         ]),
@@ -157,8 +159,10 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
               Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 2, children: rows.sublist(1)),
             ] else if (list)
               ...rows
+            else if (_weekListLayout && !d.hasPlan)
+              _noPlan(d)
             else ...[
-              if (d.strip.isNotEmpty) _week(d, web: false),
+              if (d.strip.isNotEmpty) _dial(d),
               _today(d),
               if (!c.switching && !d.moved) ?_note(d, web: false),
               if (!c.switching && !d.moved) for (final b in d.blocks) _block(d, b),
@@ -326,6 +330,100 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
           Text('${x.date.day}', style: AppText.s(18, W.w8, color: fg, tabular: true)),
         ]),
       );
+
+  /// Layout 2 with no workout plan (Probid 10 Dec): the week list's own shape as three placeholder rows with
+  /// skeleton lines, each a little fainter than the one above. The first carries the words, its skeleton very
+  /// faint behind them.
+  Widget _noPlan(TrainData d) {
+    Widget bar(double w, double h) => Container(width: w, height: h, decoration: BoxDecoration(color: AppColors.line2, borderRadius: BorderRadius.circular(h / 2)));
+    Widget bones(double w) => Row(spacing: 12, children: [
+          SizedBox(width: 42, child: Column(mainAxisAlignment: MainAxisAlignment.center, spacing: 6, children: [bar(24, 7), bar(18, 12)])),
+          Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, spacing: 7, children: [bar(w, 11), bar(w * .7, 8)])),
+          bar(56, 22),
+        ]);
+    Widget ghost(double o, double w, {String? text}) => Opacity(
+          opacity: o,
+          child: Container(
+            height: 64,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: BoxDecoration(color: AppColors.sub, borderRadius: BorderRadius.circular(16)),
+            child: text == null
+                ? bones(w)
+                : Stack(alignment: Alignment.center, children: [
+                    Opacity(opacity: .3, child: bones(w)),
+                    Text(text, textAlign: TextAlign.center, style: AppText.s(14, W.w7, color: AppColors.text)),
+                  ]),
+          ),
+        );
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
+      ghost(1, 130, text: 'No plan is assigned to you yet'),
+      ExcludeSemantics(child: ghost(.8, 110)),
+      ExcludeSemantics(child: ghost(.55, 140)),
+      ExcludeSemantics(child: ghost(.3, 100)),
+    ]);
+  }
+
+  /// Layout 1 (week strip) with no workout plan (Probid 10 Dec): no message card. The page's own shape as soft
+  /// skeletons (the day card, then exercise rows, each fainter), with the words written on the day card.
+  Widget _noPlanCard(TrainData d) {
+    final coach = d.coachFirst.trim().isEmpty ? 'Your coach' : d.coachFirst;
+    Widget bar(double w, double h) => Container(width: w, height: h, decoration: BoxDecoration(color: AppColors.line2, borderRadius: BorderRadius.circular(h / 2)));
+    final card = Container(
+      decoration: BoxDecoration(color: AppColors.sub, borderRadius: BorderRadius.circular(16)),
+      child: Opacity(
+        opacity: .3,
+        child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
+          bar(110, 9),
+          bar(150, 18),
+          Row(spacing: 8, children: [bar(64, 22), bar(88, 22), bar(56, 22)]),
+          bar(200, 9),
+          const SizedBox(height: 2),
+          Row(children: [Expanded(child: Align(alignment: Alignment.centerLeft, child: bar(130, 9))), bar(104, 34)]),
+        ]),
+        ),
+      ),
+    );
+    // the words in their own clear place above the skeleton, centred: icon, title, line (Probid 10 Dec)
+    final words = Padding(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+      child: Column(spacing: 4, children: [
+        Container(
+          width: 44,
+          height: 44,
+          alignment: Alignment.center,
+          margin: const EdgeInsets.only(bottom: 6),
+          decoration: BoxDecoration(color: AppColors.accentSoft, shape: BoxShape.circle),
+          child: AppIcon(AppIcons.dumbbell, size: 21, color: AppColors.accentText),
+        ),
+        Text('No workout plan yet', textAlign: TextAlign.center, style: AppText.s(16, W.w8)),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 300),
+          child: Text('$coach has not given you a workout plan. Your workouts will show here as soon as it is ready.',
+              textAlign: TextAlign.center, style: AppText.s(13, W.w5, color: AppColors.muted, h: 1.4)),
+        ),
+      ]),
+    );
+    Widget row(double o, double w) => Opacity(
+          opacity: o,
+          child: Container(
+            height: 66,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: BoxDecoration(color: AppColors.sub, borderRadius: BorderRadius.circular(16)),
+            child: Row(spacing: 12, children: [
+              Container(width: 42, height: 42, decoration: BoxDecoration(color: AppColors.line2, borderRadius: BorderRadius.circular(10))),
+              Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, spacing: 7, children: [bar(w, 11), bar(w * .75, 8)])),
+              bar(14, 14),
+            ]),
+          ),
+        );
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
+      words,
+      ExcludeSemantics(child: card),
+      ExcludeSemantics(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [row(.75, 140), row(.5, 110), row(.28, 130)])),
+    ]);
+  }
 
   /// One date of the week list. Closed it is a row; open it is the same row grown into a card: the row keeps its
   /// place, its edge turns to the brand colour and the workout unfolds under it, the whole border around it all the
@@ -555,7 +653,7 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
               if (d.programLine.isNotEmpty) Text(d.programLine, style: AppText.s(13, W.w6, color: AppColors.muted)),
             ]),
           ),
-          chSm('Remaining', () => context.go('/train/remaining'), icon: AppIcons.calendarAlt),
+          if (d.hasPlan) chSm('Remaining', () => context.go('/train/remaining'), icon: AppIcons.calendarAlt),
           chSm('History', () => context.go('/train/history'), icon: AppIcons.clock),
         ]),
       );
@@ -606,6 +704,31 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
   }
 
   ScrollController? _stripCtl;
+
+  /// Phone, Layout 1: the strip as a dial, edge to edge, no card (Probid 10 Dec). With no plan it is only this
+  /// week: there is nothing in last week to swipe back to.
+  Widget _dial(TrainData d) {
+    if (_tapped != null && d.strip.any((x) => x.today && DateUtils.isSameDay(x.date, _tapped))) _tapped = null;
+    final now = DateTime.now();
+    final strip = !d.hasPlan && d.strip.length > 7 ? d.strip.sublist(d.strip.length - 7) : d.strip;
+    final days = [
+      for (final x in strip)
+        DialDay(x.date, done: x.done, dashed: x.rest, today: DateUtils.isSameDay(x.date, now), label: '${DateFormat('EEE d').format(x.date)} ${x.rest ? 'rest' : x.name}${x.done ? ', done' : ''}'),
+    ];
+    final sel = _tapped != null ? strip.indexWhere((x) => DateUtils.isSameDay(x.date, _tapped)) : strip.indexWhere((x) => x.today);
+    return LayoutBuilder(builder: (_, b) {
+      final start = strip.length <= 7 ? 0 : (now.weekday == 1 ? 5 : 7);
+      return WeekDial(
+        days: days,
+        selected: sel,
+        controller: _stripCtl ??= ScrollController(initialScrollOffset: WeekDial.offsetFor(start, b.maxWidth + 32)),
+        onTap: (i) {
+          setState(() => _tapped = strip[i].date);
+          c.pick(strip[i].date);
+        },
+      );
+    });
+  }
 
   /// The day just tapped: it lights up at once, before the day's data comes back (taps felt missed, Probid 30 Nov).
   DateTime? _tapped;
@@ -707,11 +830,7 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
     if (d.moved) return _movedCard(d);
     // a strip day not loaded yet: its shape while it comes (Probid 30 Nov)
     if (c.switching) return const Skeleton(child: Column(spacing: 12, children: [SkelCard(lines: 3), SkelCard(lines: 4)]));
-    if (!d.hasPlan) {
-      return ChCard(children: [
-        ChHead(lead: const ChIcon(AppIcons.dumbbell, tone: ChTone.green), title: 'No plan yet', sub: '${d.coachFirst} is setting up your training plan'),
-      ]);
-    }
+    if (!d.hasPlan) return _noPlanCard(d);
     final live = d.live;
     final n = d.exercises.length;
     // a rest day with the coach's exercises (cardio, mobility) is a normal workout day (Probid 1 Dec)
@@ -720,7 +839,7 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
     final s = d.session;
     final swapped = d.strip.where((x) => x.today).firstOrNull?.swappedWith;
     final hero = Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       decoration: BoxDecoration(
         gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: d.rest ? AppColors.heroGray : AppColors.heroBlue),
         border: Border(bottom: BorderSide(color: AppColors.line)),
@@ -735,15 +854,28 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
           else if (swapped != null)
             CaPill('Swapped with ${DateFormat('EEE').format(swapped)}', tone: CaTone.blue),
         ]),
-        Text(rest ? 'Rest day' : (light ? 'Rest day · ${d.dayName}' : d.dayName), style: AppText.s(22, W.w8, ls: -0.22)),
+        Text(rest ? 'Rest day' : (light ? 'Rest day · ${d.dayName}' : d.dayName), style: AppText.s(24, W.w8, ls: -0.3)),
+        // the numbers as small white tags, like Home's workout card; what to have ready in one quiet line under
+        // them (Probid 10 Dec: make this card nicer)
         if (!rest)
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Wrap(spacing: 14, runSpacing: 6, children: [
-              if (d.minutes > 0) _meta(AppIcons.clock, 'About ${d.minutes} min'),
-              _meta(AppIcons.dumbbell, '$n ${n == 1 ? 'exercise' : 'exercises'} · ${d.totalSets} ${d.totalSets == 1 ? 'set' : 'sets'}'),
-              if (d.kit.isNotEmpty) _meta(AppIcons.dumbbell, d.kit),
+            child: Wrap(spacing: 6, runSpacing: 6, children: [
+              if (d.minutes > 0) _tag(AppIcons.clock, '${d.minutes} min'),
+              _tag(AppIcons.dumbbell, '$n ${n == 1 ? 'exercise' : 'exercises'}'),
+              _tag(null, '${d.totalSets} ${d.totalSets == 1 ? 'set' : 'sets'}'),
             ]),
+          ),
+        if (!rest && d.kit.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text.rich(
+              TextSpan(children: [
+                TextSpan(text: 'You need  ', style: TextStyle(fontWeight: W.w7, color: AppColors.text2)),
+                TextSpan(text: d.kit),
+              ]),
+              style: AppText.s(12.5, W.w5, color: AppColors.muted, h: 1.35),
+            ),
           ),
       ]),
     );
@@ -891,10 +1023,16 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
     );
   }
 
-  Widget _meta(AppIconData icon, String t) => Row(mainAxisSize: MainAxisSize.min, spacing: 5, children: [
-        AppIcon(icon, size: 14, color: AppColors.muted),
-        Flexible(child: Text(t, style: AppText.s(12.5, W.w6, color: AppColors.text2))),
-      ]);
+  /// A small white tag in the day card's head ("25 min", "4 exercises").
+  Widget _tag(AppIconData? icon, String t) => Container(
+        height: 26,
+        padding: const EdgeInsets.symmetric(horizontal: 9),
+        decoration: BoxDecoration(color: AppColors.white.withValues(alpha: .9), borderRadius: BorderRadius.circular(8), border: Border.all(color: AppColors.line)),
+        child: Row(mainAxisSize: MainAxisSize.min, spacing: 5, children: [
+          if (icon != null) AppIcon(icon, size: 13, color: AppColors.muted),
+          Text(t, style: AppText.s(12, W.w7, color: AppColors.text2)),
+        ]),
+      );
 
   // ─────────────────────────────── Coach note (`ch-coach`)
 
