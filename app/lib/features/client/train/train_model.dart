@@ -165,6 +165,14 @@ class TrainData {
   /// ("Start as today"). It counts for that day and is logged on today. Never last week; one workout a day.
   bool get canCatchUp => json['can_catch_up'] == true;
 
+  /// The week as a list (phone Train page, D-115): one row per date of this week.
+  List<WeekRow> get weekRows => [
+        for (final x in ((json['this_week'] as Map?)?['days'] as List? ?? const [])) WeekRow((x as Map).cast<String, dynamic>()),
+      ];
+  int get weekPlanned => _n((json['this_week'] as Map?)?['planned']).toInt();
+  int get weekDone => _n((json['this_week'] as Map?)?['done']).toInt();
+  int get weekRemaining => ((json['this_week'] as Map?)?['remaining'] as List? ?? const []).length;
+
   /// This day's card shows another day's workout, done on this day (D-114): "Tuesday's workout, done today".
   DateTime? get doneFor => json['done_for'] == null ? null : DateTime.tryParse('${json['done_for']}');
 
@@ -679,4 +687,27 @@ DateTime editWindowStart([DateTime? now]) {
 bool editablePastDay(DateTime d, [DateTime? now]) {
   final day = DateUtils.dateOnly(d), t = DateUtils.dateOnly(now ?? DateTime.now());
   return !day.isBefore(editWindowStart(t)) && day.isBefore(t);
+}
+
+/// One date of this week in the phone Train list (D-115, Probid 9 Dec): what was planned, what really happened.
+/// [status]: done / done_for (another day's workout done here) / moved (its workout was done on [doneOn]) / missed /
+/// pushed (today's own, after another day's was done today) / today / upcoming / rest.
+class WeekRow {
+  WeekRow(this.json) : date = DateTime.parse('${json['date']}');
+  final Map<String, dynamic> json;
+  final DateTime date;
+  String get status => '${json['status']}';
+  String get planned => '${json['planned'] ?? ''}';
+  String get doneName => '${json['done_name'] ?? ''}';
+  DateTime? get doneFor => json['done_for'] == null ? null : DateTime.tryParse('${json['done_for']}');
+  DateTime? get doneOn => json['done_on'] == null ? null : DateTime.tryParse('${json['done_on']}');
+  int? get dayId => json['program_day'] as int?;
+  int get exercises => _n(json['exercises']).toInt();
+  int get sets => _n(json['sets']).toInt();
+  int get minutes => (_n(json['duration_seconds']) / 60).round();
+  int get setsDone => _n(json['sets_done']).toInt();
+  int get setsPlanned => _n(json['sets_planned']).toInt();
+  bool get canStart => json['can_start'] == true;
+  bool get rest => status == 'rest';
+  bool get isToday => DateUtils.isSameDay(date, DateTime.now());
 }

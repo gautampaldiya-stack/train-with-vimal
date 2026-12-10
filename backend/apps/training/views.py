@@ -879,6 +879,9 @@ class MyTrainView(APIView):
             "done_for": other_on.for_date if other_on else None,
             # a workout was finished today (one a day): no Start as today anywhere
             "today_done": services.worked_on(u, timezone.localdate()),
+            # the week as a list (phone Train page, design B): each date's row + done / planned counts
+            "this_week": {k: v for k, v in services.week_status(u).items()
+                          if k in ("planned", "done", "days", "remaining")},
             # a missed day of this week whose workout can be done today (Start today)
             "can_catch_up": bool(pd and rows and pd.has_workout and not done_today and lo <= day <= hi
                                  and day != timezone.localdate() and not in_progress

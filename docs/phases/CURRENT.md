@@ -7,6 +7,9 @@ Updated with every push, so anyone (another Claude session, local Claude Code, a
 **Full list of done / remaining work: [../WORK-TRACKER.md](../WORK-TRACKER.md)** (update it with every push).
 
 ## Done
+- 2026-12-09: D-115 phone Train page as a week list (design B): a row per date, tapped day opens its card (white,
+  brand edge), Rate it as a line, smooth open + scroll; old strip layout kept behind `_weekListLayout`. Web same.
+  No migration. Not deployed.
 - 2026-12-09: D-114 flexible week: any workout of this week Start as today (one a day, only on finish), Remaining page,
   moved day card empty with one line, Swap day removed for clients, admin / coach "This week" card + Logs "For Thu".
   No new migration (uses training 0019). Not deployed.

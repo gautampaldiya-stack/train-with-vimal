@@ -801,6 +801,24 @@ Remaining me ye **abhi code me nahi** hai (`bpm`, `Circuit`, `Swap days`, `Send 
 6. ✅ Admin / coach: Package → Workout "This week" (har date, Remaining, Moved), Logs "For Thu".
 7. ⬜ Phone par test.
 
+### Z. Train page naya design: week list (Probid 9 Dec, D-115)
+1. ✅ 3 naye design (A Focus, B Week list, C Ring and tabs); Probid ne B chuna.
+2. ✅ Phone Train page: week line + har date ki row, din tap par card khule.
+3. ✅ Khula card black nahi (white + blue border); rate simple line; details saaf.
+4. ✅ Smooth open + page card par aa jaye.
+5. ✅ Purana week strip layout code me rakha (`_weekListLayout`).
+5a. ✅ Week list bina left right margin (`_weekListEdge`).
+5b. ✅ "Log for Tue" button hataya, sirf Start as today.
+5c. ✅ History ke paas ⋮: Layout 1 / Layout 2, phone me save (database nahi).
+5d. ✅ Card ka blue button chhota, right side.
+5e. ✅ Din badalne par smooth fold animation (purana band, naya saath me khule).
+5f. ✅ Rest days alag alag row (Fri, Sat, Sun), group nahi (10 Dec).
+5g. ✅ Border aur left right margin wapas (10 Dec).
+5h. ✅ Animation ek hi motion me: khulte card me pehle halki lines, spinner nahi (10 Dec).
+5i. ✅ Row khud poori border ke saath expand hoti hai (kata card / ghost / halki lines nahi) (10 Dec).
+5j. ✅ ⋮ par chhota dropdown (sheet nahi): Layout 1 / Layout 2 (10 Dec).
+6. ⬜ Phone par test; Probid ka final OK.
+
 ## Rollback ka asar
 28 Oct ko `working` ko `develop` (`4ccacdd`) par wapas kiya gaya. D-61 … D-79 ka kaam (logger D-75, rest D-79, activity detail D-69, invite links D-70, meal-plan totals D-71, form config D-68, Progress weeks D-74, dark theme D-78, ...) sirf `/mnt/project-files/backup-oct28/working-before-rollback-d059df1.bundle` me hai. Jo items upar ⬜ hain par pehle bane the, unhe bundle se wapas laya ja sakta hai (Probid ki haan par).
 

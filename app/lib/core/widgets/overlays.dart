@@ -69,9 +69,10 @@ class OpenGuard {
 }
 
 /// Opens `.menu` anchored under [anchor]: white, radius 12, padding 6, items 34 high, picked item has a tick.
-Future<void> showAppMenu(BuildContext anchor, List<MenuEntry> entries, {double width = 200, bool alignRight = true}) async {
+Future<void> showAppMenu(BuildContext anchor, List<MenuEntry> entries, {double width = 200, bool alignRight = true, bool sheetOnPhone = true}) async {
   if (!OpenGuard.pass()) return;
-  if (anchor.isPhone) {
+  // [sheetOnPhone] false: a small dropdown under the button on a phone too (Train's ⋮ layout menu, Probid 10 Dec)
+  if (sheetOnPhone && anchor.isPhone) {
     OpenGuard.same();
     return showActionSheet(anchor, entries);
   }

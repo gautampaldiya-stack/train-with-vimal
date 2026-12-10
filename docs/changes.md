@@ -5,6 +5,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 **Naya entry ka format (copy karo):**
 
 ```md
+### 2026-12-09 · Phone Train page as a week list (D-115)
+- **Pehle:** Phone par week strip, din ka card, coach note card aur exercise blocks alag alag the.
+- **Ab:** Phone par "This week · N of M done" line + har date ki ek row (Done / Missed + Start as today / Done on Wed / Rest days). Din par tap karo to uska card wahi khulta hai (white card, blue border; exercises, coach note, buttons), aaram se khulta hai aur page us par aa jata hai. Rate ek simple line. Purana layout code me hai (`_weekListLayout` switch). Web same. Rows aur khula card kinare se kinare tak, bina left right margin (`_weekListEdge` switch). History ke paas ⋮ se Layout 1 (purana) / Layout 2 (naya), sirf us phone me save. Card ka main button chhota, right me. Din badalne par purana card row banta hai aur naya saath me khulta hai (animation). "Log for <day>" hata.
+- **Kyun:** Probid 9 Dec: naye design me se B chuna; black card nahi, rate card jaisa nahi, smooth scroll, purana layout rakhna.
+- **Updated:** backend training services (`week_status` day fields) / views (`me/train/` `this_week`); tests test_catch_up_dec9.py · app train_model (`WeekRow`), train_screen · Decision D-115
+
 ### 2026-12-09 · Flexible week, Remaining page, admin "This week" (D-114)
 - **Pehle:** Sirf chhoote (pichhle) din ka workout aaj ho sakta tha; aage ke din ka nahi. Swap day button tha. Admin ko pata nahi chalta tha kaunsa workout kis din hua aur kya baaki hai.
 - **Ab:** Is hafte ka koi bhi workout (peeche ya aage) aaj "Start as today". Ek din ek workout. Complete karne par hi: aaj ke card par wahi workout done, aaj ka apna Remaining me, us din ka card khali + "Wednesday ko kiya". Train par Remaining page (History ke paas). Swap day client se hata. Admin / coach: Package → Workout me "This week" (har date par kya hua, Remaining, Moved, ‹ › se pichhle hafte "Not done"); Logs me "For Thu". Aaj ke done card par ek hi "Edit workout" (logger). Moved din par na tick, na Edit.

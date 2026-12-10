@@ -191,3 +191,18 @@ def test_staff_past_week_shows_what_was_left_undone(setup, trainer):
     assert sorted(undone) == sorted(x["date"] for x in j["remaining"])
     # this week asked as ?week= stays the live week
     assert trainer.get(f"/api/v1/clients/{u.id}/train/week/", {"week": today.isoformat()}).json()["past"] is False
+
+
+def test_train_page_carries_the_week_list(setup):
+    c, u, today, pd = setup
+    yday = today - timedelta(days=1)
+    w = c.get("/api/v1/me/train/").json()["this_week"]
+    days = {x["date"]: x for x in w["days"]}
+    assert len(days) == 7 and days[yday.isoformat()]["status"] == "missed"
+    assert days[yday.isoformat()]["can_start"] is True and days[yday.isoformat()]["program_day"] == pd.id
+    assert days[yday.isoformat()]["exercises"] > 0 and w["planned"] >= 1
+    r = c.post("/api/v1/me/workouts/", {"program_day": pd.id, "for_date": yday.isoformat()}, format="json")
+    _finish(c, r.json()["id"])
+    days = {x["date"]: x for x in c.get("/api/v1/me/train/").json()["this_week"]["days"]}
+    assert days[yday.isoformat()]["status"] == "moved" and days[today.isoformat()]["status"] == "done_for"
+    assert not any(x["can_start"] for x in days.values())  # one workout a day

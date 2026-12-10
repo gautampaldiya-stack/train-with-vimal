@@ -590,6 +590,7 @@ def week_status(client, today=None, week_of=None):
     moved = [{"id": str(w.id), "name": w.name, "for_date": w.for_date, "date": w.date}
              for w in WorkoutLog.objects.filter(client=client, status=WorkoutLog.Status.COMPLETED,
                                                 for_date__range=(lo, hi)).order_by("date")]
+    live = WorkoutLog.objects.filter(client=client, status=WorkoutLog.Status.IN_PROGRESS).exists()
     # each date of the week as it really went (Probid 9 Dec): what was done ON it (its own, or another day's
     # workout: "Thursday's Lower A"), or where its own went ("done on Wed"), else missed / remaining / upcoming / rest
     logs = list(WorkoutLog.objects.filter(client=client, status=WorkoutLog.Status.COMPLETED)
@@ -617,9 +618,16 @@ def week_status(client, today=None, week_of=None):
             st = "pushed" if d in rem_dates else "today"  # pushed = another day's workout was done today
         else:
             st = "upcoming"
+        rows = list(pd.exercises.all()) if has else []
         days.append({"date": d, "planned": (pd.title if has else ""), "status": st,
                      "done_name": on.name if on else "", "done_for": on.for_date if on else None,
-                     "done_on": away.date if away and on is None else None, "workout": str(on.id) if on else None})
+                     "done_on": away.date if away and on is None else None, "workout": str(on.id) if on else None,
+                     # the client's week list (Probid 9 Dec, design B): numbers for each row, and Start as today
+                     "program_day": pd.id if has else None, "exercises": len(rows),
+                     "sets": sum(e.sets for e in rows),
+                     "duration_seconds": on.duration_seconds if on else 0,
+                     "sets_done": on.sets_done if on else 0, "sets_planned": on.sets_planned if on else 0,
+                     "can_start": bool(has and not past and st in ("missed", "upcoming") and not busy and not live)})
     return {"from": lo, "to": hi, "planned": planned, "done": len(done_days(client, lo, hi)),
             "remaining": remaining, "moved": moved, "today_done": busy, "days": days, "past": past}
 

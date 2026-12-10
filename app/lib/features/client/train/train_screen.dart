@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
@@ -47,6 +48,7 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
     final d = widget.date;
     if (d != null && !DateUtils.isSameDay(d, DateTime.now())) c.day = d;
     c.start();
+    _loadLayout();
     c.addListener(_timer);
     WorkoutController.saved.addListener(_reload);
     if (widget.discarded > 0) {
@@ -127,6 +129,10 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
 
   Widget _phone(TrainData d) {
     final live = d.live;
+    final list = _weekListLayout && d.weekRows.isNotEmpty;
+    final edge = list && _weekListEdge; // rows and the open card run edge to edge
+    final rows = list ? _weekList(d) : const <Widget>[];
+    Widget side(Widget w) => edge ? Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: w) : w;
     return Stack(children: [
       CaPinned(
         // Strong (Probid 18 Nov): the bar keeps only the History icon, the title scrolls with the page
@@ -135,19 +141,28 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
           // Remaining workouts of this week (Probid 9 Dec, D-114), next to History
           CaBarText('Remaining', icon: AppIcons.calendarAlt, onTap: () => context.go('/train/remaining')),
           CaBarText('History', icon: AppIcons.clock, onTap: () => context.go('/train/history')),
+          _layoutMenu(),
         ]),
         body: RefreshIndicator(
         onRefresh: c.load,
         color: AppColors.accent,
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(16, 4, 16, live == null ? 20 : 84),
+          padding: EdgeInsets.fromLTRB(edge ? 0 : 16, 4, edge ? 0 : 16, live == null ? 20 : 84),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
-            Padding(padding: const EdgeInsets.only(bottom: 4), child: CaPageTitle('Train', sub: d.programLine)),
-            if (d.strip.isNotEmpty) _week(d, web: false),
-            _today(d),
-            if (!c.switching && !d.moved) ?_note(d, web: false),
-            if (!c.switching && !d.moved) for (final b in d.blocks) _block(d, b),
+            side(Padding(padding: const EdgeInsets.only(bottom: 4), child: CaPageTitle('Train', sub: d.programLine))),
+            // D-115 (Probid 9 Dec, design B): the week as a list, the picked day open as one card
+            if (edge) ...[
+              side(rows.first),
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 2, children: rows.sublist(1)),
+            ] else if (list)
+              ...rows
+            else ...[
+              if (d.strip.isNotEmpty) _week(d, web: false),
+              _today(d),
+              if (!c.switching && !d.moved) ?_note(d, web: false),
+              if (!c.switching && !d.moved) for (final b in d.blocks) _block(d, b),
+            ],
           ]),
         ),
       ),
@@ -202,6 +217,332 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
           ),
         ),
       ));
+
+  // ─────────────────────────────── Week list (phone, D-115)
+
+  /// Phone Train page (Probid 9 Dec, design B): this week's progress line, then one row per date. The picked date
+  /// (today at first) is open as a dark card with its exercises, the coach's note and its buttons; tapping another
+  /// row opens that one. Every date has its own row, rest days too (Probid 10 Dec: not grouped).
+  List<Widget> _weekList(TrainData d) {
+    final rows = d.weekRows;
+    final picked = c.day ?? DateTime.now();
+    // a workout was finished or undone: what we remembered of the other days may be old
+    final sig = '${d.weekDone}/${d.weekRemaining}/${d.live?.id}';
+    if (sig != _seenSig) {
+      _seen.clear();
+      _seenSig = sig;
+    }
+    final out = <Widget>[
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
+        Row(children: [
+          Expanded(child: Text('This week · ${d.weekDone} of ${d.weekPlanned} workouts done', style: AppText.s(12.5, W.w7, color: AppColors.text2))),
+          if (d.weekRemaining > 0) Text('${d.weekRemaining} remaining', style: AppText.s(12.5, W.w7, color: AppColors.accentText)),
+        ]),
+        Row(spacing: 3, children: [
+          for (var i = 0; i < (d.weekPlanned < 1 ? 1 : d.weekPlanned); i++)
+            Expanded(
+              child: Container(
+                height: 8,
+                decoration: BoxDecoration(color: i < d.weekDone ? AppColors.okSolid : AppColors.sub, borderRadius: BorderRadius.circular(4)),
+              ),
+            ),
+        ]),
+      ]),
+    ];
+    var i = 0;
+    while (i < rows.length) {
+      final x = rows[i];
+      final open = DateUtils.isSameDay(x.date, picked);
+      out.add(KeyedSubtree(key: _dayKeys.putIfAbsent(DateUtils.dateOnly(x.date), GlobalKey.new), child: _daySlot(d, x, open)));
+      i++;
+    }
+    return out;
+  }
+
+  /// Phone layout (Probid 9 Dec): true = Layout 2, the week list (design B). false = Layout 1, the earlier week
+  /// strip + day card + coach note. Picked from ⋮ next to History and kept on this phone only (no database).
+  static bool _weekListLayout = true;
+  static const _layoutKey = 'train_layout';
+
+  Future<void> _loadLayout() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final two = (p.getInt(_layoutKey) ?? 2) != 1;
+      if (two != _weekListLayout && mounted) setState(() => _weekListLayout = two);
+    } catch (_) {}
+  }
+
+  Future<void> _setLayout(bool two) async {
+    if (two == _weekListLayout) return;
+    setState(() => _weekListLayout = two);
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setInt(_layoutKey, two ? 2 : 1);
+    } catch (_) {}
+  }
+
+  /// ⋮ next to History: Layout 1 / Layout 2.
+  Widget _layoutMenu() => Builder(
+        builder: (ctx) => CaBarIcon(
+          tooltip: 'Layout',
+          icon: RotatedBox(quarterTurns: 1, child: AppIcon(AppIcons.dots, size: 20, color: AppColors.text2)),
+          onTap: () => showAppMenu(ctx, [
+            MenuEntry('Layout 1', sub: 'Week strip and cards', selected: !_weekListLayout, onTap: () => _setLayout(false)),
+            MenuEntry('Layout 2', sub: 'Week list', selected: _weekListLayout, onTap: () => _setLayout(true)),
+          ], width: 210, sheetOnPhone: false),
+        ),
+      );
+
+  /// true = week list with no left / right margin (tried 9 Dec). Probid 10 Dec: keep the margin and the border,
+  /// so false: rounded rows and a bordered card inside the page margin.
+  static const _weekListEdge = false;
+
+  final _dayKeys = <DateTime, GlobalKey>{};
+  final _seen = <DateTime, TrainData>{};
+  String _seenSig = '';
+  static const _fold = Duration(milliseconds: 380);
+  bool _openWasLoading = false;
+
+  /// A tapped row opens with a soft slide: the card grows in place and the page glides so it sits in view
+  /// (Probid 9 Dec: smooth scroll in the week list).
+  void _openRow(DateTime day) {
+    c.pick(day);
+    // once the fold is over, so the page glides to where the card ended up
+    Future.delayed(_fold + const Duration(milliseconds: 30), () {
+      if (mounted) _reveal();
+    });
+  }
+
+  void _reveal() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        final ctx = _dayKeys[DateUtils.dateOnly(c.day ?? DateTime.now())]?.currentContext;
+        if (ctx == null || !mounted) return;
+        Scrollable.ensureVisible(ctx, alignment: .12, duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic);
+      });
+
+  Widget _dayNo(WeekRow x, {required Color fg, required Color sub}) => SizedBox(
+        width: 42,
+        child: Column(spacing: 0, children: [
+          Text((x.isToday ? 'Today' : DateFormat('EEE').format(x.date)).toUpperCase(), style: AppText.s(10.5, W.w7, color: sub, ls: .3)),
+          Text('${x.date.day}', style: AppText.s(18, W.w8, color: fg, tabular: true)),
+        ]),
+      );
+
+  /// One date of the week list. Closed it is a row; open it is the same row grown into a card: the row keeps its
+  /// place, its edge turns to the brand colour and the workout unfolds under it, the whole border around it all the
+  /// way (Probid 10 Dec: the row itself expands, nothing cut, no ghost of the other state). The day that was open
+  /// folds back the same way at the same time.
+  Widget _daySlot(TrainData d, WeekRow x, bool open) {
+    final key = DateUtils.dateOnly(x.date);
+    if (!c.switching && DateUtils.isSameDay(d.date, x.date)) _seen[key] = d;
+    // this day's details: fresh when loaded, else what we saw last (shown at once, replaced when the load is back)
+    final dd = open ? _seen[key] : null;
+    if (open) {
+      if (_openWasLoading && dd != null) _reveal();
+      _openWasLoading = dd == null;
+    }
+    final st = x.status;
+    final missed = st == 'missed', moved = st == 'moved';
+    final done = st == 'done' || st == 'done_for';
+    final day = DateFormat('EEE').format(x.date);
+    final soft = AppColors.muted;
+    var name = done ? x.doneName : (moved ? 'No workout' : (x.rest ? 'Rest day' : x.planned));
+    final plan = '${x.exercises} ${x.exercises == 1 ? 'exercise' : 'exercises'} · ${x.sets} ${x.sets == 1 ? 'set' : 'sets'}';
+    final sub = switch (st) {
+      'done' => '${x.minutes} min · ${x.setsDone} of ${x.setsPlanned} sets',
+      'done_for' => '${DateFormat('EEEE').format(x.doneFor!)}’s workout · ${x.minutes} min',
+      'moved' => '${x.planned} done on ${DateFormat('EEEE').format(x.doneOn!)}',
+      'missed' => 'Missed · ${x.exercises} ${x.exercises == 1 ? 'exercise' : 'exercises'}',
+      'pushed' => 'In Remaining · $plan',
+      'rest' => 'Rest',
+      _ => plan,
+    };
+    final subC = missed && !open ? AppColors.warnText : soft;
+    final subs = <Widget>[];
+    Widget? pill;
+    if (dd != null) {
+      final n = dd.exercises.length;
+      final rest = dd.rest && n == 0;
+      name = dd.moved ? 'No workout' : (rest ? 'Rest day' : dd.dayName);
+      if (!rest && !dd.moved) {
+        subs.add(Text(
+            dd.finished
+                ? [if (x.minutes > 0) '${x.minutes} min', '${x.setsDone} of ${x.setsPlanned} sets done'].join(' · ')
+                : [if (dd.minutes > 0) 'About ${dd.minutes} min', '$n ${n == 1 ? 'exercise' : 'exercises'}', '${dd.totalSets} sets'].join(' · '),
+            style: AppText.s(12.5, W.w5, color: soft)));
+        if (dd.doneFor != null) {
+          subs.add(Text('${DateFormat('EEEE').format(dd.doneFor!)}’s workout, done ${dd.isToday ? 'today' : 'on this day'}', style: AppText.s(12.5, W.w6, color: AppColors.okText)));
+        }
+        if (dd.finished) pill = CaPill(dd.isToday ? 'Completed today' : 'Done', tone: CaTone.green);
+      }
+    } else if (!x.rest) {
+      subs.add(Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.s(12.5, W.w5, color: subC)));
+    }
+    Widget? right;
+    if (!open) {
+      if (done) {
+        right = CaPill('Done', tone: CaTone.green);
+      } else if (moved) {
+        right = CaPill('Done on ${DateFormat('EEE').format(x.doneOn!)}', tone: CaTone.blue);
+      } else if (x.canStart && x.dayId != null) {
+        right = CaButton('Start as today', kind: CaBtnKind.out, small: true, expand: false,
+            onPressed: () => openWorkout(context, '?start=${x.dayId}&for=${DateFormat('yyyy-MM-dd').format(x.date)}'));
+      }
+    }
+    final bg = open ? AppColors.white : (missed ? AppColors.warnBg : AppColors.sub);
+    final quiet = !open && (moved || x.rest);
+    final head = ConstrainedBox(
+      constraints: BoxConstraints(minHeight: x.rest && !open ? 38 : 44),
+      child: Row(spacing: 12, children: [
+        _dayNo(x, fg: AppColors.text, sub: subC),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, spacing: 1, children: [
+            Row(spacing: 8, children: [
+              Expanded(
+                child: AnimatedDefaultTextStyle(
+                  duration: _fold,
+                  curve: Curves.easeInOutCubic,
+                  style: open ? AppText.s(22, W.w8, color: AppColors.text, ls: -0.2) : AppText.s(15, x.rest ? W.w6 : W.w7, color: quiet ? soft : AppColors.text),
+                  child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+              ),
+              ?pill,
+            ]),
+            ...subs,
+          ]),
+        ),
+        ?right,
+      ]),
+    );
+    return AnimatedContainer(
+      duration: _fold,
+      curve: Curves.easeInOutCubic,
+      padding: EdgeInsets.symmetric(horizontal: open ? 16 : 14, vertical: open ? 14 : (x.rest ? 6 : 8.5)),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(_weekListEdge ? 0 : (open ? 20 : 16)),
+        border: Border.all(color: open ? AppColors.accent : bg, width: 1.5),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+        open
+            ? head
+            : Semantics(button: true, label: 'Open $day, $name', child: Hover(onTap: () => _openRow(x.date), builder: (_, h, _) => head)),
+        // the workout unfolds under the row, inside the same border
+        AnimatedSize(
+          duration: _fold,
+          curve: Curves.easeInOutCubic,
+          alignment: Alignment.topCenter,
+          child: dd == null
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: _dayBody(dd, x)),
+                ),
+        ),
+      ]),
+    );
+  }
+
+  /// What is under an open day's row: its exercises, words, coach note, Rate it and the day's button.
+  List<Widget> _dayBody(TrainData d, WeekRow x) {
+    final on = AppColors.text;
+    final soft = AppColors.muted, line = AppColors.line;
+    final live = d.live;
+    final n = d.exercises.length;
+    final rest = d.rest && n == 0;
+    final kids = <Widget>[];
+    Widget say(String t) => Container(
+          padding: const EdgeInsets.only(top: 12),
+          decoration: BoxDecoration(border: Border(top: BorderSide(color: line))),
+          child: Text(t, style: AppText.s(13, W.w5, color: soft, h: 1.45)),
+        );
+    if (d.moved) {
+      final onDay = DateFormat('EEEE d MMM').format(d.doneOn!), day = DateFormat('EEEE').format(d.date);
+      kids.add(say(d.doneOn!.isBefore(d.date)
+          ? '$day’s workout (${d.dayName}) was done early, on $onDay.'
+          : 'Missed on $day. Its workout (${d.dayName}) was done on $onDay.'));
+    } else if (rest) {
+      kids.add(say(d.note.isNotEmpty ? d.note : 'Rest helps your muscles grow. A short walk and some stretching is enough.'));
+      if (d.isToday && live == null && !d.todayDone && d.weekRemaining > 0) {
+        kids.add(CaButton('Do a remaining workout', kind: CaBtnKind.out, small: true, onPressed: () => context.go('/train/remaining')));
+      }
+    } else {
+      kids.add(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final e in d.exercises)
+          Semantics(
+            button: true,
+            label: 'Open ${e.name}',
+            child: Hover(
+              onTap: () => showExerciseDetails(context, exerciseId: e.exId, name: e.name),
+              builder: (_, h, _) => Container(
+                constraints: const BoxConstraints(minHeight: 44),
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                decoration: BoxDecoration(border: Border(top: BorderSide(color: line))),
+                child: Row(spacing: 10, children: [
+                  Expanded(child: Text(e.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(14, W.w6, color: on))),
+                  Text(e.target.split(' · ').first, style: AppText.s(12.5, W.w5, color: soft, tabular: true)),
+                ]),
+              ),
+            ),
+          ),
+      ]));
+      final words = <String>[
+        if (!d.finished && d.isPast) (d.canCatchUp ? 'Missed. Do it today, it counts for ${DateFormat('EEEE').format(d.date)}.' : (d.todayDone ? 'Not done. You did a workout today, do this one another day.' : 'Not done.')),
+        if (!d.finished && !d.isPast && !d.isToday && d.canCatchUp) 'You can do it today too, it counts for ${DateFormat('EEEE').format(d.date)}.',
+      ];
+      if (words.isNotEmpty) kids.add(say(words.join(' ')));
+      if (d.note.isNotEmpty) {
+        kids.add(Container(
+          padding: const EdgeInsets.only(top: 12),
+          decoration: BoxDecoration(border: Border(top: BorderSide(color: line))),
+          child: Text.rich(
+            TextSpan(children: [
+              TextSpan(text: '${d.coachFirst}: ', style: TextStyle(fontWeight: W.w7, color: on)),
+              TextSpan(text: d.note),
+            ]),
+            style: AppText.s(13, W.w5, color: soft, h: 1.45),
+          ),
+        ));
+      }
+      // not rated yet: one plain line, not a card (Probid 9 Dec)
+      final w = d.completed;
+      if (live == null && w != null && w['effort'] == null) {
+        kids.add(Semantics(
+          button: true,
+          label: 'Rate it',
+          child: Hover(
+            onTap: () => openWorkout(context, '?review=${w['id']}'),
+            builder: (_, h, _) => Container(
+              constraints: const BoxConstraints(minHeight: 44),
+              padding: const EdgeInsets.only(top: 10),
+              decoration: BoxDecoration(border: Border(top: BorderSide(color: line))),
+              child: Row(spacing: 8, children: [
+                Expanded(child: Text('How hard was it? Tell ${d.coachFirst}', style: AppText.s(13, W.w5, color: soft))),
+                Text('Rate it', style: AppText.s(13.5, W.w7, color: AppColors.accentText)),
+                AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.accentText),
+              ]),
+            ),
+          ),
+        ));
+      }
+      // the day's buttons: same rules as the card on wider screens
+      final past = editablePastDay(d.date);
+      if (d.isToday) {
+        final label = live != null ? 'Continue workout' : (d.finished ? 'Edit workout' : 'Start today');
+        // the day's main button: small, on the right (Probid 9 Dec)
+        kids.add(Align(alignment: Alignment.centerRight, child: CaButton(label, small: true, expand: false, icon: d.finished && live == null ? AppIcons.edit : AppIcons.play, onPressed: n == 0 ? null : () => _go(d))));
+      } else if (d.finished && (past || d.doneOn != null)) {
+        kids.add(Align(alignment: Alignment.centerRight, child: CaButton('Edit workout', small: true, expand: false, icon: AppIcons.edit, onPressed: () => _edit(d))));
+      } else if (d.canCatchUp && n > 0 && live == null) {
+        // only Start as today here (Probid 9 Dec: no "Log for Tue" next to it)
+        kids.add(Align(alignment: Alignment.centerRight, child: _startAsToday(d)));
+      } else if (!d.finished && past && n > 0) {
+        kids.add(Align(alignment: Alignment.centerRight, child: CaButton('Log this workout', small: true, expand: false, icon: AppIcons.plus, kind: CaBtnKind.out, onPressed: () async {
+          if (await showLogPastWorkout(context, d)) c.load();
+        })));
+      }
+    }
+    return kids;
+  }
 
   // ─────────────────────────────── Header
 
@@ -470,15 +811,8 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
               : null);
       if (d.canCatchUp && !d.finished && n > 0 && live == null) {
         // D-113 / D-114 (Vimal, Probid 9 Dec): another day of this week, done today. Start as today is the main
-        // button; a missed day also has Log for <day> (done that day but not logged), a later day Back to today.
-        body.add(Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          d.isPast
-              ? CaButton('Log for ${DateFormat('EEE').format(d.date)}', icon: AppIcons.plus, kind: CaBtnKind.out, small: true, expand: false, onPressed: () async {
-                  if (await showLogPastWorkout(context, d)) this.c.load();
-                })
-              : back,
-          _startAsToday(d),
-        ]));
+        // button, with Back to today. "Log for <day>" is gone (Probid 9 Dec).
+        body.add(Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [back, _startAsToday(d)]));
       } else {
         body.add(Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [back, ?act]));
       }
