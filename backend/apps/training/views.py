@@ -1325,10 +1325,12 @@ class _SwapBody(serializers.Serializer):
     to = serializers.DateField()
 
 
-def _swap_page(client):
+def _swap_page(client, day=None):
+    """The swap picker's week: its 7 days, the Monday it starts on and how many weeks ahead staff may go."""
     from . import swaps
 
-    return {"days": swaps.week_days(client)}
+    days = swaps.week_days(client, day)
+    return {"days": days, "week": days[0]["date"], "weeks_ahead": swaps.WEEKS_AHEAD}
 
 
 class MySwapsView(APIView):
@@ -1382,7 +1384,8 @@ class ClientWeekView(APIView):
 
 
 class ClientSwapsView(APIView):
-    """Client profile → Plans → Workout → Swap days (Vimal and the coach): any two days of this week from today."""
+    """Client profile → Plans → Workout → Swap days (Vimal and the coach): any two days of one week, from today on,
+    this week or a later one (`?week=`)."""
 
     permission_classes = [IsStaff]
 
@@ -1395,7 +1398,14 @@ class ClientSwapsView(APIView):
             raise Http404
 
     def get(self, request, client_pk):
-        return Response(_swap_page(self._client(client_pk)))
+        from django.utils.dateparse import parse_date
+
+        # ?week=yyyy-mm-dd: a later week (any day of it), up to swaps.WEEKS_AHEAD weeks from now
+        try:
+            day = parse_date(request.query_params.get("week") or "")
+        except ValueError:
+            day = None
+        return Response(_swap_page(self._client(client_pk), day))
 
     def post(self, request, client_pk):
         from . import swaps
@@ -1404,7 +1414,7 @@ class ClientSwapsView(APIView):
         s = _SwapBody(data=request.data)
         s.is_valid(raise_exception=True)
         swaps.swap(c, s.validated_data["date"], s.validated_data["to"], actor=request.user)
-        return Response(_swap_page(c), status=status.HTTP_201_CREATED)
+        return Response(_swap_page(c, s.validated_data["date"]), status=status.HTTP_201_CREATED)
 
 
 class ClientSwapView(ClientSwapsView):
@@ -1413,5 +1423,7 @@ class ClientSwapView(ClientSwapsView):
         from .models import DaySwap
 
         c = self._client(client_pk)
-        swaps.undo(get_object_or_404(DaySwap, pk=pk, client=c), actor=request.user)
-        return Response(_swap_page(c))
+        sw = get_object_or_404(DaySwap, pk=pk, client=c)
+        day = sw.first
+        swaps.undo(sw, actor=request.user)
+        return Response(_swap_page(c, day))

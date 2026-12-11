@@ -11,6 +11,7 @@ import '../../../core/theme/theme.dart';
 import '../../../core/widgets/button.dart';
 import '../../../core/widgets/badge.dart';
 import '../../../core/widgets/card.dart';
+import '../../../core/widgets/skeleton.dart';
 
 /// Client profile → Plans → Workout → "This week" (Probid 9 Dec 2026, D-114), for Vimal and the coach: how many of
 /// this week's workouts are done, which are remaining (the client sees the same list on Train → Remaining), and
@@ -56,7 +57,7 @@ class _CpWeekCardState extends State<CpWeekCard> {
   }
 
   void _go(int back) {
-    setState(() => (_back = back, _j = null));
+    setState(() => (_back = back, _j = null, _error = null));
     _load();
   }
 
@@ -66,9 +67,43 @@ class _CpWeekCardState extends State<CpWeekCard> {
   Widget build(BuildContext context) {
     final j = _j;
     if (j == null) {
+      // loading (first time, or ‹ › to another week): the card keeps its head and arrows, its rows are a
+      // skeleton of the week (Probid 11 Dec 2026)
       return AppCard(
         padded: true,
-        child: Text(_error ?? 'Loading this week…', style: AppText.cap),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(spacing: 6, children: [
+            Expanded(child: Text(_back == 0 ? 'This week' : (_back == 1 ? 'Last week' : '$_back weeks ago'), style: AppText.h3)),
+            if (_error == null)
+              SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent)),
+            const SizedBox(width: 6),
+            AppIconButton(AppIcons.chevronLeft, small: true, tooltip: 'Earlier week', onPressed: () => _go(_back + 1)),
+            AppIconButton(AppIcons.chevronRight, small: true, tooltip: 'Later week', onPressed: _back == 0 ? null : () => _go(_back - 1)),
+          ]),
+          const SizedBox(height: 2),
+          if (_error != null) ...[
+            Text(_error!, style: AppText.cap),
+            const SizedBox(height: 8),
+            Align(alignment: Alignment.centerLeft, child: AppButton('Try again', size: BtnSize.sm, onPressed: () => _go(_back))),
+          ] else ...[
+            Text('Loading ${widget.first}’s week…', style: AppText.cap),
+            const SizedBox(height: 10),
+            Skeleton(
+              child: Column(children: [
+                for (var i = 0; i < 7; i++)
+                  Container(
+                    padding: const EdgeInsets.symmetric(vertical: 11),
+                    decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+                    child: Row(spacing: 12, children: [
+                      const SizedBox(width: 64, child: Align(alignment: Alignment.centerLeft, child: SkelBox(width: 44, height: 12))),
+                      Expanded(child: Align(alignment: Alignment.centerLeft, child: SkelBox(width: i.isEven ? 110 : 70, height: 12))),
+                      const SkelBox(width: 62, height: 20, radius: 10),
+                    ]),
+                  ),
+              ]),
+            ),
+          ],
+        ]),
       );
     }
     final planned = (j['planned'] as num? ?? 0).toInt(), done = (j['done'] as num? ?? 0).toInt();

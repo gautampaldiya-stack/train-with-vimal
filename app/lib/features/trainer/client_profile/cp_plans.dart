@@ -224,7 +224,7 @@ class _CpPlansTabState extends State<CpPlansTab> {
 
   List<MenuEntry> _menu({VoidCallback? dup, VoidCallback? reset, VoidCallback? swap, required VoidCallback openMaster, required VoidCallback end}) => [
         if (dup != null) MenuEntry('Duplicate and edit', icon: AppIcons.copy, onTap: dup),
-        if (swap != null) MenuEntry('Swap days this week', icon: AppIcons.swap, onTap: swap),
+        if (swap != null) MenuEntry('Swap days', icon: AppIcons.swap, sub: 'This week or a later week', onTap: swap),
         MenuEntry('Change in package', icon: AppIcons.swap, onTap: _changeInPackage),
         if (reset != null) MenuEntry('Reset to master', icon: AppIcons.reset, onTap: reset),
         MenuEntry('Open master plan', icon: AppIcons.external, onTap: openMaster),

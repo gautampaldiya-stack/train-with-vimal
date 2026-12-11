@@ -5,6 +5,42 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 **Naya entry ka format (copy karo):**
 
 ```md
+### YYYY-MM-DD · <Area> — <short title>
+- **Pehle:** …
+- **Ab:** …
+- **Kyun:** …
+- **Updated:** docs / screens / code ki list · Decision D-xx
+```
+
+### 2026-12-11 · Coach: aage ke week me swap, toggle par confirmation, water ml / L (D-118)
+- **Pehle:** Coach sirf isi week ke do din swap kar sakta tha; sheet me bas "Pick two days" likha tha. "What client sees" toggle turant save hota tha aur naye client par plan ke hisaab se on rehta tha. Water target sirf ml me. Import from a plan me sirf library ke plan. This week card load hote waqt khali.
+- **Ab:** Swap days me ‹ › se is week ya aage ka week (8 week tak); upar do box "First day" aur "Swap with" me abhi kya hai aur swap ke baad kya hoga. Toggle badalne se pehle confirmation; naye client par Daily aur Weekly check-in OFF (purane client waise hi). Water target me ml / L. Import list me pehle "This client's plans", phir Library (archived bhi). This week card me loading skeleton aur "Try again".
+- **Kyun:** Probid 11 Dec.
+- **Updated:** backend training/swaps (`WEEKS_AHEAD`, `week_in_reach`), training/views (`?week=`), clients/services `create_client`, clients/toggles; tests test_day_swaps_q3.py, test_client_toggles_m72.py · app client/train/swap_sheet, trainer/client_profile cp_plans, cp_toggles, cp_week_card, library/programs/builder_sheets · Decision D-118
+
+### 2026-12-11 · Report a problem: errors, note, photo, mail to admin (D-117)
+- **Pehle:** Report sirf Help & about sheet ke andar tha (category pills + text). Not saved sheet me sirf Retry tha. Admin ko chhota mail jata tha.
+- **Ab:** Not saved sheet me "Report this": sirf wahi errors list me, optional note, "Add a photo". More me alag row "Report a problem" (category sada radio rows, pill nahi). Admin ko bell + detail wala email (client, errors, note, page, version, photo link) uske login email par.
+- **Kyun:** Probid 11 Dec.
+- **Updated:** backend accounts models (`ProblemReport.errors`, category `error`, migration 0003), clients/views `MyProblemReportView`; tests test_client_more.py · app client/more/report_sheet (new), more_sheets, more_screen, core/widgets/sync_bar · Decision D-117
+
+### 2026-12-11 · Message grey box me nahi; rest day violet; card shadow se (D-117)
+- **Pehle:** Rest day, Missed, Session aur coach note grey / blue box me the; rest day card ka head grey; Train ke din wale card par border; client page ka ground halka grey.
+- **Ab:** Message = gol icon + bold line + halki line (`CardLine`, `RestNote`), koi box nahi. Rest day head halka violet (`AppColors.heroRest`). Train Layout 1 ka din card aur Layout 2 ka khula din: sirf shadow, border nahi (D-115 ka brand border hata). Coach note phone par usi card ke andar sabse neeche, web par alag card. Client pages ka ground white.
+- **Kyun:** Probid 10 aur 11 Dec: "ese msg ko gray me mat rakho", "sirf shadow", "usi card ke andar, sabse neeche", "white wala accha hai".
+- **Updated:** app core/widgets/rest_note (new), core/theme/colors (`heroRest`, `caBg`), core/widgets/week_dial, client/home/home_screen, client/train/train_screen · Decision D-117
+### 2026-12-11 · Client app and sign-in pages — white page background everywhere
+- **Pehle:** Client app ke phone pages aur login / signup / setup pages halke grey (`#F5F5F3`) par the; web client `#FAFAF8` par.
+- **Ab:** `caBg` aur `caWebBg` dono white. Sign-in frame (`AuthFrame`) ka phone page bhi white; signup ka password rules box aur invite ka "How it works" box bhi white, line ke saath. Cards apni border se alag dikhte hain; andar ke grey box (hints, rest day note) waise hi. Dark theme nahi badla.
+- **Kyun:** Probid 11 Dec (signup screenshot par): "is form me bhi white karo… sab apne pages me aisa hi karna hai".
+- **Updated:** app/lib/core/theme/colors.dart, app/lib/features/auth/auth_frame.dart, docs/design.md
+
+### 2026-12-11 · Store readiness part 2 — 18+ at sign-up, themed icon, iOS privacy manifest (D-111)
+- **Pehle:** Signup par umar ki koi baat nahi thi, Android ka themed icon nahi tha, iOS me privacy manifest nahi tha.
+- **Ab:** Agree line "I am 18 or older and agree to…", Terms me 18+ line, monochrome launcher icon, `PrivacyInfo.xcprivacy` Runner target me, remote-notification background mode, digits-only field par number pad.
+- **Kyun:** Probid 11 Dec: "pura karo, baaki kyun hai"; iPad + iPhone dono, iOS test baad me.
+- **Updated:** account_widgets.dart, input_rules.dart, input.dart, gym/legal.py, res/drawable/ic_launcher_monochrome.xml, mipmap-anydpi-v26/ic_launcher.xml, ios/Runner/{PrivacyInfo.xcprivacy,Runner.entitlements,Info.plist}, project.pbxproj · Decision D-111
+
 ### 2026-12-10 · Home: scroll par app bar, bada illustration, no plan card
 - **Pehle:** Home ka blue hero scroll ke saath upar chala jata tha; illustration chhota; bina plan wale din par grey box me ek line.
 - **Ab:** Upar scroll karne par blue hero ek app bar ban jata hai (naam, date, bell) jo upar ruka rehta hai; neeche aane par pehle jaisa. Illustration bada. Bina plan: grey nahi, gol calendar ke saath "Starts <din>" ya "Your plan is on its way".
@@ -52,36 +88,6 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Ab:** Phone layout sirf 600 se kam par. 600–899 par web layout (logo upar, page white card me). 900 se upar side panel page ke saath, window ke saath chhota-bada hota hai (360–520), chhoti height par picture chhoti. Settings (admin), My profile (trainer), My account (client) par Log out button, board ka "Log out?" confirm ke saath.
 - **Kyun:** Gautam: mobile wala sirf mobile screen par; tablet aur web acche se aaye, window resize par bhi.
 - **Updated:** app/lib/features/auth/auth_frame.dart, account_widgets.dart, permissions_screen.dart, app/lib/app/router.dart, docs/memory/README.md · Decision D-11
-
-### YYYY-MM-DD · <Area> — <short title>
-- **Pehle:** …
-- **Ab:** …
-- **Kyun:** …
-- **Updated:** docs / screens / code ki list · Decision D-xx
-```
-
-### 2026-12-11 · Report a problem: errors, note, photo, mail to admin (D-117)
-- **Pehle:** Report sirf Help & about sheet ke andar tha (category pills + text). Not saved sheet me sirf Retry tha. Admin ko chhota mail jata tha.
-- **Ab:** Not saved sheet me "Report this": sirf wahi errors list me, optional note, "Add a photo". More me alag row "Report a problem" (category sada radio rows, pill nahi). Admin ko bell + detail wala email (client, errors, note, page, version, photo link) uske login email par.
-- **Kyun:** Probid 11 Dec.
-- **Updated:** backend accounts models (`ProblemReport.errors`, category `error`, migration 0003), clients/views `MyProblemReportView`; tests test_client_more.py · app client/more/report_sheet (new), more_sheets, more_screen, core/widgets/sync_bar · Decision D-117
-
-### 2026-12-11 · Message grey box me nahi; rest day violet; card shadow se (D-117)
-- **Pehle:** Rest day, Missed, Session aur coach note grey / blue box me the; rest day card ka head grey; Train ke din wale card par border; client page ka ground halka grey.
-- **Ab:** Message = gol icon + bold line + halki line (`CardLine`, `RestNote`), koi box nahi. Rest day head halka violet (`AppColors.heroRest`). Train Layout 1 ka din card aur Layout 2 ka khula din: sirf shadow, border nahi (D-115 ka brand border hata). Coach note phone par usi card ke andar sabse neeche, web par alag card. Client pages ka ground white.
-- **Kyun:** Probid 10 aur 11 Dec: "ese msg ko gray me mat rakho", "sirf shadow", "usi card ke andar, sabse neeche", "white wala accha hai".
-- **Updated:** app core/widgets/rest_note (new), core/theme/colors (`heroRest`, `caBg`), core/widgets/week_dial, client/home/home_screen, client/train/train_screen · Decision D-117
-### 2026-12-11 · Client app and sign-in pages — white page background everywhere
-- **Pehle:** Client app ke phone pages aur login / signup / setup pages halke grey (`#F5F5F3`) par the; web client `#FAFAF8` par.
-- **Ab:** `caBg` aur `caWebBg` dono white. Sign-in frame (`AuthFrame`) ka phone page bhi white; signup ka password rules box aur invite ka "How it works" box bhi white, line ke saath. Cards apni border se alag dikhte hain; andar ke grey box (hints, rest day note) waise hi. Dark theme nahi badla.
-- **Kyun:** Probid 11 Dec (signup screenshot par): "is form me bhi white karo… sab apne pages me aisa hi karna hai".
-- **Updated:** app/lib/core/theme/colors.dart, app/lib/features/auth/auth_frame.dart, docs/design.md
-
-### 2026-12-11 · Store readiness part 2 — 18+ at sign-up, themed icon, iOS privacy manifest (D-111)
-- **Pehle:** Signup par umar ki koi baat nahi thi, Android ka themed icon nahi tha, iOS me privacy manifest nahi tha.
-- **Ab:** Agree line "I am 18 or older and agree to…", Terms me 18+ line, monochrome launcher icon, `PrivacyInfo.xcprivacy` Runner target me, remote-notification background mode, digits-only field par number pad.
-- **Kyun:** Probid 11 Dec: "pura karo, baaki kyun hai"; iPad + iPhone dono, iOS test baad me.
-- **Updated:** account_widgets.dart, input_rules.dart, input.dart, gym/legal.py, res/drawable/ic_launcher_monochrome.xml, mipmap-anydpi-v26/ic_launcher.xml, ios/Runner/{PrivacyInfo.xcprivacy,Runner.entitlements,Info.plist}, project.pbxproj · Decision D-111
 
 ### 2026-12-06 · Store readiness — permissions, signing, account deletion, native feel (D-111)
 - **Pehle:** Android poori gallery ki permission maangta tha, release build debug key se sign hota tha, account delete sirf client ke liye aur sirf app ke andar tha, iPhone par back swipe nahi tha, phone ki font size par koi limit nahi thi.

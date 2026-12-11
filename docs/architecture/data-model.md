@@ -1412,7 +1412,7 @@ Constraints: uniq_week_weekday
 
 ### DaySwap
 
-One-time swap of two days of one Mon–Sun week for one client (D-96). The plan stays the same.
+One-time swap of two days of one Mon–Sun week for one client (D-96). The plan stays the same. The coach can set one for a later week, up to 8 weeks ahead (D-118).
 
 | Field | Type | Notes |
 |---|---|---|

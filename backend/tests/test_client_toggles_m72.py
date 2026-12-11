@@ -63,3 +63,25 @@ def test_water_toggle_gives_and_ends_the_water_habit(admin):
     assert water_habit(u, today) is None
     admin.patch(f"/api/v1/clients/{u.id}/", {"water": True}, format="json")  # the same habit comes back
     assert HabitAssignment.objects.filter(client=u, habit__icon="water").count() == 1
+
+
+def test_a_new_client_starts_with_the_check_ins_off(admin):
+    """Probid 11 Dec 2026: "What <client> sees" is off by default; a plan does not turn the check-ins on."""
+    from apps.clients.services import create_client
+    from apps.accounts.models import User
+    from apps.training.models import Program, ProgramAssignment
+
+    u = create_client(actor=User.objects.get(email="vimal@trainwithvimal.com"), full_name="Tara Default",
+                      email="tara.default@example.com", send_login_link=False)[0]
+    cp = u.client_profile
+    assert cp.daily_checkin is False and cp.weekly_checkin is False
+    ProgramAssignment.objects.create(client=u, program=Program.objects.filter(is_master=True).first(), status="active")
+    u = fresh(u)
+    assert toggles.has_plan(u) and not toggles.daily_on(u) and not toggles.weekly_on(u)
+    assert client_daily_form(u) is None and client_weekly_form(u) is None and water_habit(u, timezone.localdate()) is None
+    page = admin.get(f"/api/v1/clients/{u.id}/").json()["toggles"]
+    assert page["daily_checkin"] is False and page["daily_checkin_auto"] is False and page["water"] is False
+    # the coach turns one on
+    admin.patch(f"/api/v1/clients/{u.id}/", {"daily_checkin": True}, format="json")
+    u = fresh(u)
+    assert client_daily_form(u) is not None and client_weekly_form(u) is None

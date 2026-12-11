@@ -1,8 +1,9 @@
 """Client profile toggles (tracker M72, Probid 30 Nov): Daily check-in, Weekly check-in and Water.
 
-The coach turns them on or off per client in the client profile. Left alone (None) they follow the plan: on once the
-client has a workout or meal plan, off before that, so a new client with no plan sees no water card and no check-in
-cards (K68). Water is the water habit: on assigns the gym's water habit, off ends it.
+The coach turns them on or off per client in the client profile. A new client starts with both check-ins off
+(Probid 11 Dec 2026, set in `clients.services.create_client`), and with no water card. Clients from before that can
+still have None = follow the plan: on once the client has a workout or meal plan, off before that (K68). Water is the
+water habit: on assigns the gym's water habit, off ends it.
 """
 from django.utils import timezone
 

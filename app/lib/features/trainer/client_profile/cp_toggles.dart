@@ -9,14 +9,16 @@ import '../../../core/widgets/card.dart';
 import '../../../core/widgets/input.dart';
 import '../../../core/widgets/overlays.dart';
 import '../../../core/widgets/responsive.dart';
+import '../../../core/widgets/tabs.dart';
+import '../../../core/widgets/type_number.dart';
 import '../../library/lib_common.dart' show LibStepper;
 import 'cp_common.dart';
 import 'cp_model.dart';
 import 'cp_plans_model.dart' show pronoun;
 
-/// Overview card "What X sees" (M72, Probid 30 Nov): Daily check-in, Weekly check-in and Water. Left alone the
-/// check-ins follow the plan (no plan = off, so a new client sees no check-in cards: K68); a switch sets it for this
-/// client, "Follow plan" goes back. Water gives or ends the gym's water habit. Values from `overview.toggles`.
+/// Overview card "What X sees" (M72, Probid 30 Nov): Daily check-in, Weekly check-in and Water. A new client
+/// starts with all three off (Probid 11 Dec 2026); a switch asks first, then sets it for this client. Water gives or
+/// ends the gym's water habit. Values from `overview.toggles`.
 class CpToggles extends StatefulWidget {
   const CpToggles(this.c, {super.key});
   final CpController c;
@@ -47,8 +49,9 @@ class _CpTogglesState extends State<CpToggles> {
   String _sub(String key) {
     if (key == 'water') return t['water'] == true ? 'Water card and reminder on · ${_litres(t['water_ml'])} a day' : 'No water card';
     final on = t[key] == true;
+    // a client from before 11 Dec 2026 can still follow the plan; a new client starts off
     if (t['${key}_auto'] != false) return t['has_plan'] == true ? 'On with ${pronoun(c)} plan' : 'Off until a plan is assigned';
-    return on ? 'Turned on by coach' : 'Turned off by coach';
+    return on ? 'On · ${c.first} sees it' : 'Off · turn it on when ${c.first} should see it';
   }
 
   static String _litres(Object? ml) {
@@ -56,10 +59,20 @@ class _CpTogglesState extends State<CpToggles> {
     return '${l == l.roundToDouble() ? l.round() : l.toStringAsFixed(2).replaceAll(RegExp(r'0+$'), '')} L';
   }
 
-  /// Tracker 79: the client's daily water target, set here (their water habit's own target).
+  /// The unit the coach last typed the water target in (ml or L), kept while the app is open.
+  static bool _inLitres = false;
+
+  /// Tracker 79: the client's daily water target, set here (their water habit's own target). The coach picks the
+  /// unit, ml or L (Probid 11 Dec 2026); it is saved in ml either way.
   Future<void> _waterTarget() async {
     var ml = ((t['water_ml'] as num?) ?? 3000).toInt();
-    ml = (ml / 250).round() * 250;
+    ml = ((ml / 250).round() * 250).clamp(500, 8000);
+    var litres = _inLitres;
+    String lText(int v) {
+      final l = v / 1000;
+      return l == l.roundToDouble() ? '${l.round()}' : l.toStringAsFixed(2).replaceAll(RegExp(r'0+$'), '');
+    }
+
     final r = await showAppModal<int>(
       context,
       title: 'Water target',
@@ -67,9 +80,41 @@ class _CpTogglesState extends State<CpToggles> {
       icon: AppIcons.water,
       width: 420,
       content: (ctx) => StatefulBuilder(
-        builder: (ctx, set) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
-          LibStepper(value: ml.clamp(500, 8000), unit: 'ml', min: 500, max: 8000, step: 250, onChanged: (v) => set(() => ml = v)),
-          Text('= ${_litres(ml)} a day', style: AppText.s(12, W.w6, color: AppColors.muted)),
+        builder: (ctx, set) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
+          SegmentedTabs<bool>(
+            expand: true,
+            items: const [TabItem(false, 'Millilitres (ml)'), TabItem(true, 'Litres (L)')],
+            value: litres,
+            onChanged: (v) => set(() => litres = v),
+          ),
+          if (!litres)
+            LibStepper(value: ml, unit: 'ml', min: 500, max: 8000, step: 250, onChanged: (v) => set(() => ml = v))
+          else
+            Container(
+              height: 40,
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              decoration: BoxDecoration(borderRadius: AppRadius.all(AppRadius.input), border: Border.all(color: AppColors.line2)),
+              child: Row(spacing: 8, children: [
+                AppIconButton(AppIcons.minus, tooltip: 'Less', small: true, onPressed: ml > 500 ? () => set(() => ml = (ml - 250).clamp(500, 8000)) : null),
+                Expanded(
+                  child: Row(mainAxisAlignment: MainAxisAlignment.center, spacing: 5, children: [
+                    TypeNumber(
+                      value: ml / 1000,
+                      text: lText(ml),
+                      min: .5,
+                      max: 8,
+                      name: 'litres',
+                      style: AppText.s(16, W.w8, tabular: true),
+                      // typed litres are kept to the nearest 50 ml
+                      onChanged: (v) => set(() => ml = ((v * 1000 / 50).round() * 50).clamp(500, 8000)),
+                    ),
+                    Text('L', style: AppText.s(12.5, W.w6, color: AppColors.muted)),
+                  ]),
+                ),
+                AppIconButton(AppIcons.plus, tooltip: 'More', small: true, onPressed: ml < 8000 ? () => set(() => ml = (ml + 250).clamp(500, 8000)) : null),
+              ]),
+            ),
+          Text(litres ? '= $ml ml a day' : '= ${_litres(ml)} a day', style: AppText.s(12, W.w6, color: AppColors.muted)),
         ]),
       ),
       actions: (ctx) => [
@@ -77,20 +122,35 @@ class _CpTogglesState extends State<CpToggles> {
         AppButton.primary('Save', icon: AppIcons.check, expand: ctx.isPhone, onPressed: () => Navigator.of(ctx).pop(ml)),
       ],
     );
+    _inLitres = litres;
     if (r != null && mounted) await _set('water_ml', r, 'Water target ${_litres(r)} a day for ${c.first}');
+  }
+
+  /// A switch asks first (Probid 11 Dec 2026): it changes what the client sees on their app at once.
+  Future<void> _flip(String title, String key, bool v) async {
+    if (_busy != null) return;
+    final what = key == 'water' ? 'water card and its reminders' : '${title.toLowerCase()} card and its reminders';
+    final ok = await confirmAction(
+      context,
+      title: 'Turn ${v ? 'on' : 'off'} $title for ${c.first}?',
+      body: v
+          ? '${c.first} will see the $what on ${pronoun(c)} app.'
+          : 'The $what will be hidden on ${c.first}’s app. What ${c.first} already logged stays.',
+      confirm: v ? 'Turn on' : 'Turn off',
+      icon: v ? AppIcons.check : AppIcons.alert,
+    );
+    if (ok && mounted) await _set(key, v, '$title ${v ? 'on' : 'off'} for ${c.first}');
   }
 
   Widget _row(AppIconData icon, String title, String key) {
     final on = t[key] == true;
-    final manual = key != 'water' && t['${key}_auto'] == false;
     return AppRow(
       leading: cpIcon(icon),
       title: title,
       sub: _sub(key),
       trailing: Row(mainAxisSize: MainAxisSize.min, spacing: 12, children: [
-        if (manual) CpLink('Follow plan', onTap: _busy != null ? null : () => _set(key, null, '$title follows the plan')),
         if (key == 'water' && on) CpLink('Target', onTap: _busy != null ? null : _waterTarget),
-        AppToggle(value: on, onChanged: _busy != null ? null : (v) => _set(key, v, '$title ${v ? 'on' : 'off'} for ${c.first}')),
+        AppToggle(value: on, onChanged: _busy != null ? null : (v) => _flip(title, key, v)),
       ]),
     );
   }

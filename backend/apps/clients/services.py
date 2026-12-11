@@ -62,6 +62,10 @@ def create_client(*, actor, full_name, phone=None, email=None, trainer=None, sen
         city=profile.pop("city", ""),
     )
     start_weight = profile.pop("current_weight_kg", None)
+    # "What <client> sees" starts off for a new client (Probid 11 Dec 2026): the coach turns the daily and the
+    # weekly check-in on. Clients from before keep None = on with their plan (clients.toggles).
+    profile.setdefault("daily_checkin", False)
+    profile.setdefault("weekly_checkin", False)
     cp = ClientProfile.objects.create(
         user=user, trainer=trainer, trainer_since=timezone.now() if trainer else None, ask_parq=ask_parq, signup_source=source, invite_link=invite_link,
         invited_by=invited_by or actor, start_weight_kg=start_weight, current_weight_kg=start_weight,

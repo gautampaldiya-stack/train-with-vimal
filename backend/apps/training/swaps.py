@@ -1,7 +1,8 @@
-"""Tracker Q3 (Probid 1 Dec): swap two days of this week (Monday to Sunday) for that week only.
+"""Tracker Q3 (Probid 1 Dec): swap two days of one week (Monday to Sunday) for that week only.
 
 Vimal, the client's coach and the client can swap. A client swaps today with a later day of this week (Train page →
-⋯ → Swap day); staff can swap any two days of this week from today on. A day is in at most one swap, a day with a
+⋯ → Swap day); staff can swap any two days of this week from today on, and of any later week up to
+`WEEKS_AHEAD` weeks from now (Probid 11 Dec: plan next week's days too). A day is in at most one swap, a day with a
 workout logged (or going) can't be swapped, and Undo works until one of the two days has a workout. The plan itself
 never changes: `clients.metrics.program_day_for` looks the swap up, so the Train page, Home, the strip, adherence and
 the coach views all show the swapped days. Each swap and undo is in the activity log (client profile → Activity).
@@ -20,6 +21,7 @@ from apps.clients.metrics import active_program, program_day_for
 from .models import DaySwap, WorkoutLog
 
 DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+WEEKS_AHEAD = 8  # how far ahead staff can swap days (this week = 0)
 
 
 def _bad(msg):
@@ -46,10 +48,20 @@ def _has_workout(pd):
     return pd is not None and (not pd.is_rest or pd.exercises.exists())
 
 
+def week_in_reach(day):
+    """True for a day of this week or of one of the next `WEEKS_AHEAD` weeks."""
+    this_monday = week_of(timezone.localdate())[0]
+    gap = (week_of(day)[0] - this_monday).days // 7
+    return 0 <= gap <= WEEKS_AHEAD
+
+
 def week_days(client, day=None):
-    """This week's 7 days for the swap pickers: date, what is planned now, whether it can be swapped, its swap."""
+    """One week's 7 days for the swap pickers: date, what is planned now, whether it can be swapped, its swap.
+    This week when [day] is not given (or is out of reach)."""
     today = timezone.localdate()
-    monday, sunday = week_of(day or today)
+    if day is None or not week_in_reach(day):
+        day = today
+    monday, sunday = week_of(day)
     swaps = {s.first: s for s in DaySwap.objects.filter(client=client, first__range=(monday, sunday))}
     swaps.update({s.second: s for s in swaps.values()})
     logged = set(WorkoutLog.objects.filter(client=client, date__range=(monday, sunday))
@@ -72,10 +84,15 @@ def swap(client, first, second, *, actor):
     if first == second:
         _bad("Pick two different days.")
     first, second = sorted([first, second])
-    if week_of(first) != week_of(second) or week_of(first) != week_of(today):
+    this_week = week_of(first) == week_of(today)
+    if week_of(first) != week_of(second):
+        _bad("Both days must be in the same week (Monday to Sunday).")
+    if actor.is_client and not this_week:
         _bad("Both days must be in this week (Monday to Sunday).")
     if first < today:
         _bad("A day that has passed can't be swapped.")
+    if not week_in_reach(first):
+        _bad(f"Days can be swapped up to {WEEKS_AHEAD} weeks ahead.")
     if actor.is_client and first != today:
         _bad("Swap today with a later day of this week.")
     if DaySwap.objects.filter(client=client).filter(Q(first__in=[first, second]) | Q(second__in=[first, second])).exists():
@@ -85,6 +102,8 @@ def swap(client, first, second, *, actor):
         _bad("A workout is already logged on one of these days.")
     pa1, pa2 = active_program(client, first), active_program(client, second)
     pd1, pd2 = program_day_for(pa1, first), program_day_for(pa2, second)
+    if pa1 is None and pa2 is None:
+        _bad("There is no plan in that week yet.")
     if not _has_workout(pd1) and not _has_workout(pd2):
         _bad("Both days are rest days, so there is nothing to swap.")
     try:
@@ -99,8 +118,11 @@ def swap(client, first, second, *, actor):
     if not actor.is_client:
         from apps.notifications.services import tell_clients
 
+        from apps.common.utils import dfmt
+
+        when = "This week" if this_week else f"Week of {dfmt(week_of(first)[0], '%-d %b')}"
         tell_clients([client], "workout_plan_updated", "Your coach swapped two days",
-                     f"This week: {DAYS[first.weekday()]} is now {s.second_name}, {DAYS[second.weekday()]} is now "
+                     f"{when}: {DAYS[first.weekday()]} is now {s.second_name}, {DAYS[second.weekday()]} is now "
                      f"{s.first_name}.", actor=actor, route="/train")
     return s
 

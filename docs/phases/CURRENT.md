@@ -7,6 +7,9 @@ Updated with every push, so anyone (another Claude session, local Claude Code, a
 **Full list of done / remaining work: [../WORK-TRACKER.md](../WORK-TRACKER.md)** (update it with every push).
 
 ## Done
+- 2026-12-11: D-118 coach swaps days of this or a later week (before / after preview), toggles ask to confirm, new
+  clients start with check-ins off, water target ml / L, Import list with the client's plans, This week loading.
+  No migration.
 - 2026-12-11: D-117 Report a problem (Not saved sheet "Report this" with the errors, More row, photo, detailed
   email to the admin; migration accounts 0003), messages as icon + bold line (no grey boxes), rest day head violet,
   Train day cards with shadow and no border, coach note inside the phone day card, white client ground.

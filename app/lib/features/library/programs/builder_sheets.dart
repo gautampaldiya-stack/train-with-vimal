@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/services.dart';
@@ -531,6 +532,9 @@ class _ImportState extends ChangeNotifier {
   bool loading = true, loadingTree = false, gone = false;
   String? error;
   List<(String, String, String)> plans = const []; // (key, name, sub); key "c:<assignment>" or "p:<program>"
+
+  /// How many of [plans] (the first ones) are this client's own plans.
+  int clientPlans = 0;
   String? plan;
   Map? tree;
   int week = 1, day = -1;
@@ -550,17 +554,33 @@ class _ImportState extends ChangeNotifier {
     try {
       final out = <(String, String, String)>[];
       if (clientId != null) {
+        // every plan this client has, had or will have: the copy that was edited or made for them comes with its
+        // own exercises (Probid 11 Dec 2026: past edited / made plans must be here too, and easy to tell apart)
         final r = await Services.api.get<Map>('clients/$clientId/programs/');
+        String d(dynamic v) => v == null || '$v'.isEmpty ? '' : DateFormat('d MMM y').format(DateTime.parse('$v'));
         for (final (k, l) in const [('current', 'Current plan'), ('up_next', 'Up next'), ('history', 'Past plan')]) {
           for (final a in (r[k] as List? ?? const [])) {
-            out.add(('c:${a['id']}', '${a['program_name']}', '$l · ${a['weeks']} weeks'));
+            final custom = a['custom'] == true;
+            final sameName = '${a['master_name']}' == '${a['program_name']}';
+            final how = !custom ? 'as in the library' : (sameName ? 'edited for this client' : 'made for this client from ${a['master_name']}');
+            final from = d(a['start_date']), to = d(a['end_date']);
+            final when = k == 'history' ? (to.isEmpty ? from : '$from – $to') : (k == 'up_next' ? 'starts $from' : 'since $from');
+            out.add(('c:${a['id']}', '${a['program_name']}', '$l · $how · ${a['weeks']} weeks${when.trim().isEmpty ? '' : ' · $when'}'));
           }
         }
+        clientPlans = out.length;
       }
       final p = await Services.api.get<Map>('programs/', query: {'tab': 'active', 'page_size': 100});
       for (final x in (p['results'] as List? ?? const [])) {
         out.add(('p:${x['id']}', '${x['name']}', 'Library · ${x['weeks']} weeks'));
       }
+      // archived library plans can still give their exercises
+      try {
+        final ar = await Services.api.get<Map>('programs/', query: {'tab': 'archived', 'page_size': 100});
+        for (final x in (ar['results'] as List? ?? const [])) {
+          out.add(('p:${x['id']}', '${x['name']}', 'Library · archived · ${x['weeks']} weeks'));
+        }
+      } on ApiError catch (_) {}
       plans = out;
     } on ApiError catch (e) {
       error = e.message;
@@ -610,7 +630,10 @@ class _ImportState extends ChangeNotifier {
     final days = _days;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
       meField('Plan', AppSelect(p == null ? 'Pick a plan' : p.$2, entries: [
-        for (final (k, n, s) in plans) MenuEntry(n, sub: s, selected: k == plan, onTap: () => pickPlan(k)),
+        if (clientPlans > 0) const MenuEntry.header('This client’s plans'),
+        for (final (k, n, s) in plans.take(clientPlans)) MenuEntry(n, sub: s, selected: k == plan, onTap: () => pickPlan(k)),
+        if (clientPlans > 0 && plans.length > clientPlans) const MenuEntry.header('Library'),
+        for (final (k, n, s) in plans.skip(clientPlans)) MenuEntry(n, sub: s, selected: k == plan, onTap: () => pickPlan(k)),
       ])),
       if (loadingTree) Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2.5))),
       if (tree != null && !loadingTree) ...[

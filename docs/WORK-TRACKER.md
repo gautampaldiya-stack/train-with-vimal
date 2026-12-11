@@ -864,6 +864,17 @@ Remaining me ye **abhi code me nahi** hai (`bpm`, `Circuit`, `Swap days`, `Send 
 10. ⬜ Admin me reports ki list ka page; trainer / admin app se report.
 11. ⬜ Phone par test.
 
+### AE. Coach: swap, toggles, water, import (Probid 11 Dec, D-118)
+1. ✅ Swap days: is week ya aage ke week (8 week tak).
+2. ✅ Swap sheet me "First day" / "Swap with" box: abhi kya hai, swap ke baad kya hoga.
+3. ✅ "Carry to later weeks" samjhaya (badla nahi).
+4. ✅ Import from a plan: client ke apne plan pehle, phir Library.
+5. ✅ This week card me loading.
+6. ✅ "What client sees" toggle par confirmation.
+7. ✅ Naye client par Daily / Weekly check-in default off.
+8. ✅ Water target me ml / L.
+9. ⬜ In admin sheets ko phone width par check karna.
+
 ## Rollback ka asar
 28 Oct ko `working` ko `develop` (`4ccacdd`) par wapas kiya gaya. D-61 … D-79 ka kaam (logger D-75, rest D-79, activity detail D-69, invite links D-70, meal-plan totals D-71, form config D-68, Progress weeks D-74, dark theme D-78, ...) sirf `/mnt/project-files/backup-oct28/working-before-rollback-d059df1.bundle` me hai. Jo items upar ⬜ hain par pehle bane the, unhe bundle se wapas laya ja sakta hai (Probid ki haan par).
 
