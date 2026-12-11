@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- iPhone push. NOT switched on yet: a free Apple ID cannot sign an app with this. With the paid Developer
+     account, in Xcode: Runner > Signing & Capabilities > + Capability > Push Notifications, and point
+     "Code Signing Entitlements" at this file. For the App Store build change development to production. -->
+<plist version="1.0">
+<dict>
+	<key>aps-environment</key>
+	<string>development</string>
+</dict>
+</plist>

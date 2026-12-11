@@ -290,7 +290,7 @@ class _JoinScreenState extends State<JoinScreen> {
       ),
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(color: AppColors.sub, borderRadius: BorderRadius.circular(12)),
+        decoration: BoxDecoration(color: AppColors.white, border: Border.all(color: AppColors.line), borderRadius: BorderRadius.circular(12)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
           Text('How it works', style: AppText.s(13, W.w8)),
           for (final (i, t) in [

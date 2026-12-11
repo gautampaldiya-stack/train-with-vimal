@@ -159,7 +159,7 @@ Emoji kabhi icon ki jagah nahi.
 
 - `.ca-scroll` — padding `6px 16px 20px`, cards ke beech gap **12**, **scrollbar chhupa hua**.
 - `.ca-tabs` — 5 tabs: **Home · Train · Food · Progress · More**. Wahi 71 height, active accent.
-- Background `#F5F5F3`, cards white.
+- Background white (Probid 11 Dec; was `#F5F5F3`), cards white with their border.
 
 ---
 

@@ -197,7 +197,8 @@ class PasswordRules extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(color: AppColors.sub, borderRadius: BorderRadius.circular(12)),
+        // white with a line, no grey fill (Probid 11 Dec: "ye white kyu nahi kiya")
+        decoration: BoxDecoration(color: AppColors.white, border: Border.all(color: AppColors.line), borderRadius: BorderRadius.circular(12)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 7, children: [
           for (final (t, ok) in rules)
             Row(spacing: 9, children: [
@@ -322,7 +323,11 @@ Future<void> openStore(BuildContext context, {bool? play}) async {
   unawaited(launchUrl(uri, mode: LaunchMode.externalApplication).catchError((_) => false));
 }
 
-/// `wl-cbx wl-terms`: "I agree to the Terms of use and Privacy policy".
+/// Youngest age for an account (Probid, store check Dec 2026). The stores and India's data law treat anyone under
+/// 18 as a child who needs a parent's consent, so the sign-up line asks for it. Change the number here only.
+const minSignupAge = 18;
+
+/// `wl-cbx wl-terms`: "I am 18 or older and agree to the Terms of use and Privacy policy".
 class TermsCheck extends StatelessWidget {
   const TermsCheck({super.key, required this.on, required this.onChanged, this.tried = false});
   final bool on, tried;
@@ -342,7 +347,7 @@ class TermsCheck extends StatelessWidget {
         Expanded(
           child: Text.rich(
             TextSpan(children: [
-              const TextSpan(text: 'I agree to the '),
+              const TextSpan(text: 'I am $minSignupAge or older and agree to the '),
               WidgetSpan(alignment: PlaceholderAlignment.baseline, baseline: TextBaseline.alphabetic, child: _InlineLink('Terms of use', style: link, onTap: terms)),
               const TextSpan(text: ' and '),
               WidgetSpan(alignment: PlaceholderAlignment.baseline, baseline: TextBaseline.alphabetic, child: _InlineLink('Privacy policy', style: link, onTap: terms)),

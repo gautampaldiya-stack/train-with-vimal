@@ -771,8 +771,10 @@ Remaining me ye **abhi code me nahi** hai (`bpm`, `Circuit`, `Swap days`, `Send 
 4. ✅ Android predictive back on; text size 1.3x tak; switch / tab par haptic; About me Gym visual licence.
 5. ⬜ Phone par test: Android back gesture, photo picker, haptics; iPhone swipe (Monday iOS test).
 6. ⬜ iOS: push (APNs), GoogleService-Info.plist, privacy manifest, Live Activity (Mac + paid account chahiye).
-7. ⬜ Android themed icon (artwork chahiye), har field par sahi keyboard.
-8. ❓ Kam se kam umar 18+? iPad ya sirf iPhone? Play account personal ya organization?
+7. ✅ *(11 Dec)* Android themed icon (TWV letters), sirf ank wale field par number pad apne aap.
+8. ✅ *(11 Dec)* Signup par "I am 18 or older" (Probid ne 16 ya 18 poocha, sifarish 18; final jawab baaki). iPad + iPhone dono (Probid). ❓ Play account personal ya organization.
+11. ✅ *(11 Dec)* Client app aur login / signup pages ka background white (Probid: "sab pages me aisa hi").
+10. ✅ *(11 Dec)* iOS privacy manifest, remote-notification background mode; push entitlement file taiyaar par on nahi (paid account chahiye).
 9. ⬜ Probid: Play Console / Apple account, keystore, store listing, forms (Data safety, Health apps, foreground service video), demo logins.
 
 ### W. Live state + offline + Replace + splash (Probid 7 Dec, D-112)

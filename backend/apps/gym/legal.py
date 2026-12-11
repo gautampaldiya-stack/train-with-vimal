@@ -30,6 +30,7 @@ Your coach gives training and food advice. See a doctor for any medical problem.
 You confirm that you are fit to exercise and will tell your coach about any injury or pain.
 
 ## Your account
+- You must be 18 or older to have an account.
 - Keep your password safe. One account per person.
 - Log honestly: your plan is built on what you log.
 

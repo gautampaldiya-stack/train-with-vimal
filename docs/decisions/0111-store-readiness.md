@@ -39,3 +39,21 @@ Full check: https://claude.ai/artifact/QUwGkGsjoaVMM2wGKsFS1V
 ## Tests
 `tests/test_account_deletion_d108.py::test_trainer_asks_the_owner_and_the_owner_account_cannot`.
 Not tested on a phone: the Android back gesture, the photo picker without the permission, haptics, the iPhone swipe.
+
+## 11 Dec: the rest (Probid: "pura karo", iPad and iPhone both, iOS test later, Android first)
+- Sign-up: the agree line reads "I am 18 or older and agree to the Terms of use and Privacy policy"
+  (`minSignupAge` in `auth/account_widgets.dart`, one place). Default Terms: "You must be 18 or older to have an
+  account." Probid asked 16+ or 18+; recommended 18 (stores and India's DPDP Act treat under 18 as a child who needs
+  a parent's consent). Waiting for his final word; change the constant and the Terms line if he picks 16.
+- iPad: nothing to change. Phones are locked upright in `main.dart`, tablets (shortest side 600+) turn; Info.plist
+  keeps all four orientations for iPad.
+- Android themed icon: `drawable/ic_launcher_monochrome.xml` (the TWV letters from `assets/logo.svg`, inside the
+  66 dp safe zone) as the `<monochrome>` layer of the adaptive icon.
+- Keyboard: a field that only takes digits but names no keyboard type opens the number pad (`keyboardFor` in
+  `core/util/input_rules.dart`, used by `AppTextField`). Most fields already named their keyboard.
+- iOS: `Runner/PrivacyInfo.xcprivacy` (no tracking; name, email, phone, health, fitness, photos, other content,
+  user id, device id, all for app functionality; UserDefaults CA92.1) added to the Runner target;
+  `UIBackgroundModes = remote-notification`; `Runner/Runner.entitlements` (aps-environment) is in the folder but
+  NOT wired into the project, because a free Apple ID cannot sign with it.
+- Still needs the Apple account + Mac: APNs key, `GoogleService-Info.plist`, switching the entitlement on, Live
+  Activity, and the first iOS build itself (the pbxproj edit was made by hand and has not been opened in Xcode).

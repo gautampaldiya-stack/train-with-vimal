@@ -60,6 +60,18 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+### 2026-12-11 · Client app and sign-in pages — white page background everywhere
+- **Pehle:** Client app ke phone pages aur login / signup / setup pages halke grey (`#F5F5F3`) par the; web client `#FAFAF8` par.
+- **Ab:** `caBg` aur `caWebBg` dono white. Sign-in frame (`AuthFrame`) ka phone page bhi white; signup ka password rules box aur invite ka "How it works" box bhi white, line ke saath. Cards apni border se alag dikhte hain; andar ke grey box (hints, rest day note) waise hi. Dark theme nahi badla.
+- **Kyun:** Probid 11 Dec (signup screenshot par): "is form me bhi white karo… sab apne pages me aisa hi karna hai".
+- **Updated:** app/lib/core/theme/colors.dart, app/lib/features/auth/auth_frame.dart, docs/design.md
+
+### 2026-12-11 · Store readiness part 2 — 18+ at sign-up, themed icon, iOS privacy manifest (D-111)
+- **Pehle:** Signup par umar ki koi baat nahi thi, Android ka themed icon nahi tha, iOS me privacy manifest nahi tha.
+- **Ab:** Agree line "I am 18 or older and agree to…", Terms me 18+ line, monochrome launcher icon, `PrivacyInfo.xcprivacy` Runner target me, remote-notification background mode, digits-only field par number pad.
+- **Kyun:** Probid 11 Dec: "pura karo, baaki kyun hai"; iPad + iPhone dono, iOS test baad me.
+- **Updated:** account_widgets.dart, input_rules.dart, input.dart, gym/legal.py, res/drawable/ic_launcher_monochrome.xml, mipmap-anydpi-v26/ic_launcher.xml, ios/Runner/{PrivacyInfo.xcprivacy,Runner.entitlements,Info.plist}, project.pbxproj · Decision D-111
+
 ### 2026-12-06 · Store readiness — permissions, signing, account deletion, native feel (D-111)
 - **Pehle:** Android poori gallery ki permission maangta tha, release build debug key se sign hota tha, account delete sirf client ke liye aur sirf app ke andar tha, iPhone par back swipe nahi tha, phone ki font size par koi limit nahi thi.
 - **Ab:** `READ_MEDIA_IMAGES` hata (system photo picker), `key.properties` se release signing, public `/legal/delete-account` page, trainer "Ask to delete my account" (owner ko notice), Android predictive back on, iPhone par Cupertino page (edge swipe), text scale 1.3x tak, switch aur tab par haptic, Info.plist me encryption flag + portrait.

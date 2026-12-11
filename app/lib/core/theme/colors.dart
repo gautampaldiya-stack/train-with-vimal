@@ -571,8 +571,8 @@ abstract final class _L {
   static const tableHead = Color(0xFFFBFBF9);
   static const tableHeadDt = Color(0xFFF7F7F5);
   static const navActive = Color(0xFFFAFAFA);
-  static const caBg = Color(0xFFF5F5F3);
-  static const caWebBg = Color(0xFFFAFAF8);
+  static const caBg = Color(0xFFFFFFFF);
+  static const caWebBg = Color(0xFFFFFFFF);
   static const caAvBg = Color(0xFFE0E7FF);
   static const caAvText = Color(0xFF3730A3);
   static const grab = Color(0xFFD9D9D4);

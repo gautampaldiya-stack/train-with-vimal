@@ -31,3 +31,16 @@ bool isMobile(String v) {
   if (d.length == 12 && d.startsWith('91')) d = d.substring(2);
   return RegExp(r'^[6-9]\d{9}$').hasMatch(d);
 }
+
+/// A field that only takes digits but was given no keyboard type still opens the number pad on a phone.
+TextInputType? keyboardFor(TextInputType? k, List<TextInputFormatter>? formatters) {
+  if (k != null || formatters == null) return k;
+  for (final f in formatters) {
+    if (f is FilteringTextInputFormatter && f.allow) {
+      final p = f.filterPattern;
+      final digit = p.allMatches('5').isNotEmpty, letter = p.allMatches('a').isNotEmpty, dot = p.allMatches('.').isNotEmpty;
+      if (digit && !letter) return TextInputType.numberWithOptions(decimal: dot);
+    }
+  }
+  return null;
+}

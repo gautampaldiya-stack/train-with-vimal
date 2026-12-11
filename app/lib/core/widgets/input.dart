@@ -116,7 +116,7 @@ class _AppTextFieldState extends State<AppTextField> {
               onChanged: widget.onChanged,
               onSubmitted: widget.onSubmitted,
               obscureText: widget.obscure,
-              keyboardType: widget.keyboard,
+              keyboardType: keyboardFor(widget.keyboard, widget.formatters),
               maxLines: widget.obscure ? 1 : (multi ? null : 1),
               minLines: widget.minLines,
               autofocus: widget.autofocus,

@@ -16,7 +16,7 @@ import 'sheets.dart';
 
 /// Signed-out and first-run pages (boards `ClientLogin`, `ClientLoginWeb`, `ClientWelcome`).
 ///
-/// Phone / tablet: one column on `caBg` with an optional white foot (`wl-foot`).
+/// Phone / tablet: one column on a white page (Probid 11 Dec: "is form me bhi white karo") with a foot (`wl-foot`).
 /// Desktop (≥ 1000): a 520 side panel (`wl-brand`) and the page in a centred column (`wl-main`).
 
 enum BrandKind { soft, steps, plain, list }
@@ -119,7 +119,7 @@ class AuthFrame extends StatelessWidget {
   // bar looked empty on onboarding (Probid 30 Nov).
   @override
   Widget build(BuildContext context) {
-    final light = AppColors.caBg.computeLuminance() > .5;
+    final light = AppColors.white.computeLuminance() > .5;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
@@ -167,7 +167,7 @@ class AuthFrame extends StatelessWidget {
     return CaWeb(
       web: false,
       child: Scaffold(
-        backgroundColor: AppColors.caBg,
+        backgroundColor: AppColors.white,
         body: loginBackground
             ? Stack(children: [
                 Positioned.fill(
