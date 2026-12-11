@@ -26,7 +26,7 @@ class DialDay {
 /// the other on the page itself; the picked day sits in a dark round and both ends of the row melt away,
 /// like the edge of a dial. Still one horizontal row; with more than seven days it swipes.
 class WeekDial extends StatelessWidget {
-  const WeekDial({super.key, required this.days, required this.selected, required this.onTap, this.controller, this.bleed = 16});
+  const WeekDial({super.key, required this.days, required this.selected, required this.onTap, this.controller, this.bleed = 16, this.ground});
   final List<DialDay> days;
   final int selected;
   final ValueChanged<int> onTap;
@@ -36,6 +36,9 @@ class WeekDial extends StatelessWidget {
 
   /// The page's side padding the dial grows over, so it touches both screen edges.
   final double bleed;
+
+  /// The band's colour behind the days; the soft grey when not given (pages are white, Probid 10 Dec).
+  final Color? ground;
 
   static const height = 84.0;
   static const _wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -54,7 +57,7 @@ class WeekDial extends StatelessWidget {
         child: OverflowBox(
           minWidth: full,
           maxWidth: full,
-          // A white band behind the days (Probid 10 Dec, final): edge to edge, no round corners and no line. Left and
+          // A soft grey band behind the days on the white page (Probid 10 Dec, final): edge to edge, no round corners and no line. Left and
           // right it melts away; top and bottom only the last 8% is soft, so it has no hard edge like a card.
           child: Stack(clipBehavior: Clip.none, children: [
             Positioned(
@@ -71,7 +74,7 @@ class WeekDial extends StatelessWidget {
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [AppColors.white.withValues(alpha: 0), AppColors.white.withValues(alpha: .92), AppColors.white.withValues(alpha: .92), AppColors.white.withValues(alpha: 0)],
+                        colors: [(ground ?? AppColors.sub).withValues(alpha: 0), (ground ?? AppColors.sub).withValues(alpha: .92), (ground ?? AppColors.sub).withValues(alpha: .92), (ground ?? AppColors.sub).withValues(alpha: 0)],
                         stops: const [0, .08, .92, 1],
                       ),
                     ),

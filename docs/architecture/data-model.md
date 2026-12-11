@@ -76,7 +76,7 @@ Email verification, password reset and coach-made login links.
 | `used_at` | DateTimeField | optional |
 
 ### ProblemReport
-Client More → Help & about → Report a problem. The gym team replies by email.
+Client More → Report a problem, or Not saved sheet → Report this (D-117). The admin gets it by email.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -84,8 +84,9 @@ Client More → Help & about → Report a problem. The gym team replies by email
 | `created_at` | DateTimeField | indexed |
 | `updated_at` | DateTimeField |  |
 | `user` | ForeignKey | → User; indexed |
-| `category` | CharField | choices: broken, numbers, idea |
-| `text` | TextField |  |
+| `category` | CharField | choices: broken, numbers, idea, error |
+| `text` | TextField | optional when `errors` are sent |
+| `errors` | JSONField | the writes that did not save (list, max 20; D-117) |
 | `screenshot` | FileField | optional |
 | `page` | CharField |  |
 | `app_version` | CharField |  |

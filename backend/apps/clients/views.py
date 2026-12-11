@@ -931,22 +931,52 @@ class MyDataExportView(APIView):
 
 
 class MyProblemReportView(APIView):
-    """Client More → Help & about → Report a problem. The admin gets it in the app and by email."""
+    """Client More → Report a problem, and "Report" on a change that did not save.
+
+    The admin gets it in the app (bell) and by email, with the errors, the note, the page and a link to the photo.
+    """
 
     permission_classes = [IsClient]
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "problem_report"
 
+    ERROR_KEYS = (("label", 60), ("day", 10), ("message", 300), ("code", 40), ("method", 8), ("path", 200), ("at", 40))
+
+    def _errors(self, raw):
+        """The app's "not saved" rows, cleaned: plain short strings only, at most 20."""
+        if raw in (None, ""):
+            return []
+        if not isinstance(raw, list) or len(raw) > 20 or not all(isinstance(e, dict) for e in raw):
+            raise ValidationError({"errors": ["Send the errors as a short list."]})
+        out = []
+        for e in raw:
+            row = {k: " ".join(str(e.get(k) or "").split())[:n] for k, n in self.ERROR_KEYS}
+            try:
+                row["status"] = max(0, min(999, int(e.get("status") or 0)))
+            except (TypeError, ValueError):
+                row["status"] = 0
+            if row["label"] or row["message"]:
+                out.append(row)
+        return out
+
     def post(self, request):
+        from django.db import transaction
+
         from apps.accounts.models import ProblemReport, User
         from apps.common.utils import data_url_file
+        from apps.notifications import tasks as ntasks
+        from apps.notifications.models import Channel
 
         cat = request.data.get("category")
         text = " ".join(str(request.data.get("text") or "").split())
+        errs = self._errors(request.data.get("errors"))
         errors = {}
         if cat not in ProblemReport.Category.values:
             errors["category"] = ["Pick what it is about."]
-        if len(text) < 3:
+        elif cat == ProblemReport.Category.ERROR and not errs:
+            errors["errors"] = ["There is no error to report."]
+        # a note is a must, except with an error report (the errors say what happened)
+        if len(text) < 3 and not (cat == ProblemReport.Category.ERROR and not text):
             errors["text"] = ["Tell us what happened."]
         elif len(text) > 2000:
             errors["text"] = ["Keep it under 2,000 characters."]
@@ -955,13 +985,45 @@ class MyProblemReportView(APIView):
         shot = request.data.get("screenshot")
         r = ProblemReport.objects.create(
             user=request.user, category=cat, text=text, page=str(request.data.get("page") or "")[:120],
-            app_version=str(request.data.get("app_version") or "")[:20],
+            app_version=str(request.data.get("app_version") or "")[:20], errors=errs,
             screenshot=data_url_file(shot, "screenshot", "screenshot") if shot else None)
         admin = User.objects.filter(role=Role.ADMIN).first()
-        notify(admin, "problem_report", f"{request.user.full_name} reported a problem",
-               f"{r.get_category_display()}: {text[:200]}", data={"route": "/settings", "report": str(r.id)},
-               channels=["in_app", "email"], actor=request.user)
+        u = request.user
+        short = text[:200] if text else "; ".join(f"{e['label']}: {e['message']}" for e in errs)[:200]
+        made = notify(admin, "problem_report", f"{u.full_name} reported a problem",
+                      f"{r.get_category_display()}: {short}", data={"route": "/settings", "report": str(r.id)},
+                      channels=[Channel.IN_APP], actor=u)
+        if made and admin.email:
+            lines = [f"{u.full_name} ({u.email or u.phone or 'no email'}) sent a report from the app.", "",
+                     f"About: {r.get_category_display()}"]
+            if errs:
+                lines += ["", "What did not save:"]
+                for e in errs:
+                    bits = [e["label"] or "Change", e["day"], e["message"],
+                            f"{e['method']} {e['path']}".strip(), f"status {e['status']}" if e["status"] else "",
+                            e["code"], e["at"]]
+                    lines.append("- " + " · ".join(b for b in bits if b))
+            lines += ["", f"Note: {text or 'none'}"]
+            if r.page:
+                lines.append(f"Page: {r.page}")
+            if r.app_version:
+                lines.append(f"App version: {r.app_version}")
+            if r.screenshot:
+                lines.append(f"Photo: {request.build_absolute_uri(r.screenshot.url)}")
+            lines.append(f"Report id: {r.id}")
+            subject = f"Problem report from {u.full_name}: {r.get_category_display()}"
+            nid = str(made[0].id)
+            transaction.on_commit(lambda: _queue_report_mail(ntasks, nid, subject, "\n".join(lines)))
         return Response({"id": str(r.id)}, status=status.HTTP_201_CREATED)
+
+
+def _queue_report_mail(ntasks, nid, subject, body):
+    try:  # a broker hiccup must not fail the report (it is saved and in the admin's bell already)
+        ntasks.deliver_rendered.delay(nid, {"email": {"subject": subject, "body": body}}, "", True)
+    except Exception:
+        import logging
+
+        logging.getLogger("clients").exception("could not queue the problem report mail %s", nid)
 
 
 _LABELS = {"full_name": "name", "height_cm": "height", "start_weight_kg": "start weight",

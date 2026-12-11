@@ -2,11 +2,14 @@
 
 Updated with every push, so anyone (another Claude session, local Claude Code, a developer) can pick up from here.
 
-**Last updated:** 2026-12-09 · branch `working`
+**Last updated:** 2026-12-11 · branch `working`
 
 **Full list of done / remaining work: [../WORK-TRACKER.md](../WORK-TRACKER.md)** (update it with every push).
 
 ## Done
+- 2026-12-11: D-117 Report a problem (Not saved sheet "Report this" with the errors, More row, photo, detailed
+  email to the admin; migration accounts 0003), messages as icon + bold line (no grey boxes), rest day head violet,
+  Train day cards with shadow and no border, coach note inside the phone day card, white client ground.
 - 2026-12-10: D-116 phone week strip as a dial on Home, Food, Train Layout 1 (no card, edge to edge, ends fade).
   Also D-115 follow-ups: Layout 1 / 2 dropdown, row expands in place, rest days own rows. Not deployed.
 - 2026-12-09: D-115 phone Train page as a week list (design B): a row per date, tapped day opens its card (white,

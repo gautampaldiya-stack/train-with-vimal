@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../../core/widgets/rest_note.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
@@ -1088,9 +1089,9 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
         // no grey behind a day with no plan (Probid 10 Dec): plain white
         ? ([AppColors.white, AppColors.white], 'No plan', AppIcons.calendarAlt)
         : day.rest
-        ? (AppColors.heroGray, 'Rest day', AppIcons.moon)
+        ? (AppColors.heroRest, 'Rest day', AppIcons.moon)
         : day.restWork
-        ? (AppColors.heroGray, 'Rest day workout', AppIcons.moon)
+        ? (AppColors.heroRest, 'Rest day workout', AppIcons.moon)
         : (day.cardio ? AppColors.heroBlue : AppColors.heroGreen, today ? 'Today’s workout' : (past ? 'Workout' : 'Coming workout'), day.cardio ? AppIcons.run : AppIcons.dumbbell);
     final tags = day.noPlan
         ? <String>[]
@@ -1224,12 +1225,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
     } else if (day.rest) {
       body.add(Padding(
         padding: const EdgeInsets.only(top: 10),
-        child: ChNote(
-          top: true,
-          bg: AppColors.sub,
-          fg: AppColors.text2,
-          child: Text('Rest helps your muscles grow. A short walk and some stretching is enough.', style: AppText.s(13, W.w4, color: AppColors.text2)),
-        ),
+        child: const RestNote(),
       ));
     }
     if (sessionHere) {

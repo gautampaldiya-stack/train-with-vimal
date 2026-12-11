@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../app/services.dart';
+import '../../features/client/more/report_sheet.dart';
 import '../icons/app_icons.dart';
 import '../offline/outbox.dart';
 import '../theme/theme.dart';
@@ -168,17 +169,44 @@ Future<void> showUnsavedSheet(BuildContext context) => showAppSheet(
               ]),
             ),
           const SizedBox(height: 4),
-          Hover(
-            onTap: () {
-              final route = rows.first.route;
-              Navigator.of(ctx).pop();
-              GoRouter.of(context).go(route);
-            },
-            builder: (_, h, _) => Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Text('Go to the page', textAlign: TextAlign.center, style: AppText.s(13, W.w6, color: AppColors.accent)),
+          // Report (Probid 11 Dec 2026): the same errors go to the management, with a note and a photo
+          Row(children: [
+            Expanded(
+              child: Hover(
+                onTap: () {
+                  final route = rows.first.route;
+                  Navigator.of(ctx).pop();
+                  GoRouter.of(context).go(route);
+                },
+                builder: (_, h, _) => Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text('Go to the page', textAlign: TextAlign.center, style: AppText.s(13, W.w6, color: AppColors.accent)),
+                ),
+              ),
             ),
-          ),
+            Container(width: 1, height: 18, color: AppColors.line),
+            Expanded(
+              child: Semantics(
+                button: true,
+                label: 'Report this',
+                child: Hover(
+                  onTap: () {
+                    final items = [...rows];
+                    final page = GoRouterState.of(context).uri.path;
+                    Navigator.of(ctx).pop();
+                    showReportSheet(context, errors: items, page: page);
+                  },
+                  builder: (_, h, _) => Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Row(mainAxisAlignment: MainAxisAlignment.center, spacing: 6, children: [
+                      AppIcon(AppIcons.flag, size: 14, color: AppColors.accent),
+                      Text('Report this', style: AppText.s(13, W.w6, color: AppColors.accent)),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+          ]),
         ]);
       },
     );

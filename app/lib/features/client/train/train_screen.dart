@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
+import '../../../core/widgets/rest_note.dart';
 import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
 
@@ -164,7 +165,6 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
             else ...[
               if (d.strip.isNotEmpty) _dial(d),
               _today(d),
-              if (!c.switching && !d.moved) ?_note(d, web: false),
               if (!c.switching && !d.moved) for (final b in d.blocks) _block(d, b),
             ],
           ]),
@@ -202,7 +202,7 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
                 child: LayoutBuilder(builder: (context, box) {
                   final two = box.maxWidth >= 680;
                   final left = [if (!c.switching && !d.moved) for (final b in d.blocks) _block(d, b)];
-                  final right = [_today(d), if (!c.switching && !d.moved) ?_note(d, web: true)];
+                  final right = [_today(d), if (!c.switching && !d.moved) ?_note(d)];
                   return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 18, children: [
                     if (d.live != null) _liveBanner(d, d.live!),
                     if (d.strip.isNotEmpty) _week(d, web: (box.maxWidth - 10) / 7 >= 92),
@@ -518,7 +518,10 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(_weekListEdge ? 0 : (open ? 20 : 16)),
-        border: Border.all(color: open ? AppColors.accent : bg, width: 1.5),
+        // the open day lifts with a shadow only, no border (Probid's pick, 11 Dec 2026); the border stays in the
+        // row's own colour so the box does not jump when it opens
+        border: Border.all(color: bg, width: 1.5),
+        boxShadow: open ? AppShadows.menu : const [],
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
         open
@@ -559,7 +562,11 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
           ? '$day’s workout (${d.dayName}) was done early, on $onDay.'
           : 'Missed on $day. Its workout (${d.dayName}) was done on $onDay.'));
     } else if (rest) {
-      kids.add(say(d.note.isNotEmpty ? d.note : 'Rest helps your muscles grow. A short walk and some stretching is enough.'));
+      kids.add(Container(
+        padding: const EdgeInsets.only(top: 12),
+        decoration: BoxDecoration(border: Border(top: BorderSide(color: line))),
+        child: RestNote(note: d.note),
+      ));
       if (d.isToday && live == null && !d.todayDone && d.weekRemaining > 0) {
         kids.add(CaButton('Do a remaining workout', kind: CaBtnKind.out, small: true, onPressed: () => context.go('/train/remaining')));
       }
@@ -841,7 +848,7 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
     final hero = Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       decoration: BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: d.rest ? AppColors.heroGray : AppColors.heroBlue),
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: d.rest ? AppColors.heroRest : AppColors.heroBlue),
         border: Border(bottom: BorderSide(color: AppColors.line)),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 6, children: [
@@ -881,22 +888,13 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
     );
     final body = <Widget>[
       if (light)
-        ChNote(
-          top: true,
-          bg: AppColors.sub,
-          fg: AppColors.text2,
-          child: Text(
-              d.note.isNotEmpty ? d.note : 'Rest day workout from ${d.coachFirst}. Keep it light.',
-              style: AppText.s(13, W.w4, color: AppColors.text2)),
-        ),
+        RestNote(note: d.note, title: 'Rest day workout from ${d.coachFirst}', sub: 'Keep it light today.'),
     ];
+    // a booked session sits with the day's news, above the buttons (Probid 11 Dec)
+    var sessAt = body.length;
     if (rest) {
-      body.add(ChNote(
-        top: true,
-        bg: AppColors.sub,
-        fg: AppColors.text2,
-        child: Text(d.note.isNotEmpty ? d.note : 'Rest helps your muscles grow. A short walk and some stretching is enough.', style: AppText.s(13, W.w4, color: AppColors.text2)),
-      ));
+      body.add(RestNote(note: d.note));
+      sessAt = body.length;
       // a rest day today: a remaining workout of this week can be done instead (Probid 9 Dec)
       if (d.isToday && live == null && !d.todayDone) {
         body.add(Align(
@@ -909,23 +907,29 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
       // Another day picked in the strip: what was done, or what is planned. Only today starts.
       final c = d.completed;
       // no "N of M exercises done" bar on another day: the note below says it (Probid 9 Dec: less clutter)
-      body.add(ChNote(
-        icon: d.finished ? AppIcons.checkCircle : AppIcons.calendarAlt,
-        bg: d.finished ? AppColors.okBg : (d.isPast ? AppColors.sub : AppColors.accentSoft),
-        fg: d.finished ? AppColors.okText : (d.isPast ? AppColors.text2 : AppColors.sessText),
-        child: Text(
-          d.finished
-              ? 'Done${d.doneOn != null ? ' on ${DateFormat('EEE d MMM').format(d.doneOn!)}' : ''} · ${((c!['duration_seconds'] as num? ?? 0) / 60).round()} min · ${c['sets_done'] ?? 0} sets'
-              : (d.isPast
-                  ? (d.canCatchUp
-                      ? 'Missed. Do it today, it counts for ${DateFormat('EEEE').format(d.date)}.'
-                      : (d.todayDone && n > 0 ? 'Not done. You did a workout today, do this one another day.' : 'Not done'))
-                  : (d.canCatchUp
-                      ? 'Planned for ${DateFormat('EEEE').format(d.date)}. You can do it today too, it counts for ${DateFormat('EEEE').format(d.date)}.'
-                      : 'Planned for ${dayUpper(d.date)}.')),
-          style: AppText.s(13, W.w6, color: d.finished ? AppColors.okText : (d.isPast ? AppColors.text2 : AppColors.sessText)),
-        ),
-      ));
+      // the day's state as a plain line with a round icon, no box behind it (Probid 11 Dec)
+      final dayName = DateFormat('EEEE').format(d.date);
+      body.add(d.finished
+          ? CardLine(
+              icon: AppIcons.checkCircle,
+              bg: AppColors.okBg,
+              fg: AppColors.okText,
+              title: 'Done${d.doneOn != null ? ' on ${DateFormat('EEE d MMM').format(d.doneOn!)}' : ''}',
+              sub: '${((c!['duration_seconds'] as num? ?? 0) / 60).round()} min · ${c['sets_done'] ?? 0} sets')
+          : d.isPast
+              ? CardLine(
+                  icon: AppIcons.alert,
+                  bg: AppColors.amberBg,
+                  fg: AppColors.amberText,
+                  title: d.canCatchUp ? 'Missed on $dayName' : 'Not done',
+                  sub: d.canCatchUp
+                      ? 'Do it today, it counts for $dayName.'
+                      : (d.todayDone && n > 0 ? 'You did a workout today, do this one another day.' : ''))
+              : CardLine(
+                  icon: AppIcons.calendarAlt,
+                  title: 'Planned for ${d.canCatchUp ? dayName : dayUpper(d.date)}',
+                  sub: d.canCatchUp ? 'You can do it today too, it counts for $dayName.' : ''));
+      sessAt = body.length;
       final r = _rate(d);
       if (r != null) body.add(r);
       // H51a / Probid 5 Dec: a past day of this week (on a Monday last Sunday too): a missed workout can be logged
@@ -981,24 +985,24 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
       ]);
     }
     if (s != null) {
-      body.add(ChNote(
-        icon: AppIcons.calendarAlt,
-        bg: AppColors.accentSoft,
-        fg: AppColors.sessText,
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
-        child: Text.rich(
-          TextSpan(children: [
-            const TextSpan(text: 'Session with '),
-            TextSpan(text: s.coach, style: const TextStyle(fontWeight: W.w7)),
-            TextSpan(text: ' · ${clock(s.start)} · ${s.isCall ? 'Video call' : s.place}'),
-          ]),
-          style: AppText.s(13, W.w4, color: AppColors.sessText),
-        ),
+      body.insert(
+        sessAt,
+        CardLine(icon: AppIcons.calendarAlt, title: 'Session with ${s.coach}', sub: '${clock(s.start)} · ${s.isCall ? 'Video call' : s.place}'),
+      );
+    }
+    // phone: the coach's note sits at the bottom of this card, under the buttons, not in a card of its own
+    // (Probid's pick, 11 Dec 2026); the web layout keeps its own note card in the right column
+    if (context.isPhone && !d.rest && d.note.isNotEmpty) {
+      body.add(Container(
+        padding: const EdgeInsets.only(top: 12),
+        decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+        child: _noteBody(d),
       ));
     }
     return Container(
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.line)),
+      // lifted by a shadow only, no border, like the open day of the week list (Probid's pick, 11 Dec 2026)
+      decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(18), boxShadow: AppShadows.menu),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         hero,
         Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: body)),
@@ -1038,46 +1042,26 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
 
   /// The coach's note for this workout, as a message from them (Probid 17 Nov: make it look good): their avatar
   /// and name, a "For this workout" tag, and the note in a chat bubble.
-  Widget? _note(TrainData d, {required bool web}) {
+  /// Web only: on the phone the note is inside the day card.
+  Widget? _note(TrainData d) {
     if (d.rest || d.note.isEmpty) return null;
-    return ChCard(
-      padding: web ? const EdgeInsets.fromLTRB(14, 12, 14, 14) : const EdgeInsets.fromLTRB(14, 14, 14, 16),
-      gap: 10,
-      children: [
+    return ChCard(padding: const EdgeInsets.fromLTRB(14, 12, 14, 14), gap: 0, children: [_noteBody(d)]);
+  }
+
+  /// Who it is from, then the note in plain dark words: no pill, no tinted bubble (Probid 11 Dec 2026).
+  Widget _noteBody(TrainData d) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
         Row(spacing: 10, children: [
           ChAvatar(d.coachInitials, green: true),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
               Text(d.coachFirst, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(15, W.w8)),
-              Text('Your coach', style: AppText.s(12, W.w5, color: AppColors.muted)),
-            ]),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-            decoration: BoxDecoration(color: AppColors.amberBg, borderRadius: BorderRadius.circular(99)),
-            child: Row(mainAxisSize: MainAxisSize.min, spacing: 5, children: [
-              AppIcon(AppIcons.dumbbell, size: 13, color: AppColors.amberText),
-              Text('For this workout', style: AppText.s(11.5, W.w7, color: AppColors.amberText)),
+              Text('Coach note for this workout', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12, W.w5, color: AppColors.muted)),
             ]),
           ),
         ]),
-        Container(
-          margin: const EdgeInsets.only(left: 46),
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 11),
-          decoration: BoxDecoration(
-            color: AppColors.accentSoft,
-            borderRadius: BorderRadius.only(
-              topLeft: Radius.circular(4),
-              topRight: Radius.circular(14),
-              bottomLeft: Radius.circular(14),
-              bottomRight: Radius.circular(14),
-            ),
-          ),
-          child: Text(d.note, style: AppText.s(14.5, W.w5, color: AppColors.sessText, h: 1.45)),
-        ),
-      ],
-    );
-  }
+        const SizedBox(height: 10),
+        Text(d.note, style: AppText.s(14.5, W.w5, color: AppColors.text, h: 1.45)),
+      ]);
 
   // ─────────────────────────────── Blocks (`tn-blk`)
 

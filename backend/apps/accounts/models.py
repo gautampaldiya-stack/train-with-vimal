@@ -242,12 +242,15 @@ class ProblemReport(TimeStampedModel):
         BROKEN = "broken", "Something is broken"
         NUMBERS = "numbers", "Wrong numbers"
         IDEA = "idea", "An idea"
+        ERROR = "error", "App error"  # sent from a "not saved" change (Probid 11 Dec 2026)
 
     user = models.ForeignKey("accounts.User", on_delete=models.CASCADE, related_name="problem_reports")
     category = models.CharField(max_length=8, choices=Category.choices)
     text = models.TextField(max_length=2000)
     screenshot = models.ImageField(upload_to=report_shot_path, null=True, blank=True)
     page = models.CharField(max_length=120, blank=True, default="")  # the screen it was sent from
+    # The changes that did not save, as the app showed them: [{label, day, message, code, status, method, path, at}].
+    errors = models.JSONField(default=list, blank=True)
     app_version = models.CharField(max_length=20, blank=True, default="")
     resolved_at = models.DateTimeField(null=True, blank=True)
 

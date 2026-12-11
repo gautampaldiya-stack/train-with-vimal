@@ -1,5 +1,4 @@
 import '../../../core/widgets/media.dart' show imgLoading;
-import 'package:twv/core/safe_notifier.dart';
 import 'dart:convert';
 import 'dart:ui' as ui;
 
@@ -23,6 +22,7 @@ import '../home/home_parts.dart';
 import '../progress/progress_sheets.dart' show pxFooter;
 import 'more_model.dart';
 import 'more_parts.dart';
+import 'report_sheet.dart';
 
 /// Sheets of the More board. On wide screens [showAppSheet] makes them centred cards.
 
@@ -637,100 +637,39 @@ class _DangerSolid extends StatelessWidget {
 
 // ─────────────────────────────── Help & support, Report a problem
 
-class _Hp extends SafeNotifier {
-  bool report = false, attach = false, busy = false;
-  String? cat;
-  final text = TextEditingController();
-  _Hp() {
-    text.addListener(notifyListeners);
-  }
-  void set(void Function() f) {
-    f();
-    notifyListeners();
-  }
-}
-
 Future<void> showHelpAboutSheet(BuildContext context, MoreController c, {String? screenshot, String page = ''}) {
   final d = c.data!;
-  final s = _Hp();
-  const cats = [('broken', 'Something is broken'), ('numbers', 'Wrong numbers'), ('idea', 'An idea')];
   final phone = '${d.gym['phone'] ?? ''}', wa = '${d.gym['whatsapp'] ?? ''}', mail = '${d.gym['email'] ?? ''}';
-
-  Future<void> send(BuildContext ctx) async {
-    if (s.cat == null || s.text.text.trim().length < 3 || s.busy) return;
-    s.set(() => s.busy = true);
-    try {
-      await c.report(s.cat!, s.text.text.trim(), screenshot: s.attach ? screenshot : null, page: page);
-    } catch (e) {
-      s.set(() => s.busy = false);
-      if (context.mounted) moFailed(context, e);
-      return;
-    }
-    if (ctx.mounted) Navigator.of(ctx).pop();
-    if (context.mounted) showToast(context, 'Thanks, report sent', sub: 'The management replies by email within 2 days', kind: ToastKind.ok);
-  }
 
   Widget row(AppIconData icon, String title, String sub, VoidCallback onTap, {bool first = false}) =>
       MoMenuRow(first: first, icon: icon, title: title, sub: sub, onTap: onTap);
 
   return showAppSheet(
     context,
-    listen: s,
-    titleOf: () => s.report ? 'Report a problem' : 'Help & support',
-    subOf: () => s.report ? 'The management replies by email' : 'Report a problem or contact the management',
+    title: 'Help & support',
+    sub: 'Report a problem or contact the management',
     footerStretch: true,
-    builder: (ctx) {
-      if (s.report) {
-        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
-          Text('WHAT IS IT ABOUT?', style: AppText.s(11, W.w7, color: AppColors.muted, ls: 0.55)),
-          MoChips(items: [for (final c in cats) c.$2], on: cats.where((x) => x.$1 == s.cat).firstOrNull?.$2, blue: true, height: 32,
-              onPick: (t) => s.set(() => s.cat = cats.firstWhere((x) => x.$2 == t).$1)),
-          _lbl('What happened?'),
-          Container(
-            constraints: const BoxConstraints(minHeight: 64),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: AppColors.line2)),
-            child: TextField(
-              controller: s.text,
-              minLines: 2,
-              maxLines: 6,
-              maxLength: 2000,
-              cursorColor: AppColors.accent,
-              style: AppText.s(14, W.w5, h: 1.4),
-              decoration: InputDecoration.collapsed(hintText: 'Tap to describe the problem', hintStyle: AppText.s(14, W.w5, color: AppColors.muted)).copyWith(counterText: ''),
-            ),
-          ),
-          Container(height: 1, color: AppColors.line),
-          CaCheckRow(on: s.attach, onTap: () => s.set(() => s.attach = !s.attach), title: 'Attach a screenshot of this screen', sub: screenshot == null ? 'Not available on this device' : 'Helps the team see the problem'),
-        ]);
-      }
-      // No common questions here any more (Probid 30 Nov): report a problem and the gym's contact rows.
-      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
-        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          row(AppIcons.flag, 'Report a problem', 'Something broken or wrong? Tell the management', () => s.set(() => s.report = true), first: true),
-          row(AppIcons.phone, 'Contact to the Management', [if (phone.isNotEmpty) prettyPhone(phone), if ('${d.gym['hours'] ?? ''}'.trim().isNotEmpty) '${d.gym['hours']}'].join(' · '), () async {
-            final n = phone.replaceAll(RegExp(r'[^0-9+]'), '');
-            if (n.isEmpty) {
-              showToast(context, 'Contact to the Management', sub: 'Ask ${d.coachFirst} at your next session', kind: ToastKind.info);
-              return;
-            }
-            await launchUrl(Uri.parse('tel:$n')).catchError((_) => false);
-          }),
-          if (wa.isNotEmpty)
-            row(AppIcons.whatsapp, 'WhatsApp', prettyPhone(wa), () => launchUrl(Uri.parse('https://wa.me/${wa.replaceAll(RegExp(r'[^0-9]'), '')}'), mode: LaunchMode.externalApplication).catchError((_) => false)),
-          if (mail.isNotEmpty) row(AppIcons.mail, 'Email', mail, () => launchUrl(Uri(scheme: 'mailto', path: mail)).catchError((_) => false)),
-        ]),
-      ]);
-    },
-    footer: (ctx) => s.report
-        ? pxFooter((ctx) => [
-              CaButton('Back', kind: CaBtnKind.out, onPressed: () => s.set(() => s.report = false)),
-              Opacity(
-                opacity: s.cat != null && s.text.text.trim().length >= 3 ? 1 : .45,
-                child: CaButton('Send report', icon: AppIcons.send, loading: s.busy, onPressed: () => send(ctx)),
-              ),
-            ])(ctx)
-        : [CaButton('Close', kind: CaBtnKind.out, onPressed: () => Navigator.of(ctx).pop())],
+    // No common questions here any more (Probid 30 Nov): report a problem and the gym's contact rows.
+    builder: (ctx) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        row(AppIcons.flag, 'Report a problem', 'Something broken or wrong? Tell the management', () {
+          Navigator.of(ctx).pop();
+          showReportSheet(context, screenshot: screenshot, page: page, version: d.version);
+        }, first: true),
+        row(AppIcons.phone, 'Contact to the Management', [if (phone.isNotEmpty) prettyPhone(phone), if ('${d.gym['hours'] ?? ''}'.trim().isNotEmpty) '${d.gym['hours']}'].join(' · '), () async {
+          final n = phone.replaceAll(RegExp(r'[^0-9+]'), '');
+          if (n.isEmpty) {
+            showToast(context, 'Contact to the Management', sub: 'Ask ${d.coachFirst} at your next session', kind: ToastKind.info);
+            return;
+          }
+          await launchUrl(Uri.parse('tel:$n')).catchError((_) => false);
+        }),
+        if (wa.isNotEmpty)
+          row(AppIcons.whatsapp, 'WhatsApp', prettyPhone(wa), () => launchUrl(Uri.parse('https://wa.me/${wa.replaceAll(RegExp(r'[^0-9]'), '')}'), mode: LaunchMode.externalApplication).catchError((_) => false)),
+        if (mail.isNotEmpty) row(AppIcons.mail, 'Email', mail, () => launchUrl(Uri(scheme: 'mailto', path: mail)).catchError((_) => false)),
+      ]),
+    ]),
+    footer: (ctx) => [CaButton('Close', kind: CaBtnKind.out, onPressed: () => Navigator.of(ctx).pop())],
   );
 }
 

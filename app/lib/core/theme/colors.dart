@@ -100,6 +100,7 @@ abstract final class AppColors {
     weekShadow = d ? _D.weekShadow : _L.weekShadow;
     heroBlue = d ? _D.heroBlue : _L.heroBlue;
     heroGray = d ? _D.heroGray : _L.heroGray;
+    heroRest = d ? _D.heroRest : _L.heroRest;
     chevron = d ? _D.chevron : _L.chevron;
     strike = d ? _D.strike : _L.strike;
     avGreenBg = d ? _D.avGreenBg : _L.avGreenBg;
@@ -363,6 +364,9 @@ abstract final class AppColors {
   static Color weekShadow = _L.weekShadow; // 0 6 18 / .08 under the week strip
   static List<Color> heroBlue = _L.heroBlue;
   static List<Color> heroGray = _L.heroGray;
+
+  /// Head of a rest day's card (Home, Train): a calm violet, not grey (Probid 11 Dec 2026).
+  static List<Color> heroRest = _L.heroRest;
   static Color chevron = _L.chevron;
   static Color strike = _L.strike;
   static Color avGreenBg = _L.avGreenBg, avGreenText = _L.avGreenText;
@@ -619,6 +623,7 @@ abstract final class _L {
   static const weekShadow = Color(0x14171717);
   static const heroBlue = [Color(0xFFEAF1FE), Color(0xFFF7FAFF)];
   static const heroGray = [Color(0xFFF1F1EE), Color(0xFFFAFAF8)];
+  static const heroRest = [Color(0xFFEDEAFC), Color(0xFFF9F8FF)];
   static const chevron = Color(0xFFA1A19B);
   static const strike = Color(0xFFB5B5AF);
   static const avGreenBg = Color(0xFFDCFCE7);
@@ -915,6 +920,7 @@ abstract final class _D {
   static const weekShadow = Color(0x40000000);
   static const heroBlue = [Color(0xFF1A2333), Color(0xFF161F2C)];
   static const heroGray = [Color(0xFF272720), Color(0xFF262620)];
+  static const heroRest = [Color(0xFF26223A), Color(0xFF1F1C2E)];
   static const chevron = Color(0xFF6E6F76);
   static const strike = Color(0xFF6E6F76);
   static const avGreenBg = Color(0xFF1D3A27);

@@ -1,5 +1,7 @@
 # D-115 · Phone Train page as a week list (design B)
 
+> Changed on 2026-12-11 (D-117): the open day card has **no brand border** any more; it is lifted by a shadow only.
+
 **Date:** 2026-12-09 · **Asked by:** Probid. He asked for 2-3 new designs of the Train page, picked design B
 ("Week list"), then asked for changes on the real screen.
 

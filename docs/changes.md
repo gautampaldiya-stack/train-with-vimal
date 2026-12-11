@@ -60,6 +60,17 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+### 2026-12-11 · Report a problem: errors, note, photo, mail to admin (D-117)
+- **Pehle:** Report sirf Help & about sheet ke andar tha (category pills + text). Not saved sheet me sirf Retry tha. Admin ko chhota mail jata tha.
+- **Ab:** Not saved sheet me "Report this": sirf wahi errors list me, optional note, "Add a photo". More me alag row "Report a problem" (category sada radio rows, pill nahi). Admin ko bell + detail wala email (client, errors, note, page, version, photo link) uske login email par.
+- **Kyun:** Probid 11 Dec.
+- **Updated:** backend accounts models (`ProblemReport.errors`, category `error`, migration 0003), clients/views `MyProblemReportView`; tests test_client_more.py · app client/more/report_sheet (new), more_sheets, more_screen, core/widgets/sync_bar · Decision D-117
+
+### 2026-12-11 · Message grey box me nahi; rest day violet; card shadow se (D-117)
+- **Pehle:** Rest day, Missed, Session aur coach note grey / blue box me the; rest day card ka head grey; Train ke din wale card par border; client page ka ground halka grey.
+- **Ab:** Message = gol icon + bold line + halki line (`CardLine`, `RestNote`), koi box nahi. Rest day head halka violet (`AppColors.heroRest`). Train Layout 1 ka din card aur Layout 2 ka khula din: sirf shadow, border nahi (D-115 ka brand border hata). Coach note phone par usi card ke andar sabse neeche, web par alag card. Client pages ka ground white.
+- **Kyun:** Probid 10 aur 11 Dec: "ese msg ko gray me mat rakho", "sirf shadow", "usi card ke andar, sabse neeche", "white wala accha hai".
+- **Updated:** app core/widgets/rest_note (new), core/theme/colors (`heroRest`, `caBg`), core/widgets/week_dial, client/home/home_screen, client/train/train_screen · Decision D-117
 ### 2026-12-11 · Client app and sign-in pages — white page background everywhere
 - **Pehle:** Client app ke phone pages aur login / signup / setup pages halke grey (`#F5F5F3`) par the; web client `#FAFAF8` par.
 - **Ab:** `caBg` aur `caWebBg` dono white. Sign-in frame (`AuthFrame`) ka phone page bhi white; signup ka password rules box aur invite ka "How it works" box bhi white, line ke saath. Cards apni border se alag dikhte hain; andar ke grey box (hints, rest day note) waise hi. Dark theme nahi badla.

@@ -851,6 +851,19 @@ Remaining me ye **abhi code me nahi** hai (`bpm`, `Circuit`, `Swap days`, `Send 
 11. ✅ Train bina plan: message skeleton ke upar alag jagah.
 12. ✅ Food "This week" bars behtar.
 
+### AD. Report a problem, sada message, shadow card (Probid 11 Dec, D-117)
+1. ✅ Client pages ka ground white.
+2. ✅ Rest day message: grey box nahi, gol icon + bold line; rest day head halka violet.
+3. ✅ Rest day par exercise ho to "Rest day workout" card.
+4. ✅ Not saved sheet me "Report this": sirf wahi errors, note, photo.
+5. ✅ More me "Report a problem" row (category radio rows, pill nahi).
+6. ✅ Admin ko bell + detail wala email (login email par).
+7. ✅ Train Layout 2 ka khula din aur Layout 1 ka din card: sirf shadow.
+8. ✅ Layout 1 card me Missed / Done / Session sada line, box nahi.
+9. ✅ Coach note: avatar + naam, phone par usi card ke andar sabse neeche.
+10. ⬜ Admin me reports ki list ka page; trainer / admin app se report.
+11. ⬜ Phone par test.
+
 ## Rollback ka asar
 28 Oct ko `working` ko `develop` (`4ccacdd`) par wapas kiya gaya. D-61 … D-79 ka kaam (logger D-75, rest D-79, activity detail D-69, invite links D-70, meal-plan totals D-71, form config D-68, Progress weeks D-74, dark theme D-78, ...) sirf `/mnt/project-files/backup-oct28/working-before-rollback-d059df1.bundle` me hai. Jo items upar ⬜ hain par pehle bane the, unhe bundle se wapas laya ja sakta hai (Probid ki haan par).
 

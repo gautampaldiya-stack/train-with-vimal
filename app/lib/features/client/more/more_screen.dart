@@ -21,6 +21,7 @@ import 'more_model.dart';
 import 'more_package.dart';
 import 'more_parts.dart';
 import 'more_sheets.dart';
+import 'report_sheet.dart';
 import '../../../core/widgets/tooltip.dart';
 
 /// More tab (boards `ClientMore` phone and `ClientMoreWeb`). Phone: `/more` is the menu, `/more/profile`,
@@ -465,7 +466,9 @@ class _ClientMoreScreenState extends State<ClientMoreScreen> {
           sub: '${WorkoutFeel.sound ? 'Sound on' : 'Sound off'} · ${WorkoutFeel.haptics ? 'vibration on' : 'vibration off'}',
           onTap: _workoutFeel,
         ),
-        MoMenuRow(icon: AppIcons.help, title: 'Help & support', sub: 'Report a problem, contact the management', onTap: () => _help()),
+        // an error or a bug goes straight to the management from here (Probid 11 Dec)
+        MoMenuRow(icon: AppIcons.flag, title: 'Report a problem', sub: 'An error or a bug? Send it to the management', onTap: () => _report()),
+        MoMenuRow(icon: AppIcons.help, title: 'Help & support', sub: 'Contact the management', onTap: () => _help()),
         MoMenuRow(icon: AppIcons.info, title: 'About', sub: 'App version, what’s new', onTap: () => context.go('/more/about')),
       ];
 
@@ -496,6 +499,11 @@ class _ClientMoreScreenState extends State<ClientMoreScreen> {
       ),
     );
     if (mounted) setState(() {});
+  }
+
+  Future<void> _report() async {
+    final shot = await moCapture(_shot);
+    if (mounted) await showReportSheet(context, screenshot: shot, page: GoRouterState.of(context).uri.path, version: c.data?.version ?? '');
   }
 
   Future<void> _help() async {

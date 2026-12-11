@@ -157,7 +157,7 @@ Generated from the Django URL config. Base: `/api/v1/`. Full request/response sh
 | `me/activity/` | GET | MyActivityView | Client More → My activity: everything logged in the last 7 days, newest first, by day. |
 | `me/data-export/` | POST | MyDataExportView | Client More → Privacy & data → Download my data: a ZIP is built in the background and the link |
 | `me/onboarding/` | GET, POST, DELETE | MyOnboardingView | Client profile setup: the gym's coaching form in steps (D-36), each saved alone ("Finish later"). `fields[].unit` = the admin's lb / in (the app converts to kg / cm); `extra[].settings.show_if` = a follow-up asked only while its Yes / No is Yes. |
-| `me/report/` | POST | MyProblemReportView | Client More → Help & about → Report a problem. The admin gets it in the app and by email. |
+| `me/report/` | POST | MyProblemReportView | Client More → Report a problem, and Not saved sheet → Report this (D-117). Body: `category` (broken, numbers, idea, error), `text`, `page`, `app_version`, `screenshot` (data URL), `errors` (needed for `error`, max 20: label, day, message, code, status, method, path, at; then `text` is optional). Clients only. The admin gets a bell and a detailed email. |
 | `me/trainer/` | GET | MyTrainerView | Client More → My trainer: only the fields the trainer switched on in What clients see. |
 
 ## content

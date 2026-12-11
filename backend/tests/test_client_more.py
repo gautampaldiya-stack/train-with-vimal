@@ -274,3 +274,50 @@ def test_measurements_are_one_entry_per_period(client_user):
     assert rows.count() == 1 and rows[0].values == {"waist": 80.0, "hips": 99.0}
     monday = today - timedelta(days=today.weekday())
     assert p["next_measure"]["date"] == (monday + timedelta(days=6 + 14)).isoformat()
+
+
+def test_report_an_error_that_did_not_save(client_user, django_capture_on_commit_callbacks):
+    """Probid 11 Dec 2026: "Report" on a not-saved change sends the error list, a note and a photo to the admin."""
+    errs = [{"label": "Food added", "day": "2026-12-11", "message": "Server error", "code": "server_error",
+             "status": 500, "method": "POST", "path": "me/food-log/", "at": "2026-12-11T10:00:00", "junk": "x" * 900}]
+    mail.outbox.clear()
+    with django_capture_on_commit_callbacks(execute=True):
+        r = client_user.post("/api/v1/me/report/", {"category": "error", "text": "", "errors": errs,
+                                                    "screenshot": PNG, "page": "/food"}, format="json")
+    assert r.status_code == 201, r.content
+    rep = ProblemReport.objects.get(id=r.json()["id"])
+    assert rep.category == "error" and rep.text == "" and rep.screenshot
+    assert rep.errors == [{"label": "Food added", "day": "2026-12-11", "message": "Server error",
+                           "code": "server_error", "status": 500, "method": "POST", "path": "me/food-log/",
+                           "at": "2026-12-11T10:00:00"}]
+    n = Notification.objects.filter(event="problem_report", recipient__role="admin").latest("created_at")
+    assert "Food added: Server error" in n.body
+    # the email carries the whole thing: who, the error, the page and the photo link
+    sent = [m for m in mail.outbox if "Problem report from" in m.subject]
+    assert sent, [m.subject for m in mail.outbox]
+    body = sent[-1].body
+    assert "Food added" in body and "POST me/food-log/" in body and "status 500" in body
+    assert "Page: /food" in body and "Photo: http" in body and "Note: none" in body
+
+
+def test_report_validation_for_errors(client_user):
+    # an error report needs its errors; a normal report still needs words
+    r = client_user.post("/api/v1/me/report/", {"category": "error", "text": ""}, format="json")
+    assert r.status_code == 400 and "errors" in r.json()["error"]["fields"]
+    r = client_user.post("/api/v1/me/report/", {"category": "broken", "text": "", "errors": [{"label": "x"}]},
+                         format="json")
+    assert r.status_code == 400 and "text" in r.json()["error"]["fields"]
+    r = client_user.post("/api/v1/me/report/", {"category": "error", "errors": "nope"}, format="json")
+    assert r.status_code == 400 and "errors" in r.json()["error"]["fields"]
+    r = client_user.post("/api/v1/me/report/", {"category": "error", "errors": [{"label": "a"}] * 21}, format="json")
+    assert r.status_code == 400
+    r = client_user.post("/api/v1/me/report/", {"category": "error", "errors": [{"label": "Water", "status": "abc"}],
+                                                "screenshot": "data:text/html;base64,PGI+"}, format="json")
+    assert r.status_code == 400 and "screenshot" in r.json()["error"]["fields"]
+
+
+def test_report_is_for_clients_only(trainer):
+    from rest_framework.test import APIClient
+
+    assert APIClient().post("/api/v1/me/report/", {"category": "broken", "text": "hello"}, format="json").status_code == 401
+    assert trainer.post("/api/v1/me/report/", {"category": "broken", "text": "hello"}, format="json").status_code == 403
