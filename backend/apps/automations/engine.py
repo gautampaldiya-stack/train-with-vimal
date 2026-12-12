@@ -65,6 +65,8 @@ def steps_of(automation):
     if not automation.simple:
         return list(automation.steps.all())
     msg = {"title": automation.title, "body": automation.body, "channels": list(automation.channels or [])}
+    if automation.image:
+        msg["image"] = automation.image
     out = [Step(automation=automation, kind=Step.Kind.MESSAGE, config=msg, order=0)]
     if automation.resend_days:
         out += [Step(automation=automation, kind=Step.Kind.WAIT, config={"days": automation.resend_days}, order=1),
@@ -157,7 +159,7 @@ def run_step(run, step):
         from apps.notifications.services import send_text
 
         send_text(client, c.get("title", ""), c.get("body", ""), channels=c.get("channels") or [], automation_run=run,
-                  data={"automation": str(run.automation_id)})
+                  data={"automation": str(run.automation_id), **({"image": c["image"]} if c.get("image") else {})})
         run.last_message = "Sent a message"
     elif step.kind == Step.Kind.MESSAGE:
         from apps.notifications.services import send_template

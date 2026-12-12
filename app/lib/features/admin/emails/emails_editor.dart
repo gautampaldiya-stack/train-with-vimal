@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:dio/dio.dart' show FormData, MultipartFile;
 import 'package:go_router/go_router.dart';
 
 import '../../../app/services.dart';
@@ -17,6 +18,7 @@ import '../../../core/widgets/tabs.dart';
 import '../../../core/widgets/tooltip.dart';
 import '../../trainer/client_profile/cp_content_drawers.dart' show DrSwitch;
 import '../forms/forms_common.dart' show FmNote;
+import '../../trainer/me/me_pick.dart';
 import 'emails_common.dart';
 
 /// Emails & alerts, simple list (D-104): the Edit drawer and the Preview modal of one message.
@@ -31,7 +33,10 @@ Map<String, Map<String, dynamic>> emCopy(Map? m) => {
 
 /// The state of one Edit drawer. The body and the footer both listen to it.
 class _Ed extends ChangeNotifier {
-  _Ed(this.tpl) : chans = emCopy(tpl['channels'] as Map?) {
+  _Ed(this.tpl)
+      : chans = emCopy(tpl['channels'] as Map?),
+        image = '${tpl['image'] ?? ''}',
+        imageUrl = '${tpl['image_url'] ?? ''}' {
     ch = chans['push']!['on'] == true ? 'push' : emChannels.firstWhere((c) => chans[c]!['on'] == true, orElse: () => 'email');
     same = _allSame();
     headF.addListener(() => headF.hasFocus ? lastHead = true : null);
@@ -48,6 +53,33 @@ class _Ed extends ChangeNotifier {
   final headF = FocusNode(), bodyF = FocusNode();
 
   Map<String, dynamic> get cur => chans[ch]!;
+
+  /// The picture in the email (D-119): storage path + its link for the preview.
+  String image, imageUrl;
+  bool uploading = false;
+
+  Future<void> pickImage(BuildContext context) async {
+    final f = await pickDocument(ext: const ['jpg', 'jpeg', 'png', 'webp']);
+    if (f == null) return;
+    uploading = true;
+    notifyListeners();
+    try {
+      final r = await Services.api.upload<Map>('message-images/', FormData.fromMap({'image': MultipartFile.fromBytes(f.$2, filename: f.$1)}));
+      image = '${r['path']}';
+      imageUrl = '${r['url']}';
+      dirty = true;
+    } on ApiError catch (e) {
+      if (context.mounted) showToast(context, 'Could not add the picture', sub: e.fields['image']?.first ?? e.message, kind: ToastKind.err);
+    }
+    uploading = false;
+    notifyListeners();
+  }
+
+  void dropImage() {
+    image = imageUrl = '';
+    dirty = true;
+    notifyListeners();
+  }
 
   /// One text for every channel (Probid / Vimal 12 Dec 2026: "ek baar daalo, sab me same"). On by default when the
   /// channels that are on already say the same thing (a new message has none yet); off = each channel its own.
@@ -171,7 +203,7 @@ Future<void> showTemplateEditor(BuildContext context, Map tpl, Map settings, {re
     ed.saving = true;
     ed.touch();
     try {
-      final r = await Services.api.patch<Map>('message-templates/${ed.tpl['id']}/', {'channels': ed.chans});
+      final r = await Services.api.patch<Map>('message-templates/${ed.tpl['id']}/', {'channels': ed.chans, 'image': ed.image});
       ed.saving = false;
       ed.dirty = false;
       onChange(r);
@@ -190,6 +222,8 @@ Future<void> showTemplateEditor(BuildContext context, Map tpl, Map settings, {re
       final r = await Services.api.post<Map>('message-templates/${ed.tpl['id']}/reset/');
       ed.tpl = r;
       ed.chans = emCopy(r['channels'] as Map?);
+      ed.image = '${r['image'] ?? ''}';
+      ed.imageUrl = '${r['image_url'] ?? ''}';
       ed.dirty = false;
       ed.headErr = ed.bodyErr = null;
       ed.fill();
@@ -332,6 +366,12 @@ class _EdBody extends StatelessWidget {
                 ]),
               ),
             ],
+            EmPicture(
+              url: ed.imageUrl,
+              busy: ed.uploading,
+              onPick: () => ed.pickImage(context),
+              onRemove: ed.dropImage,
+            ),
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
               Text('Preview', style: AppText.label),
               EmPreview(
@@ -341,6 +381,7 @@ class _EdBody extends StatelessWidget {
                 body: '${c['body'] ?? ''}',
                 sender: '${settings['sender_name'] ?? 'Train With Vimal'}',
                 replyTo: '${settings['reply_to_email'] ?? ''}',
+                image: ed.imageUrl,
               ),
             ]),
             if (used.isNotEmpty || sentBy.isNotEmpty)
@@ -425,6 +466,7 @@ Future<void> showTemplatePreview(BuildContext context, Map tpl, Map settings) {
           body: '${chans[ch]!['body'] ?? ''}',
           sender: '${settings['sender_name'] ?? 'Train With Vimal'}',
           replyTo: '${settings['reply_to_email'] ?? ''}',
+          image: '${tpl['image_url'] ?? ''}',
         ),
         const SizedBox(height: 4),
       ]),

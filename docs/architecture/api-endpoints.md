@@ -236,6 +236,7 @@ Generated from the Django URL config. Base: `/api/v1/`. Full request/response sh
 | `message-templates/` | GET, POST | MessageTemplateViewSet | Emails & alerts → Client messages (admin only; a trainer with `automations.manage` can read the list for the builder, D-54). Board order, custom last. Packages group hidden (D-55). Each row has `when`, `sent_by`, `used_in` [{id, name, status, line}]. POST {name, group, channels[]} (+ `key`, `texts` for Undo after a delete). PATCH `on` (D-104) switches a message off / on; Access and Team messages cannot be off (400). |
 | `message-templates/<pk>/` | GET, PUT, PATCH, DELETE | MessageTemplateViewSet | Emails & alerts → Client messages (admin only). |
 | `message-templates/<pk>/preview/` | GET | MessageTemplateViewSet | Emails & alerts → Client messages (admin only). |
+| `message-images/` | POST (multipart `image`) | MessageImageView | D-119: picture for a message template or a one-page automation (admin, or trainer with `automations.manage`). JPG / PNG / WebP up to 5 MB → `{path, url}`. Save `path` as `image` on `message-templates/<pk>/` or `automations/<pk>/` (only an existing `message-images/` file is accepted); the email shows it. |
 | `message-templates/<pk>/reset/` | POST | MessageTemplateViewSet | Emails & alerts → Client messages (admin only). |
 | `message-templates/stats/` | GET | MessageTemplateViewSet | Emails & alerts → Client messages (admin only). |
 | `message-templates/variables/` | GET | MessageTemplateViewSet | Emails & alerts → Client messages (admin only). |

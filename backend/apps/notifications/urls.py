@@ -14,5 +14,6 @@ urlpatterns = [
     path("me/reminders/", views.ReminderPreferenceView.as_view(), name="reminder-prefs"),
     path("me/staff-notifications/", views.StaffNotificationPreferenceView.as_view(), name="staff-notification-prefs"),
     path("settings/notifications/", views.NotificationSettingsView.as_view(), name="notification-settings"),
+    path("message-images/", views.MessageImageView.as_view(), name="message-images"),
     *router.urls,
 ]

@@ -12,6 +12,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+### 2026-12-12 · Email coach jaisa + picture, Pick people card (D-119)
+- **Pehle:** Email me upar rangeen patti, picture ka option nahi. Pick people list ki rows kinare se chipki hui.
+- **Ab:** Email simple: logo + naam, white card par brand colour ki patli line, Coach Vimal ki photo / naam, subject, picture (optional), text, button, "Stay strong, Vimal". Template aur automation me "Add a picture". Pick people card me filter (All / Trainers / Clients), Select all, padded rows.
+- **Kyun:** Probid ke comments, 12 Dec shaam.
+- **Updated:** backend notifications (images.py, model + migration 0009, serializers, views `message-images/`, services, tasks, providers, email_html), automations (model + migration 0005, views, engine); tests test_d119 · app emails_common (EmMail, EmPicture), emails_editor, automation_simple_screen · Decision D-119
+
 ### 2026-12-12 · Branded email template, dark toast fix, Pick people right side (D-119)
 - **Pehle:** Email simple sa tha (logo + naam, text). Preview me sirf text. Dark theme me toast ka title dikhta nahi tha, kuch boxes peele-brown se. Automation me Pick people list Who gets it ke andar.
 - **Ab:** Email me brand colour header (logo, naam, tagline), button, "Stay strong, Coach Vimal", neeche links + address; preview bilkul waisa. Dark me toast text white, footer / boxes neutral grey. Desktop par Pick people list right side In plain words ke neeche.

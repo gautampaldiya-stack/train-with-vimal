@@ -109,6 +109,9 @@ class MessageTemplate(TimeStampedModel):
     # Emails & alerts list switch (Probid 2 Dec, D-104): off = not sent at all. Sign-in and team messages
     # (Access / Team) always stay on.
     on = models.BooleanField(default=True)
+    # Optional picture shown in the email under the heading (Probid 12 Dec 2026, D-119): a storage path from
+    # POST message-images/.
+    image = models.CharField(max_length=200, blank=True, default="")
 
     class Meta:
         ordering = ["group", "name"]

@@ -887,6 +887,10 @@ Remaining me ye **abhi code me nahi** hai (`bpm`, `Circuit`, `Swap days`, `Send 
 10. ✅ Email template Train With Vimal design me (asli email + preview).
 11. ✅ Dark theme me toast title dikhe; peele / brown dark boxes neutral.
 12. ✅ Desktop: Pick people list right side, In plain words ke neeche.
+13. ✅ Email coach ke message jaisa, simple; colour Branding se apne aap.
+14. ✅ Email me picture (template + automation).
+15. ✅ Pick people card: padding, filter, Select all.
+16. ⬜ Push / in-app me bhi picture (abhi sirf email).
 9. ⬜ Flutter debug mode me check (Probid ke PC par).
 
 ## Rollback ka asar

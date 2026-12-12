@@ -1,7 +1,8 @@
 from django.db.models import Case, Count, Q, Value, When
 from django.utils import timezone
 from django.utils.text import slugify
-from rest_framework import generics, mixins, status, viewsets
+from rest_framework import generics, mixins, serializers, status, viewsets
+from rest_framework.parsers import MultiPartParser
 from rest_framework.decorators import action
 from rest_framework.permissions import SAFE_METHODS, IsAuthenticated
 from rest_framework.response import Response
@@ -279,3 +280,20 @@ class GymNewsViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewsets.Ge
         from .staff import send_gym_news
 
         send_gym_news(serializer.save(author=self.request.user))
+
+
+class MessageImageView(APIView):
+    """POST a picture for a message template or a one-page automation (D-119): {"path", "url"}."""
+
+    permission_classes = [HasTrainerPermission]
+    required_permission = "automations.manage"
+    parser_classes = [MultiPartParser]
+
+    def post(self, request):
+        from .images import save_image, url
+
+        f = request.FILES.get("image")
+        if f is None:
+            raise serializers.ValidationError({"image": ["Pick a picture."]})
+        path = save_image(f)
+        return Response({"path": path, "url": url(path, request)}, status=201)

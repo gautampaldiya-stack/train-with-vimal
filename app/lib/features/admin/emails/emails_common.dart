@@ -61,8 +61,9 @@ class EmDot extends StatelessWidget {
 
 /// The message as one client sees it on this channel (`.hb-phone.em-ph`), or the Off note.
 class EmPreview extends StatelessWidget {
-  const EmPreview({super.key, required this.channel, required this.on, required this.head, required this.body, required this.sender, required this.replyTo});
+  const EmPreview({super.key, required this.channel, required this.on, required this.head, required this.body, required this.sender, required this.replyTo, this.image = ''});
   final String channel, head, body, sender, replyTo;
+  final String image; // the message's picture (email only)
   final bool on;
 
   @override
@@ -75,7 +76,7 @@ class EmPreview extends StatelessWidget {
         child: Text('Off: this message is not sent on this channel.', style: AppText.s(13, W.w5, color: AppColors.muted, h: 1.5)),
       );
     } else if (channel == 'email') {
-      inner = EmMail(sender: sender, line: 'to Sana · $replyTo', subject: h, body: b);
+      inner = EmMail(sender: sender, line: 'to Sana · $replyTo', subject: h, body: b, image: image);
     } else if (channel == 'push') {
       inner = Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -164,15 +165,19 @@ void _loadEmGym() {
   });
 }
 
-/// `.em-mail`: the inbox row (sender, to whom), then the email itself drawn like the real one (Probid 12 Dec 2026:
-/// "acha Train With Vimal ka template, sirf text na"): a header band in the brand colour with the logo, name and
-/// tagline; the subject, the text and the button; the coach's sign-off; the address and links under it.
-/// Same look as the server's `email_html.render_email`. The email body is always light, like in a mail app.
+/// `.em-mail`: the inbox row (sender, to whom), then the email drawn like the real one
+/// (`email_html.render_email`, Probid 12 Dec 2026: "simple", "jese gym coach se msg aata hai", picture): logo and gym
+/// name on top; a white card with a thin brand-colour top line; Coach Vimal's photo and name; the subject, the
+/// optional picture, the text, the button and "Stay strong, Vimal"; links and address under it. The email itself is
+/// always light, like in a mail app.
 class EmMail extends StatelessWidget {
-  const EmMail({super.key, required this.sender, required this.line, required this.subject, required this.body});
+  const EmMail({super.key, required this.sender, required this.line, required this.subject, required this.body, this.image = ''});
   final String sender, line, subject, body;
 
-  static const _ink = Color(0xFF0F172A), _muted = Color(0xFF64748B), _line = Color(0xFFE2E8F0);
+  /// Full link of the message's picture, or ''.
+  final String image;
+
+  static const _ink = Color(0xFF0F172A), _muted = Color(0xFF64748B), _line = Color(0xFFE2E8F0), _bg = Color(0xFFF5F7FB);
 
   @override
   Widget build(BuildContext context) {
@@ -181,88 +186,244 @@ class EmMail extends StatelessWidget {
       valueListenable: emGym,
       builder: (context, g, _) {
         final gym = '${g['name'] ?? ''}'.isEmpty ? sender : '${g['name']}';
-        final tag = '${g['tagline'] ?? ''}';
-        final coach = '${(g['coach'] as Map?)?['name'] ?? ''}';
+        final c = (g['coach'] as Map?) ?? const {};
+        final coach = '${c['name'] ?? ''}'.split(' ').first;
+        final role = '${c['role'] ?? ''}';
+        final photo = '${c['photo'] ?? ''}';
         final links = [
           for (final (k, l) in const [('instagram', 'Instagram'), ('youtube', 'YouTube'), ('website', 'Website')])
             if ('${g[k] ?? ''}'.isNotEmpty) l,
         ];
-        final contact = [for (final k in const ['address', 'phone']) if ('${g[k] ?? ''}'.isNotEmpty) '${g[k]}'].join(' · ');
+        final contact = [
+          for (final k in const ['address', 'phone'])
+            if ('${g[k] ?? ''}'.isNotEmpty) '${g[k]}',
+        ].join(' · ');
         final accent = AppColors.accent;
-        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
-          // inbox row
-          Row(spacing: 8, children: [
-            AppAvatar(sender, size: 26, initials: 'TV', colors: AppColors.avatarCode('c1')),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
-                CutText(sender, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12.5, W.w7)),
-                CutText(line, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(11, W.w5, color: AppColors.muted)),
-              ]),
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 10,
+          children: [
+            // inbox row
+            Row(
+              spacing: 8,
+              children: [
+                AppAvatar(sender, size: 26, initials: 'TV', colors: AppColors.avatarCode('c1')),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 1,
+                    children: [
+                      CutText(sender, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12.5, W.w7)),
+                      CutText(
+                        line,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.s(11, W.w5, color: AppColors.muted),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ]),
-          // the email
-          Container(
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(color: const Color(0xFFFFFFFF), borderRadius: AppRadius.all(12), border: Border.all(color: _line)),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Container(
-                color: accent,
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                child: Row(spacing: 10, children: [
+            // the email
+            Container(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+              decoration: BoxDecoration(color: _bg, borderRadius: AppRadius.all(12)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 10,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    spacing: 6,
+                    children: [
+                      SizedBox(width: 18, height: 18, child: SvgPicture.asset('assets/logo.svg')),
+                      Flexible(
+                        child: CutText(
+                          gym,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppText.s(12, W.w8, color: _ink),
+                        ),
+                      ),
+                    ],
+                  ),
+                  // one-colour border + a 3 px brand line on top (a rounded box may not mix border colours: debug assert)
                   Container(
-                    width: 30,
-                    height: 30,
-                    padding: const EdgeInsets.all(3),
-                    decoration: BoxDecoration(color: const Color(0xFFFFFFFF), borderRadius: AppRadius.all(8)),
-                    child: SvgPicture.asset('assets/logo.svg'),
-                  ),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
-                      CutText(gym, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13.5, W.w8, color: AppColors.onAccent)),
-                      if (tag.isNotEmpty)
-                        CutText(tag, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(11, W.w5, color: AppColors.onAccent.withValues(alpha: .85))),
-                    ]),
-                  ),
-                ]),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
-                  Text(subject.isEmpty ? 'Your subject shows here' : subject, style: AppText.s(15, W.w8, color: subject.isEmpty ? _muted : _ink, h: 1.35)),
-                  Text(body.isEmpty ? 'And your message under it.' : body, style: AppText.s(12.5, W.w5, color: body.isEmpty ? _muted : _ink, h: 1.6)),
-                  const SizedBox(height: 2),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                      decoration: BoxDecoration(color: accent, borderRadius: AppRadius.all(8)),
-                      child: Text('Open in the app', style: AppText.s(12.5, W.w7, color: AppColors.onAccent)),
+                    clipBehavior: Clip.antiAlias,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFFFFF),
+                      borderRadius: AppRadius.all(12),
+                      border: Border.all(color: _line),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Container(height: 3, color: accent),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: 10,
+                            children: [
+                              if (coach.isNotEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 4),
+                                  child: Row(
+                                    spacing: 10,
+                                    children: [
+                                      ClipOval(
+                                        child: SizedBox(
+                                          width: 34,
+                                          height: 34,
+                                          child: photo.isNotEmpty ? Image.network(photo, fit: BoxFit.cover, errorBuilder: (_, _, _) => _initials('${c['name'] ?? coach}', accent)) : _initials('${c['name'] ?? coach}', accent),
+                                        ),
+                                      ),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          spacing: 1,
+                                          children: [
+                                            Text('Coach $coach', style: AppText.s(13, W.w7, color: _ink)),
+                                            CutText(
+                                              [if (role.isNotEmpty) role, gym].join(' · '),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: AppText.s(11, W.w5, color: _muted),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              Text(subject.isEmpty ? 'Your subject shows here' : subject, style: AppText.s(15, W.w8, color: subject.isEmpty ? _muted : _ink, h: 1.35)),
+                              if (image.isNotEmpty)
+                                ClipRRect(
+                                  borderRadius: AppRadius.all(10),
+                                  child: Image.network(image, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox.shrink()),
+                                ),
+                              Text(body.isEmpty ? 'And your message under it.' : body, style: AppText.s(12.5, W.w5, color: body.isEmpty ? _muted : _ink, h: 1.6)),
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                  decoration: BoxDecoration(color: accent, borderRadius: AppRadius.all(8)),
+                                  child: Text('Open in the app', style: AppText.s(12.5, W.w7, color: AppColors.onAccent)),
+                                ),
+                              ),
+                              if (coach.isNotEmpty)
+                                Text.rich(
+                                  TextSpan(
+                                    children: [
+                                      TextSpan(
+                                        text: 'Stay strong,\n',
+                                        style: AppText.s(12.5, W.w5, color: _ink, h: 1.5),
+                                      ),
+                                      TextSpan(
+                                        text: coach,
+                                        style: AppText.s(12.5, W.w8, color: _ink, h: 1.5),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  if (coach.isNotEmpty) ...[
-                    Container(height: 1, color: _line, margin: const EdgeInsets.only(top: 6)),
-                    Text('Stay strong,', style: AppText.s(12, W.w5, color: _muted)),
-                    Transform.translate(
-                      offset: const Offset(0, -6),
-                      child: Text.rich(TextSpan(children: [
-                        TextSpan(text: 'Coach ${coach.split(' ').first}\n', style: AppText.s(13, W.w8, color: _ink)),
-                        TextSpan(text: gym, style: AppText.s(11.5, W.w5, color: _muted)),
-                      ])),
+                  if (links.isNotEmpty || contact.isNotEmpty)
+                    Column(
+                      spacing: 2,
+                      children: [
+                        if (links.isNotEmpty)
+                          Text(
+                            links.join('  ·  '),
+                            textAlign: TextAlign.center,
+                            style: AppText.s(11, W.w7, color: accent),
+                          ),
+                        if (contact.isNotEmpty)
+                          Text(
+                            contact,
+                            textAlign: TextAlign.center,
+                            style: AppText.s(10.5, W.w5, color: _muted, h: 1.4),
+                          ),
+                      ],
                     ),
-                  ],
-                ]),
+                ],
               ),
-            ]),
-          ),
-          if (links.isNotEmpty || contact.isNotEmpty)
-            Column(spacing: 2, children: [
-              if (links.isNotEmpty) Text(links.join('  ·  '), textAlign: TextAlign.center, style: AppText.s(11, W.w7, color: AppColors.accentText)),
-              if (contact.isNotEmpty) Text(contact, textAlign: TextAlign.center, style: AppText.s(10.5, W.w5, color: AppColors.muted, h: 1.4)),
-            ]),
-        ]);
+            ),
+          ],
+        );
       },
     );
   }
+
+  static Widget _initials(String name, Color accent) => ColoredBox(
+    color: accent,
+    child: Center(
+      child: Text(name.trim().isEmpty ? 'TV' : name.trim().split(RegExp(r'\s+')).take(2).map((w) => w[0].toUpperCase()).join(), style: AppText.s(13, W.w8, color: AppColors.onAccent)),
+    ),
+  );
+}
+
+/// "Picture (optional)": add / change / remove the picture shown in the email (D-119). Used by the Emails & alerts
+/// editor and the one-page automation.
+class EmPicture extends StatelessWidget {
+  const EmPicture({super.key, required this.url, required this.busy, required this.onPick, required this.onRemove});
+  final String url;
+  final bool busy;
+  final VoidCallback onPick, onRemove;
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 6,
+    children: [
+      Row(
+        children: [
+          Expanded(child: Text('Picture', style: AppText.label)),
+          Text('Optional · shows in the email', style: AppText.s(12, W.w5, color: AppColors.muted)),
+        ],
+      ),
+      if (url.isEmpty)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: AppButton(busy ? 'Adding…' : 'Add a picture', icon: AppIcons.photo, loading: busy, onPressed: busy ? null : onPick),
+        )
+      else
+        Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: AppColors.card,
+            borderRadius: AppRadius.all(10),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: Row(
+            spacing: 12,
+            children: [
+              ClipRRect(
+                borderRadius: AppRadius.all(8),
+                child: SizedBox(
+                  width: 72,
+                  height: 48,
+                  child: Image.network(
+                    url,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => ColoredBox(color: AppColors.sub),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Text('JPG, PNG or WebP, up to 5 MB', style: AppText.s(12, W.w5, color: AppColors.muted)),
+              ),
+              AppButton('Change', kind: BtnKind.text, loading: busy, onPressed: busy ? null : onPick),
+              AppButton('Remove', kind: BtnKind.textDanger, onPressed: busy ? null : onRemove),
+            ],
+          ),
+        ),
+    ],
+  );
 }
 
 /// `.mb-sh`: side card title row.

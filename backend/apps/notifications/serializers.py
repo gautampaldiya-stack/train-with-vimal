@@ -95,10 +95,22 @@ class MessageTemplateSerializer(serializers.ModelSerializer):
     when = serializers.SerializerMethodField()
     sent_by = serializers.SerializerMethodField()
     used_in = serializers.SerializerMethodField()
+    image_url = serializers.SerializerMethodField()
 
     class Meta:
         model = MessageTemplate
-        fields = ["id", "key", "name", "group", "is_custom", "on", "channels", "when", "sent_by", "used_in", "updated_at"]
+        fields = ["id", "key", "name", "group", "is_custom", "on", "channels", "when", "sent_by", "used_in", "updated_at",
+                  "image", "image_url"]
+
+    def get_image_url(self, obj):
+        from .images import url
+
+        return url(obj.image, self.context.get("request"))
+
+    def validate_image(self, v):
+        from .images import check_path
+
+        return check_path(v)
         read_only_fields = ["id", "key", "is_custom", "updated_at"]
 
     def get_when(self, obj):

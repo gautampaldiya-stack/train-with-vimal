@@ -21,7 +21,7 @@ class ProviderError(Exception):
 
 
 # ------------------------------------------------------------------ email
-def send_email(to, subject, body, reply_to=None, sender_name=None, link="", button="Open in the app"):
+def send_email(to, subject, body, reply_to=None, sender_name=None, link="", button="Open in the app", image=""):
     from apps.gym.models import Integration
 
     from .email_html import render_email
@@ -36,7 +36,7 @@ def send_email(to, subject, body, reply_to=None, sender_name=None, link="", butt
         subject=subject, body=body + (f"\n\n{button}: {link}" if link else ""), from_email=from_email, to=[to],
         reply_to=[reply_to] if reply_to else None,
     )
-    msg.attach_alternative(render_email(subject, body, link=link, button=button), "text/html")
+    msg.attach_alternative(render_email(subject, body, link=link, button=button, image=image), "text/html")
     try:
         msg.send(fail_silently=False)
     except Exception as exc:  # SMTP errors

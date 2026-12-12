@@ -59,6 +59,21 @@ sab channel me, client + trainer dono ko bhejna).
 - **Automation desktop:** with two columns (≥ 900), the Pick people search + list sits on the right under In plain
   words; below that width it stays inside Who gets it.
 
+## Evening, after Probid's second comments
+- **Email = a note from the coach, simple:** logo + gym name on top; a white card with a thin 4 px top line in the
+  brand colour (follows Settings -> Branding by itself); Coach Vimal's photo (or initials) with his role and the gym;
+  the subject, an optional picture, the text, a brand-colour button and "Stay strong, Vimal"; links, address and
+  phone under the card. No coloured header band any more.
+- **Picture in a message:** `POST message-images/` (admin, or a trainer with automation access; JPG / PNG / WebP up
+  to 5 MB, checked with Pillow) saves it under `message-images/` and returns its path + link.
+  `MessageTemplate.image` (migration `notifications 0009`) and `Automation.image` (migration
+  `automations 0005`) keep the path; only an uploaded `message-images/` file that exists is accepted. The email
+  shows it under the heading (link from the notification's `data.image`). Emails & alerts editor and the one-page
+  automation have **Picture** (Add a picture / Change / Remove); picking a saved message copies its picture too.
+  Push and in-app do not show the picture yet.
+- **Pick people card:** search, All / Trainers / Clients filter with counts, "N people picked" + Select all / Clear
+  these, rows as padded boxes (avatar, name, Trainer / Client · coach line, tick) with a soft fill when picked.
+
 ## Checked
 - Backend: full suite green; new `tests/test_d119_branding_automation.py`.
 - Browser (release build): admin Apply pink + Dark → client 390 and trainer 1024 changed live without reload; reload

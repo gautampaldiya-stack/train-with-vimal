@@ -11,7 +11,8 @@ Updated with every push, so anyone (another Claude session, local Claude Code, a
   for everyone who never picked one (`User.theme_set`), automation time to the minute (poll every 5 min), "Use a
   saved message" in a new automation, "Same text on every channel" in Emails & alerts, automation recipients All
   trainers / Clients and trainers / Pick people (schedule triggers only), {{gym_name}} = gym name. Migrations
-  accounts 0004, automations 0004 (run on deploy). Phone APK test after deploy still open.
+  accounts 0004, automations 0004 + 0005, notifications 0009 (run on deploy). Evening: coach-style email with an
+  optional picture (`message-images/`), Pick people card redesign. Phone APK test after deploy still open.
 - 2026-12-11: D-118 coach swaps days of this or a later week (before / after preview), toggles ask to confirm, new
   clients start with check-ins off, water target ml / L, Import list with the client's plans, This week loading.
   No migration.

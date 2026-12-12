@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show FormData, MultipartFile;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -20,7 +21,9 @@ import '../../../core/widgets/tabs.dart';
 import '../../../core/widgets/tooltip.dart';
 import '../../library/lib_common.dart' show plural;
 import '../../library/nutrition/meal_builder_sheets.dart' show NuStep;
-import '../../trainer/client_profile/cp_content_drawers.dart' show DrDateBox, DrOpt, DrOpts, DrScrollList, DrSwitch, drEveryone, drField;
+import '../../trainer/client_profile/cp_content_drawers.dart' show DrDateBox, DrOpt, DrOpts, DrSwitch, drField;
+import '../../trainer/me/me_pick.dart';
+import '../emails/emails_common.dart' show EmPicture;
 import 'automations_common.dart';
 
 const _titleMax = 140, _bodyMax = 1000;
@@ -50,6 +53,8 @@ class _AutomationSimpleScreenState extends State<AutomationSimpleScreen> {
 
   List<Map> forms = [], trainers = [], clients = [], templates = [];
   String tplName = ''; // the saved message the title / text came from (D-119)
+  String image = '', imageUrl = ''; // picture in the email (D-119)
+  bool uploading = false;
   final name = TextEditingController(), title = TextEditingController(), body = TextEditingController();
   final picked = ValueNotifier<Set<String>?>(<String>{});
   final q = ValueNotifier('');
@@ -74,6 +79,8 @@ class _AutomationSimpleScreenState extends State<AutomationSimpleScreen> {
     }
     picked.dispose();
     q.dispose();
+    _pf.dispose();
+    _pickScroll.dispose();
     super.dispose();
   }
 
@@ -125,6 +132,8 @@ class _AutomationSimpleScreenState extends State<AutomationSimpleScreen> {
     trainerName = '${d['scope_trainer_name'] ?? ''}';
     channels = {for (final c in (d['channels'] as List?) ?? const []) '$c'};
     resendDays = (d['resend_days'] as num?)?.toInt() ?? 0;
+    image = '${d['image'] ?? ''}';
+    imageUrl = '${d['image_url'] ?? ''}';
     picked.value = {for (final c in (d['audience_clients_detail'] as List?) ?? const []) '${(c as Map)['id']}'};
     // a picked client the coach can no longer see still shows, so saving does not drop them silently
     for (final c in (d['audience_clients_detail'] as List?) ?? const []) {
@@ -205,7 +214,7 @@ class _AutomationSimpleScreenState extends State<AutomationSimpleScreen> {
         final side = Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [
           _preview(),
           _words(),
-          if (two && audience == 'pick') _side(_admin ? 'Pick people' : 'Pick clients', [_pickList(rows: 9)]),
+          if (two && audience == 'pick') _side(_admin ? 'Pick people' : 'Pick clients', [_pickList(maxHeight: 420)]),
         ]);
         if (!two) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [main, side]);
         return Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 16, children: [Expanded(child: main), SizedBox(width: 340, child: side)]);
@@ -437,43 +446,108 @@ class _AutomationSimpleScreenState extends State<AutomationSimpleScreen> {
 
   bool get _admin => Services.session.me?.role == Role.admin; // only the admin sends to trainers
 
-  /// Pick people: clients and (admin) trainers in one list, both with their names (Probid 12 Dec 2026).
-  Widget _pickList({int rows = 5}) {
+  /// Pick people (Probid 12 Dec 2026, "ache se"): search, All / Trainers / Clients filter, select all shown, and
+  /// roomy rows (avatar, name, role line, tick) with a soft fill when picked. Trainers only for the admin.
+  final _pf = ValueNotifier('all'); // pick list filter: all / trainers / clients
+  final _pickScroll = ScrollController();
+
+  Widget _pickList({double maxHeight = 300}) {
     final admin = _admin;
-    final people = [
-      if (admin) for (final t in trainers) {...t, 'role': 'trainer'},
-      ...clients,
-    ];
+    final staff = [if (admin) for (final t in trainers) {...t, 'role': 'trainer'}];
+    final people = [...staff, ...clients];
     return ListenableBuilder(
-      listenable: Listenable.merge([picked, q]),
+      listenable: Listenable.merge([picked, q, _pf]),
       builder: (context, _) {
-        final shown = people.where((c) => q.value.isEmpty || '${c['full_name']}'.toLowerCase().contains(q.value)).toList();
-        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
+        final kind = admin ? _pf.value : 'clients';
+        final pool = switch (kind) { 'trainers' => staff, 'clients' => clients, _ => people };
+        final shown = pool.where((c) => q.value.isEmpty || '${c['full_name']}'.toLowerCase().contains(q.value)).toList();
+        final ids = {for (final c in shown) '${c['id']}'};
+        final all = ids.isNotEmpty && picked.value!.containsAll(ids);
+        final n = picked.value!.length;
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
           AppSearchField(placeholder: admin ? 'Search clients and trainers' : 'Search clients', icon: AppIcons.search, onChanged: (v) => q.value = v.trim().toLowerCase()),
+          if (admin)
+            SegmentedTabs<String>(
+              expand: true,
+              items: [
+                TabItem('all', 'All', count: people.length),
+                TabItem('trainers', 'Trainers', count: staff.length),
+                TabItem('clients', 'Clients', count: clients.length),
+              ],
+              value: _pf.value,
+              onChanged: (v) => _pf.value = v,
+            ),
+          Row(children: [
+            Expanded(
+              child: Text(n == 0 ? 'Nobody picked yet' : '${plural(n, admin ? 'person' : 'client', admin ? 'people' : null)} picked',
+                  style: AppText.s(12.5, W.w6, color: n == 0 ? AppColors.muted : AppColors.accentText)),
+            ),
+            if (shown.length > 1)
+              Hover(
+                onTap: () {
+                  picked.value = all ? ({...picked.value!}..removeAll(ids)) : {...picked.value!, ...ids};
+                  _edit(() {});
+                },
+                builder: (_, h, _) => Text(all ? 'Clear these' : 'Select all ${shown.length}',
+                    style: AppText.s(12.5, W.w7, color: h ? AppColors.accentHover : AppColors.accentText)),
+              ),
+          ]),
           if (shown.isEmpty)
-            Text(people.isEmpty ? 'There is nobody active yet.' : 'Nobody matches.', style: AppText.s(13, W.w5, color: AppColors.muted))
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 18),
+              child: Text(people.isEmpty ? 'There is nobody active yet.' : 'Nobody matches.', textAlign: TextAlign.center, style: AppText.s(13, W.w5, color: AppColors.muted)),
+            )
           else
-            DrScrollList(rows: rows, [
-              if (shown.length > 1) drEveryone(shown, picked, searching: q.value.isNotEmpty, noun: admin ? 'people' : 'clients'),
-              for (final c in shown)
-                () {
-                  final id = '${c['id']}', sel = picked.value!.contains(id);
-                  final coach = c['role'] == 'trainer';
-                  return DrOpt(
-                    title: '${c['full_name']}',
-                    sub: coach ? 'Trainer' : ('${c['trainer'] ?? ''}'.isEmpty ? 'Client' : 'Client · ${c['trainer']}'),
-                    multi: true,
-                    on: sel,
-                    thumb: AppAvatar('${c['full_name']}', size: 28, initials: '${c['initials'] ?? ''}', colors: AppColors.avatarCode('${c['avatar_color'] ?? 'c1'}')),
-                    onTap: () {
-                      picked.value = sel ? ({...picked.value!}..remove(id)) : {...picked.value!, id};
-                      _edit(() {});
-                    },
-                  );
-                }(),
-            ]),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: maxHeight),
+              child: Scrollbar(
+                controller: _pickScroll,
+                thumbVisibility: shown.length * 58 > maxHeight,
+                child: ListView.separated(
+                  controller: _pickScroll,
+                  shrinkWrap: true,
+                  padding: EdgeInsets.only(right: shown.length * 58 > maxHeight ? 12 : 0),
+                  itemCount: shown.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 4),
+                  itemBuilder: (_, i) => _personRow(shown[i]),
+                ),
+              ),
+            ),
         ]);
       },
+    );
+  }
+
+  Widget _personRow(Map c) {
+    final id = '${c['id']}', sel = picked.value!.contains(id);
+    final coach = c['role'] == 'trainer';
+    final sub = coach ? 'Trainer' : ('${c['trainer'] ?? ''}'.isEmpty ? 'Client' : 'Client · coach ${c['trainer']}');
+    void flip() {
+      picked.value = sel ? ({...picked.value!}..remove(id)) : {...picked.value!, id};
+      _edit(() {});
+    }
+
+    return Hover(
+      onTap: flip,
+      builder: (_, h, _) => Container(
+        height: 54,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: sel ? AppColors.accentSoft : (h ? AppColors.hover : null),
+          borderRadius: AppRadius.all(10),
+          border: Border.all(color: sel ? AppColors.accent.withValues(alpha: .35) : AppColors.line),
+        ),
+        child: Row(spacing: 12, children: [
+          AppAvatar('${c['full_name']}', size: 30, initials: '${c['initials'] ?? ''}', colors: AppColors.avatarCode('${c['avatar_color'] ?? 'c1'}')),
+          Expanded(
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
+              CutText('${c['full_name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13.5, W.w7)),
+              CutText(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12, W.w5, color: coach ? AppColors.accentText : AppColors.muted)),
+            ]),
+          ),
+          AppCheckbox(value: sel, size: 18, onChanged: (_) => flip()),
+        ]),
+      ),
     );
   }
 
@@ -554,7 +628,7 @@ class _AutomationSimpleScreenState extends State<AutomationSimpleScreen> {
       return '';
     }
 
-    final was = (title.text, body.text, {...channels}, tplName);
+    final was = (title.text, body.text, {...channels}, tplName, image, imageUrl);
     final head = pick(['push', 'in_app'], 'title').isNotEmpty ? pick(['push', 'in_app'], 'title') : pick(['email'], 'subject');
     final text = pick(['in_app', 'push', 'email', 'whatsapp'], 'body');
     final on = {for (final c in _chans) if ((ch[c.$1] as Map?)?['on'] == true) c.$1};
@@ -563,6 +637,10 @@ class _AutomationSimpleScreenState extends State<AutomationSimpleScreen> {
       body.text = text.length > _bodyMax ? text.substring(0, _bodyMax) : text;
       if (on.isNotEmpty) channels = on;
       tplName = '${t['name']}';
+      if ('${t['image'] ?? ''}'.isNotEmpty) {
+        image = '${t['image']}';
+        imageUrl = '${t['image_url'] ?? ''}';
+      }
       errs = {...errs, 'title': null, 'body': null, 'channels': null};
     });
     showToast(context, 'Message filled in', sub: 'From ${t['name']} · you can still change it here', action: 'Undo', onAction: () {
@@ -572,6 +650,8 @@ class _AutomationSimpleScreenState extends State<AutomationSimpleScreen> {
         body.text = was.$2;
         channels = was.$3;
         tplName = was.$4;
+        image = was.$5;
+        imageUrl = was.$6;
       });
     });
   }
@@ -633,6 +713,7 @@ class _AutomationSimpleScreenState extends State<AutomationSimpleScreen> {
               ),
             ),
         ]),
+        EmPicture(url: imageUrl, busy: uploading, onPick: _pickImage, onRemove: () => _edit(() => image = imageUrl = '')),
         drField(
           'Send by',
           Wrap(spacing: 20, runSpacing: 10, children: [
@@ -708,8 +789,14 @@ class _AutomationSimpleScreenState extends State<AutomationSimpleScreen> {
           ),
         ]),
       ),
+      if (imageUrl.isNotEmpty && channels.contains('email'))
+        ClipRRect(
+          borderRadius: AppRadius.all(10),
+          child: Image.network(imageUrl, height: 120, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox.shrink()),
+        ),
       if (channels.contains('email'))
-        Text('Email: the title is the subject, the message is the email.', style: AppText.s(12, W.w5, color: AppColors.muted, h: 1.4)),
+        Text(imageUrl.isNotEmpty ? 'Email: the title is the subject; the picture and the message are in the email.' : 'Email: the title is the subject, the message is the email.',
+            style: AppText.s(12, W.w5, color: AppColors.muted, h: 1.4)),
     ]);
   }
 
@@ -731,7 +818,25 @@ class _AutomationSimpleScreenState extends State<AutomationSimpleScreen> {
         'audience': audience,
         'scope_trainer': audience == 'trainer' && trainer.isNotEmpty ? trainer : null,
         'audience_clients': audience == 'pick' ? picked.value!.toList() : <String>[],
+        'image': image,
       };
+
+  Future<void> _pickImage() async {
+    final f = await pickDocument(ext: const ['jpg', 'jpeg', 'png', 'webp']);
+    if (f == null || !mounted) return;
+    setState(() => uploading = true);
+    try {
+      final r = await Services.api.upload<Map>('message-images/', FormData.fromMap({'image': MultipartFile.fromBytes(f.$2, filename: f.$1)}));
+      if (!mounted) return;
+      _edit(() {
+        image = '${r['path']}';
+        imageUrl = '${r['url']}';
+      });
+    } on ApiError catch (e) {
+      if (mounted) showToast(context, 'Could not add the picture', sub: e.fields['image']?.first ?? e.message, kind: ToastKind.err);
+    }
+    if (mounted) setState(() => uploading = false);
+  }
 
   Future<void> _save({required bool turnOn}) async {
     if (name.text.trim().length < 2) return setState(() => errs = {...errs, 'name': 'Name the automation.'});

@@ -149,7 +149,7 @@ class AutomationSerializer(serializers.ModelSerializer):
         fields = ["id", "name", "status", "trigger", "trigger_config", "trigger_line", "scope_package",
                   "scope_trainer", "scope_trainer_name", "stop_on_response", "starter", "steps", "counts", "updated_at",
                   "created_at", "simple", "title", "body", "channels", "resend_days", "audience", "audience_clients",
-                  "audience_clients_detail"]
+                  "audience_clients_detail", "image", "image_url"]
         read_only_fields = ["status"]
 
     def to_representation(self, obj):
@@ -161,6 +161,18 @@ class AutomationSerializer(serializers.ModelSerializer):
                            "summary": line if s.kind == "message" else step_line("wait", s.config)}
                           for s in engine.steps_of(obj)]
         return d
+
+    image_url = serializers.SerializerMethodField()
+
+    def get_image_url(self, obj):
+        from apps.notifications.images import url
+
+        return url(obj.image, self.context.get("request"))
+
+    def validate_image(self, v):
+        from apps.notifications.images import check_path
+
+        return check_path(v)
 
     def get_audience_clients_detail(self, obj):
         if not obj.simple:

@@ -144,10 +144,53 @@ def test_email_uses_the_gym_brand_and_sign_off(db):
     g.accent_color, g.name, g.instagram = "#DB2777", "Train With Vimal", "instagram.com/trainwithvimal"
     g.save()
     html = render_email("Hi Riya <b>", "Line one\n\nLine two", link="https://twv.example/x")
-    assert "background:#DB2777" in html  # header band and button in the brand colour
+    assert "border-top:4px solid #DB2777" in html and "background:#DB2777" in html  # top line + button: brand colour
     assert "Train With Vimal" in html and "Coach " in html and "Instagram" in html
     assert "<b>" not in html and "&lt;b&gt;" in html  # what an admin types is escaped
     # a very light brand colour gets dark text
     g.accent_color = "#FDE68A"
     g.save()
     assert "color:#0F172A" in render_email("x", "y", link="https://twv.example/x")
+
+
+def _png():
+    import io
+
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    from PIL import Image
+
+    buf = io.BytesIO()
+    Image.new("RGB", (40, 20), (219, 39, 119)).save(buf, "PNG")
+    return SimpleUploadedFile("banner.png", buf.getvalue(), content_type="image/png")
+
+
+def test_message_picture_upload_and_use(admin, trainer, client_user):
+    from apps.notifications.models import MessageTemplate
+
+    assert client_user.post("/api/v1/message-images/", {"image": _png()}, format="multipart").status_code == 403
+    bad = admin.post("/api/v1/message-images/", {"image": _png().__class__("x.png", b"not a picture")},
+                     format="multipart")
+    assert bad.status_code == 400 and "image" in bad.json()["error"]["fields"]
+    r = admin.post("/api/v1/message-images/", {"image": _png()}, format="multipart")
+    assert r.status_code == 201, r.content
+    path = r.json()["path"]
+    assert path.startswith("message-images/") and r.json()["url"]
+    t = MessageTemplate.objects.filter(group="coaching").first()
+    r = admin.patch(f"/api/v1/message-templates/{t.id}/", {"image": path}, format="json")
+    assert r.status_code == 200 and r.json()["image"] == path and r.json()["image_url"]
+    # only an uploaded picture: no other server file
+    for bad in ("../settings.py", "avatars/x.png", "message-images/missing.png"):
+        assert admin.patch(f"/api/v1/message-templates/{t.id}/", {"image": bad}, format="json").status_code == 400
+    # one-page automation keeps it, and its run puts it on the message
+    a = admin.post(URL, _body(audience="all", image=path), format="json")
+    assert a.status_code == 201 and a.json()["image"] == path
+    steps = engine.steps_of(Automation.objects.get(id=a.json()["id"]))
+    assert steps[0].config["image"] == path
+
+
+def test_email_shows_the_picture(db, settings):
+    from apps.notifications.email_html import render_email
+
+    html = render_email("Hi", "Text", image="https://twv.example/media/message-images/a.png")
+    assert '<img src="https://twv.example/media/message-images/a.png"' in html
+    assert "message-images" not in render_email("Hi", "Text", image="javascript:alert(1)")

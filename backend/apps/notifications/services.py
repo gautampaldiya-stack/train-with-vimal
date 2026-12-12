@@ -122,8 +122,9 @@ def send_template(user, key, *, extra=None, channels=None, actor=None, data=None
     push_cfg = tpl.channels.get("push", {})
     title = render(in_app_cfg.get("title") or push_cfg.get("title") or tpl.name, ctx)
     body = render(in_app_cfg.get("body") or push_cfg.get("body") or "", ctx)
+    data = {**(data or {}), **({"image": tpl.image} if tpl.image else {})}  # picture in the email (D-119)
     n = Notification.objects.create(
-        recipient=user, actor=actor, event=f"tpl:{key}", title=title[:140], body=body, data=data or {},
+        recipient=user, actor=actor, event=f"tpl:{key}", title=title[:140], body=body, data=data,
         in_app=Channel.IN_APP in on,
     )
     rendered = {}

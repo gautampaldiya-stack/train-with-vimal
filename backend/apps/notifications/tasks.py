@@ -71,9 +71,12 @@ def send_delivery(self, delivery_id):
             from .email_html import app_link
 
             route = (d.notification.data or {}).get("route", "") if d.notification else ""
+            from .images import url as image_url
+
+            img = image_url((d.notification.data or {}).get("image", "")) if d.notification else ""
             pid = providers.send_email(user.email, d.subject or d.notification.title, d.body,
                                        reply_to=cfg.reply_to_email, sender_name=cfg.sender_name,
-                                       link=app_link(route))
+                                       link=app_link(route), image=img)
             return mark_delivery(d, Delivery.Status.SENT, pid)
         if d.channel == Channel.WHATSAPP:
             if not user.phone:

@@ -72,6 +72,7 @@ class Automation(SoftDeleteModel):
     resend_days = models.PositiveSmallIntegerField(default=0)  # 0 = send once
     audience = models.CharField(max_length=8, choices=Audience.choices, default=Audience.ALL)
     audience_clients = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name="+")
+    image = models.CharField(max_length=200, blank=True, default="")  # picture in the email (D-119)
 
     class Meta:
         ordering = ["name"]
