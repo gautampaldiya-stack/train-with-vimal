@@ -59,6 +59,18 @@ class UserSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = fields
 
+    def to_representation(self, obj):
+        d = super().to_representation(obj)
+        # Never picked a theme: show the gym's default (Settings → Branding, D-119), so a change there reaches
+        # everyone who did not choose their own.
+        if not obj.theme_set:
+            if "_gym_theme" not in self.context:
+                from apps.gym.models import GymSettings
+
+                self.context["_gym_theme"] = GymSettings.load().theme
+            d["theme"] = self.context["_gym_theme"]
+        return d
+
     def get_permissions(self, obj):
         """Trainers: their effective access, so the app shows only what they may open (e.g. Automations)."""
         tp = getattr(obj, "trainer_profile", None) if obj.role == Role.TRAINER else None

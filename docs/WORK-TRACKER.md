@@ -875,6 +875,17 @@ Remaining me ye **abhi code me nahi** hai (`bpm`, `Circuit`, `Swap days`, `Send 
 8. ✅ Water target me ml / L.
 9. ⬜ In admin sheets ko phone width par check karna.
 
+### AF. Vimal ka video: branding + automation (Probid 12 Dec, D-119)
+1. ✅ Brand colour phone app me bhi turant (Apply par sab khule apps, app wapas khulne par bhi).
+2. ✅ Default theme (Light / Dark) sab par jo apna theme nahi chuna: client, trainer, admin; web aur phone.
+3. ✅ Automation time 10:15 / 10:35 jaisa koi bhi minute (dikhe bhi, 5 min ke andar jaye).
+4. ✅ New automation me "Use a saved message" (banaya hua template chunna).
+5. ✅ Template me ek hi text sab channel (Push, Email, WhatsApp, In-app); chahiye to alag.
+6. ✅ Recipients: All trainers, Clients and trainers, Pick people me clients + trainers dono naam ke saath.
+7. ✅ {{gym_name}} = Settings wala gym naam.
+8. ⬜ Phone APK (live) par branding test, deploy ke baad.
+9. ⬜ Flutter debug mode me check (Probid ke PC par).
+
 ## Rollback ka asar
 28 Oct ko `working` ko `develop` (`4ccacdd`) par wapas kiya gaya. D-61 … D-79 ka kaam (logger D-75, rest D-79, activity detail D-69, invite links D-70, meal-plan totals D-71, form config D-68, Progress weeks D-74, dark theme D-78, ...) sirf `/mnt/project-files/backup-oct28/working-before-rollback-d059df1.bundle` me hai. Jo items upar ⬜ hain par pehle bane the, unhe bundle se wapas laya ja sakta hai (Probid ki haan par).
 

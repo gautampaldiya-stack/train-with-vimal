@@ -174,13 +174,13 @@ class DrOpt extends StatelessWidget {
 
 /// "Everyone" row on top of a client pick list: ticks every client shown at once, or clears them (Gautam, 22 Oct).
 /// With a search typed it works on the clients shown.
-Widget drEveryone(Iterable rows, ValueNotifier<Set<String>?> picked, {bool searching = false}) {
+Widget drEveryone(Iterable rows, ValueNotifier<Set<String>?> picked, {bool searching = false, String noun = 'clients'}) {
   final ids = {for (final c in rows) '${(c as Map)['id']}'};
   final all = ids.isNotEmpty && picked.value!.containsAll(ids);
   final n = ids.length;
   return DrOpt(
     title: searching ? 'All shown' : 'Everyone',
-    sub: all ? 'All $n picked · tap to clear' : 'Pick all $n clients at once',
+    sub: all ? 'All $n picked · tap to clear' : 'Pick all $n $noun at once',
     multi: true,
     on: all,
     thumb: const IconTile(AppIcons.clientsAlt, size: 28),

@@ -39,13 +39,13 @@ def test_simple_turn_on_says_what_is_missing(admin):
     r = admin.post(URL + f"{a['id']}/turn-on/")
     assert r.status_code == 400
     probs = r.json()["error"]["fields"]["problems"]
-    assert probs == ["Write the title.", "Pick at least one channel.", "Pick at least one client."]
+    assert probs == ["Write the title.", "Pick at least one channel.", "Pick at least one person."]
 
 
 def test_simple_rules(admin, client_user):
     riya = User.objects.get(email="riya@example.com")
     for bad in ({"channels": ["whatsapp"]}, {"resend_days": 31}, {"body": "x" * 1001},
-                {"audience_clients": [str(User.objects.get(email="aman@trainwithvimal.com").id)]}):
+                {"audience_clients": ["00000000-0000-0000-0000-000000000000"]}):
         r = admin.post(URL, _body(**bad), format="json")
         assert r.status_code == 400, (bad, r.content)
     a = admin.post(URL, _body(), format="json").json()

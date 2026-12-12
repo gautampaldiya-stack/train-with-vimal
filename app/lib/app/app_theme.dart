@@ -10,7 +10,9 @@ import 'services.dart';
 ///   `me.theme`); coach and admin pick it in My profile → Account → Appearance (part 2). Signed out (log in, join,
 ///   reset password) the app follows the phone.
 /// - The brand colour is the admin's (Settings → Branding, `gym/` `accent_color`), on client and staff screens.
-///   It is kept on the device so the app opens in it straight away.
+///   It is kept on the device so the app opens in it straight away, and read again on sign-in, when the app comes
+///   back to the front and when the server says branding was applied (`branding` event, D-119).
+/// - `me.theme` is the person's own pick, or the gym's default theme when they never picked one (server side).
 /// A change swaps the colours in [AppColors] and rebuilds every widget, so no page needs to listen.
 class AppTheme with WidgetsBindingObserver {
   AppTheme._();
@@ -30,8 +32,31 @@ class AppTheme with WidgetsBindingObserver {
       if (hex is String) _brand = parseHex(hex);
     } catch (_) {}
     _apply(rebuild: false);
-    Services.session.addListener(sync);
+    Services.session.addListener(_sessionChanged);
     refreshBrand();
+    // Vimal applied new branding (D-119): every open app (phone, web; client, trainer, admin) takes the colour
+    // and the default theme at once, without a restart.
+    Services.realtime.events.where((e) => e.event == 'branding').listen((e) {
+      setBrand('${e.payload['accent_color'] ?? ''}');
+      if (Services.session.signedIn) Services.session.refreshMe().catchError((_) {});
+    });
+  }
+
+  bool _wasIn = false;
+
+  void _sessionChanged() {
+    final now = Services.session.signedIn;
+    if (now && !_wasIn) refreshBrand(); // just signed in: the colour may have changed meanwhile
+    _wasIn = now;
+    sync();
+  }
+
+  /// Back to the app (the phone kept it open in the background): the branding may have changed meanwhile.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    refreshBrand();
+    if (Services.session.signedIn) Services.session.refreshMe().catchError((_) {});
   }
 
   /// The brand colour from `gym/` (public), saved for the next start.

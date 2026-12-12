@@ -237,7 +237,7 @@ _R = "apps.notifications.reminders."
 CELERY_BEAT_SCHEDULE = {
     # automations
     "automations-due-runs": {"task": "apps.automations.tasks.process_due_runs", "schedule": 60.0},
-    "automations-poll": {"task": "apps.automations.tasks.poll_triggers", "schedule": crontab(minute="*/15")},
+    "automations-poll": {"task": "apps.automations.tasks.poll_triggers", "schedule": crontab(minute="*/5")},
     # client reminders (each checks its own 15-minute window)
     "workout-reminders": {"task": _R + "workout_reminders", "schedule": crontab(minute="*/15")},
     "meal-reminders": {"task": _R + "meal_reminders", "schedule": crontab(minute="*/15")},

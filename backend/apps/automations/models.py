@@ -60,8 +60,10 @@ class Automation(SoftDeleteModel):
     # responded. Old step automations keep `simple=False` and run their steps as before.
     class Audience(models.TextChoices):
         ALL = "all", "All clients"
+        TRAINERS = "trainers", "All trainers"  # D-119: schedule triggers only
+        EVERYONE = "everyone", "Clients and trainers"  # D-119: schedule triggers only
         TRAINER = "trainer", "A trainer's clients"
-        PICK = "pick", "Picked clients"
+        PICK = "pick", "Picked people"  # clients, and (schedule triggers) trainers
 
     simple = models.BooleanField(default=False)
     title = models.CharField(max_length=140, blank=True, default="")

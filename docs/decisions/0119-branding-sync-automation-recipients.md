@@ -1,0 +1,54 @@
+# D-119 · Branding reaches every app at once; automation time to the minute, saved messages, one text for all channels, trainers as recipients
+
+**Date:** 2026-12-12 · **Asked by:** Probid, from Vimal's video ("branding phone me update nahi ho raha, sabse pehle
+sahi karo", "default client theme us browser me bhi apply ho app me", time 10:15 / 10:35, template select, ek hi text
+sab channel me, client + trainer dono ko bhejna).
+
+## 1. Branding (colour + default theme)
+- **Problem:** the app read the brand colour from `gym/` only when it started. A phone keeps the app in the
+  background, so it never saw a new colour. The Default theme only set a *new* client's theme, so changing it did
+  nothing for anyone already signed up.
+- **Now:**
+  - Apply / Reset sends a realtime `branding` event to **every** open app (new WebSocket group `everyone`, joined by
+    every signed-in socket). The app sets the colour and reloads `auth/me` at once: client, trainer and admin, phone
+    and web.
+  - The app also reads `gym/` again on sign-in and whenever it comes back to the front (resume).
+  - `User.theme_set` (migration `accounts 0004`): false = the person never picked a theme, so `auth/me` returns the
+    gym's Default theme. Saving Light / Dark / Like my phone in their own app sets it to true, and their pick stays.
+    The migration marks people whose theme was already different from the gym default as `theme_set` (they chose it).
+  - Settings → Branding label is now **Default theme** (was "Default theme for clients"); the helper line and the
+    Apply toast say it reaches clients, trainers and you.
+- Signed-out pages (log in, join, reset) still follow the phone (D-107).
+
+## 2. Automation time
+- The time picker always saved any minute, but `auClock` showed it rounded to :00 / :30, and the poll ran every 15
+  minutes. Now the exact minute shows (10:35 am) and `poll_triggers` runs every 5 minutes with a 5-minute window, so a
+  message goes at most 4 minutes late. The slow scans (no activity, missed check-in / workouts, streak, flat weight)
+  still run only every 15 minutes. The old step builder's half-hour stepper is unchanged.
+
+## 3. Saved message in a new automation
+- Message card: **Use a saved message** dropdown (Your messages first, then Built-in; Access and Team groups left out).
+  Picking one copies its title, text and on-channels into the automation (toast with Undo); it can still be edited
+  there. A copy, not a link: editing the template later does not change the automation. Trainers (no access to
+  Emails & alerts) do not see the dropdown.
+
+## 4. One text for every channel; trainers as recipients
+- Emails & alerts editor: **Same text on every channel** switch. On by default when the channels that are on
+  already say the same thing (a new message has none yet). On = typing once fills Push, Email, WhatsApp and In-app
+  (title = email subject). The limit is the shortest one of the channels that are on (Push 120). Off = each channel
+  its own text, as before.
+- One-page automation **Who gets it**: All clients · **All trainers** · **Clients and trainers** · A trainer's
+  clients · **Pick people** (trainers listed first with "Trainer", clients with "Client · <coach>"). Trainers include
+  Vimal (he coaches too). Audience values `trainers`, `everyone` (migration `automations 0004`); picked people may be
+  trainers. Only the admin can send to trainers.
+- Trainers get it **only with Every day, Every week or On a date** (the other triggers are about one client). The
+  page shows a warning and Turn on refuses otherwise. The "send again" is skipped for staff (nothing to respond with).
+  `{{coach_name}}` for a trainer is their own name.
+- `{{gym_name}}` is now Settings → Gym profile name (was the fixed app name).
+
+## Checked
+- Backend: full suite green; new `tests/test_d119_branding_automation.py`.
+- Browser (release build): admin Apply pink + Dark → client 390 and trainer 1024 changed live without reload; reload
+  keeps it. Automation: 10:35 picked and shown, saved message filled, Pick people with trainers saved; 390, 600, 768,
+  1024, 1280. Template editor same text 1280 and built-in (different texts, switch off) 390.
+- Not checked: Flutter debug mode, the phone APK (needs Probid's PC build against the live server after a deploy).

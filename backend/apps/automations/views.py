@@ -139,8 +139,9 @@ class AutomationSerializer(serializers.ModelSerializer):
     trigger_line = serializers.SerializerMethodField()
     counts = serializers.SerializerMethodField()
     scope_trainer_name = serializers.SerializerMethodField()
+    # picked people: clients, and trainers too (D-119, schedule triggers only)
     audience_clients = serializers.PrimaryKeyRelatedField(many=True, required=False, queryset=User.objects.filter(
-        role="client"))
+        role__in=("client", "trainer", "admin")))
     audience_clients_detail = serializers.SerializerMethodField()
 
     class Meta:
@@ -164,8 +165,8 @@ class AutomationSerializer(serializers.ModelSerializer):
     def get_audience_clients_detail(self, obj):
         if not obj.simple:
             return []
-        return [{"id": str(u.id), "full_name": u.full_name, "initials": u.initials, "avatar_color": u.avatar_color}
-                for u in obj.audience_clients.all().order_by("full_name")]
+        return [{"id": str(u.id), "full_name": u.full_name, "initials": u.initials, "avatar_color": u.avatar_color,
+                 "role": u.role} for u in obj.audience_clients.all().order_by("full_name")]
 
     def validate_title(self, v):
         return " ".join(v.split())[:140]
@@ -186,15 +187,30 @@ class AutomationSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Up to 30 days.")
         return v
 
+    def _is_admin(self):
+        req = self.context.get("request")
+        return req is None or getattr(req.user, "role", "") == "admin"
+
+    def validate_audience(self, v):
+        if v in engine.STAFF_AUDIENCES and not self._is_admin():
+            raise serializers.ValidationError("Only the admin can send to trainers.")
+        return v
+
     def validate_audience_clients(self, v):
         if len(v) > 500:
-            raise serializers.ValidationError("Up to 500 clients.")
+            raise serializers.ValidationError("Up to 500 people.")
         from apps.clients.services import visible_clients
 
+        staff = [u for u in v if u.role in ("trainer", "admin")]
+        if staff and not self._is_admin():
+            raise serializers.ValidationError("Only the admin can send to trainers.")
+        if any(u.status != "active" for u in staff):
+            raise serializers.ValidationError("Pick active trainers.")
         req = self.context.get("request")
-        if req is not None:
-            ok = set(visible_clients(req.user).filter(id__in=[u.id for u in v]).values_list("id", flat=True))
-            if any(u.id not in ok for u in v):
+        clients = [u for u in v if u.role == "client"]
+        if req is not None and clients:
+            ok = set(visible_clients(req.user).filter(id__in=[u.id for u in clients]).values_list("id", flat=True))
+            if any(u.id not in ok for u in clients):
                 raise serializers.ValidationError("Pick your own clients.")
         return v
 

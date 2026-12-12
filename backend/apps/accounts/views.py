@@ -133,7 +133,8 @@ class MeView(generics.RetrieveUpdateAPIView):
         new_email = serializer.validated_data.pop("email", None)
         height = serializer.validated_data.pop("height_cm", ...)
         before = {k: getattr(user, k) for k in serializer.validated_data}
-        serializer.save()
+        # Light / Dark / Like my phone saved by the person: from now on it is theirs, not the gym default (D-119)
+        serializer.save(**({"theme_set": True} if "theme" in serializer.validated_data else {}))
         extra = []
         if height is not ... and user.is_client:
             cp = user.client_profile

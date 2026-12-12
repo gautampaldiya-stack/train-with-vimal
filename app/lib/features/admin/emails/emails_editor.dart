@@ -33,6 +33,7 @@ Map<String, Map<String, dynamic>> emCopy(Map? m) => {
 class _Ed extends ChangeNotifier {
   _Ed(this.tpl) : chans = emCopy(tpl['channels'] as Map?) {
     ch = chans['push']!['on'] == true ? 'push' : emChannels.firstWhere((c) => chans[c]!['on'] == true, orElse: () => 'email');
+    same = _allSame();
     headF.addListener(() => headF.hasFocus ? lastHead = true : null);
     bodyF.addListener(() => bodyF.hasFocus ? lastHead = false : null);
     fill();
@@ -47,6 +48,43 @@ class _Ed extends ChangeNotifier {
   final headF = FocusNode(), bodyF = FocusNode();
 
   Map<String, dynamic> get cur => chans[ch]!;
+
+  /// One text for every channel (Probid / Vimal 12 Dec 2026: "ek baar daalo, sab me same"). On by default when the
+  /// channels that are on already say the same thing (a new message has none yet); off = each channel its own.
+  late bool same;
+
+  bool _allSame() {
+    final on = [for (final c in emChannels) if (chans[c]!['on'] == true) c];
+    if (on.isEmpty) return true;
+    final b = '${chans[on.first]!['body']}'.trim();
+    final heads = {for (final c in on) if (c != 'whatsapp') '${chans[c]![emHeadKey(c)]}'.trim()};
+    return on.every((c) => '${chans[c]!['body']}'.trim() == b) && heads.length <= 1;
+  }
+
+  /// The channels the shared text is for: the ones that are on (all of them while none is).
+  List<String> get onChannels {
+    final on = [for (final c in emChannels) if (chans[c]!['on'] == true) c];
+    return on.isEmpty ? emChannels : on;
+  }
+
+  /// With one text, the shortest limit of the channels that are on (Push allows 120).
+  int get bodyLimit => same ? onChannels.map((c) => emBodyLimit[c]!).reduce((a, b) => a < b ? a : b) : emBodyLimit[ch]!;
+
+  void setSame(bool v) {
+    same = v;
+    if (v) {
+      // the text on screen goes to every channel (WhatsApp has no title: Push's title then)
+      final body = '${cur['body'] ?? ''}';
+      final head = ch == 'whatsapp' ? '${chans['push']!['title'] ?? ''}' : '${cur[emHeadKey(ch)] ?? ''}';
+      for (final c in emChannels) {
+        chans[c]!['body'] = body;
+        if (c != 'whatsapp') chans[c]![emHeadKey(c)] = head;
+      }
+    }
+    dirty = true;
+    headErr = bodyErr = null;
+    notifyListeners();
+  }
 
   void touch() => notifyListeners();
 
@@ -63,6 +101,15 @@ class _Ed extends ChangeNotifier {
   }
 
   void edit(String field, String v) {
+    if (same) {
+      for (final c in emChannels) {
+        if (field == 'body') {
+          chans[c]!['body'] = v;
+        } else if (c != 'whatsapp') {
+          chans[c]![emHeadKey(c)] = v;
+        }
+      }
+    }
     cur[field] = v;
     dirty = true;
     if (field == 'body') {
@@ -101,6 +148,11 @@ Future<void> showTemplateEditor(BuildContext context, Map tpl, Map settings, {re
   Future<void> save(BuildContext ctx) async {
     if (!emChannels.any((c) => ed.chans[c]!['on'] == true)) {
       showToast(ctx, 'Keep one channel on', sub: 'A message needs at least one', kind: ToastKind.err);
+      return;
+    }
+    if (ed.same && '${ed.cur['body']}'.length > ed.bodyLimit) {
+      ed.bodyErr = 'Keep it under ${ed.bodyLimit} characters (Push is short), or turn off "Same text on every channel".';
+      ed.touch();
       return;
     }
     for (final c in emChannels) {
@@ -195,7 +247,7 @@ class _EdBody extends StatelessWidget {
     final ch = ed.ch;
     final head = ed.lastHead && ch != 'whatsapp';
     final ctl = head ? ed.headC : ed.bodyC;
-    final limit = head ? emSubjectLimit : emBodyLimit[ch]!;
+    final limit = head ? emSubjectLimit : ed.bodyLimit;
     final add = '{{$v}}';
     final t = ctl.text, s = ctl.selection;
     final at = s.isValid ? s.start : t.length, end = s.isValid ? s.end : t.length;
@@ -222,11 +274,19 @@ class _EdBody extends StatelessWidget {
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
             const SizedBox(height: 2),
             if (ed.tpl['on'] == false) const FmNote(AppIcons.info, 'This message is off, so the app does not send it. Turn it on in the list.'),
-            // Channels: one chip a channel with its on / off dot. Each channel has its own words.
+            // Channels: one chip a channel with its on / off dot. One text for all, or each channel its own.
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
               Text('Channels', style: AppText.label),
               Wrap(spacing: 8, runSpacing: 8, children: [for (final x in emChannels) _chip(x)]),
             ]),
+            DrSwitch(
+              title: 'Same text on every channel',
+              sub: ed.same
+                  ? 'Write it once: every channel that is on sends this text.${ed.onChannels.contains('push') ? ' Push allows ${emBodyLimit['push']} characters.' : ''}'
+                  : 'Each channel has its own text. Pick a channel above to write it.',
+              value: ed.same,
+              onChanged: ed.setSame,
+            ),
             DrSwitch(
               title: 'Send by $label',
               sub: on ? 'This message goes out by $label.' : 'Off: not sent by $label.',
@@ -258,10 +318,10 @@ class _EdBody extends StatelessWidget {
                   maxLines: 10,
                   minLines: 4,
                   keyboard: TextInputType.multiline,
-                  formatters: [LengthLimitingTextInputFormatter(emBodyLimit[ch])],
+                  formatters: [LengthLimitingTextInputFormatter(ed.bodyLimit)],
                   onChanged: (v) => ed.edit('body', v),
                 ),
-                '${ed.bodyC.text.length} / ${emBodyLimit[ch]}',
+                '${ed.bodyC.text.length} / ${ed.bodyLimit}',
                 ed.bodyErr,
               ),
               Transform.translate(

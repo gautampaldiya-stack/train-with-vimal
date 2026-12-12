@@ -2,11 +2,16 @@
 
 Updated with every push, so anyone (another Claude session, local Claude Code, a developer) can pick up from here.
 
-**Last updated:** 2026-12-11 · branch `working`
+**Last updated:** 2026-12-12 · branch `working`
 
 **Full list of done / remaining work: [../WORK-TRACKER.md](../WORK-TRACKER.md)** (update it with every push).
 
 ## Done
+- 2026-12-12: D-119 branding Apply reaches every open app at once (realtime `branding` + on resume), Default theme
+  for everyone who never picked one (`User.theme_set`), automation time to the minute (poll every 5 min), "Use a
+  saved message" in a new automation, "Same text on every channel" in Emails & alerts, automation recipients All
+  trainers / Clients and trainers / Pick people (schedule triggers only), {{gym_name}} = gym name. Migrations
+  accounts 0004, automations 0004 (run on deploy). Phone APK test after deploy still open.
 - 2026-12-11: D-118 coach swaps days of this or a later week (before / after preview), toggles ask to confirm, new
   clients start with check-ins off, water target ml / L, Import list with the client's plans, This week loading.
   No migration.

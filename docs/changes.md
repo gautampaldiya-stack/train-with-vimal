@@ -12,6 +12,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+### 2026-12-12 · Branding sab apps me turant, automation time / template / recipients (D-119)
+- **Pehle:** Brand colour app sirf start hote waqt leta tha (phone background me rehta to purana colour). Default theme sirf naye client par lagta tha. Automation time 10:15 / 10:35 save hota par :00 / :30 dikhta, aur 15 min ke gap par chalta. Automation me saved template chunne ka option nahi. Template me har channel ka text alag-alag likhna padta. Recipients sirf clients. {{gym_name}} fixed app naam.
+- **Ab:** Apply / Reset par sab khule apps (client, trainer, admin; phone, web) turant naya colour + default theme (realtime `branding`), app wapas khulne par bhi check. Jisne apna theme nahi chuna wo Default theme dekhta hai (`User.theme_set`). Time exact minute, 5 min ke andar bhejta hai. New automation me "Use a saved message". Template editor me "Same text on every channel". Who gets it: All trainers, Clients and trainers, Pick people (trainers bhi), sirf Every day / Every week / On a date par. {{gym_name}} = Gym profile naam.
+- **Kyun:** Probid 12 Dec (Vimal ka video).
+- **Updated:** backend accounts (model, migration 0004, serializers, views), gym/views, notifications (consumers, realtime, rendering), automations (engine, models, views, migration 0004), settings base (poll */5); tests test_d119_branding_automation.py, test_automation_simple.py, test_automations_builder.py · app app_theme, admin/settings, admin/automations (simple screen, common), admin/emails/emails_editor, cp_content_drawers `drEveryone` · Decision D-119
+
 ### 2026-12-11 · Coach: aage ke week me swap, toggle par confirmation, water ml / L (D-118)
 - **Pehle:** Coach sirf isi week ke do din swap kar sakta tha; sheet me bas "Pick two days" likha tha. "What client sees" toggle turant save hota tha aur naye client par plan ke hisaab se on rehta tha. Water target sirf ml me. Import from a plan me sirf library ke plan. This week card load hote waqt khali.
 - **Ab:** Swap days me ‹ › se is week ya aage ka week (8 week tak); upar do box "First day" aur "Swap with" me abhi kya hai aur swap ke baad kya hoga. Toggle badalne se pehle confirmation; naye client par Daily aur Weekly check-in OFF (purane client waise hi). Water target me ml / L. Import list me pehle "This client's plans", phir Library (archived bhi). This week card me loading skeleton aur "Try again".

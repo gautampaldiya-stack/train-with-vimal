@@ -48,7 +48,8 @@ class _AutomationSimpleScreenState extends State<AutomationSimpleScreen> {
   bool loading = true, saving = false, dirty = false;
   ApiError? error;
 
-  List<Map> forms = [], trainers = [], clients = [];
+  List<Map> forms = [], trainers = [], clients = [], templates = [];
+  String tplName = ''; // the saved message the title / text came from (D-119)
   final name = TextEditingController(), title = TextEditingController(), body = TextEditingController();
   final picked = ValueNotifier<Set<String>?>(<String>{});
   final q = ValueNotifier('');
@@ -86,6 +87,8 @@ class _AutomationSimpleScreenState extends State<AutomationSimpleScreen> {
         Services.api.get<Map>('forms/', query: {'page_size': '100'}),
         Services.api.get<Map>('trainers/', query: {'page_size': '100'}),
         Services.api.get<Map>('clients/send-notification/'),
+        // Emails & alerts messages to start from (admin only: a trainer simply has none to pick)
+        Services.api.get<List>('message-templates/').then<Object>((v) => v, onError: (_) => const <Object>[]),
         if (!isNew && widget.data == null) Services.api.get<Map>('automations/$_id/'),
       ]);
       if (!mounted) return;
@@ -93,7 +96,11 @@ class _AutomationSimpleScreenState extends State<AutomationSimpleScreen> {
         forms = [for (final f in ((r[0] as Map)['results'] as List?) ?? const []) if ((f as Map)['status'] == 'published') f];
         trainers = [for (final t in ((r[1] as Map)['results'] as List?) ?? const []) if ((t as Map)['status'] == 'active') t];
         clients = [for (final c in ((r[2] as Map)['clients'] as List?) ?? const []) c as Map];
-        if (!isNew) _fill(widget.data ?? r[3] as Map);
+        templates = [
+          for (final t in r[3] as List)
+            if (!const {'access', 'team'}.contains((t as Map)['group'])) t,
+        ]..sort((a, b) => (a['is_custom'] == true ? 0 : 1).compareTo(b['is_custom'] == true ? 0 : 1));
+        if (!isNew) _fill(widget.data ?? r[4] as Map);
         loading = false;
       });
     } on ApiError catch (e) {
@@ -121,7 +128,11 @@ class _AutomationSimpleScreenState extends State<AutomationSimpleScreen> {
     picked.value = {for (final c in (d['audience_clients_detail'] as List?) ?? const []) '${(c as Map)['id']}'};
     // a picked client the coach can no longer see still shows, so saving does not drop them silently
     for (final c in (d['audience_clients_detail'] as List?) ?? const []) {
-      if (!clients.any((x) => '${x['id']}' == '${(c as Map)['id']}')) clients = [...clients, c as Map];
+      if (const {'trainer', 'admin'}.contains((c as Map)['role'])) {
+        if (!trainers.any((x) => '${x['id']}' == '${c['id']}')) trainers = [...trainers, c];
+      } else if (!clients.any((x) => '${x['id']}' == '${c['id']}')) {
+        clients = [...clients, c];
+      }
     }
   }
 
@@ -135,9 +146,16 @@ class _AutomationSimpleScreenState extends State<AutomationSimpleScreen> {
 
   String get _who => switch (audience) {
         'trainer' => trainerName.isEmpty ? 'a trainer’s clients' : '$trainerName’s clients',
-        'pick' => plural(picked.value!.length, 'picked client'),
+        'pick' => plural(picked.value!.length, 'picked person', 'picked people'),
+        'trainers' => 'all trainers',
+        'everyone' => 'all clients and trainers',
         _ => 'all clients',
       };
+
+  /// Trainers in the audience: they only get schedule messages (server `SCHEDULE_TRIGGERS`).
+  bool get _staffIn =>
+      audience == 'trainers' || audience == 'everyone' || (audience == 'pick' && trainers.any((t) => picked.value!.contains('${t['id']}')));
+  static const _schedule = {'every_day', 'every_week', 'on_date'};
 
   String get _plain {
     final ch = [for (final c in _chans) if (channels.contains(c.$1)) c.$2];
@@ -413,23 +431,50 @@ class _AutomationSimpleScreenState extends State<AutomationSimpleScreen> {
   // ─────────────────────────────── Who
 
   Widget _whoCard() {
-    final n = clients.length;
-    return _card('Who gets it', 'Only active clients get it.', [
+    final n = clients.length, nt = trainers.length;
+    final admin = Services.session.me?.role == Role.admin; // only the admin sends to trainers
+    // Pick people: clients and (admin) trainers in one list, both with their names (Probid 12 Dec 2026)
+    final people = [
+      if (admin) for (final t in trainers) {...t, 'role': 'trainer'},
+      ...clients,
+    ];
+    return _card('Who gets it', admin ? 'Only active people get it.' : 'Only active clients get it.', [
       DrOpts([
-      DrOpt(title: 'All clients', sub: plural(n, 'active client'), on: audience == 'all', onTap: () => _edit(() => audience = 'all')),
-      DrOpt(
-        title: 'A trainer’s clients',
-        sub: audience == 'trainer' && trainerName.isNotEmpty ? trainerName : 'Pick the trainer',
-        on: audience == 'trainer',
-        onTap: () => _edit(() => audience = 'trainer'),
-      ),
-      DrOpt(
-        title: 'Pick clients',
-        sub: picked.value!.isEmpty ? 'Choose who gets it' : '${plural(picked.value!.length, 'client')} picked',
-        on: audience == 'pick',
-        onTap: () => _edit(() => audience = 'pick'),
-      ),
+        DrOpt(title: 'All clients', sub: plural(n, 'active client'), on: audience == 'all', onTap: () => _edit(() => audience = 'all')),
+        if (admin) ...[
+          DrOpt(title: 'All trainers', sub: plural(nt, 'active trainer'), on: audience == 'trainers', onTap: () => _edit(() => audience = 'trainers')),
+          DrOpt(
+            title: 'Clients and trainers',
+            sub: '${plural(n, 'client')} + ${plural(nt, 'trainer')}',
+            on: audience == 'everyone',
+            onTap: () => _edit(() => audience = 'everyone'),
+          ),
+        ],
+        DrOpt(
+          title: 'A trainer’s clients',
+          sub: audience == 'trainer' && trainerName.isNotEmpty ? trainerName : 'Pick the trainer',
+          on: audience == 'trainer',
+          onTap: () => _edit(() => audience = 'trainer'),
+        ),
+        DrOpt(
+          title: admin ? 'Pick people' : 'Pick clients',
+          sub: picked.value!.isEmpty ? 'Choose who gets it' : '${plural(picked.value!.length, admin ? 'person' : 'client', admin ? 'people' : null)} picked',
+          on: audience == 'pick',
+          onTap: () => _edit(() => audience = 'pick'),
+        ),
       ]),
+      if (_staffIn && !_schedule.contains(trigger))
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(color: AppColors.warnBg, borderRadius: AppRadius.all(10)),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
+            Padding(padding: const EdgeInsets.only(top: 1), child: AppIcon(AppIcons.info, size: 15, color: AppColors.warnText)),
+            Expanded(
+              child: Text('Trainers get it only with Every day, Every week or On a date. Pick one of those in When to send, or send it to clients only.',
+                  style: AppText.s(12.5, W.w5, color: AppColors.warnText, h: 1.4)),
+            ),
+          ]),
+        ),
       if (audience == 'trainer')
         drField(
           'Trainer',
@@ -445,20 +490,21 @@ class _AutomationSimpleScreenState extends State<AutomationSimpleScreen> {
         ListenableBuilder(
           listenable: Listenable.merge([picked, q]),
           builder: (context, _) {
-            final rows = clients.where((c) => q.value.isEmpty || '${c['full_name']}'.toLowerCase().contains(q.value)).toList();
+            final rows = people.where((c) => q.value.isEmpty || '${c['full_name']}'.toLowerCase().contains(q.value)).toList();
             return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
-              AppSearchField(placeholder: 'Search clients', icon: AppIcons.search, onChanged: (v) => q.value = v.trim().toLowerCase()),
+              AppSearchField(placeholder: admin ? 'Search clients and trainers' : 'Search clients', icon: AppIcons.search, onChanged: (v) => q.value = v.trim().toLowerCase()),
               if (rows.isEmpty)
-                Text(n == 0 ? 'There are no active clients yet.' : 'No client matches.', style: AppText.s(13, W.w5, color: AppColors.muted))
+                Text(people.isEmpty ? 'There is nobody active yet.' : 'Nobody matches.', style: AppText.s(13, W.w5, color: AppColors.muted))
               else
                 DrScrollList(rows: 5, [
-                  if (rows.length > 1) drEveryone(rows, picked, searching: q.value.isNotEmpty),
+                  if (rows.length > 1) drEveryone(rows, picked, searching: q.value.isNotEmpty, noun: admin ? 'people' : 'clients'),
                   for (final c in rows)
                     () {
                       final id = '${c['id']}', sel = picked.value!.contains(id);
+                      final coach = c['role'] == 'trainer';
                       return DrOpt(
                         title: '${c['full_name']}',
-                        sub: '${c['trainer'] ?? ''}'.isEmpty ? null : '${c['trainer']}',
+                        sub: coach ? 'Trainer' : ('${c['trainer'] ?? ''}'.isEmpty ? 'Client' : 'Client · ${c['trainer']}'),
                         multi: true,
                         on: sel,
                         thumb: AppAvatar('${c['full_name']}', size: 28, initials: '${c['initials'] ?? ''}', colors: AppColors.avatarCode('${c['avatar_color'] ?? 'c1'}')),
@@ -486,7 +532,57 @@ class _AutomationSimpleScreenState extends State<AutomationSimpleScreen> {
 
   TextEditingController? _lastFocus;
 
-  Widget _message(bool phone) => _card('Message', 'Write it here. The parts in {{ }} are filled in for each client.', [
+  /// A saved message (Emails & alerts) fills the title, the text and its channels; it can still be changed here.
+  void _useTemplate(Map t) {
+    final ch = (t['channels'] as Map?) ?? const {};
+    String pick(List<String> order, String key) {
+      for (final c in order) {
+        final v = '${(ch[c] as Map?)?[key] ?? ''}'.trim();
+        if (v.isNotEmpty) return v;
+      }
+      return '';
+    }
+
+    final was = (title.text, body.text, {...channels}, tplName);
+    final head = pick(['push', 'in_app'], 'title').isNotEmpty ? pick(['push', 'in_app'], 'title') : pick(['email'], 'subject');
+    final text = pick(['in_app', 'push', 'email', 'whatsapp'], 'body');
+    final on = {for (final c in _chans) if ((ch[c.$1] as Map?)?['on'] == true) c.$1};
+    _edit(() {
+      title.text = head.length > _titleMax ? head.substring(0, _titleMax) : head;
+      body.text = text.length > _bodyMax ? text.substring(0, _bodyMax) : text;
+      if (on.isNotEmpty) channels = on;
+      tplName = '${t['name']}';
+      errs = {...errs, 'title': null, 'body': null, 'channels': null};
+    });
+    showToast(context, 'Message filled in', sub: 'From ${t['name']} · you can still change it here', action: 'Undo', onAction: () {
+      if (!mounted) return;
+      _edit(() {
+        title.text = was.$1;
+        body.text = was.$2;
+        channels = was.$3;
+        tplName = was.$4;
+      });
+    });
+  }
+
+  Widget _savedPick() => drField(
+        'Use a saved message',
+        AppSelect(
+          tplName.isEmpty ? 'Pick a message from Emails & alerts' : tplName,
+          icon: AppIcons.mail,
+          entries: [
+            if (templates.any((t) => t['is_custom'] == true)) const MenuEntry.header('Your messages'),
+            for (final t in templates.where((t) => t['is_custom'] == true))
+              MenuEntry('${t['name']}', icon: AppIcons.mail, selected: '${t['name']}' == tplName, onTap: () => _useTemplate(t)),
+            if (templates.any((t) => t['is_custom'] != true)) const MenuEntry.header('Built-in'),
+            for (final t in templates.where((t) => t['is_custom'] != true))
+              MenuEntry('${t['name']}', icon: AppIcons.mail, selected: '${t['name']}' == tplName, onTap: () => _useTemplate(t)),
+          ],
+        ),
+      );
+
+  Widget _message(bool phone) => _card('Message', 'Write it here, or start from a saved message. The parts in {{ }} are filled in for each person.', [
+        if (templates.isNotEmpty) _savedPick(),
         Focus(
           onFocusChange: (f) => f ? _lastFocus = title : null,
           child: AppTextField(
@@ -653,7 +749,8 @@ class _AutomationSimpleScreenState extends State<AutomationSimpleScreen> {
         problems = probs;
         errs = {for (final k in ['name', 'title', 'body', 'channels', 'trigger_config', 'audience_clients']) k: e.fields[k]?.first};
       });
-      if (probs.isEmpty && errs.values.every((v) => v == null)) showToast(context, 'Could not save', sub: e.message, kind: ToastKind.err);
+      final shown = ['name', 'title', 'body', 'channels'].any((k) => errs[k] != null);
+      if (probs.isEmpty && !shown) showToast(context, 'Could not save', sub: errs['audience_clients'] ?? errs['trigger_config'] ?? e.message, kind: ToastKind.err);
       if (probs.isNotEmpty && !isNew && mounted) setState(() => status = 'draft');
     }
   }

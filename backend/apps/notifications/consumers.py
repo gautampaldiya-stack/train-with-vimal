@@ -3,7 +3,7 @@ import json
 from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 
-from .realtime import group_name
+from .realtime import EVERYONE, group_name
 
 
 class NotificationConsumer(AsyncJsonWebsocketConsumer):
@@ -12,6 +12,7 @@ class NotificationConsumer(AsyncJsonWebsocketConsumer):
     Server → app:  {"event": "notification", "payload": {...}}   new bell item / toast
                    {"event": "unread", "payload": {"count": 3}}
                    {"event": "<other>", "payload": {...}}        e.g. checkin_submitted, approval_waiting
+                   {"event": "branding", "payload": {"accent_color", "theme"}}  to everyone (D-119)
     App → server:  {"action": "ping"}  → {"event": "pong"}
     """
 
@@ -22,12 +23,14 @@ class NotificationConsumer(AsyncJsonWebsocketConsumer):
             return
         self.group = group_name(user.id)
         await self.channel_layer.group_add(self.group, self.channel_name)
+        await self.channel_layer.group_add(EVERYONE, self.channel_name)
         await self.accept()
         await self.send_json({"event": "unread", "payload": {"count": await self._unread(user)}})
 
     async def disconnect(self, code):
         if hasattr(self, "group"):
             await self.channel_layer.group_discard(self.group, self.channel_name)
+            await self.channel_layer.group_discard(EVERYONE, self.channel_name)
 
     async def receive_json(self, content, **kwargs):
         if content.get("action") == "ping":

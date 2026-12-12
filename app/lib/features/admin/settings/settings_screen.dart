@@ -440,7 +440,8 @@ class _BrandingTabState extends State<_BrandingTab> {
         applying = false;
       });
       AppTheme.instance.setBrand('${r['accent_color'] ?? Brand.hex}');
-      showToast(context, 'Branding applied', sub: 'Clients see it next time they open the app');
+      Services.session.refreshMe().catchError((_) {}); // the default theme, if you never picked your own (D-119)
+      showToast(context, 'Branding applied', sub: 'Every open app shows it now: clients, trainers and you');
     } on ApiError catch (e) {
       if (!mounted) return;
       setState(() => applying = false);
@@ -454,6 +455,7 @@ class _BrandingTabState extends State<_BrandingTab> {
       if (!mounted) return;
       setState(() => _take(r));
       AppTheme.instance.setBrand(Brand.hex);
+      Services.session.refreshMe().catchError((_) {});
       showToast(context, 'Branding reset', sub: 'Blue and light theme');
     } on ApiError catch (e) {
       if (mounted) showToast(context, 'Could not reset', sub: e.message, kind: ToastKind.err);
@@ -588,7 +590,7 @@ class _BrandingTabState extends State<_BrandingTab> {
               style: AppText.s(12, hexErr == null ? W.w5 : W.w6, color: hexErr == null ? AppColors.muted : AppColors.badText)),
         ]),
         Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 6, children: [
-          Text('Default theme for clients', style: AppText.label),
+          Text('Default theme', style: AppText.label),
           SegmentedTabs<String>(
             items: const [TabItem('light', 'Light'), TabItem('dark', 'Dark'), TabItem('system', 'Match phone')],
             value: theme,
@@ -597,7 +599,9 @@ class _BrandingTabState extends State<_BrandingTab> {
             },
           ),
           Text(
-            theme == 'system' ? 'The app follows each client’s phone setting. Clients can still pick their own.' : 'Clients start in $theme mode and can change it in their app.',
+            theme == 'system'
+                ? 'The app follows each person’s phone setting: clients, trainers and you. Anyone can still pick their own.'
+                : 'Clients, trainers and you see $theme mode, unless someone picked their own in their app.',
             style: AppText.s(12, W.w5, color: AppColors.muted, h: 1.45),
           ),
         ]),

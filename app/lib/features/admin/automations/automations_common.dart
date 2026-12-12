@@ -274,10 +274,12 @@ int auSlot(Object? hhmm) {
 
 String auHhmm(int slot) => '${(slot ~/ 2).toString().padLeft(2, '0')}:${slot.isOdd ? '30' : '00'}';
 
-/// "9:00 am" (`fmtT` on the board).
+/// "9:00 am", "10:35 am" (`fmtT` on the board). The exact minute: the time picker saves any minute (Probid
+/// 12 Dec 2026: 10:15 showed as 10:00).
 String auClock(Object? hhmm) {
-  final s = auSlot(hhmm), h = s ~/ 2;
-  return '${h % 12 == 0 ? 12 : h % 12}:${s.isOdd ? '30' : '00'} ${h < 12 ? 'am' : 'pm'}';
+  final p = '${hhmm ?? '09:00'}'.split(':');
+  final h = (int.tryParse(p.first) ?? 9).clamp(0, 23), m = (p.length > 1 ? int.tryParse(p[1]) ?? 0 : 0).clamp(0, 59);
+  return '${h % 12 == 0 ? 12 : h % 12}:${m.toString().padLeft(2, '0')} ${h < 12 ? 'am' : 'pm'}';
 }
 
 const auWeekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];

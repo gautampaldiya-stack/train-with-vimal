@@ -76,7 +76,7 @@ def test_package_ending_waits_for_its_time(db):
     a = Automation.objects.get(name="Renewal reminder")
     a.trigger_config = {"days_before": 7, "time": "18:00"}
     a.save()
-    morning = timezone.localtime().replace(hour=9, minute=5)
+    morning = timezone.localtime().replace(hour=9, minute=3)  # within the 5-minute window (D-119)
     assert list(engine.candidates(a, morning)) == []
 
 
@@ -93,7 +93,7 @@ def test_package_starts_and_ends_follow_the_package_dates(db):
     today = timezone.localdate()
     p = _package(client, today + timedelta(days=2))
     _package(client, today, state="draft")  # a draft never fires
-    now = timezone.localtime().replace(hour=9, minute=5)
+    now = timezone.localtime().replace(hour=9, minute=3)  # within the 5-minute window (D-119)
     starts = Automation.objects.create(name="Welcome to the package", trigger="package_starts",
                                        trigger_config={"days_before": 2, "time": "09:00"})
     assert list(engine.candidates(starts, now)) == [(client, f"pkstart:{p.id}")]

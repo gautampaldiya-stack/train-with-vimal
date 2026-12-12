@@ -93,6 +93,16 @@ class BrandingView(APIView):
         return Response(BrandingSerializer(g, context={"request": request}).data)
 
 
+def _tell_everyone(g):
+    """Open apps (phone, web; client, trainer, admin) take the new colour and default theme at once (D-119)."""
+    from django.db import transaction
+
+    from apps.notifications.realtime import send_to_everyone
+
+    payload = {"accent_color": g.accent_color, "theme": g.theme}
+    transaction.on_commit(lambda: send_to_everyone("branding", payload))
+
+
 class BrandingApplyView(APIView):
     permission_classes = [IsAdmin]
 
@@ -104,6 +114,7 @@ class BrandingApplyView(APIView):
         g.branding_applied_at = timezone.now()
         g.save()
         activity_log("applied new branding", "system", actor=request.user)
+        _tell_everyone(g)
         return Response(BrandingSerializer(g, context={"request": request}).data)
 
 
@@ -118,6 +129,7 @@ class BrandingResetView(APIView):
         g.branding_applied_at = timezone.now()
         g.save()
         activity_log("reset the branding", "system", actor=request.user)
+        _tell_everyone(g)
         return Response(BrandingSerializer(g, context={"request": request}).data)
 
 

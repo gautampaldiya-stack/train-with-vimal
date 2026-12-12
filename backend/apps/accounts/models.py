@@ -99,6 +99,9 @@ class User(AbstractBaseUser, PermissionsMixin):
     week_start = models.CharField(max_length=3, choices=[("mon", "Monday"), ("sun", "Sunday")], default="mon")
     theme = models.CharField(max_length=6, choices=[("light", "Light"), ("dark", "Dark"), ("system", "Like my phone")],
                              default="light")
+    # False = the person never picked a theme: they follow Settings → Branding → Default theme (Probid 12 Dec 2026,
+    # D-119). Saving Light / Dark / Like my phone on their own sets it.
+    theme_set = models.BooleanField(default=False)
     share_photos = models.BooleanField(default=True)  # off = new progress / check-in photos stay hidden from staff
     usage_data = models.BooleanField(default=False)  # anonymous usage data, never logs
 

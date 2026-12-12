@@ -22,11 +22,31 @@ from .models import EVENT_TRIGGERS, HIDDEN_TRIGGERS, Automation, AutomationRun, 
 log = logging.getLogger(__name__)
 User = get_user_model()
 
-POLL_MINUTES = 15
+POLL_MINUTES = 5  # any minute works (Probid 12 Dec 2026: 10:15, 10:35): at most 5 minutes late
 
 
 # ---------------------------------------------------------------- starting runs
+# Triggers that are about a date / time, not about one client: only these can also go to trainers (D-119).
+SCHEDULE_TRIGGERS = ("every_day", "every_week", "on_date")
+STAFF_AUDIENCES = ("trainers", "everyone")
+SLOW_TRIGGERS = ("no_activity", "missed_checkin", "missed_workouts", "workout_streak", "weight_flat")
+
+
+def _staff_applies(automation, user):
+    if user.status != "active" or not automation.simple or automation.trigger not in SCHEDULE_TRIGGERS:
+        return False
+    if automation.audience in STAFF_AUDIENCES:
+        return True  # every trainer, and Vimal (he coaches clients too)
+    if automation.audience == Automation.Audience.PICK:
+        return automation.audience_clients.filter(id=user.id).exists()
+    return False
+
+
 def applies_to(automation, client):
+    if client.role in ("trainer", "admin"):
+        return _staff_applies(automation, client)
+    if automation.simple and automation.audience == Automation.Audience.TRAINERS:
+        return False
     cp = getattr(client, "client_profile", None)
     if cp is None or client.status != "active" or cp.removed_at:
         return False
@@ -131,7 +151,9 @@ def run_step(run, step):
     client = run.client
     if step.kind == Step.Kind.WAIT:
         return timezone.now() + timedelta(days=int(c.get("days", 0)), hours=int(c.get("hours", 0)))
-    if step.kind == Step.Kind.MESSAGE and "title" in c:
+    if step.kind == Step.Kind.MESSAGE and "title" in c and step.order > 0 and client.role != "client":
+        run.last_message = "Not sent again: only clients get the second send"  # staff have nothing to respond with
+    elif step.kind == Step.Kind.MESSAGE and "title" in c:
         from apps.notifications.services import send_text
 
         send_text(client, c.get("title", ""), c.get("body", ""), channels=c.get("channels") or [], automation_run=run,
@@ -245,6 +267,17 @@ def _clients():
         .select_related("client_profile")
 
 
+def _people(automation):
+    """A schedule trigger's people: active clients, plus active trainers when the audience asks for them."""
+    a = automation.audience if automation.simple else "all"
+    if a != Automation.Audience.TRAINERS:
+        yield from _clients()
+    if a in STAFF_AUDIENCES:
+        yield from User.objects.filter(role__in=("trainer", "admin"), status="active")
+    elif a == Automation.Audience.PICK:
+        yield from automation.audience_clients.filter(role__in=("trainer", "admin"), status="active")
+
+
 def candidates(automation, now):
     """Yield (client, dedupe_key) pairs that meet a polled trigger right now."""
     from apps.checkins.models import Submission, WeightLog
@@ -254,13 +287,13 @@ def candidates(automation, now):
     t, cfg = automation.trigger, automation.trigger_config or {}
     today = now.date()
     if t == "every_day" and _in_window(now, cfg.get("time")):
-        for c in _clients():
+        for c in _people(automation):
             yield c, f"day:{today}"
     elif t == "every_week" and now.weekday() == int(cfg.get("weekday", 6)) and _in_window(now, cfg.get("time")):
-        for c in _clients():
+        for c in _people(automation):
             yield c, f"week:{today}"
     elif t == "on_date" and str(today) == str(cfg.get("date")) and _in_window(now, cfg.get("time")):
-        for c in _clients():
+        for c in _people(automation):
             yield c, f"date:{today}"
     elif t == "birthday" and _in_window(now, cfg.get("time", "09:00")):
         for c in _clients().filter(date_of_birth__month=today.month, date_of_birth__day=today.day):
@@ -353,6 +386,9 @@ def poll_triggers(now=None):
     started = 0
     for a in Automation.objects.filter(status=Automation.Status.ON).exclude(trigger__in=EVENT_TRIGGERS) \
             .exclude(trigger=""):
+        # the slow scans (no activity, missed check-in / workouts, streak, flat weight) keep their old 15 minutes
+        if a.trigger in SLOW_TRIGGERS and now.minute % 15 >= POLL_MINUTES:
+            continue
         try:
             for client, key in candidates(a, now):
                 if applies_to(a, client) and start_run(a, client, key):
@@ -383,7 +419,13 @@ def problems(automation):
         if automation.audience == Automation.Audience.TRAINER and not automation.scope_trainer_id:
             out.append("Pick the trainer.")
         if automation.audience == Automation.Audience.PICK and not automation.audience_clients.exists():
-            out.append("Pick at least one client.")
+            out.append("Pick at least one person.")
+        staff = automation.audience in STAFF_AUDIENCES or (
+            automation.audience == Automation.Audience.PICK
+            and automation.audience_clients.filter(role__in=("trainer", "admin")).exists())
+        if staff and automation.trigger and automation.trigger not in SCHEDULE_TRIGGERS:
+            out.append("Trainers get it only with Every day, Every week or On a date. Pick one of those, "
+                       "or send it to clients only.")
         return out
     steps = list(automation.steps.all())
     if not steps:
