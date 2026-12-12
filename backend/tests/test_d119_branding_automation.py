@@ -146,6 +146,8 @@ def test_email_uses_the_gym_brand_and_sign_off(db):
     html = render_email("Hi Riya <b>", "Line one\n\nLine two", link="https://twv.example/x")
     assert "background:#DB2777" in html  # the button: brand colour
     assert "border-top" not in html  # Probid: no coloured top border
+    assert "Online" not in html  # the About page line "Head coach · Online" signs as "Head coach"
+    assert "Button not working" not in html
     assert "Train With Vimal" in html and "Instagram" in html
     assert "<b>" not in html and "&lt;b&gt;" in html  # what an admin types is escaped
     # a very light brand colour gets dark text

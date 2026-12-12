@@ -79,6 +79,11 @@ sab channel me, client + trainer dono ko bhejna).
   top. Now: a plain white card with the subject, the text, the picture (only when the admin added one; it sits after
   the text), the brand-colour button, then "Stay strong," and a sign-off row (coach photo or initials, name,
   "role, gym"). Gym name, links, address and phone small under the card. Brand colour only on the button and links.
+- **Footer (Probid):** the gym logo (uploaded PNG/JPG logo, else the app icon) above the gym name; Instagram /
+  YouTube / Website as small rounded buttons; the old "Button not working? Open <long link>" line is now one short
+  line "If the button does not open, use this link." (kept for mail apps that block buttons). The sign-off role
+  uses only the title part of Settings' coach line ("Head coach · Online" → "Head coach"), because "Online" is
+  for the About page.
 - **Pick people rows smaller:** 44 px high (was 54), avatar 26.
 
 ## Checked

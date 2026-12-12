@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../app/services.dart';
 import '../../../core/api/api_error.dart';
@@ -187,7 +188,8 @@ class EmMail extends StatelessWidget {
         final gym = '${g['name'] ?? ''}'.isEmpty ? sender : '${g['name']}';
         final c = (g['coach'] as Map?) ?? const {};
         final coach = '${c['name'] ?? ''}'.split(' ').first;
-        final role = '${c['role'] ?? ''}';
+        final role = '${c['role'] ?? ''}'.split('·').first.trim(); // "Head coach · Online" -> "Head coach"
+        final logo = '${g['logo'] ?? ''}';
         final photo = '${c['photo'] ?? ''}';
         final links = [
           for (final (k, l) in const [('instagram', 'Instagram'), ('youtube', 'YouTube'), ('website', 'Website')])
@@ -294,23 +296,47 @@ class EmMail extends StatelessWidget {
                       ],
                     ),
                   ),
-                  Column(
-                    spacing: 2,
-                    children: [
-                      Text(gym, textAlign: TextAlign.center, style: AppText.s(11, W.w7, color: _ink)),
-                      if (links.isNotEmpty)
-                        Text(
-                          links.join('  ·  '),
-                          textAlign: TextAlign.center,
-                          style: AppText.s(11, W.w7, color: accent),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Column(
+                      spacing: 6,
+                      children: [
+                        ClipOval(
+                          child: SizedBox(
+                            width: 28,
+                            height: 28,
+                            child: logo.isNotEmpty && !logo.toLowerCase().endsWith('.svg')
+                                ? Image.network(logo, fit: BoxFit.cover, errorBuilder: (_, _, _) => SvgPicture.asset('assets/logo.svg'))
+                                : SvgPicture.asset('assets/logo.svg'),
+                          ),
                         ),
-                      if (contact.isNotEmpty)
-                        Text(
-                          contact,
-                          textAlign: TextAlign.center,
-                          style: AppText.s(10.5, W.w5, color: _muted, h: 1.4),
-                        ),
-                    ],
+                        Text(gym, textAlign: TextAlign.center, style: AppText.s(12, W.w8, color: _ink)),
+                        if (links.isNotEmpty)
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              for (final l in links)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFFFFFF),
+                                    borderRadius: AppRadius.all(999),
+                                    border: Border.all(color: _line),
+                                  ),
+                                  child: Text(l, style: AppText.s(10.5, W.w7, color: _ink)),
+                                ),
+                            ],
+                          ),
+                        if (contact.isNotEmpty)
+                          Text(
+                            contact,
+                            textAlign: TextAlign.center,
+                            style: AppText.s(10.5, W.w5, color: _muted, h: 1.4),
+                          ),
+                      ],
+                    ),
                   ),
                 ],
               ),

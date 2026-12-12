@@ -61,13 +61,15 @@ def _gym():
         g = GymSettings.load()
         admin = User.objects.filter(role="admin", is_active=True).order_by("date_joined").first()
         photo = url(admin.avatar.name) if admin is not None and admin.avatar else ""
+        logo = url(g.logo.name) if g.logo and not g.logo.name.lower().endswith(".svg") else ""
         return {"name": g.name, "accent": g.accent_color or ACCENT, "address": g.address, "phone": g.phone,
                 "instagram": g.instagram, "youtube": g.youtube, "website": g.website,
                 "coach": admin.first_name if admin else "", "coach_initials": admin.initials if admin else "",
-                "coach_photo": photo if photo.startswith("https://") else "", "coach_role": g.coach_role}
+                "coach_photo": photo if photo.startswith("https://") else "", "coach_role": g.coach_role,
+                "logo": logo if logo.startswith("https://") else ""}
     except Exception:  # no database (e.g. a unit test without db): the plain look
         return {"name": "", "accent": ACCENT, "address": "", "phone": "", "instagram": "", "youtube": "",
-                "website": "", "coach": "", "coach_initials": "", "coach_photo": "", "coach_role": ""}
+                "website": "", "coach": "", "coach_initials": "", "coach_photo": "", "coach_role": "", "logo": ""}
 
 
 def render_email(subject, body, *, link="", button="Open in the app", gym=None, image=""):
@@ -87,7 +89,12 @@ def render_email(subject, body, *, link="", button="Open in the app", gym=None, 
     else:
         face = (f'<div style="width:40px;height:40px;border-radius:50%;background:{accent};color:{on};font-size:14px;'
                 f'font-weight:800;line-height:40px;text-align:center">{escape(info["coach_initials"] or "TV")}</div>')
-    role = escape(info["coach_role"] or "Coach")
+    # Settings keeps the About page line ("Head coach · Online"); the email signs with the title only
+    role = escape((info["coach_role"] or "").split("·")[0].strip() or "Coach")
+    base = (settings.FRONTEND_URL or "").rstrip("/")
+    logo_src = info["logo"] or (f"{base}/icons/Icon-192.png" if base.startswith("https://") else "")
+    logo = (f'<img src="{escape(logo_src)}" width="36" height="36" alt="" '
+            f'style="display:block;margin:0 auto 6px;border-radius:50%;border:0">') if logo_src else ""
     sign = (f'<p style="margin:24px 0 14px;font-size:15px;line-height:1.5;color:{INK}">Stay strong,</p>'
             f'<table role="presentation" cellpadding="0" cellspacing="0"><tr>'
             f'<td style="padding-right:12px;vertical-align:middle">{face}</td>'
@@ -101,8 +108,9 @@ def render_email(subject, body, *, link="", button="Open in the app", gym=None, 
            f'color:{on};text-decoration:none;border-radius:10px">{escape(button)}</a></td></tr></table>') if link else ""
     links = [(lbl, _url(info[k])) for k, lbl in (("instagram", "Instagram"), ("youtube", "YouTube"),
                                                    ("website", "Website")) if info[k]]
-    link_row = " &middot; ".join(f'<a href="{escape(u)}" style="color:{accent};text-decoration:none;font-weight:600">'
-                                 f'{lbl}</a>' for lbl, u in links)
+    link_row = "".join(f'<a href="{escape(u)}" style="display:inline-block;margin:0 4px 6px;padding:6px 14px;'
+                       f'border:1px solid {LINE};border-radius:999px;background:#ffffff;color:{INK};font-size:12px;'
+                       f'font-weight:700;text-decoration:none">{lbl}</a>' for lbl, u in links)
     contact = " &middot; ".join(escape(x) for x in (info["address"], info["phone"]) if x)
     return f"""<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -114,11 +122,11 @@ def render_email(subject, body, *, link="", button="Open in the app", gym=None, 
 <h1 style="margin:0 0 16px;font-size:20px;line-height:1.35;font-weight:800;color:{INK}">{escape(subject)}</h1>
 {_paragraphs(body)}{pic}{cta}{sign}
 </td></tr>
-<tr><td align="center" style="padding:18px 10px 0;font-size:12px;line-height:1.7;color:{MUTED}">
-<div style="font-weight:700;color:{INK}">{gym}</div>
-{f'<div>{link_row}</div>' if link_row else ''}{f'<div>{contact}</div>' if contact else ''}
-<div>You can change which emails you get in the app's notification settings.</div>
-{f'<div>Button not working? Open <a href="{escape(link)}" style="color:{accent};word-break:break-all">{escape(link)}</a></div>' if link else ''}
+<tr><td align="center" style="padding:22px 10px 0;font-size:12px;line-height:1.7;color:{MUTED}">
+{logo}<div style="font-size:14px;font-weight:800;color:{INK};margin:0 0 10px">{gym}</div>
+{f'<div>{link_row}</div>' if link_row else ''}{f'<div style="margin-top:4px">{contact}</div>' if contact else ''}
+<div style="margin-top:10px">You can change which emails you get in the app's notification settings.</div>
+{f'<div>If the button does not open, use <a href="{escape(link)}" style="color:{accent}">this link</a>.</div>' if link else ''}
 </td></tr></table>
 </td></tr></table>
 </body></html>"""
