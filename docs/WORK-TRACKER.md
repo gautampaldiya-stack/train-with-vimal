@@ -894,7 +894,7 @@ Remaining me ye **abhi code me nahi** hai (`bpm`, `Circuit`, `Swap days`, `Send 
 17. ✅ Email naya simple design: upar naam / top border / heading row hata diya, coach sign-off neeche.
 18. ✅ Pick people rows ki height kam (44 px).
 19. ✅ Email footer: logo + naam, links rounded buttons, chhoti "this link" line; role me "Online" nahi.
-20. ✅ Footer: logo + naam ek line me; Instagram / Website icon wale tiles.
+20. ✅ Footer: logo + naam ek line me; Instagram / Website icon wale tiles, icon ke baad naam (website = "Train With Vimal").
 9. ⬜ Flutter debug mode me check (Probid ke PC par).
 
 ## Rollback ka asar

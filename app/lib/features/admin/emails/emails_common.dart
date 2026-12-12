@@ -321,10 +321,28 @@ class EmMail extends StatelessWidget {
                           ],
                         ),
                         if (links.isNotEmpty)
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            spacing: 8,
-                            children: [for (final l in links) _social(l)],
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            spacing: 14,
+                            runSpacing: 6,
+                            children: [
+                              for (final l in links)
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  spacing: 6,
+                                  children: [
+                                    _social(l),
+                                    Text(
+                                      switch (l) {
+                                        'instagram' => 'Instagram',
+                                        'youtube' => 'YouTube',
+                                        _ => gym,
+                                      },
+                                      style: AppText.s(11, W.w7, color: _ink),
+                                    ),
+                                  ],
+                                ),
+                            ],
                           ),
                         if (contact.isNotEmpty)
                           Text(
@@ -345,15 +363,9 @@ class EmMail extends StatelessWidget {
   }
 
   /// Instagram / YouTube / Website tiles, the same as the PNGs in web/email/ that the real email uses.
-  static Widget _social(String k) => AppTooltip(
-    message: switch (k) {
-      'instagram' => 'Instagram',
-      'youtube' => 'YouTube',
-      _ => 'Website',
-    },
-    child: Container(
-      width: 24,
-      height: 24,
+  static Widget _social(String k) => Container(
+      width: 20,
+      height: 20,
       decoration: BoxDecoration(
         borderRadius: AppRadius.all(6),
         color: switch (k) {
@@ -377,11 +389,10 @@ class EmMail extends StatelessWidget {
             'youtube' => AppIcons.youtube,
             _ => AppIcons.globe,
           },
-          size: 16,
+          size: 13,
           color: const Color(0xFFFFFFFF),
         ),
       ),
-    ),
   );
 
   static Widget _initials(String name, Color accent) => ColoredBox(

@@ -87,7 +87,8 @@ sab channel me, client + trainer dono ko bhejna).
 - **Footer, round 2 (Probid):** logo and gym name on ONE line (not stacked); Instagram / YouTube / Website are icon
   tiles (Instagram-style gradient, red YouTube, dark globe for the website). They are PNGs in `app/web/email/`
   (served at `<site>/email/<name>.png`; mail apps do not show SVG); without an https site address the email falls
-  back to text links.
+  back to text links. Each tile has its name next to it, centred: "Instagram", "YouTube", and the gym name for the
+  website (Probid, final).
 - **Pick people rows smaller:** 44 px high (was 54), avatar 26.
 
 ## Checked

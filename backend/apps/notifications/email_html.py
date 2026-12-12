@@ -110,11 +110,16 @@ def render_email(subject, body, *, link="", button="Open in the app", gym=None, 
                                                    ("website", "Website")) if info[k]]
     # Instagram / YouTube / Website as small icon tiles (PNG from the web app's /email/ folder; mail apps skip SVG)
     icon_base = base if base.startswith("https://") else ""
-    link_row = "".join(
-        f'<td style="padding:0 5px"><a href="{escape(u)}" title="{lbl}" style="text-decoration:none">'
-        + (f'<img src="{escape(icon_base)}/email/{k}.png" width="30" height="30" alt="{lbl}" style="display:block;border:0;'
-           f'border-radius:8px">' if icon_base else f'<span style="font-size:12px;font-weight:700;color:{accent}">{lbl}</span>')
-        + '</a></td>' for k, lbl, u in links)
+    # each link = icon tile + its name on one line (Probid: "logo ke baad Instagram likha ho", website = gym name)
+    def _chip(k, lbl, u):
+        name = gym if k == "website" else lbl
+        icon = (f'<td style="padding-right:7px;vertical-align:middle"><img src="{escape(icon_base)}/email/{k}.png" '
+                f'width="22" height="22" alt="" style="display:block;border:0;border-radius:6px"></td>') if icon_base else ""
+        return (f'<td style="padding:0 8px;vertical-align:middle"><a href="{escape(u)}" style="text-decoration:none">'
+                f'<table role="presentation" cellpadding="0" cellspacing="0"><tr>{icon}'
+                f'<td style="vertical-align:middle;font-size:13px;font-weight:700;color:{INK}">{name}</td>'
+                f'</tr></table></a></td>')
+    link_row = "".join(_chip(k, lbl, u) for k, lbl, u in links)
     contact = " &middot; ".join(escape(x) for x in (info["address"], info["phone"]) if x)
     return f"""<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
