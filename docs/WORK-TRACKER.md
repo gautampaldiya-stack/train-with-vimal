@@ -891,6 +891,8 @@ Remaining me ye **abhi code me nahi** hai (`bpm`, `Circuit`, `Swap days`, `Send 
 14. ✅ Email me picture (template + automation).
 15. ✅ Pick people card: padding, filter, Select all.
 16. ⬜ Push / in-app me bhi picture (abhi sirf email).
+17. ✅ Email naya simple design: upar naam / top border / heading row hata diya, coach sign-off neeche.
+18. ✅ Pick people rows ki height kam (44 px).
 9. ⬜ Flutter debug mode me check (Probid ke PC par).
 
 ## Rollback ka asar

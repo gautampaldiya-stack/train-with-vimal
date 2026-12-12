@@ -74,6 +74,13 @@ sab channel me, client + trainer dono ko bhejna).
 - **Pick people card:** search, All / Trainers / Clients filter with counts, "N people picked" + Select all / Clear
   these, rows as padded boxes (avatar, name, Trainer / Client · coach line, tick) with a soft fill when picked.
 
+## Late evening, Probid's third comments
+- **Email redrawn, plainer:** no gym name line above the card, no coloured top border, no coach heading row at the
+  top. Now: a plain white card with the subject, the text, the picture (only when the admin added one; it sits after
+  the text), the brand-colour button, then "Stay strong," and a sign-off row (coach photo or initials, name,
+  "role, gym"). Gym name, links, address and phone small under the card. Brand colour only on the button and links.
+- **Pick people rows smaller:** 44 px high (was 54), avatar 26.
+
 ## Checked
 - Backend: full suite green; new `tests/test_d119_branding_automation.py`.
 - Browser (release build): admin Apply pink + Dark → client 390 and trainer 1024 changed live without reload; reload

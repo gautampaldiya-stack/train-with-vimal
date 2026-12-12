@@ -530,19 +530,19 @@ class _AutomationSimpleScreenState extends State<AutomationSimpleScreen> {
     return Hover(
       onTap: flip,
       builder: (_, h, _) => Container(
-        height: 54,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+        height: 44,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
           color: sel ? AppColors.accentSoft : (h ? AppColors.hover : null),
           borderRadius: AppRadius.all(10),
           border: Border.all(color: sel ? AppColors.accent.withValues(alpha: .35) : AppColors.line),
         ),
-        child: Row(spacing: 12, children: [
-          AppAvatar('${c['full_name']}', size: 30, initials: '${c['initials'] ?? ''}', colors: AppColors.avatarCode('${c['avatar_color'] ?? 'c1'}')),
+        child: Row(spacing: 10, children: [
+          AppAvatar('${c['full_name']}', size: 26, initials: '${c['initials'] ?? ''}', colors: AppColors.avatarCode('${c['avatar_color'] ?? 'c1'}')),
           Expanded(
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
-              CutText('${c['full_name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13.5, W.w7)),
-              CutText(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12, W.w5, color: coach ? AppColors.accentText : AppColors.muted)),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, spacing: 0, children: [
+              CutText('${c['full_name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13, W.w7)),
+              CutText(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(11.5, W.w5, color: coach ? AppColors.accentText : AppColors.muted)),
             ]),
           ),
           AppCheckbox(value: sel, size: 18, onChanged: (_) => flip()),

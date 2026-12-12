@@ -71,38 +71,34 @@ def _gym():
 
 
 def render_email(subject, body, *, link="", button="Open in the app", gym=None, image=""):
-    """The Train With Vimal email (Probid 12 Dec 2026: "acha but simple", "jese gym coach se msg aata hai", "image
-    daal sakte hain"). It reads like a note from the coach: logo and gym name on top; a white card with a thin top
-    line in the gym's brand colour (Settings -> Branding, so it follows any change); Coach Vimal's photo and name;
-    the subject, an optional picture, the text, one button in the brand colour and "Stay strong, Vimal"; links,
-    address and phone under it. The Emails & alerts preview draws the same."""
+    """The Train With Vimal email, written like a personal note from the coach (Probid 12 Dec 2026: "acha but
+    simple", "jese gym coach se msg aata hai"; later: no name line above the card, no coloured top border, no coach
+    heading row). A plain white card: the subject, the text, an optional picture only when the admin added one, one
+    button in the gym's brand colour (Settings -> Branding), then the coach's sign-off with photo, name and role.
+    Gym name, links, address and phone sit small under the card. The Emails & alerts preview draws the same."""
     info = _gym()
     gym = escape(gym or info["name"] or settings.APP_NAME or "Train With Vimal")
     accent = info["accent"] if str(info["accent"]).startswith("#") and len(info["accent"]) == 7 else ACCENT
     on = _on_brand(accent)
-    base = (settings.FRONTEND_URL or "").rstrip("/")
-    logo = (f'<img src="{escape(base)}/icons/Icon-192.png" width="30" height="30" alt="" '
-            f'style="display:block;border-radius:50%;border:0">') if base.startswith("https://") else ""
     coach = escape(info["coach"])
     if info["coach_photo"]:
-        face = (f'<img src="{escape(info["coach_photo"])}" width="44" height="44" alt="" '
+        face = (f'<img src="{escape(info["coach_photo"])}" width="40" height="40" alt="" '
                 f'style="display:block;border-radius:50%;border:0;object-fit:cover">')
     else:
-        face = (f'<div style="width:44px;height:44px;border-radius:50%;background:{accent};color:{on};font-size:15px;'
-                f'font-weight:800;line-height:44px;text-align:center">{escape(info["coach_initials"] or "TV")}</div>')
-    head = (f'<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 22px"><tr>'
+        face = (f'<div style="width:40px;height:40px;border-radius:50%;background:{accent};color:{on};font-size:14px;'
+                f'font-weight:800;line-height:40px;text-align:center">{escape(info["coach_initials"] or "TV")}</div>')
+    role = escape(info["coach_role"] or "Coach")
+    sign = (f'<p style="margin:24px 0 14px;font-size:15px;line-height:1.5;color:{INK}">Stay strong,</p>'
+            f'<table role="presentation" cellpadding="0" cellspacing="0"><tr>'
             f'<td style="padding-right:12px;vertical-align:middle">{face}</td>'
-            f'<td style="vertical-align:middle"><div style="font-size:15px;font-weight:700;color:{INK}">Coach {coach}</div>'
-            f'<div style="font-size:13px;color:{MUTED}">{escape(info["coach_role"] or "")}{" · " if info["coach_role"] else ""}{gym}</div>'
-            f'</td></tr></table>') if coach else ""
+            f'<td style="vertical-align:middle"><div style="font-size:15px;font-weight:700;color:{INK}">{coach}</div>'
+            f'<div style="font-size:13px;color:{MUTED}">{role}, {gym}</div></td></tr></table>') if coach else ""
     pic = (f'<img src="{escape(image)}" width="100%" alt="" style="display:block;width:100%;max-width:480px;height:auto;'
-           f'border-radius:12px;border:0;margin:0 0 18px">') if str(image).startswith("http") else ""
-    cta = (f'<table role="presentation" cellpadding="0" cellspacing="0" style="margin:10px 0 4px"><tr>'
+           f'border-radius:10px;border:0;margin:4px 0 18px">') if str(image).startswith("http") else ""
+    cta = (f'<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 0"><tr>'
            f'<td style="border-radius:10px;background:{accent}">'
-           f'<a href="{escape(link)}" style="display:inline-block;padding:13px 24px;font-size:15px;font-weight:700;'
+           f'<a href="{escape(link)}" style="display:inline-block;padding:12px 22px;font-size:15px;font-weight:700;'
            f'color:{on};text-decoration:none;border-radius:10px">{escape(button)}</a></td></tr></table>') if link else ""
-    sign = (f'<p style="margin:22px 0 0;font-size:15px;line-height:1.5;color:{INK}">Stay strong,<br>'
-            f'<strong>{coach}</strong></p>') if coach else ""
     links = [(lbl, _url(info[k])) for k, lbl in (("instagram", "Instagram"), ("youtube", "YouTube"),
                                                    ("website", "Website")) if info[k]]
     link_row = " &middot; ".join(f'<a href="{escape(u)}" style="color:{accent};text-decoration:none;font-weight:600">'
@@ -112,19 +108,16 @@ def render_email(subject, body, *, link="", button="Open in the app", gym=None, 
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{escape(subject)}</title></head>
 <body style="margin:0;padding:0;background:{BG};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{BG}"><tr><td align="center" style="padding:30px 14px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{BG}"><tr><td align="center" style="padding:28px 14px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:540px">
-<tr><td align="center" style="padding:0 0 16px"><table role="presentation" cellpadding="0" cellspacing="0"><tr>
-{f'<td style="padding-right:8px;vertical-align:middle">{logo}</td>' if logo else ''}
-<td style="vertical-align:middle;font-size:15px;font-weight:800;color:{INK}">{gym}</td></tr></table></td></tr>
-<tr><td style="background:#ffffff;border:1px solid {LINE};border-top:4px solid {accent};border-radius:14px;padding:28px 30px 28px">
-{head}
-<h1 style="margin:0 0 16px;font-size:21px;line-height:1.35;font-weight:800;color:{INK}">{escape(subject)}</h1>
-{pic}{_paragraphs(body)}{cta}{sign}
+<tr><td style="background:#ffffff;border:1px solid {LINE};border-radius:14px;padding:30px 30px 28px">
+<h1 style="margin:0 0 16px;font-size:20px;line-height:1.35;font-weight:800;color:{INK}">{escape(subject)}</h1>
+{_paragraphs(body)}{pic}{cta}{sign}
 </td></tr>
-<tr><td align="center" style="padding:20px 10px 0;font-size:12px;line-height:1.7;color:{MUTED}">
+<tr><td align="center" style="padding:18px 10px 0;font-size:12px;line-height:1.7;color:{MUTED}">
+<div style="font-weight:700;color:{INK}">{gym}</div>
 {f'<div>{link_row}</div>' if link_row else ''}{f'<div>{contact}</div>' if contact else ''}
-<div>You get this email from {gym}. You can change which emails you get in the app's notification settings.</div>
+<div>You can change which emails you get in the app's notification settings.</div>
 {f'<div>Button not working? Open <a href="{escape(link)}" style="color:{accent};word-break:break-all">{escape(link)}</a></div>' if link else ''}
 </td></tr></table>
 </td></tr></table>

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../app/services.dart';
 import '../../../core/api/api_error.dart';
@@ -225,7 +224,7 @@ class EmMail extends StatelessWidget {
                 ),
               ],
             ),
-            // the email
+            // the email: a plain white card like a note from the coach (no name line on top, no top border, no heading row)
             Container(
               padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
               decoration: BoxDecoration(color: _bg, borderRadius: AppRadius.all(12)),
@@ -233,24 +232,8 @@ class EmMail extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: 10,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    spacing: 6,
-                    children: [
-                      SizedBox(width: 18, height: 18, child: SvgPicture.asset('assets/logo.svg')),
-                      Flexible(
-                        child: CutText(
-                          gym,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppText.s(12, W.w8, color: _ink),
-                        ),
-                      ),
-                    ],
-                  ),
-                  // one-colour border + a 3 px brand line on top (a rounded box may not mix border colours: debug assert)
                   Container(
-                    clipBehavior: Clip.antiAlias,
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
                     decoration: BoxDecoration(
                       color: const Color(0xFFFFFFFF),
                       borderRadius: AppRadius.all(12),
@@ -258,99 +241,77 @@ class EmMail extends StatelessWidget {
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 10,
                       children: [
-                        Container(height: 3, color: accent),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            spacing: 10,
-                            children: [
-                              if (coach.isNotEmpty)
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 4),
-                                  child: Row(
-                                    spacing: 10,
-                                    children: [
-                                      ClipOval(
-                                        child: SizedBox(
-                                          width: 34,
-                                          height: 34,
-                                          child: photo.isNotEmpty ? Image.network(photo, fit: BoxFit.cover, errorBuilder: (_, _, _) => _initials('${c['name'] ?? coach}', accent)) : _initials('${c['name'] ?? coach}', accent),
-                                        ),
-                                      ),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          spacing: 1,
-                                          children: [
-                                            Text('Coach $coach', style: AppText.s(13, W.w7, color: _ink)),
-                                            CutText(
-                                              [if (role.isNotEmpty) role, gym].join(' · '),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: AppText.s(11, W.w5, color: _muted),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              Text(subject.isEmpty ? 'Your subject shows here' : subject, style: AppText.s(15, W.w8, color: subject.isEmpty ? _muted : _ink, h: 1.35)),
-                              if (image.isNotEmpty)
-                                ClipRRect(
-                                  borderRadius: AppRadius.all(10),
-                                  child: Image.network(image, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox.shrink()),
-                                ),
-                              Text(body.isEmpty ? 'And your message under it.' : body, style: AppText.s(12.5, W.w5, color: body.isEmpty ? _muted : _ink, h: 1.6)),
-                              Align(
-                                alignment: Alignment.centerLeft,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                                  decoration: BoxDecoration(color: accent, borderRadius: AppRadius.all(8)),
-                                  child: Text('Open in the app', style: AppText.s(12.5, W.w7, color: AppColors.onAccent)),
-                                ),
-                              ),
-                              if (coach.isNotEmpty)
-                                Text.rich(
-                                  TextSpan(
-                                    children: [
-                                      TextSpan(
-                                        text: 'Stay strong,\n',
-                                        style: AppText.s(12.5, W.w5, color: _ink, h: 1.5),
-                                      ),
-                                      TextSpan(
-                                        text: coach,
-                                        style: AppText.s(12.5, W.w8, color: _ink, h: 1.5),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                            ],
+                        Text(subject.isEmpty ? 'Your subject shows here' : subject, style: AppText.s(15, W.w8, color: subject.isEmpty ? _muted : _ink, h: 1.35)),
+                        Text(body.isEmpty ? 'And your message under it.' : body, style: AppText.s(12.5, W.w5, color: body.isEmpty ? _muted : _ink, h: 1.6)),
+                        if (image.isNotEmpty)
+                          ClipRRect(
+                            borderRadius: AppRadius.all(10),
+                            child: Image.network(image, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox.shrink()),
+                          ),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                            decoration: BoxDecoration(color: accent, borderRadius: AppRadius.all(8)),
+                            child: Text('Open in the app', style: AppText.s(12.5, W.w7, color: AppColors.onAccent)),
                           ),
                         ),
+                        if (coach.isNotEmpty) ...[
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Text('Stay strong,', style: AppText.s(12.5, W.w5, color: _ink)),
+                          ),
+                          Row(
+                            spacing: 10,
+                            children: [
+                              ClipOval(
+                                child: SizedBox(
+                                  width: 32,
+                                  height: 32,
+                                  child: photo.isNotEmpty ? Image.network(photo, fit: BoxFit.cover, errorBuilder: (_, _, _) => _initials('${c['name'] ?? coach}', accent)) : _initials('${c['name'] ?? coach}', accent),
+                                ),
+                              ),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  spacing: 1,
+                                  children: [
+                                    Text(coach, style: AppText.s(12.5, W.w7, color: _ink)),
+                                    CutText(
+                                      '${role.isEmpty ? 'Coach' : role}, $gym',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppText.s(11, W.w5, color: _muted),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ],
                     ),
                   ),
-                  if (links.isNotEmpty || contact.isNotEmpty)
-                    Column(
-                      spacing: 2,
-                      children: [
-                        if (links.isNotEmpty)
-                          Text(
-                            links.join('  ·  '),
-                            textAlign: TextAlign.center,
-                            style: AppText.s(11, W.w7, color: accent),
-                          ),
-                        if (contact.isNotEmpty)
-                          Text(
-                            contact,
-                            textAlign: TextAlign.center,
-                            style: AppText.s(10.5, W.w5, color: _muted, h: 1.4),
-                          ),
-                      ],
-                    ),
+                  Column(
+                    spacing: 2,
+                    children: [
+                      Text(gym, textAlign: TextAlign.center, style: AppText.s(11, W.w7, color: _ink)),
+                      if (links.isNotEmpty)
+                        Text(
+                          links.join('  ·  '),
+                          textAlign: TextAlign.center,
+                          style: AppText.s(11, W.w7, color: accent),
+                        ),
+                      if (contact.isNotEmpty)
+                        Text(
+                          contact,
+                          textAlign: TextAlign.center,
+                          style: AppText.s(10.5, W.w5, color: _muted, h: 1.4),
+                        ),
+                    ],
+                  ),
                 ],
               ),
             ),

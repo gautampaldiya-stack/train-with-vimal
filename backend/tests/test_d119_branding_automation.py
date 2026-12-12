@@ -144,8 +144,9 @@ def test_email_uses_the_gym_brand_and_sign_off(db):
     g.accent_color, g.name, g.instagram = "#DB2777", "Train With Vimal", "instagram.com/trainwithvimal"
     g.save()
     html = render_email("Hi Riya <b>", "Line one\n\nLine two", link="https://twv.example/x")
-    assert "border-top:4px solid #DB2777" in html and "background:#DB2777" in html  # top line + button: brand colour
-    assert "Train With Vimal" in html and "Coach " in html and "Instagram" in html
+    assert "background:#DB2777" in html  # the button: brand colour
+    assert "border-top" not in html  # Probid: no coloured top border
+    assert "Train With Vimal" in html and "Instagram" in html
     assert "<b>" not in html and "&lt;b&gt;" in html  # what an admin types is escaped
     # a very light brand colour gets dark text
     g.accent_color = "#FDE68A"

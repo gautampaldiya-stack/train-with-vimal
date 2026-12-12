@@ -12,6 +12,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+### 2026-12-12 · Email ka naya simple design, Pick people rows chhoti (D-119)
+- **Pehle:** Email me card ke upar "Train With Vimal", upar rangeen border, coach wali heading row. Pick people rows 54 px.
+- **Ab:** Sirf white card: subject, text, picture (sirf agar admin ne lagayi), button, "Stay strong," + coach photo / naam / role. Gym naam aur links card ke neeche chhote. Rows 44 px.
+- **Kyun:** Probid ke comments, 12 Dec raat.
+- **Updated:** backend notifications/email_html.py, tests test_d119 · app emails_common (EmMail), automation_simple_screen · Decision D-119
+
 ### 2026-12-12 · Email coach jaisa + picture, Pick people card (D-119)
 - **Pehle:** Email me upar rangeen patti, picture ka option nahi. Pick people list ki rows kinare se chipki hui.
 - **Ab:** Email simple: logo + naam, white card par brand colour ki patli line, Coach Vimal ki photo / naam, subject, picture (optional), text, button, "Stay strong, Vimal". Template aur automation me "Add a picture". Pick people card me filter (All / Trainers / Clients), Select all, padded rows.
