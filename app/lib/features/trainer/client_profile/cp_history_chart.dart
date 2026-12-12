@@ -108,7 +108,7 @@ class CpPlansChart extends StatelessWidget {
     final width = (right - left).clamp(6.0, w);
     final status = '${b['status']}';
     final (bg, fg) = switch (status) {
-      'cur' => (AppColors.accent, AppColors.white),
+      'cur' => (AppColors.accent, AppColors.onAccent),
       'done' => (AppColors.hgDone, AppColors.okText),
       'next' => (AppColors.white, AppColors.accentText),
       _ => (AppColors.hgOld, AppColors.muted),

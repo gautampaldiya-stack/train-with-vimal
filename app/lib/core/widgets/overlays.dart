@@ -767,8 +767,9 @@ class _ToastBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg, subC, actC) = switch (t.kind) {
-      ToastKind.staff => (AppColors.toastStaff, AppColors.white, AppColors.toastStaffSub, AppColors.toastStaffAction),
-      ToastKind.ok || ToastKind.star => (AppColors.accent, AppColors.white, AppColors.white, AppColors.white),
+      // text on the dark / brand fill is always white: AppColors.white is the card colour, dark on the dark theme
+      ToastKind.staff => (AppColors.toastStaff, AppColors.onAccent, AppColors.toastStaffSub, AppColors.toastStaffAction),
+      ToastKind.ok || ToastKind.star => (AppColors.accent, AppColors.onAccent, AppColors.onAccent, AppColors.onAccent),
       ToastKind.info || ToastKind.water => (AppColors.toastInfo, AppColors.toastInk, AppColors.toastInk, AppColors.toastInk),
       ToastKind.warn => (AppColors.toastWarn, AppColors.toastInk, AppColors.toastInk, AppColors.toastInk),
       ToastKind.err => (AppColors.toastErr, AppColors.toastInk, AppColors.toastInk, AppColors.toastInk),

@@ -12,6 +12,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+### 2026-12-12 · Branded email template, dark toast fix, Pick people right side (D-119)
+- **Pehle:** Email simple sa tha (logo + naam, text). Preview me sirf text. Dark theme me toast ka title dikhta nahi tha, kuch boxes peele-brown se. Automation me Pick people list Who gets it ke andar.
+- **Ab:** Email me brand colour header (logo, naam, tagline), button, "Stay strong, Coach Vimal", neeche links + address; preview bilkul waisa. Dark me toast text white, footer / boxes neutral grey. Desktop par Pick people list right side In plain words ke neeche.
+- **Kyun:** Probid ke screenshot comments, 12 Dec.
+- **Updated:** backend notifications/email_html; test_d119 · app emails_common (EmMail, emFill), core overlays toast, theme colors (dark greys), cp_history_chart, automation_simple_screen · Decision D-119
+
 ### 2026-12-12 · Branding sab apps me turant, automation time / template / recipients (D-119)
 - **Pehle:** Brand colour app sirf start hote waqt leta tha (phone background me rehta to purana colour). Default theme sirf naye client par lagta tha. Automation time 10:15 / 10:35 save hota par :00 / :30 dikhta, aur 15 min ke gap par chalta. Automation me saved template chunne ka option nahi. Template me har channel ka text alag-alag likhna padta. Recipients sirf clients. {{gym_name}} fixed app naam.
 - **Ab:** Apply / Reset par sab khule apps (client, trainer, admin; phone, web) turant naya colour + default theme (realtime `branding`), app wapas khulne par bhi check. Jisne apna theme nahi chuna wo Default theme dekhta hai (`User.theme_set`). Time exact minute, 5 min ke andar bhejta hai. New automation me "Use a saved message". Template editor me "Same text on every channel". Who gets it: All trainers, Clients and trainers, Pick people (trainers bhi), sirf Every day / Every week / On a date par. {{gym_name}} = Gym profile naam.

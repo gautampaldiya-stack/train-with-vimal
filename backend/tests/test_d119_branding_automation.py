@@ -134,3 +134,20 @@ def test_picked_trainer_shows_with_role(admin):
     assert r.status_code == 201, r.content
     assert {(p["full_name"], p["role"]) for p in r.json()["audience_clients_detail"]} == {
         (aman.full_name, "trainer"), (riya.full_name, "client")}
+
+
+# ---------------------------------------------------------------- branded email
+def test_email_uses_the_gym_brand_and_sign_off(db):
+    from apps.notifications.email_html import render_email
+
+    g = GymSettings.load()
+    g.accent_color, g.name, g.instagram = "#DB2777", "Train With Vimal", "instagram.com/trainwithvimal"
+    g.save()
+    html = render_email("Hi Riya <b>", "Line one\n\nLine two", link="https://twv.example/x")
+    assert "background:#DB2777" in html  # header band and button in the brand colour
+    assert "Train With Vimal" in html and "Coach " in html and "Instagram" in html
+    assert "<b>" not in html and "&lt;b&gt;" in html  # what an admin types is escaped
+    # a very light brand colour gets dark text
+    g.accent_color = "#FDE68A"
+    g.save()
+    assert "color:#0F172A" in render_email("x", "y", link="https://twv.example/x")

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../app/services.dart';
 import '../../../core/api/api_error.dart';
@@ -37,7 +38,11 @@ const emSample = {
   'date': '7 Oct',
 };
 
-String emFill(String s) => s.replaceAllMapped(RegExp(r'\{\{\s*(\w+)\s*\}\}'), (m) => emSample[m[1]] ?? m[0]!);
+String emFill(String s) => s.replaceAllMapped(RegExp(r'\{\{\s*(\w+)\s*\}\}'), (m) {
+      // {{gym_name}} is the Settings name (D-119), once `gym/` is read
+      if (m[1] == 'gym_name' && '${emGym.value['name'] ?? ''}'.isNotEmpty) return '${emGym.value['name']}';
+      return emSample[m[1]] ?? m[0]!;
+    });
 
 /// Subject (email) or title (push, in-app); WhatsApp has none.
 String emHeadKey(String ch) => ch == 'email' ? 'subject' : 'title';
@@ -146,32 +151,118 @@ class EmPreview extends StatelessWidget {
   }
 }
 
-/// `.em-mail`: sender row, subject, text (email preview and Sender → Clients see).
+/// Gym name, tagline, contact and links for the email preview, from `gym/` (read once).
+final emGym = ValueNotifier<Map>(const {});
+bool _emGymAsked = false;
+
+void _loadEmGym() {
+  if (_emGymAsked) return;
+  _emGymAsked = true;
+  Services.api.get<Map>('gym/').then((g) => emGym.value = g).catchError((_) {
+    _emGymAsked = false;
+    return const <dynamic, dynamic>{};
+  });
+}
+
+/// `.em-mail`: the inbox row (sender, to whom), then the email itself drawn like the real one (Probid 12 Dec 2026:
+/// "acha Train With Vimal ka template, sirf text na"): a header band in the brand colour with the logo, name and
+/// tagline; the subject, the text and the button; the coach's sign-off; the address and links under it.
+/// Same look as the server's `email_html.render_email`. The email body is always light, like in a mail app.
 class EmMail extends StatelessWidget {
   const EmMail({super.key, required this.sender, required this.line, required this.subject, required this.body});
   final String sender, line, subject, body;
+
+  static const _ink = Color(0xFF0F172A), _muted = Color(0xFF64748B), _line = Color(0xFFE2E8F0);
+
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: AppColors.card, borderRadius: AppRadius.all(12), border: Border.all(color: AppColors.line)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
+  Widget build(BuildContext context) {
+    _loadEmGym();
+    return ValueListenableBuilder<Map>(
+      valueListenable: emGym,
+      builder: (context, g, _) {
+        final gym = '${g['name'] ?? ''}'.isEmpty ? sender : '${g['name']}';
+        final tag = '${g['tagline'] ?? ''}';
+        final coach = '${(g['coach'] as Map?)?['name'] ?? ''}';
+        final links = [
+          for (final (k, l) in const [('instagram', 'Instagram'), ('youtube', 'YouTube'), ('website', 'Website')])
+            if ('${g[k] ?? ''}'.isNotEmpty) l,
+        ];
+        final contact = [for (final k in const ['address', 'phone']) if ('${g[k] ?? ''}'.isNotEmpty) '${g[k]}'].join(' · ');
+        final accent = AppColors.accent;
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
+          // inbox row
+          Row(spacing: 8, children: [
+            AppAvatar(sender, size: 26, initials: 'TV', colors: AppColors.avatarCode('c1')),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
+                CutText(sender, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12.5, W.w7)),
+                CutText(line, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(11, W.w5, color: AppColors.muted)),
+              ]),
+            ),
+          ]),
+          // the email
           Container(
-            padding: const EdgeInsets.only(bottom: 8),
-            decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
-            child: Row(spacing: 8, children: [
-              AppAvatar(sender, size: 24, initials: 'TV', colors: AppColors.avatarCode('c1')),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
-                  CutText(sender, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12.5, W.w7)),
-                  CutText(line, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(11, W.w5, color: AppColors.muted)),
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(color: const Color(0xFFFFFFFF), borderRadius: AppRadius.all(12), border: Border.all(color: _line)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Container(
+                color: accent,
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                child: Row(spacing: 10, children: [
+                  Container(
+                    width: 30,
+                    height: 30,
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(color: const Color(0xFFFFFFFF), borderRadius: AppRadius.all(8)),
+                    child: SvgPicture.asset('assets/logo.svg'),
+                  ),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
+                      CutText(gym, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13.5, W.w8, color: AppColors.onAccent)),
+                      if (tag.isNotEmpty)
+                        CutText(tag, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(11, W.w5, color: AppColors.onAccent.withValues(alpha: .85))),
+                    ]),
+                  ),
+                ]),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
+                  Text(subject.isEmpty ? 'Your subject shows here' : subject, style: AppText.s(15, W.w8, color: subject.isEmpty ? _muted : _ink, h: 1.35)),
+                  Text(body.isEmpty ? 'And your message under it.' : body, style: AppText.s(12.5, W.w5, color: body.isEmpty ? _muted : _ink, h: 1.6)),
+                  const SizedBox(height: 2),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      decoration: BoxDecoration(color: accent, borderRadius: AppRadius.all(8)),
+                      child: Text('Open in the app', style: AppText.s(12.5, W.w7, color: AppColors.onAccent)),
+                    ),
+                  ),
+                  if (coach.isNotEmpty) ...[
+                    Container(height: 1, color: _line, margin: const EdgeInsets.only(top: 6)),
+                    Text('Stay strong,', style: AppText.s(12, W.w5, color: _muted)),
+                    Transform.translate(
+                      offset: const Offset(0, -6),
+                      child: Text.rich(TextSpan(children: [
+                        TextSpan(text: 'Coach ${coach.split(' ').first}\n', style: AppText.s(13, W.w8, color: _ink)),
+                        TextSpan(text: gym, style: AppText.s(11.5, W.w5, color: _muted)),
+                      ])),
+                    ),
+                  ],
                 ]),
               ),
             ]),
           ),
-          Text(subject, style: AppText.s(14, W.w7)),
-          Text(body, style: AppText.s(12.5, W.w5, color: AppColors.text2, h: 1.55)),
-        ]),
-      );
+          if (links.isNotEmpty || contact.isNotEmpty)
+            Column(spacing: 2, children: [
+              if (links.isNotEmpty) Text(links.join('  ·  '), textAlign: TextAlign.center, style: AppText.s(11, W.w7, color: AppColors.accentText)),
+              if (contact.isNotEmpty) Text(contact, textAlign: TextAlign.center, style: AppText.s(10.5, W.w5, color: AppColors.muted, h: 1.4)),
+            ]),
+        ]);
+      },
+    );
+  }
 }
 
 /// `.mb-sh`: side card title row.

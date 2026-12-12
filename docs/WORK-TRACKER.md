@@ -884,6 +884,9 @@ Remaining me ye **abhi code me nahi** hai (`bpm`, `Circuit`, `Swap days`, `Send 
 6. ✅ Recipients: All trainers, Clients and trainers, Pick people me clients + trainers dono naam ke saath.
 7. ✅ {{gym_name}} = Settings wala gym naam.
 8. ⬜ Phone APK (live) par branding test, deploy ke baad.
+10. ✅ Email template Train With Vimal design me (asli email + preview).
+11. ✅ Dark theme me toast title dikhe; peele / brown dark boxes neutral.
+12. ✅ Desktop: Pick people list right side, In plain words ke neeche.
 9. ⬜ Flutter debug mode me check (Probid ke PC par).
 
 ## Rollback ka asar

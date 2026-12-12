@@ -46,6 +46,19 @@ sab channel me, client + trainer dono ko bhejna).
   `{{coach_name}}` for a trainer is their own name.
 - `{{gym_name}}` is now Settings → Gym profile name (was the fixed app name).
 
+## Same day, after Probid's comments
+- **Email look** (`email_html.render_email`): a Train With Vimal template. Header band in the gym's brand colour
+  with the logo, name and tagline; subject, text and a brand-colour button; a sign-off "Stay strong, Coach <Vimal>,
+  <gym>"; under the card the Instagram / YouTube / Website links, address and phone. A very light brand colour gets
+  dark text. The Emails & alerts email preview (`EmMail`, also Sender → Clients see) draws the same, with the
+  real gym name, tagline and links from `gym/`; `{{gym_name}}` in previews is the Settings name too.
+- **Dark theme:** toast text used `AppColors.white`, which is the card colour (dark) on the dark theme, so the
+  title vanished. Toasts (and the history chart's current-week chip) now use `onAccent` (always white). Warm,
+  olive-looking dark greys (Settings card footer `hbSaveBg`, preview phone `hbPhone` and 17 more neutral tokens)
+  are now neutral greys.
+- **Automation desktop:** with two columns (≥ 900), the Pick people search + list sits on the right under In plain
+  words; below that width it stays inside Who gets it.
+
 ## Checked
 - Backend: full suite green; new `tests/test_d119_branding_automation.py`.
 - Browser (release build): admin Apply pink + Dark → client 390 and trainer 1024 changed live without reload; reload

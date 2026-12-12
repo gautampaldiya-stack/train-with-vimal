@@ -200,8 +200,13 @@ class _AutomationSimpleScreenState extends State<AutomationSimpleScreen> {
       if (problems.isNotEmpty) _problems(),
       LayoutBuilder(builder: (context, c) {
         final two = c.maxWidth >= 900;
-        final main = Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [_when(phone), _whoCard(), _message(phone)]);
-        final side = Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [_preview(), _words()]);
+        // Desktop: the people list sits on the right under In plain words (Probid 12 Dec 2026)
+        final main = Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [_when(phone), _whoCard(listHere: !two), _message(phone)]);
+        final side = Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [
+          _preview(),
+          _words(),
+          if (two && audience == 'pick') _side(_admin ? 'Pick people' : 'Pick clients', [_pickList(rows: 9)]),
+        ]);
         if (!two) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [main, side]);
         return Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 16, children: [Expanded(child: main), SizedBox(width: 340, child: side)]);
       }),
@@ -430,14 +435,51 @@ class _AutomationSimpleScreenState extends State<AutomationSimpleScreen> {
 
   // ─────────────────────────────── Who
 
-  Widget _whoCard() {
-    final n = clients.length, nt = trainers.length;
-    final admin = Services.session.me?.role == Role.admin; // only the admin sends to trainers
-    // Pick people: clients and (admin) trainers in one list, both with their names (Probid 12 Dec 2026)
+  bool get _admin => Services.session.me?.role == Role.admin; // only the admin sends to trainers
+
+  /// Pick people: clients and (admin) trainers in one list, both with their names (Probid 12 Dec 2026).
+  Widget _pickList({int rows = 5}) {
+    final admin = _admin;
     final people = [
       if (admin) for (final t in trainers) {...t, 'role': 'trainer'},
       ...clients,
     ];
+    return ListenableBuilder(
+      listenable: Listenable.merge([picked, q]),
+      builder: (context, _) {
+        final shown = people.where((c) => q.value.isEmpty || '${c['full_name']}'.toLowerCase().contains(q.value)).toList();
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
+          AppSearchField(placeholder: admin ? 'Search clients and trainers' : 'Search clients', icon: AppIcons.search, onChanged: (v) => q.value = v.trim().toLowerCase()),
+          if (shown.isEmpty)
+            Text(people.isEmpty ? 'There is nobody active yet.' : 'Nobody matches.', style: AppText.s(13, W.w5, color: AppColors.muted))
+          else
+            DrScrollList(rows: rows, [
+              if (shown.length > 1) drEveryone(shown, picked, searching: q.value.isNotEmpty, noun: admin ? 'people' : 'clients'),
+              for (final c in shown)
+                () {
+                  final id = '${c['id']}', sel = picked.value!.contains(id);
+                  final coach = c['role'] == 'trainer';
+                  return DrOpt(
+                    title: '${c['full_name']}',
+                    sub: coach ? 'Trainer' : ('${c['trainer'] ?? ''}'.isEmpty ? 'Client' : 'Client · ${c['trainer']}'),
+                    multi: true,
+                    on: sel,
+                    thumb: AppAvatar('${c['full_name']}', size: 28, initials: '${c['initials'] ?? ''}', colors: AppColors.avatarCode('${c['avatar_color'] ?? 'c1'}')),
+                    onTap: () {
+                      picked.value = sel ? ({...picked.value!}..remove(id)) : {...picked.value!, id};
+                      _edit(() {});
+                    },
+                  );
+                }(),
+            ]),
+        ]);
+      },
+    );
+  }
+
+  Widget _whoCard({bool listHere = true}) {
+    final n = clients.length, nt = trainers.length;
+    final admin = _admin;
     return _card('Who gets it', admin ? 'Only active people get it.' : 'Only active clients get it.', [
       DrOpts([
         DrOpt(title: 'All clients', sub: plural(n, 'active client'), on: audience == 'all', onTap: () => _edit(() => audience = 'all')),
@@ -486,38 +528,7 @@ class _AutomationSimpleScreenState extends State<AutomationSimpleScreen> {
                   })),
           ]),
         ),
-      if (audience == 'pick')
-        ListenableBuilder(
-          listenable: Listenable.merge([picked, q]),
-          builder: (context, _) {
-            final rows = people.where((c) => q.value.isEmpty || '${c['full_name']}'.toLowerCase().contains(q.value)).toList();
-            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
-              AppSearchField(placeholder: admin ? 'Search clients and trainers' : 'Search clients', icon: AppIcons.search, onChanged: (v) => q.value = v.trim().toLowerCase()),
-              if (rows.isEmpty)
-                Text(people.isEmpty ? 'There is nobody active yet.' : 'Nobody matches.', style: AppText.s(13, W.w5, color: AppColors.muted))
-              else
-                DrScrollList(rows: 5, [
-                  if (rows.length > 1) drEveryone(rows, picked, searching: q.value.isNotEmpty, noun: admin ? 'people' : 'clients'),
-                  for (final c in rows)
-                    () {
-                      final id = '${c['id']}', sel = picked.value!.contains(id);
-                      final coach = c['role'] == 'trainer';
-                      return DrOpt(
-                        title: '${c['full_name']}',
-                        sub: coach ? 'Trainer' : ('${c['trainer'] ?? ''}'.isEmpty ? 'Client' : 'Client · ${c['trainer']}'),
-                        multi: true,
-                        on: sel,
-                        thumb: AppAvatar('${c['full_name']}', size: 28, initials: '${c['initials'] ?? ''}', colors: AppColors.avatarCode('${c['avatar_color'] ?? 'c1'}')),
-                        onTap: () {
-                          picked.value = sel ? ({...picked.value!}..remove(id)) : {...picked.value!, id};
-                          _edit(() {});
-                        },
-                      );
-                    }(),
-                ]),
-            ]);
-          },
-        ),
+      if (audience == 'pick' && listHere) _pickList(),
     ]);
   }
 
