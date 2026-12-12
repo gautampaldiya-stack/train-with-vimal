@@ -84,6 +84,10 @@ sab channel me, client + trainer dono ko bhejna).
   line "If the button does not open, use this link." (kept for mail apps that block buttons). The sign-off role
   uses only the title part of Settings' coach line ("Head coach · Online" → "Head coach"), because "Online" is
   for the About page.
+- **Footer, round 2 (Probid):** logo and gym name on ONE line (not stacked); Instagram / YouTube / Website are icon
+  tiles (Instagram-style gradient, red YouTube, dark globe for the website). They are PNGs in `app/web/email/`
+  (served at `<site>/email/<name>.png`; mail apps do not show SVG); without an https site address the email falls
+  back to text links.
 - **Pick people rows smaller:** 44 px high (was 54), avatar 26.
 
 ## Checked

@@ -192,8 +192,8 @@ class EmMail extends StatelessWidget {
         final logo = '${g['logo'] ?? ''}';
         final photo = '${c['photo'] ?? ''}';
         final links = [
-          for (final (k, l) in const [('instagram', 'Instagram'), ('youtube', 'YouTube'), ('website', 'Website')])
-            if ('${g[k] ?? ''}'.isNotEmpty) l,
+          for (final (k, _) in const [('instagram', 'Instagram'), ('youtube', 'YouTube'), ('website', 'Website')])
+            if ('${g[k] ?? ''}'.isNotEmpty) k,
         ];
         final contact = [
           for (final k in const ['address', 'phone'])
@@ -301,33 +301,30 @@ class EmMail extends StatelessWidget {
                     child: Column(
                       spacing: 6,
                       children: [
-                        ClipOval(
-                          child: SizedBox(
-                            width: 28,
-                            height: 28,
-                            child: logo.isNotEmpty && !logo.toLowerCase().endsWith('.svg')
-                                ? Image.network(logo, fit: BoxFit.cover, errorBuilder: (_, _, _) => SvgPicture.asset('assets/logo.svg'))
-                                : SvgPicture.asset('assets/logo.svg'),
-                          ),
+                        // logo, then the gym name, on one line
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: 8,
+                          children: [
+                            ClipOval(
+                              child: SizedBox(
+                                width: 26,
+                                height: 26,
+                                child: logo.isNotEmpty && !logo.toLowerCase().endsWith('.svg')
+                                    ? Image.network(logo, fit: BoxFit.cover, errorBuilder: (_, _, _) => SvgPicture.asset('assets/logo.svg'))
+                                    : SvgPicture.asset('assets/logo.svg'),
+                              ),
+                            ),
+                            Flexible(
+                              child: CutText(gym, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12.5, W.w8, color: _ink)),
+                            ),
+                          ],
                         ),
-                        Text(gym, textAlign: TextAlign.center, style: AppText.s(12, W.w8, color: _ink)),
                         if (links.isNotEmpty)
-                          Wrap(
-                            alignment: WrapAlignment.center,
-                            spacing: 6,
-                            runSpacing: 6,
-                            children: [
-                              for (final l in links)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFFFFFFF),
-                                    borderRadius: AppRadius.all(999),
-                                    border: Border.all(color: _line),
-                                  ),
-                                  child: Text(l, style: AppText.s(10.5, W.w7, color: _ink)),
-                                ),
-                            ],
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            spacing: 8,
+                            children: [for (final l in links) _social(l)],
                           ),
                         if (contact.isNotEmpty)
                           Text(
@@ -346,6 +343,46 @@ class EmMail extends StatelessWidget {
       },
     );
   }
+
+  /// Instagram / YouTube / Website tiles, the same as the PNGs in web/email/ that the real email uses.
+  static Widget _social(String k) => AppTooltip(
+    message: switch (k) {
+      'instagram' => 'Instagram',
+      'youtube' => 'YouTube',
+      _ => 'Website',
+    },
+    child: Container(
+      width: 24,
+      height: 24,
+      decoration: BoxDecoration(
+        borderRadius: AppRadius.all(6),
+        color: switch (k) {
+          'youtube' => const Color(0xFFFF0000),
+          'website' => _ink,
+          _ => null,
+        },
+        gradient: k == 'instagram'
+            ? const LinearGradient(
+                begin: Alignment.bottomLeft,
+                end: Alignment.topRight,
+                colors: [Color(0xFFFEDA75), Color(0xFFFA7E1E), Color(0xFFD62976), Color(0xFF4F5BD5)],
+                stops: [0, .3, .6, 1],
+              )
+            : null,
+      ),
+      child: Center(
+        child: AppIcon(
+          switch (k) {
+            'instagram' => AppIcons.instagram,
+            'youtube' => AppIcons.youtube,
+            _ => AppIcons.globe,
+          },
+          size: 16,
+          color: const Color(0xFFFFFFFF),
+        ),
+      ),
+    ),
+  );
 
   static Widget _initials(String name, Color accent) => ColoredBox(
     color: accent,

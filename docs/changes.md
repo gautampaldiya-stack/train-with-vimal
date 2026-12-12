@@ -14,7 +14,7 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 
 ### 2026-12-12 · Email ka naya simple design, Pick people rows chhoti (D-119)
 - **Pehle:** Email me card ke upar "Train With Vimal", upar rangeen border, coach wali heading row. Pick people rows 54 px.
-- **Ab:** Sirf white card: subject, text, picture (sirf agar admin ne lagayi), button, "Stay strong," + coach photo / naam / role (sirf "Head coach", "Online" nahi). Neeche logo + gym naam, Instagram / Website chhote rounded buttons, "If the button does not open, use this link" ek chhoti line. Rows 44 px.
+- **Ab:** Sirf white card: subject, text, picture (sirf agar admin ne lagayi), button, "Stay strong," + coach photo / naam / role (sirf "Head coach", "Online" nahi). Neeche logo aur gym naam ek line me, Instagram / YouTube / Website icon tiles (PNG `app/web/email/`), "If the button does not open, use this link" ek chhoti line. Rows 44 px.
 - **Kyun:** Probid ke comments, 12 Dec raat.
 - **Updated:** backend notifications/email_html.py, tests test_d119 · app emails_common (EmMail), automation_simple_screen · Decision D-119
 

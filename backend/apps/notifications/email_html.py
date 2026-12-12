@@ -93,8 +93,8 @@ def render_email(subject, body, *, link="", button="Open in the app", gym=None, 
     role = escape((info["coach_role"] or "").split("·")[0].strip() or "Coach")
     base = (settings.FRONTEND_URL or "").rstrip("/")
     logo_src = info["logo"] or (f"{base}/icons/Icon-192.png" if base.startswith("https://") else "")
-    logo = (f'<img src="{escape(logo_src)}" width="36" height="36" alt="" '
-            f'style="display:block;margin:0 auto 6px;border-radius:50%;border:0">') if logo_src else ""
+    logo = (f'<td style="padding-right:10px;vertical-align:middle"><img src="{escape(logo_src)}" width="34" height="34" '
+            f'alt="" style="display:block;border-radius:50%;border:0"></td>') if logo_src else ""
     sign = (f'<p style="margin:24px 0 14px;font-size:15px;line-height:1.5;color:{INK}">Stay strong,</p>'
             f'<table role="presentation" cellpadding="0" cellspacing="0"><tr>'
             f'<td style="padding-right:12px;vertical-align:middle">{face}</td>'
@@ -106,11 +106,15 @@ def render_email(subject, body, *, link="", button="Open in the app", gym=None, 
            f'<td style="border-radius:10px;background:{accent}">'
            f'<a href="{escape(link)}" style="display:inline-block;padding:12px 22px;font-size:15px;font-weight:700;'
            f'color:{on};text-decoration:none;border-radius:10px">{escape(button)}</a></td></tr></table>') if link else ""
-    links = [(lbl, _url(info[k])) for k, lbl in (("instagram", "Instagram"), ("youtube", "YouTube"),
+    links = [(k, lbl, _url(info[k])) for k, lbl in (("instagram", "Instagram"), ("youtube", "YouTube"),
                                                    ("website", "Website")) if info[k]]
-    link_row = "".join(f'<a href="{escape(u)}" style="display:inline-block;margin:0 4px 6px;padding:6px 14px;'
-                       f'border:1px solid {LINE};border-radius:999px;background:#ffffff;color:{INK};font-size:12px;'
-                       f'font-weight:700;text-decoration:none">{lbl}</a>' for lbl, u in links)
+    # Instagram / YouTube / Website as small icon tiles (PNG from the web app's /email/ folder; mail apps skip SVG)
+    icon_base = base if base.startswith("https://") else ""
+    link_row = "".join(
+        f'<td style="padding:0 5px"><a href="{escape(u)}" title="{lbl}" style="text-decoration:none">'
+        + (f'<img src="{escape(icon_base)}/email/{k}.png" width="30" height="30" alt="{lbl}" style="display:block;border:0;'
+           f'border-radius:8px">' if icon_base else f'<span style="font-size:12px;font-weight:700;color:{accent}">{lbl}</span>')
+        + '</a></td>' for k, lbl, u in links)
     contact = " &middot; ".join(escape(x) for x in (info["address"], info["phone"]) if x)
     return f"""<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -123,8 +127,9 @@ def render_email(subject, body, *, link="", button="Open in the app", gym=None, 
 {_paragraphs(body)}{pic}{cta}{sign}
 </td></tr>
 <tr><td align="center" style="padding:22px 10px 0;font-size:12px;line-height:1.7;color:{MUTED}">
-{logo}<div style="font-size:14px;font-weight:800;color:{INK};margin:0 0 10px">{gym}</div>
-{f'<div>{link_row}</div>' if link_row else ''}{f'<div style="margin-top:4px">{contact}</div>' if contact else ''}
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto 12px"><tr>{logo}
+<td style="vertical-align:middle;font-size:15px;font-weight:800;color:{INK}">{gym}</td></tr></table>
+{f'<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto 8px"><tr>{link_row}</tr></table>' if link_row else ''}{f'<div style="margin-top:4px">{contact}</div>' if contact else ''}
 <div style="margin-top:10px">You can change which emails you get in the app's notification settings.</div>
 {f'<div>If the button does not open, use <a href="{escape(link)}" style="color:{accent}">this link</a>.</div>' if link else ''}
 </td></tr></table>
