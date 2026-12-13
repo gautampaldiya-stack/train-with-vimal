@@ -2,11 +2,14 @@
 
 Updated with every push, so anyone (another Claude session, local Claude Code, a developer) can pick up from here.
 
-**Last updated:** 2026-12-12 · branch `working`
+**Last updated:** 2026-12-13 · branch `working` (D-119 merged to `develop` and live 2026-12-13)
 
 **Full list of done / remaining work: [../WORK-TRACKER.md](../WORK-TRACKER.md)** (update it with every push).
 
 ## Done
+- 2026-12-13: D-119 deployed (working → develop, Probid's word). Migrations run on their own at api start. Fixed the
+  date-dependent `test_missed_workout_and_plan_end` (seed session on the missed day counted as training). Open: phone
+  APK test on live (Probid's PC), Flutter debug-mode check.
 - 2026-12-12: D-119 branding Apply reaches every open app at once (realtime `branding` + on resume), Default theme
   for everyone who never picked one (`User.theme_set`), automation time to the minute (poll every 5 min), "Use a
   saved message" in a new automation, "Same text on every channel" in Emails & alerts, automation recipients All

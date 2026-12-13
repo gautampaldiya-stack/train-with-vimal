@@ -883,7 +883,8 @@ Remaining me ye **abhi code me nahi** hai (`bpm`, `Circuit`, `Swap days`, `Send 
 5. ✅ Template me ek hi text sab channel (Push, Email, WhatsApp, In-app); chahiye to alag.
 6. ✅ Recipients: All trainers, Clients and trainers, Pick people me clients + trainers dono naam ke saath.
 7. ✅ {{gym_name}} = Settings wala gym naam.
-8. ⬜ Phone APK (live) par branding test, deploy ke baad.
+8. ⬜ Phone APK (live) par branding test, deploy ke baad. (Deploy ho gaya 13 Dec; APK Probid ke PC par banana hai.)
+21. ✅ Live deploy (working → develop, 13 Dec).
 10. ✅ Email template Train With Vimal design me (asli email + preview).
 11. ✅ Dark theme me toast title dikhe; peele / brown dark boxes neutral.
 12. ✅ Desktop: Pick people list right side, In plain words ke neeche.

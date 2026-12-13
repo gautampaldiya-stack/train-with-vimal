@@ -97,3 +97,7 @@ sab channel me, client + trainer dono ko bhejna).
   keeps it. Automation: 10:35 picked and shown, saved message filled, Pick people with trainers saved; 390, 600, 768,
   1024, 1280. Template editor same text 1280 and built-in (different texts, switch off) 390.
 - Not checked: Flutter debug mode, the phone APK (needs Probid's PC build against the live server after a deploy).
+
+## Deployed
+- 2026-12-13: merged `working` → `develop` (live). Migrations accounts 0004, automations 0004 + 0005, notifications
+  0009 run at api start. No `.env` change. Backend 602 tests green, `flutter analyze lib` clean.

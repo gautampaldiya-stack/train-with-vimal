@@ -12,6 +12,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+### 2026-12-13 · D-119 live deploy + purana test theek
+- **Pehle:** D-119 (branding sync, automation time / recipients, email design, Pick people) sirf `working` par. `test_missed_workout_and_plan_end` kuch dino par fail hota tha.
+- **Ab:** `working` → `develop` merge (Probid ka "deploy me daal do", 13 Dec), live par. Migrations accounts 0004, automations 0004 + 0005, notifications 0009 api start par apne aap chalti hain. Automation poll ab har 5 min (beat). Test: seed ka us din wala session bhi hata diya (session = training gina jata tha, isliye notice nahi banta tha).
+- **Kyun:** Probid ne deploy bola; CI tests deploy se pehle chalte hain.
+- **Updated:** backend tests/test_coach_notices.py · docs CURRENT, WORK-TRACKER AF, D-119, memory · Decision D-119
+
 ### 2026-12-12 · Email ka naya simple design, Pick people rows chhoti (D-119)
 - **Pehle:** Email me card ke upar "Train With Vimal", upar rangeen border, coach wali heading row. Pick people rows 54 px.
 - **Ab:** Sirf white card: subject, text, picture (sirf agar admin ne lagayi), button, "Stay strong," + coach photo / naam / role (sirf "Head coach", "Online" nahi). Neeche logo aur gym naam ek line me, Instagram / YouTube / Website icon tiles ke saath naam (website par gym ka naam; PNG `app/web/email/`), "If the button does not open, use this link" ek chhoti line. Rows 44 px.

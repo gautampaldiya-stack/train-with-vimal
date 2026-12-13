@@ -10,6 +10,7 @@ from apps.clients.metrics import active_program, program_day_for
 from apps.clients.models import ClientProfile
 from apps.notifications import reminders
 from apps.notifications.models import Notification, StaffNotificationPreference
+from apps.scheduling.models import Session
 from apps.training.models import AssignmentStatus, Exercise, ProgramAssignment, WorkoutLog
 
 W = "/api/v1/me/workouts/"
@@ -71,6 +72,8 @@ def test_missed_workout_and_plan_end(db):
     today = timezone.localdate()
     missed = _planned_day_before(riya, today)
     WorkoutLog.objects.filter(client=riya, date=missed).delete()
+    # The demo seed books sessions on some weekdays; a session on that day counts as training, so clear it.
+    Session.objects.filter(client=riya, start__date=missed).delete()
     a = ProgramAssignment.objects.filter(client=riya, status=AssignmentStatus.ACTIVE).first()
     a.end_date = today + timedelta(days=3)
     a.save(update_fields=["end_date"])
