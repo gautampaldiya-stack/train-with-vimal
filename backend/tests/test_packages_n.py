@@ -18,7 +18,7 @@ from apps.training.models import AssignmentStatus, Program, ProgramAssignment
 @pytest.fixture
 def body(db):
     prog = Program.objects.filter(is_master=True, archived_at__isnull=True).first()
-    return {"name": "3 months · Gym", "weeks": prog.weeks + 4, "price": "9000", "service_type": "Weight loss",
+    return {"name": "3 months · In person", "weeks": prog.weeks + 4, "price": "9000", "service_type": "Weight loss",
             "program": str(prog.id), "habits": [str(h.id) for h in Habit.objects.all()[:2]]}
 
 

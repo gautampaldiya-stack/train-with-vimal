@@ -59,7 +59,7 @@ def workout_reminders():
                                     start__gte=now + timedelta(minutes=45), start__lt=now + timedelta(minutes=75)) \
             .select_related("client", "trainer"):
         if _prefs(s.client).workout:
-            where = "on a call" if s.is_call else (s.place or "at the gym")
+            where = "on a call" if s.is_call else (s.place or "in person")
             notify(s.client, "session_reminder", f"{s.get_kind_display()} in 1 hour",
                    f"With {s.trainer.first_name} at {dfmt(timezone.localtime(s.start), '%-I:%M %p')} · {where}",
                    data={"route": "/train"})

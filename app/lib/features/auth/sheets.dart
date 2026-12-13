@@ -58,7 +58,7 @@ Future<void> showHelpSheet(BuildContext context) async {
             final phone = await phoneOf();
             return phone.isEmpty ? null : Uri(scheme: 'tel', path: phone);
           }, 'Calling Train With Vimal…', (_) => 'The management picks up in a minute',
-              'No gym phone number yet'),
+              'No phone number yet'),
         ),
         CaMenuRow(
           lead: const CaIconTile(icon: AppIcons.send),
@@ -68,7 +68,7 @@ Future<void> showHelpSheet(BuildContext context) async {
           onTap: () => open(ctx, () async {
             final phone = await phoneOf();
             return phone.isEmpty ? null : Uri.parse('https://wa.me/${phone.replaceAll('+', '')}');
-          }, 'Opening WhatsApp', (_) => 'Chat with the gym support team',
+          }, 'Opening WhatsApp', (_) => 'Chat with the support team',
               'No WhatsApp number yet'),
         ),
         CaMenuRow(

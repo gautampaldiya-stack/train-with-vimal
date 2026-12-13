@@ -510,7 +510,7 @@ Future<NewSession?> showNewSessionModal(BuildContext context, TrainerHomeControl
                 alignment: Alignment.centerLeft,
                 child: SegmentedTabs<int>(
                   height: 28,
-                  items: const [TabItem(0, 'Gym floor'), TabItem(1, 'Video call')],
+                  items: const [TabItem(0, 'In person'), TabItem(1, 'Video call')],
                   value: s.where,
                   onChanged: (v) => s.set(() => s.where = v),
                 ),

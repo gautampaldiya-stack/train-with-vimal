@@ -182,7 +182,7 @@ class SessionViewSet(viewsets.ModelViewSet):
                      target_label=s.get_kind_display(), client=s.client, trainer=s.trainer)
         when = timezone.localtime(s.start)
         if tell:
-            where = "on a call" if s.is_call else (s.place or "at the gym")
+            where = "on a call" if s.is_call else (s.place or "in person")
             notify(s.client, "session_booked", f"{s.get_kind_display()} with {s.trainer.first_name}",
                    f"{dfmt(when, '%a, %-d %b · %-I:%M %p')} · {where}", actor=self.request.user,
                    data={"route": "/train"})

@@ -158,7 +158,7 @@ class _OptionsEditorState extends State<OptionsEditor> {
             padding: EdgeInsets.only(left: dropdown ? 30 : 72, right: 4, bottom: 4),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
               AppTextField(controller: r.sub, placeholder: 'Subtitle (optional)', onChanged: (_) => setState(() {})),
-              if (!dropdown) AppTextField(controller: r.hint, placeholder: 'Hint once picked (optional), e.g. Bring your gym shoes', onChanged: (_) => setState(() {})),
+              if (!dropdown) AppTextField(controller: r.hint, placeholder: 'Hint once picked (optional), e.g. Bring your training shoes', onChanged: (_) => setState(() {})),
               if (multi)
                 Hover(
                   onTap: () => setState(() {

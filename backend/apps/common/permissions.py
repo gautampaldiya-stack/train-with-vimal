@@ -4,7 +4,7 @@ from rest_framework.permissions import SAFE_METHODS, BasePermission
 
 
 class IsAdmin(BasePermission):
-    message = "Only the gym admin can do this."
+    message = "Only the admin can do this."
 
     def has_permission(self, request, view):
         return bool(request.user and request.user.is_authenticated and request.user.is_admin)
@@ -23,7 +23,7 @@ class IsClient(BasePermission):
 class IsStaff(BasePermission):
     """Admin or trainer."""
 
-    message = "Only the gym team can do this."
+    message = "Only the coaching team can do this."
 
     def has_permission(self, request, view):
         return bool(request.user and request.user.is_authenticated and request.user.is_staff_member)

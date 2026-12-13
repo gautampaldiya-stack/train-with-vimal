@@ -7,6 +7,9 @@ Updated with every push, so anyone (another Claude session, local Claude Code, a
 **Full list of done / remaining work: [../WORK-TRACKER.md](../WORK-TRACKER.md)** (update it with every push).
 
 ## Done
+- 2026-12-13: D-120 Settings tidy-up (Your appearance in Branding, TWV logo, Business profile, small Regional card,
+  Roles buttons top right), no "gym" wording, no grey text boxes, Activity log full width + pager + plain-word rows and
+  drawer (before → now), dashboard Recent activity opens the drawer. On `working`, not deployed. No migration.
 - 2026-12-13: D-119 deployed (working → develop, Probid's word). Migrations run on their own at api start. Fixed the
   date-dependent `test_missed_workout_and_plan_end` (seed session on the missed day counted as training). Open: phone
   APK test on live (Probid's PC), Flutter debug-mode check.

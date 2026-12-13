@@ -27,25 +27,25 @@ CLIENTS = [
     ("Riya Sharma", "riya@example.com", "female", "fat_loss", 162, 72, 68.4, 62, "aman@trainwithvimal.com",
      "3 months · Online"),
     ("Rohan Kapoor", "rohan@example.com", "male", "muscle_gain", 178, 68, 70.2, 75, "aman@trainwithvimal.com",
-     "6 months · Gym"),
+     "6 months · In person"),
     ("Ananya Iyer", "ananya@example.com", "female", "recomp", 165, 60, 59.1, 57, "neha@trainwithvimal.com",
      "3 months · Online"),
     ("Vikram Rao", "vikram@example.com", "male", "strength", 180, 82, 83, 85, "sahil@trainwithvimal.com",
-     "6 months · Gym"),
+     "6 months · In person"),
     ("Dev Malhotra", "dev@example.com", "male", "fat_loss", 175, 94, 89.5, 80, "aman@trainwithvimal.com",
-     "3 months · Gym"),
+     "3 months · In person"),
     ("Pooja Nair", "pooja@example.com", "female", "fat_loss", 158, 70, 67.8, 60, "ritu@trainwithvimal.com",
      "3 months · Online"),
-    ("Arjun Rao", "arjun@example.com", "male", "muscle_gain", 172, 64, 66, 72, "", "12 months · Gym"),
+    ("Arjun Rao", "arjun@example.com", "male", "muscle_gain", 172, 64, 66, 72, "", "12 months · In person"),
     ("Ishaan Mehta", "ishaan@example.com", "male", "general", 176, 78, 77, 74, "karan@trainwithvimal.com",
-     "1 month · Gym"),
+     "1 month · In person"),
     ("Priya Nair", "priya@example.com", "female", "recomp", 160, 58, 57.5, 56, "meera@trainwithvimal.com",
      "3 months · Online"),
     ("Kavya Menon", "kavya@example.com", "female", "fat_loss", 163, 76, 73.2, 64, "neha@trainwithvimal.com",
      "6 months · Online"),
-    ("Sneha Kulkarni", "sneha@example.com", "female", "general", 166, 62, 62, 60, "", "3 months · Gym"),
+    ("Sneha Kulkarni", "sneha@example.com", "female", "general", 166, 62, 62, 60, "", "3 months · In person"),
     ("Nikhil Joshi", "nikhil@example.com", "male", "strength", 183, 88, 89, 90, "sahil@trainwithvimal.com",
-     "6 months · Gym"),
+     "6 months · In person"),
 ]
 
 UPPER = ["Barbell Bench Press", "Lat Pulldown", "Incline Dumbbell Press", "Seated Cable Row", "Push-up"]
@@ -224,7 +224,7 @@ class Command(BaseCommand):
 
         program = Program.objects.filter(name="Fat loss · 8 weeks").first()
         if program is None:
-            program = new_program(name="Fat loss · 8 weeks", weeks=8, days_per_week=4, goal_line="Fat loss · gym",
+            program = new_program(name="Fat loss · 8 weeks", weeks=8, days_per_week=4, goal_line="Fat loss · weights",
                                   level="intermediate", actor=vimal)
             ex = {e.name: e for e in Exercise.objects.filter(is_builtin=True)}
             for week in program.program_weeks.all():
@@ -452,7 +452,7 @@ class Command(BaseCommand):
             if start < now:
                 start += timedelta(days=1)
             Session.objects.create(client=riya, trainer=aman, title="Lower A", start=start,
-                                   end=start + timedelta(minutes=60), place="Gym floor", booked_by=aman)
+                                   end=start + timedelta(minutes=60), place="Training floor", booked_by=aman)
         # The board's habits: steps, water (from the water card) and sleep hours.
         sleep = Habit.objects.filter(name="Sleep 7 hours").first()
         if sleep:
@@ -496,7 +496,7 @@ class Command(BaseCommand):
             for ago, event, title, body, read in [
                 (2, "checkin_reviewed", "Aman replied to your check-in", "Great week, Riya. Your squat looks better.",
                  False),
-                (5, "session_booked", "Session booked", "Today · 6:30 pm · Gym floor", False),
+                (5, "session_booked", "Session booked", "Today · 6:30 pm · Training floor", False),
                 (26, "plan_updated", "Your meal plan was updated", "Veg fat loss · 1,800", True),
             ]:
                 n = Notification.objects.create(recipient=riya, actor=aman, event=event, title=title, body=body,
@@ -816,7 +816,7 @@ class Command(BaseCommand):
             ClientProfile.objects.create(user=u, trainer=aman, goal="fat_loss" if gender == "female" else "muscle_gain",
                                          height_cm=165 if gender == "female" else 177, start_weight_kg=70,
                                          current_weight_kg=69, target_weight_kg=64, start_date=start,
-                                         package_name="3 months · Gym", package_ends_on=start + timedelta(days=90),
+                                         package_name="3 months · In person", package_ends_on=start + timedelta(days=90),
                                          onboarding_done=["account", "basics", "goal_body", "health", "food"],
                                          ask_parq=False)
             pa = ProgramAssignment.objects.create(client=u, program=program, start_date=start,
@@ -855,7 +855,7 @@ class Command(BaseCommand):
                 continue
             start = at(today, hh, mm)
             Session.objects.create(client=c, trainer=aman, title=title, start=start, end=start + timedelta(minutes=mins),
-                                   is_call=call, place="" if call else "Gym floor",
+                                   is_call=call, place="" if call else "Training floor",
                                    call_link="https://meet.google.com/abc-defg-hij" if call else "",
                                    status="done" if start + timedelta(minutes=mins) < now else "booked", booked_by=aman)
         # Earlier this week: most held, one missed.
@@ -866,7 +866,7 @@ class Command(BaseCommand):
                 continue
             start = at(day, 18, 0)
             Session.objects.create(client=c, trainer=aman, title=title, start=start, end=start + timedelta(minutes=60),
-                                   place="Gym floor", status=st, booked_by=aman)
+                                   place="Training floor", status=st, booked_by=aman)
 
         def answers(by_metric, by_text):
             out = {}
@@ -1011,7 +1011,7 @@ class Command(BaseCommand):
             ("Client onboarding", "on", "client_approved", {}, "", True,
              [form("New client questionnaire", ["push", "email"]), wait(1),
               msg("onboarding-form-reminder", ["whatsapp"]), wait(2), task("Call the client about the onboarding form")]),
-            ("Weekly check-in", "off", "every_week", {"weekday": 6, "time": "09:00"}, "3 months · Gym", True,
+            ("Weekly check-in", "off", "every_week", {"weekday": 6, "time": "09:00"}, "3 months · In person", True,
              [form("Weekly check-in", ["push", "whatsapp"]), wait(hours=24), msg("checkin-reminder", ["push", "whatsapp"]),
               task("Review the weekly check-in")]),
             ("Missed workouts nudge", "off", "missed_workouts", {"count": 3}, "", True,
@@ -1115,7 +1115,7 @@ PERSONAS = {
     "aditya@example.com": dict(
         date_of_birth="1999-07-02", goal_detail="Gain size in chest and arms, stay lean", experience="intermediate",
         enrolled_for="6", workout_days=5, workout_place="gym", workout_time="early_morning",
-        current_exercise="Gym 3 days a week: push, pull, legs", activity_level="moderate", injury_areas=["none"],
+        current_exercise="Weights 3 days a week: push, pull, legs", activity_level="moderate", injury_areas=["none"],
         conditions=["none"], doctor_ok=True, past_injuries="Right shoulder strain in 2023 from bench press, healed",
         surgeries="None", addictions="None", digestive_issues="None",
         stresses="Final year exams\nFamily business work on weekends\nIrregular sleep",
@@ -1138,7 +1138,7 @@ _POOL = {
     "workout_days": [5, 4, 6, 5, 3],
     "workout_place": ["gym", "home", "gym", "both"],
     "workout_time": ["early_morning", "evening", "late_night", "afternoon", "evening"],
-    "current_exercise": ["Not performing", "Walk 45 min every morning", "Gym 4 days a week",
+    "current_exercise": ["Not performing", "Walk 45 min every morning", "Weights 4 days a week",
                          "Cricket on weekends", "Home workouts from YouTube, 3 days a week"],
     "activity_level": ["sedentary", "light", "moderate", "active", "sedentary"],
     "past_injuries": ["None", "Left knee pain after running in 2022", "Wrist sprain in 2021, healed",

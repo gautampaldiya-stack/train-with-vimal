@@ -69,7 +69,7 @@ class GymProfileView(APIView):
         s.is_valid(raise_exception=True)
         profile = bool(PROFILE_FIELDS & set(s.validated_data))
         g = s.save(**({"profile_saved_at": timezone.now()} if profile else {}))
-        activity_log("updated the gym profile" if profile else "changed the regional defaults", "system",
+        activity_log("updated the business profile" if profile else "changed the regional defaults", "system",
                      actor=request.user)
         return Response(self._out(g))
 
@@ -103,17 +103,39 @@ def _tell_everyone(g):
     transaction.on_commit(lambda: send_to_everyone("branding", payload))
 
 
+_SWATCHES = {"#2563EB": "Blue", "#4F46E5": "Indigo", "#0D9488": "Teal", "#16A34A": "Green", "#EA580C": "Orange",
+             "#DC2626": "Red", "#DB2777": "Pink", "#111111": "Black"}
+_THEMES = {"light": "Light", "dark": "Dark", "system": "Match phone"}
+
+
+def _colour(hex_):
+    h = (hex_ or "").upper()
+    return f"{_SWATCHES[h]} ({h})" if h in _SWATCHES else h
+
+
+def _branding_changes(before, g):
+    """Activity log (Probid 13 Dec): what the colour / theme was and what it is now, e.g.
+    "Brand colour: Blue (#2563EB) → Green (#16A34A)"."""
+    out = []
+    if (before["accent_color"] or "").upper() != (g.accent_color or "").upper():
+        out.append(f"Brand colour: {_colour(before['accent_color'])} → {_colour(g.accent_color)}")
+    if before["theme"] != g.theme:
+        out.append(f"Default theme: {_THEMES.get(before['theme'], before['theme'])} → {_THEMES.get(g.theme, g.theme)}")
+    return out or ["No change to the colour or theme"]
+
+
 class BrandingApplyView(APIView):
     permission_classes = [IsAdmin]
 
     def post(self, request):
         g = GymSettings.load()
+        before = {"accent_color": g.accent_color, "theme": g.theme}
         for k, v in g.branding_draft.items():
             setattr(g, k, v)
         g.branding_draft = {}
         g.branding_applied_at = timezone.now()
         g.save()
-        activity_log("applied new branding", "system", actor=request.user)
+        activity_log("applied new branding", "system", actor=request.user, meta={"changes": _branding_changes(before, g)})
         _tell_everyone(g)
         return Response(BrandingSerializer(g, context={"request": request}).data)
 
@@ -125,10 +147,11 @@ class BrandingResetView(APIView):
 
     def post(self, request):
         g = GymSettings.load()
+        before = {"accent_color": g.accent_color, "theme": g.theme}
         g.accent_color, g.theme, g.branding_draft = "#2563EB", "light", {}
         g.branding_applied_at = timezone.now()
         g.save()
-        activity_log("reset the branding", "system", actor=request.user)
+        activity_log("reset the branding", "system", actor=request.user, meta={"changes": _branding_changes(before, g)})
         _tell_everyone(g)
         return Response(BrandingSerializer(g, context={"request": request}).data)
 

@@ -226,14 +226,11 @@ class FmNote extends StatelessWidget {
   final AppIconData icon;
   final String text;
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-        decoration: BoxDecoration(color: AppColors.sub, borderRadius: AppRadius.all(8)),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
+  // Plain icon + text, no grey box (Probid 13 Dec: never put text in a grey box inside a card).
+  Widget build(BuildContext context) => Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
           Padding(padding: const EdgeInsets.only(top: 1), child: AppIcon(icon, size: 16, color: AppColors.muted)),
           Expanded(child: Text(text, style: AppText.s(12, W.w5, color: AppColors.text2, h: 1.45))),
-        ]),
-      );
+        ]);
 }
 
 // ─────────────────────────────── Create form

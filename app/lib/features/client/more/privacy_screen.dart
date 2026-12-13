@@ -96,7 +96,7 @@ class _ClientPrivacyScreenState extends State<ClientPrivacyScreen> {
     return [
       moSec('Who can see your data'),
       _list([
-        moKvs([(d.coachFirst.isEmpty ? 'Your coach' : '${d.coachFirst}, your coach', me.sharePhotos ? 'All your logs and photos' : 'All your logs, no new photos'), ('Gym admin', 'Profile and plan dates')], pad: 10),
+        moKvs([(d.coachFirst.isEmpty ? 'Your coach' : '${d.coachFirst}, your coach', me.sharePhotos ? 'All your logs and photos' : 'All your logs, no new photos'), ('Admin', 'Profile and plan dates')], pad: 10),
       ]),
       moSec('Privacy'),
       _list([

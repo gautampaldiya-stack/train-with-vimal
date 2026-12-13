@@ -146,7 +146,7 @@ class _SendBody extends StatelessWidget {
           AppTextField(
             label: 'Title',
             controller: ctl.title,
-            placeholder: 'Gym closed on Sunday',
+            placeholder: 'Closed on Sunday',
             error: ctl.titleErr,
             hint: '${ctl.title.text.length} / $_titleMax',
             formatters: [LengthLimitingTextInputFormatter(_titleMax)],

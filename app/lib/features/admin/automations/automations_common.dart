@@ -192,7 +192,7 @@ Widget auBadge(String status) => switch (status) {
       _ => const AppBadge('Off', plain: true),
     };
 
-/// Who it is for, as one line: "All clients", "Package: 3 months · Gym", "Trainer: Aman Verma".
+/// Who it is for, as one line: "All clients", "Package: 3 months · In person", "Trainer: Aman Verma".
 String auAudience(Map a) {
   if (a['simple'] == true && a['audience'] == 'pick') {
     final n = ((a['audience_clients_detail'] as List?) ?? const []).length;

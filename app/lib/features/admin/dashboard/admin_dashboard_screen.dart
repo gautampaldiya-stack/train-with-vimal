@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../activity/activity_detail.dart';
 import '../../../app/router.dart' show confirmLogOut;
 import '../../../app/services.dart';
 import '../../../app/unread.dart';
@@ -551,9 +552,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 4, children: [
               if (d.activity.isEmpty) Padding(padding: const EdgeInsets.fromLTRB(12, 10, 12, 10), child: Text('Nothing yet today.', style: AppText.cap)),
               for (final a in d.activity)
-                AppTooltip(
-                  message: '${a.who} ${a.what}',
-                  child: Hover(
+                // No tooltip on the row: only cut text shows its full text (CutText). A tap opens the detail (Probid 13 Dec).
+                Hover(
+                    onTap: a.raw['id'] == null ? null : () => showActivityDetail(context, a.raw),
                     builder: (_, h, _) => Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(color: h && !_phone ? AppColors.hover : null, borderRadius: AppRadius.all(AppRadius.item)),
@@ -571,7 +572,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       ]),
                     ),
                   ),
-                ),
             ]),
           ),
         ]),

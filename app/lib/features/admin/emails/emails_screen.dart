@@ -471,7 +471,7 @@ class _EmailsScreenState extends State<EmailsScreen> {
         Padding(
           padding: EdgeInsets.all(cw < 600 ? 14 : 18),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
-            _sField(emReq('From name'), nameC, 'sender_name', 'Your gym or coaching name'),
+            _sField(emReq('From name'), nameC, 'sender_name', 'Your coaching name'),
             _sField(Text('Reply-to email', style: AppText.label), replyC, 'reply_to_email', 'Client replies to emails land here', keyboard: TextInputType.emailAddress),
             _sField(Text('WhatsApp display number', style: AppText.label), waC, 'whatsapp_number', 'Shown in the WhatsApp chat header', keyboard: TextInputType.phone),
           ]),

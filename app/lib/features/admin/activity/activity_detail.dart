@@ -64,8 +64,9 @@ String _sub(Map row) {
   return [if ('${row['client_name'] ?? ''}'.isNotEmpty) '${row['client_name']}', if (t != null) DateFormat('EEE, d MMM · h:mm a').format(t)].join(' · ');
 }
 
-/// The drawer body: the change (old struck → new), stat tiles, then one block per section (exercise / foods /
-/// answers) and the note.
+/// The drawer body (D-120, Probid 13 Dec: plain words, no grey boxes, no small tiles): one sentence saying what
+/// happened, when, by whom and where; the change before → now; the numbers as a list; then one block per section
+/// (exercise / foods / answers / what changed) and the note.
 class ActivityDetailBody extends StatelessWidget {
   const ActivityDetailBody(this.d, {super.key});
   final Map d;
@@ -76,67 +77,28 @@ class ActivityDetailBody extends StatelessWidget {
     final stats = ((d['stats'] as List?) ?? const []).cast<Map>();
     final sections = ((d['sections'] as List?) ?? const []).cast<Map>();
     final note = '${d['note'] ?? ''}';
+    final summary = '${d['summary'] ?? ''}';
+    String v(Object? x) => '${x ?? ''}'.isEmpty ? '—' : '$x';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 16,
       children: [
+        if (summary.isNotEmpty) Text(summary, style: AppText.s(14, W.w5, color: AppColors.text, h: 1.5)),
         if (change != null)
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: AppColors.sub, borderRadius: AppRadius.all(10)),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 6,
-              children: [
-                Text('Change', style: AppText.s(12, W.w6, color: AppColors.muted)),
-                Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
-                    Text(
-                      '${change['from']}'.isEmpty ? '—' : '${change['from']}',
-                      style: AppText.s(14, W.w5, color: AppColors.muted).copyWith(decoration: TextDecoration.lineThrough, decorationColor: AppColors.muted),
-                    ),
-                    AppIcon(AppIcons.arrowRight, size: 14, color: AppColors.muted),
-                    Text('${change['to']}'.isEmpty ? '—' : '${change['to']}', style: AppText.s(14, W.w7, color: AppColors.accentText)),
-                  ],
-                ),
-                Text('By ${d['who']}${'${d['source'] ?? ''}'.isEmpty ? '' : ' · ${d['source']}'}', style: AppText.s(12, W.w5, color: AppColors.muted)),
-              ],
-            ),
-          ),
-        if (stats.isNotEmpty)
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final s in stats)
-                Container(
-                  constraints: const BoxConstraints(minWidth: 96),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                  decoration: BoxDecoration(
-                    border: Border.all(color: AppColors.line),
-                    borderRadius: AppRadius.all(10),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 2,
-                    children: [
-                      Text('${s['label']}', style: AppText.s(11.5, W.w6, color: AppColors.muted)),
-                      Text('${s['value']}', style: AppText.s(14, W.w7)),
-                    ],
-                  ),
-                ),
+          _section({
+            'title': 'What changed',
+            'rows': [
+              {'label': 'Before', 'value': v(change['from'])},
+              {'label': 'Now', 'value': v(change['to'])},
             ],
-          ),
+          }),
+        if (stats.isNotEmpty) _section({'title': 'Summary', 'rows': [for (final s in stats) {'label': s['label'], 'value': s['value']}]}),
         for (final sec in sections) _section(sec),
         if (note.isNotEmpty)
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: AppColors.sub, borderRadius: AppRadius.all(10)),
-            child: Text(note, style: AppText.s(13, W.w5, color: AppColors.text2, h: 1.4)),
-          ),
+          Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4, children: [
+            Text('Note', style: AppText.s(14, W.w7)),
+            Text(note, style: AppText.s(13.5, W.w5, color: AppColors.text, h: 1.5)),
+          ]),
       ],
     );
   }
@@ -158,7 +120,7 @@ class ActivityDetailBody extends StatelessWidget {
               spacing: 2,
               children: [
                 Text('${sec['title']}', style: AppText.s(14, W.w7)),
-                if ('${sec['sub'] ?? ''}'.isNotEmpty) Text('${sec['sub']}', style: AppText.s(12, W.w5, color: AppColors.muted)),
+                if ('${sec['sub'] ?? ''}'.isNotEmpty) Text('${sec['sub']}', style: AppText.s(12.5, W.w5, color: AppColors.text2)),
               ],
             ),
           ),
@@ -177,12 +139,13 @@ class ActivityDetailBody extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       spacing: 1,
                       children: [
-                        Text('${r['label']}', style: AppText.s(13, W.w5, color: AppColors.text2, h: 1.35)),
-                        if ('${r['sub'] ?? ''}'.isNotEmpty) Text('${r['sub']}', style: AppText.s(11.5, W.w5, color: AppColors.muted)),
+                        if ('${r['label'] ?? ''}'.isNotEmpty) Text('${r['label']}', style: AppText.s(13, W.w5, color: AppColors.text2, h: 1.35)),
+                        if ('${r['sub'] ?? ''}'.isNotEmpty) Text('${r['sub']}', style: AppText.s(12, W.w6, color: AppColors.accentText)),
                       ],
                     ),
                   ),
                   Flexible(
+                    flex: 2,
                     child: Text('${r['value']}', textAlign: TextAlign.right, style: AppText.s(13, W.w7, h: 1.35)),
                   ),
                 ],

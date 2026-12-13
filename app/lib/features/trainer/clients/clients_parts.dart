@@ -366,7 +366,7 @@ Future<bool?> showClientDetailsDrawer(BuildContext context,
                   field('Where they train', other('workout_place')),
                 ),
                 two(ctx, field('Workout time', other('workout_time')), field('Activity level', choice('activity_level'))),
-                text('current_exercise', 'Exercise they do now', hint: 'Not performing, walks, gym 3 days…'),
+                text('current_exercise', 'Exercise they do now', hint: 'Not performing, walks, weights 3 days…'),
               ]),
               sec('Health', 'Only you and their coach see these.', [
                 field('Injuries or pain now', multi('injury_areas'), error: e['injury_areas']),

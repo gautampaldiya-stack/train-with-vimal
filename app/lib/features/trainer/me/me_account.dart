@@ -29,7 +29,7 @@ const _notes = [
   ('new_client', 'New client', 'When the admin gives you a client'),
   ('session_reminders', 'Session reminders', '30 minutes before each session'),
   ('daily_summary', 'Daily summary', 'Email at 8:00 am with your day'),
-  ('gym_news', 'Gym news', 'Notices from Vimal'),
+  ('gym_news', 'News', 'Notices from Vimal'),
 ];
 
 class _MeAccountTabState extends State<MeAccountTab> {

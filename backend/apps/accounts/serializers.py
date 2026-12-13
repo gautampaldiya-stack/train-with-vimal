@@ -170,11 +170,11 @@ class LoginSerializer(serializers.Serializer):
         cache.delete(key)
         if user.status == AccountStatus.REJECTED:
             raise serializers.ValidationError(
-                {"non_field_errors": [_("Your sign-up was not approved. Talk to the gym team.")]}, code="rejected"
+                {"non_field_errors": [_("Your sign-up was not approved. Talk to your coach.")]}, code="rejected"
             )
         if user.status == AccountStatus.DEACTIVATED:
             raise serializers.ValidationError(
-                {"non_field_errors": [_("This account was turned off by the gym.")]}, code="deactivated"
+                {"non_field_errors": [_("This account was turned off by the admin.")]}, code="deactivated"
             )
         attrs["user"] = user
         return attrs

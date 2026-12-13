@@ -63,7 +63,8 @@ def test_coach_edit_logs_each_change_with_the_editor(admin, django_capture_on_co
     assert (wk.change_from, wk.change_to) == ("On", "Off")
     d = admin.get(f"/api/v1/activity/{wk.id}/").json()
     assert d["change"] == {"from": "On", "to": "Off"} and d["tab"] == "overview"
-    assert any(s["label"] == "By" for s in d["stats"])
+    # one sentence says who / when / where (D-120: no "When / By / From" tiles)
+    assert d["summary"].startswith(wk.actor_label) and " on " in d["summary"] and not d["stats"]
 
 
 def test_trainer_opens_rows_of_own_clients_only(trainer, django_capture_on_commit_callbacks):

@@ -23,6 +23,17 @@ class ActivityViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets
     pagination_class = TimelineCursorPagination
     filterset_class = ActivityFilter
 
+    @property
+    def paginator(self):
+        """Activity log page uses page numbers (`?page=2`, Probid 13 Dec: pager, not Show more); every other feed keeps
+        the cursor."""
+        if not hasattr(self, "_paginator"):
+            from apps.common.pagination import DefaultPagination
+
+            numbered = self.request is not None and "page" in self.request.query_params
+            self._paginator = DefaultPagination() if numbered else TimelineCursorPagination()
+        return self._paginator
+
     def get_queryset(self):
         qs = ActivityEvent.objects.select_related("client")
         user = self.request.user

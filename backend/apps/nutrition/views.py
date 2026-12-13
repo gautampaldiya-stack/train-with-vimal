@@ -299,7 +299,7 @@ class MealPlanViewSet(SoftDeleteViewMixin, viewsets.ModelViewSet):
         super().check_object_permissions(request, obj)
         if request.method not in ("GET", "HEAD", "OPTIONS") and self.action not in self._TEAM_ACTIONS \
                 and not services.can_edit_meal_plan(request.user, obj):
-            raise PermissionDenied("Only Vimal or a trainer with “Edit gym templates” can change this plan. "
+            raise PermissionDenied("Only Vimal or a trainer with “Edit master templates” can change this plan. "
                                    "Duplicate it to make your own.")
 
     def _visible_assignments(self):

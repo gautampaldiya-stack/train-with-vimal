@@ -23,7 +23,7 @@ class GymProfileSerializer(serializers.ModelSerializer):
     def validate_name(self, v):
         v = " ".join(v.split())
         if not v:
-            raise serializers.ValidationError("Enter the gym or business name.")
+            raise serializers.ValidationError("Enter the business name.")
         return v
 
     def validate_phone(self, v):

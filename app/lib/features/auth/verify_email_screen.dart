@@ -139,7 +139,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
               em(_email),
               const TextSpan(text: '. Open it to confirm this is your email. Check spam if it is not there in a minute.'),
             ]),
-            CaHint('The link works once, for 24 hours. ${_me?.hasCoach == true ? 'Coach $coach' : 'The gym team'} sees your account after this.', icon: AppIcons.clock),
+            CaHint('The link works once, for 24 hours. ${_me?.hasCoach == true ? 'Coach $coach' : 'Our coaching team'} sees your account after this.', icon: AppIcons.clock),
           ],
           [
             CaButton(_checking ? 'Checking…' : 'I’ve verified', onPressed: _checking ? null : _verified),
@@ -155,7 +155,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
             NextCard([
               ('Email verified', '${_confirmed.isEmpty ? 'Your email' : _confirmed} · just now', true, false),
               ('Turn on notifications', _me?.pending == true ? 'So you know the moment $coach approves you' : 'So you get reminders and replies from $coach', false, true),
-              if (_me == null || _me!.pending) ('Coach approval', '${_me?.hasCoach == true ? _me!.coachFull : 'The gym team'} · usually within 24 hours', false, false),
+              if (_me == null || _me!.pending) ('Coach approval', '${_me?.hasCoach == true ? _me!.coachFull : 'Our coaching team'} · usually within 24 hours', false, false),
             ]),
           ],
           [CaButton(Services.session.signedIn ? 'Continue' : 'Log in', trailingIcon: AppIcons.chevronRight, onPressed: _continue)],

@@ -97,7 +97,7 @@ class _EditForm extends SafeNotifier {
   }
 
   static const _genders = [('', 'Not set'), ('male', 'Male'), ('female', 'Female'), ('other', 'Other')];
-  static const _modes = [('gym', 'Gym'), ('online', 'Online'), ('gym_online', 'Gym and online')];
+  static const _modes = [('gym', 'In person'), ('online', 'Online'), ('gym_online', 'In person and online')];
 
   String _url(String s) => s.isEmpty || s.startsWith(RegExp(r'https?://')) ? s : 'https://$s';
 
@@ -203,9 +203,9 @@ class _EditForm extends SafeNotifier {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       MeSec('Personal', [
         MeGrid2([
-          _text('full_name', 'Full name', req: true),
-          _text('phone', 'Mobile', req: true, kb: TextInputType.phone, prefix: Text('+91', style: AppText.s(13.5, W.w6, color: AppColors.muted))),
-          _text('email', 'Email', req: true, kb: TextInputType.emailAddress, hint: c.admin ? null : 'A new email is confirmed by a link first'),
+          _text('full_name', 'Full name', req: true, ph: 'Aman Verma'),
+          _text('phone', 'Mobile', req: true, ph: '98200 12345', kb: TextInputType.phone, prefix: Text('+91', style: AppText.s(13.5, W.w6, color: AppColors.muted))),
+          _text('email', 'Email', req: true, ph: 'name@example.com', kb: TextInputType.emailAddress, hint: c.admin ? null : 'A new email is confirmed by a link first'),
           meField('Gender', AppSelect(_genders.firstWhere((g) => g.$1 == gender, orElse: () => _genders.first).$2, entries: [
             for (final (k, l) in _genders) MenuEntry(l, selected: k == gender, onTap: () => _set(() => gender = k)),
           ])),
@@ -219,13 +219,13 @@ class _EditForm extends SafeNotifier {
                 onPick: (d) => _set(() => dob = d),
                 onClear: () => _set(() => dob = null),
               )),
-          _text('city', 'City'),
+          _text('city', 'City', ph: 'Mumbai'),
         ]),
       ]),
       MeSec('Professional', [
         MeGrid2([
           _text('speciality', 'Speciality', hint: 'Separate with a comma', ph: 'Strength, Fat loss'),
-          _text('years', 'Experience (years)', kb: TextInputType.number, hint: years == null ? 'How many years you have coached' : 'Since ${DateTime.now().year - years}'),
+          _text('years', 'Experience (years)', ph: '5', kb: TextInputType.number, hint: years == null ? 'How many years you have coached' : 'Since ${DateTime.now().year - years}'),
           meField('Trains', AppSelect(_modes.firstWhere((m) => m.$1 == mode, orElse: () => _modes.last).$2, entries: [
             for (final (k, l) in _modes) MenuEntry(l, selected: k == mode, onTap: () => _set(() => mode = k)),
           ])),
@@ -245,7 +245,7 @@ class _EditForm extends SafeNotifier {
       if (c.admin) ...[
         MeSec('Work', [
           MeGrid2([
-            _text('max_clients', 'Most clients', kb: TextInputType.number, hint: '${c.he[0].toUpperCase()}${c.he.substring(1)} ${c.he == 'they' ? 'have' : 'has'} ${c.stats['clients'] ?? 0} now'),
+            _text('max_clients', 'Most clients', ph: '30', kb: TextInputType.number, hint: '${c.he[0].toUpperCase()}${c.he.substring(1)} ${c.he == 'they' ? 'have' : 'has'} ${c.stats['clients'] ?? 0} now'),
             meField('Joined on', MeDateBox(value: joined, placeholder: 'Pick a date', first: DateTime(2015), last: DateTime.now(), onPick: (d) => _set(() => joined = d))),
           ]),
         ]),

@@ -120,7 +120,7 @@ class _RolesTabState extends State<RolesTab> {
         name: 'Admin',
         count: 'Owner · only one · you',
         what: 'Everything: clients, trainers, plans, content and settings',
-        note: 'There is exactly one admin per gym. Ownership cannot be moved from inside the app, and trainers cannot be given admin access.',
+        note: 'There is exactly one admin. Ownership cannot be moved from inside the app, and trainers cannot be given admin access.',
       ),
       _RoleCard(
         fill: wide,
@@ -229,7 +229,7 @@ class _RoleCard extends StatelessWidget {
   const _RoleCard({required this.tone, required this.name, required this.count, required this.what, required this.note, this.link, this.onLink, this.fill = false});
   final int tone;
 
-  /// In a row of equal-height cards the button sits at the bottom (`margin-top: auto`).
+  /// In a row the three cards share one height (the row stretches them).
   final bool fill;
   final String name, count, what, note;
   final String? link;
@@ -248,13 +248,11 @@ class _RoleCard extends StatelessWidget {
               Text(count, style: AppText.s(12, W.w6, color: AppColors.muted)),
             ]),
           ),
+          // Open trainers / Open clients at the title's top right (Probid 13 Dec)
+          if (link != null) AppButton(link!, size: BtnSize.sm, trailingIcon: AppIcons.chevronRight, onPressed: onLink),
         ]),
         Text(what, style: AppText.s(13, W.w5, color: AppColors.text2, h: 1.5)),
         FmNote(AppIcons.lock, note),
-        if (link != null) ...[
-          if (fill) const Spacer(),
-          Align(alignment: Alignment.centerLeft, child: AppButton(link!, size: BtnSize.sm, trailingIcon: AppIcons.chevronRight, onPressed: onLink)),
-        ],
       ]),
     );
   }
@@ -402,9 +400,8 @@ class _IntegrationsTabState extends State<IntegrationsTab> {
     final wide = cw >= 980;
     // Apple Health / Health Connect card hidden for now (Gautam 2026-10-23): the phone side is not built yet.
     final cards = [for (final x in ints.where((x) => x['kind'] != 'health')) _IntCard(x: x, fill: wide, onOpen: () => _open(x))];
-    final note = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-      decoration: BoxDecoration(color: AppColors.sub, borderRadius: AppRadius.all(8)),
+    final note = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
         Padding(padding: EdgeInsets.only(top: 1), child: AppIcon(AppIcons.mail, size: 16, color: AppColors.muted)),
         Expanded(

@@ -161,7 +161,7 @@ class _MeClientsSeeTabState extends State<MeClientsSeeTab> {
 /// Hints as the trainer reads them (the admin board says "his").
 const _hints = {
   'clients.view_assigned': 'Profile, plans and logs',
-  'clients.view_all': 'Every client of the gym',
+  'clients.view_all': 'Every client',
   'clients.approve_signups': 'Only people invited by you',
   'clients.invite': 'Off: your links stop working',
   'clients.invite_new': 'Only for yourself',
@@ -172,8 +172,8 @@ const _hints = {
 /// Board "Ask for more access" options → permission keys.
 const _asks = [
   ('clients.view_all', 'See all clients', 'To cover other trainers'),
-  ('training.edit_templates', 'Edit gym templates', 'Change master programs and meal plans'),
-  ('checkins.edit_forms', 'Edit check-in forms', 'Change the gym’s forms'),
+  ('training.edit_templates', 'Edit master templates', 'Change master programs and meal plans'),
+  ('checkins.edit_forms', 'Edit check-in forms', 'Change the shared forms'),
   ('clients.pause', 'Pause or resume clients', ''),
   ('clients.assign', 'Assign clients', 'Pick or change the trainer of a client'),
   ('automations.manage', 'Automations', 'Create and edit automations'),
@@ -191,7 +191,7 @@ class MeAccessTab extends StatelessWidget {
     final asked = c.asked;
     final n = (c.stats['clients'] as num?) ?? 0;
     final tip = switch ('${c.me['access_mode']}') {
-      'all' => 'Every client of the gym: their plans, logs and check-ins. Set by Vimal.',
+      'all' => 'Every client: their plans, logs and check-ins. Set by Vimal.',
       'custom' => 'Vimal picked what you can do below.',
       _ => 'Only the clients given to you: their plans, logs and check-ins. Set by Vimal.',
     };

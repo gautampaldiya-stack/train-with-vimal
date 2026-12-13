@@ -9,13 +9,13 @@ import '../../../app/shell/page.dart';
 import '../../../core/api/api_error.dart';
 import '../../../core/icons/app_icons.dart';
 import '../../../core/theme/theme.dart';
-import '../../../core/util/save_file.dart';
 import '../../../core/widgets/badge.dart';
 import '../../../core/widgets/button.dart';
 import '../../../core/widgets/card.dart';
 import '../../../core/widgets/hover.dart';
 import '../../../core/widgets/input.dart';
 import '../../../core/widgets/overlays.dart';
+import '../../../core/widgets/pager.dart';
 import '../../../core/widgets/responsive.dart';
 import '../../../core/widgets/tooltip.dart';
 import 'activity_detail.dart';
@@ -43,7 +43,8 @@ const _page = 20;
 
 /// Admin → Activity log (boards `Activity` + `ActivityMobile`, D-48): every change by the team, the clients and the
 /// system. Search (person, client or item), Filter (Who, Person), the range menu, kind chips with counts, rows by
-/// day (old → new), "Showing 20 of 64" + Show more (cursor paged), Export (CSV of what the filters show).
+/// day (old → new), "Showing 1–20 of 64" + page numbers (Probid 13 Dec: a pager, no Show more, no Export; the page
+/// is as wide as the other admin pages).
 class AdminActivityScreen extends StatefulWidget {
   const AdminActivityScreen({super.key});
   @override
@@ -56,8 +57,8 @@ class _AdminActivityScreenState extends State<AdminActivityScreen> {
   List<(String, String)> team = [];
   List<Map> rows = [];
   Map counts = const {};
-  String? cursor;
-  bool loading = true, more = false, exporting = false;
+  int page = 1, total = 0;
+  bool loading = true;
   ApiError? error;
   int _req = 0;
   Timer? _debounce;
@@ -91,12 +92,12 @@ class _AdminActivityScreenState extends State<AdminActivityScreen> {
     setState(() => loading = true);
     try {
       final r = await Future.wait([
-        Services.api.get<Map>('activity/', query: {..._q, 'page_size': _page}),
+        Services.api.get<Map>('activity/', query: {..._q, 'page': page, 'page_size': _page}),
         Services.api.get<Map>('activity/counts/', query: {..._q, 'by_day': 1}),
       ]);
       if (req != _req || !mounted) return;
       rows = [for (final x in (r[0]['results'] as List?) ?? const []) x as Map];
-      cursor = _cursor(r[0]['next']);
+      total = (r[0]['count'] as num?)?.toInt() ?? rows.length;
       counts = r[1];
       error = null;
     } on ApiError catch (e) {
@@ -117,38 +118,17 @@ class _AdminActivityScreenState extends State<AdminActivityScreen> {
     }
   }
 
-  String? _cursor(Object? next) => next == null ? null : Uri.tryParse('$next')?.queryParameters['cursor'];
-
-  Future<void> _more() async {
-    if (cursor == null || more) return;
-    final req = _req;
-    setState(() => more = true);
-    try {
-      final r = await Services.api.get<Map>('activity/', query: {..._q, 'page_size': _page, 'cursor': cursor});
-      if (req != _req || !mounted) return;
-      rows = [...rows, for (final x in (r['results'] as List?) ?? const []) x as Map];
-      cursor = _cursor(r['next']);
-    } on ApiError catch (e) {
-      if (mounted) showToast(context, 'Could not load more', sub: e.message, kind: ToastKind.info);
-    }
-    if (mounted) setState(() => more = false);
-  }
-
-  Future<void> _export() async {
-    if (exporting) return;
-    setState(() => exporting = true);
-    try {
-      final r = await Services.api.download('activity/export/', query: _q);
-      final where = await saveFile('activity-${DateFormat('yyyy-MM-dd').format(DateTime.now())}.csv', r.data ?? const []);
-      if (mounted) showToast(context, 'Exported', sub: 'Activity log · $where', kind: ToastKind.ok);
-    } catch (e) {
-      if (mounted) showToast(context, 'Could not export', sub: e is ApiError ? e.message : 'Check your connection and try again.', kind: ToastKind.info);
-    }
-    if (mounted) setState(() => exporting = false);
+  void _goPage(int p) {
+    if (p == page) return;
+    setState(() => page = p);
+    _load();
   }
 
   void _set(VoidCallback f) {
-    setState(f);
+    setState(() {
+      f();
+      page = 1; // a new filter starts on page 1
+    });
     _load();
   }
 
@@ -175,15 +155,8 @@ class _AdminActivityScreenState extends State<AdminActivityScreen> {
   Widget build(BuildContext context) {
     final phone = context.isPhone;
     return StaffPage(
-      maxWidth: 980,
       onRefresh: _load,
-      header: PageTop(
-        title: 'Activity log',
-        sub: 'Every change by your team, your clients and the system.',
-        actions: [
-          AppButton('Export', icon: AppIcons.download, iconOnly: compactTop(context), tooltip: 'Export', loading: exporting, onPressed: _export),
-        ],
-      ),
+      header: const PageTop(title: 'Activity log', sub: 'Every change by your team, your clients and the system.'),
       children: [
         AppCard(
           padding: EdgeInsets.zero,
@@ -288,18 +261,12 @@ class _AdminActivityScreenState extends State<AdminActivityScreen> {
         ),
       );
 
-  Widget _foot(bool phone) {
-    final total = _n(kind);
-    return Container(
-      margin: const EdgeInsets.only(top: 8),
-      padding: EdgeInsets.fromLTRB(phone ? 16 : 16, 12, 16, 12),
-      decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
-      child: Row(children: [
-        Expanded(child: Text('Showing ${rows.length} of ${total < rows.length ? rows.length : total}', style: AppText.cap)),
-        if (cursor != null) AppButton('Show more', loading: more, onPressed: _more),
-      ]),
-    );
-  }
+  Widget _foot(bool phone) => Container(
+        margin: const EdgeInsets.only(top: 8),
+        padding: EdgeInsets.fromLTRB(phone ? 12 : 16, 12, phone ? 12 : 16, 12),
+        decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+        child: Pager(page: page, pageSize: _page, count: total, onPage: _goPage, empty: 'Nothing here'),
+      );
 
   // ─────────────────────────────── Day groups
 
@@ -365,9 +332,11 @@ class ActivityLogRow extends StatelessWidget {
     return r['actor_type'] == 'automation' ? 'Automation' : 'System';
   }
 
-  /// The grey line under the title when there is no old → new change: the note, else the item when the verb
-  /// doesn't name it, plus "18 of 18 sets".
+  /// The line under the title, in words (server `line`, D-120): "Brand colour: Blue → Green", "Weight: kg → lb",
+  /// "Push day · 18 of 18 sets · 52 min". Older apps' fallback below.
   String get _note {
+    final line = '${r['line'] ?? ''}';
+    if (line.isNotEmpty) return line;
     final meta = (r['meta'] as Map?) ?? const {};
     final note = '${meta['note'] ?? ''}';
     if (note.isNotEmpty) return note;
@@ -392,7 +361,6 @@ class ActivityLogRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (ic, bg, fg) = look('${r['kind']}', '${r['actor_type']}');
-    final from = '${r['change_from'] ?? ''}', to = '${r['change_to'] ?? ''}';
     final note = _note;
     final src = '${r['source'] ?? ''}';
     final time = Padding(
@@ -421,14 +389,8 @@ class ActivityLogRow extends StatelessWidget {
                   TextSpan(text: _who, style: AppText.s(13.5, W.w6, h: 1.3)),
                   TextSpan(text: ' ${r['verb'] ?? ''}'),
                 ])),
-                if (from.isNotEmpty || to.isNotEmpty)
-                  Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, children: [
-                    Text(from, style: AppText.s(12.5, W.w4, color: AppColors.muted).copyWith(decoration: TextDecoration.lineThrough, decorationColor: AppColors.muted)),
-                    AppIcon(AppIcons.arrowRight, size: 13, color: AppColors.muted),
-                    Text(to, style: AppText.s(12.5, W.w6, color: AppColors.accentText)),
-                  ])
-                else if (note.isNotEmpty)
-                  Text(note, style: AppText.s(12.5, W.w4, color: AppColors.muted, h: 1.3)),
+                // readable, not a faint grey line (Probid 13 Dec)
+                if (note.isNotEmpty) Text(note, style: AppText.s(13, W.w5, color: AppColors.text2, h: 1.4)),
               ]),
             ),
           ),

@@ -105,7 +105,7 @@ class _DeleteHow extends StatelessWidget {
               '- You have 14 days to change your mind: log in and tap Cancel deletion.',
               '',
               '## Without the app',
-              if (email.isNotEmpty) 'Write to $email from the email address of your account and ask us to delete it. We do it within 14 days.' else 'Write to the gym from the email address of your account and ask us to delete it. We do it within 14 days.',
+              if (email.isNotEmpty) 'Write to $email from the email address of your account and ask us to delete it. We do it within 14 days.' else 'Write to us from the email address of your account and ask us to delete it. We do it within 14 days.',
               '',
               '## What is deleted',
               '- Your profile, login and devices.',
@@ -113,7 +113,7 @@ class _DeleteHow extends StatelessWidget {
               '- Messages and notes between you and your coach.',
               '',
               '## What we keep',
-              '- One line in the gym’s activity log: your name, the date, and the packages you paid for. The gym needs it for its accounts.',
+              '- One line in the activity log: your name, the date, and the packages you paid for. We need it for our accounts.',
             ].join('\n')),
             if (Services.session.me == null)
               Align(alignment: Alignment.centerLeft, child: CaButton('Log in to delete my account', expand: false, onPressed: () => context.go('/login'))),

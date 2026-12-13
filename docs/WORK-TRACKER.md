@@ -898,6 +898,19 @@ Remaining me ye **abhi code me nahi** hai (`bpm`, `Circuit`, `Swap days`, `Send 
 20. ✅ Footer: logo + naam ek line me; Instagram / Website icon wale tiles, icon ke baad naam (website = "Train With Vimal").
 9. ⬜ Flutter debug mode me check (Probid ke PC par).
 
+### AG. Settings + Activity log (Probid 13 Dec, D-120)
+1. ✅ Branding: Default theme ke bagal admin ki "Your appearance"; My profile → Overview se hata.
+2. ✅ Branding: set logo (TWV) dikhe, initials nahi.
+3. ✅ App me kahin "gym" word nahi (Business profile, Business name, Working hours, coaching team, in person, master templates).
+4. ✅ Regional & defaults chhota card, Privacy & terms ke neeche.
+5. ✅ Roles & access: Open trainers / Open clients title ke right; teeno cards same height.
+6. ✅ Card ke andar grey box me text nahi (FmNote, Integrations note, Activity drawer).
+7. ✅ Edit my details: har field me placeholder.
+8. ✅ Activity log: baaki pages jitni width, Export hataya, page numbers (View more nahi).
+9. ✅ Activity row + drawer saaf words: branding pehle → baad colour, preferences kaun si field, workout sets / time / volume; When / By / From tiles nahi.
+10. ✅ Dashboard Recent activity: tooltip sirf cut text par; tap par wahi drawer (admin + trainer).
+11. ⬜ Check-in rows ki line (abhi sirf naam), agar Probid chahe.
+
 ## Rollback ka asar
 28 Oct ko `working` ko `develop` (`4ccacdd`) par wapas kiya gaya. D-61 … D-79 ka kaam (logger D-75, rest D-79, activity detail D-69, invite links D-70, meal-plan totals D-71, form config D-68, Progress weeks D-74, dark theme D-78, ...) sirf `/mnt/project-files/backup-oct28/working-before-rollback-d059df1.bundle` me hai. Jo items upar ⬜ hain par pehle bane the, unhe bundle se wapas laya ja sakta hai (Probid ki haan par).
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../admin/activity/activity_detail.dart';
 import '../../../app/services.dart';
 import '../../../app/unread.dart';
 import '../../../app/shell/page.dart';
@@ -590,7 +591,10 @@ class _ActRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg) = _tones[a.tone] ?? (AppColors.sub, AppColors.muted);
-    return IntrinsicHeight(
+    // A tap opens the same detail drawer as the Activity log (Probid 13 Dec).
+    return Hover(
+      onTap: a.id.isEmpty ? null : () => showActivityDetail(context, {'id': a.id, 'actor_label': a.who, 'verb': a.what, if (a.client.isNotEmpty) 'client': a.client}),
+      builder: (_, _, _) => IntrinsicHeight(
       child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
         Column(children: [
           const SizedBox(height: 5),
@@ -631,6 +635,7 @@ class _ActRow extends StatelessWidget {
         ),
         Padding(padding: const EdgeInsets.only(top: 10), child: Text(a.when, style: AppText.s(12, W.w5, color: AppColors.muted))),
       ]),
+    ),
     );
   }
 }

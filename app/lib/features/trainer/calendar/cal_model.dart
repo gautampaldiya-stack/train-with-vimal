@@ -209,7 +209,7 @@ class CalendarController extends SafeNotifier {
     for (final s in sessions.reversed) {
       if (!s.isCall && s.place.isNotEmpty) return s.place;
     }
-    return 'Gym floor';
+    return 'Training floor';
   }
 
   Future<void> load() async {

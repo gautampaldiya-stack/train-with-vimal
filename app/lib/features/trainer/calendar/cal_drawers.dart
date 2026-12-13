@@ -722,7 +722,7 @@ Future<(CalSession, CalSession?)?> showSessionForm(BuildContext context, Calenda
                 child: CalTabs<bool>(items: const [(false, 'In person'), (true, 'Call')], value: f.call, onChanged: (v) => f.set(() => f.call = v)),
               ),
               if (!f.call)
-                _field('Place', AppTextField(controller: f.place, placeholder: 'Gym floor', formatters: [LengthLimitingTextInputFormatter(120)]), hint: 'Where they meet')
+                _field('Place', AppTextField(controller: f.place, placeholder: 'Training floor', formatters: [LengthLimitingTextInputFormatter(120)]), hint: 'Where they meet')
               else
                 _field(
                   'Call link or number',

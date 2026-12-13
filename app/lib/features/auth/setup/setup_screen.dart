@@ -558,7 +558,7 @@ class _SetupScreenState extends State<SetupScreen> {
 
   List<Widget> _photos(List<SetupField> run) => [
         _Q('Current photos', req: true, n: ++_qn,
-            help: 'Men: please wear trunks. Women: shorts or gym trousers with a sports bra or tight t-shirt. It helps compare your progress later.'),
+            help: 'Men: please wear trunks. Women: shorts or track pants with a sports bra or tight t-shirt. It helps compare your progress later.'),
         _Grid(columns: 3, children: [
           for (final f in run)
             _at(f.key, _PhotoSlot(
@@ -743,7 +743,7 @@ const _hints = <String, String>{
 /// Placeholders of the "Other" box that opens under a pick.
 const _otherHints = <String, String>{
   'enrolled_for': 'e.g. 4 months',
-  'workout_place': 'e.g. my building’s gym',
+  'workout_place': 'e.g. my building’s fitness room',
   'workout_time': 'e.g. 6:30 am, before work',
   'diet_type': 'e.g. pescatarian, Jain',
   'food_allergies': 'Which foods? e.g. peanuts, prawns',

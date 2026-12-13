@@ -276,7 +276,7 @@ class ProgramViewSet(SoftDeleteViewMixin, viewsets.ModelViewSet):
         super().check_object_permissions(request, obj)
         if request.method not in ("GET", "HEAD", "OPTIONS") and self.action not in ("duplicate", "assign"):
             if not can_edit_program(request.user, obj):
-                raise PermissionDenied("Only Vimal or a trainer with \"Edit gym templates\" can change this program. "
+                raise PermissionDenied("Only Vimal or a trainer with \"Edit master templates\" can change this program. "
                                        "Duplicate it to make your own.")
 
     def get_serializer_context(self):

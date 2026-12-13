@@ -19,7 +19,7 @@ def test_list_reads_like_the_board(admin):
     assert list(rows)[:2] == ["Client onboarding", "Weekly check-in"]  # creation order
     w = rows["Weekly check-in"]
     assert w["trigger_line"] == "Every Sunday at 9 am"
-    assert w["scope_package"] == "3 months · Gym" and w["scope_trainer_name"] == ""
+    assert w["scope_package"] == "3 months · In person" and w["scope_trainer_name"] == ""
     onb = rows["Client onboarding"]
     assert onb["counts"] == {"running": 1, "finished": 2, "stopped": 1}
     assert onb["steps"][0]["summary"] == "Send the form “New client questionnaire” by Push and Email"

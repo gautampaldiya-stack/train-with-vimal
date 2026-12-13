@@ -305,7 +305,7 @@ class LibFilterChips extends StatelessWidget {
 /// Who made a program (card tag): "Gym", "By you" or "By Aman", with the full line as a tooltip.
 Widget ownerTag(Map o) {
   final kind = '${o['kind']}';
-  final text = kind == 'gym' ? 'Gym' : (kind == 'you' ? 'By you' : 'By ${o['name']}');
+  final text = kind == 'gym' ? 'Master' : (kind == 'you' ? 'By you' : 'By ${o['name']}');
   return AppTooltip(message: '${o['label']}', child: AppBadge(text, tone: kind == 'you' ? Tone.ok : Tone.neutral, plain: true));
 }
 

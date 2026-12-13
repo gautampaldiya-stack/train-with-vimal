@@ -100,7 +100,7 @@ def today_sessions(user, now):
     for s in qs:
         local = timezone.localtime(s.start)
         mins = round((s.end - s.start).total_seconds() / 60)
-        what = " · ".join(x for x in [s.title, "Video call" if s.is_call else (s.place or "Gym floor")] if x)
+        what = " · ".join(x for x in [s.title, "Video call" if s.is_call else (s.place or "In person")] if x)
         row = {"id": str(s.id), "time": f"{local:%H:%M}", "minutes": mins, "client": _person(s.client),
                "what": what, "is_call": s.is_call, "status": s.status, "next": s is nxt, "in": ""}
         if s is nxt:
@@ -250,6 +250,7 @@ def activity(user, before="", now=None, size=ACTIVITY_ROWS):
     newest first, one page at a time. Keyset paging on (created_at, id) so a long log stays quick."""
     from apps.clients.models import ClientProfile
 
+    from .detail import row_line
     from .models import ActivityEvent
 
     mine = ClientProfile.objects.filter(trainer=user, removed_at__isnull=True).values("user_id")
@@ -270,10 +271,9 @@ def activity(user, before="", now=None, size=ACTIVITY_ROWS):
         bits = []
         if e.client_id and e.client_id != e.actor_id:
             bits.append(e.client.full_name)
-        if e.target_label and e.target_label not in e.verb and (not e.client_id or e.target_label != e.client.full_name):
-            bits.append(e.target_label)
-        if e.change_from or e.change_to:
-            bits.append(f"{e.change_from or '–'} → {e.change_to or '–'}")
+        line = row_line(e)  # the same words as the Activity log row (D-120)
+        if line:
+            bits.append(line)
         out.append({"id": str(e.id), "who": who, "me": me, "what": e.verb, "detail": " · ".join(bits),
                     "kind": e.kind, "tone": ACTIVITY_TONE.get(e.kind, ""), "when": _when(e.created_at, now),
                     "client": str(e.client_id) if e.client_id else ""})

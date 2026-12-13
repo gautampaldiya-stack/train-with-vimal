@@ -130,7 +130,7 @@ class ClientViewSet(viewsets.ModelViewSet):
         if new_password:  # her other devices log out; she is told (board: "She gets a notice")
             user.sessions.filter(revoked_at__isnull=True).update(revoked_at=timezone.now())
             notify(user, "password_changed", "Your password was changed",
-                   f"{request.user.first_name} set a new password for you. Ask the gym if this was not expected.",
+                   f"{request.user.first_name} set a new password for you. Ask your coach if this was not expected.",
                    channels=["in_app", "email"], actor=request.user)
             activity_log("set a new password", "client", actor=request.user, target=user,
                          target_label=user.full_name, client=user)
@@ -184,7 +184,7 @@ class ClientViewSet(viewsets.ModelViewSet):
         user.deletion_requested_at = None
         user.save(update_fields=["deletion_requested_at"])
         notify(user, "account_kept", "Your account stays",
-               "The gym cancelled your request to delete your account. Ask them if this was not expected.",
+               "Your coach cancelled your request to delete your account. Ask them if this was not expected.",
                channels=["in_app", "push", "email"], actor=request.user)
         activity_log("kept the account of", "client", actor=request.user, target=user, target_label=user.full_name,
                      client=user)

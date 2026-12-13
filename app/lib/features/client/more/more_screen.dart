@@ -357,7 +357,7 @@ class _ClientMoreScreenState extends State<ClientMoreScreen> {
           : DateUtils.isSameDay(start, today.add(const Duration(days: 1)))
               ? 'Tomorrow'
               : dayShort(start);
-      final where = s['is_call'] == true ? 'Call' : '${s['place']}'.isEmpty ? 'At the gym' : '${s['place']}';
+      final where = s['is_call'] == true ? 'Call' : '${s['place']}'.isEmpty ? 'In person' : '${s['place']}';
       return '$day, ${clock(start)} · $where';
     }
 

@@ -239,7 +239,7 @@ class TrainerHomeController extends SafeNotifier implements NoticesSource {
       'start': start.toUtc().toIso8601String(),
       'minutes': minutes,
       'is_call': call,
-      'place': call ? '' : 'Gym floor',
+      'place': call ? '' : 'Training floor',
       'title': 'Extra session',
       'note': note,
     });

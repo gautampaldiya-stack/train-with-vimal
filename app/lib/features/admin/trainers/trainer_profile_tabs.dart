@@ -420,7 +420,7 @@ class _TpAccessTabState extends State<TpAccessTab> {
     }
     final levels = [
       ('Assigned clients', 'Only the clients you give ${c.him}: plans and check-ins. Default for new trainers.'),
-      ('All clients', 'Sees and can cover every client of the gym. For senior trainers.'),
+      ('All clients', 'Sees and can cover every client. For senior trainers.'),
       ('Custom', 'Switch each permission on or off below.'),
     ];
     final levelCard = MeCard(
@@ -472,7 +472,7 @@ class _TpAccessTabState extends State<TpAccessTab> {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           sumRow('Switched on', '$on of ${now.length}', first: true),
-          sumRow('Clients ${c.he} ${c.he == 'they' ? 'see' : 'sees'}', now['clients.view_all'] == true ? 'Every client of the gym' : 'Only ${c.his} clients'),
+          sumRow('Clients ${c.he} ${c.he == 'they' ? 'see' : 'sees'}', now['clients.view_all'] == true ? 'Every client' : 'Only ${c.his} clients'),
           sumRow('Not saved', ch == 0 ? 'Nothing' : '$ch ${ch == 1 ? 'change' : 'changes'}', color: ch == 0 ? null : AppColors.trWarn),
           const SizedBox(height: 12),
           Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 8, children: [
@@ -502,7 +502,7 @@ class _TpAccessTabState extends State<TpAccessTab> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
               Text('Only for admins. Never given to a trainer.', style: AppText.s(13, W.w6)),
-              Text('Add trainers · Gym settings · Approve sign-ups for other trainers · Delete gym data', style: AppText.s(12.5, W.w5, color: AppColors.muted, h: 1.45)),
+              Text('Add trainers · Settings · Approve sign-ups for other trainers · Delete all data', style: AppText.s(12.5, W.w5, color: AppColors.muted, h: 1.45)),
             ]),
           ),
         ]),

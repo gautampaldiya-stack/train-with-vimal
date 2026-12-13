@@ -396,7 +396,7 @@ class JoinSerializer(serializers.Serializer):
         clash = email_or_phone_taken(email=attrs["email"], phone=attrs["phone"])
         if clash:
             raise serializers.ValidationError(
-                {clash: ["An account already uses this. Log in instead, or ask the gym team for help."]}
+                {clash: ["An account already uses this. Log in instead, or ask your coach for help."]}
             )
         password_validation.validate_password(attrs["password"], User(full_name=attrs["full_name"],
                                                                       email=attrs["email"]))

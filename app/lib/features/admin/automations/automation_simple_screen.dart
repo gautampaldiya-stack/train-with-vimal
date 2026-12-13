@@ -27,7 +27,7 @@ import '../emails/emails_common.dart' show EmPicture;
 import 'automations_common.dart';
 
 const _titleMax = 140, _bodyMax = 1000;
-const _vars = [('{{first_name}}', 'First name'), ('{{coach_name}}', 'Coach name'), ('{{gym_name}}', 'Gym name')];
+const _vars = [('{{first_name}}', 'First name'), ('{{coach_name}}', 'Coach name'), ('{{gym_name}}', 'Business name')];
 const _chans = [('push', 'Push', 'On the phone'), ('in_app', 'In-app', 'In the bell'), ('email', 'Email', 'To their inbox')];
 
 /// One-page automation (Probid 2 Dec, D-104): no step list. When to send (the trigger with a real date and time

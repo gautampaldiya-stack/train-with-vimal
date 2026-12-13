@@ -27,8 +27,8 @@ class MeOverviewTab extends StatelessWidget {
         leftFlex: 16,
         rightFlex: 10,
         left: [_pro(), _contact(), _certs()],
-        // Appearance sits here now, not in Account (Probid 10 Dec)
-        right: [const MeAppearanceCard(), _week(), _attention(context), _MeRecent(c, onAll: () => onTab('activity'))],
+        // Appearance sits here now, not in Account (Probid 10 Dec); the admin's is in Settings → Branding (13 Dec)
+        right: [if (!c.admin) const MeAppearanceCard(), _week(), _attention(context), _MeRecent(c, onAll: () => onTab('activity'))],
       );
 
   Widget _pro() {
@@ -254,13 +254,28 @@ class _MeRecentState extends State<_MeRecent> {
 }
 
 /// Appearance: Light / Dark / System (D-107 part 2). Saved at once; the whole app switches.
-class MeAppearanceCard extends StatefulWidget {
+/// Trainers see it here; the admin has it in Settings → Branding next to Default theme (Probid 13 Dec).
+class MeAppearanceCard extends StatelessWidget {
   const MeAppearanceCard({super.key});
+
   @override
-  State<MeAppearanceCard> createState() => _MeAppearanceCardState();
+  Widget build(BuildContext context) => MeCard(
+        title: 'Appearance',
+        sub: 'Only on your own screens',
+        child: const Padding(padding: EdgeInsets.fromLTRB(16, 0, 16, 16), child: MyThemeTabs(expand: true)),
+      );
 }
 
-class _MeAppearanceCardState extends State<MeAppearanceCard> {
+/// The signed-in person's own Light / Dark / System pick, saved at once (`auth/me/` theme; from then on it is
+/// theirs, not the gym default, D-119).
+class MyThemeTabs extends StatefulWidget {
+  const MyThemeTabs({super.key, this.expand = false});
+  final bool expand;
+  @override
+  State<MyThemeTabs> createState() => _MyThemeTabsState();
+}
+
+class _MyThemeTabsState extends State<MyThemeTabs> {
   Future<void> _theme(String v) async {
     final was = Services.session.me?.theme ?? 'light';
     if (v == was) return;
@@ -278,17 +293,13 @@ class _MeAppearanceCardState extends State<MeAppearanceCard> {
   }
 
   @override
-  Widget build(BuildContext context) => MeCard(
-        title: 'Appearance',
-        sub: 'Only on your own screens',
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: SegmentedTabs<String>(
-            expand: true,
-            items: const [TabItem('light', 'Light'), TabItem('dark', 'Dark'), TabItem('system', 'System')],
-            value: Services.session.me?.theme ?? 'light',
-            onChanged: _theme,
-          ),
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Services.session,
+        builder: (context, _) => SegmentedTabs<String>(
+          expand: widget.expand,
+          items: const [TabItem('light', 'Light'), TabItem('dark', 'Dark'), TabItem('system', 'System')],
+          value: Services.session.me?.theme ?? 'light',
+          onChanged: _theme,
         ),
       );
 }

@@ -40,14 +40,14 @@ class HbCtl extends SafeNotifier {
   Map<String, String> hErr = {}, sErr = {};
 
   Map get _can => (counts['can'] as Map?) ?? const {};
-  /// "Edit gym templates": may change every habit and plan.
+  /// "Edit master templates": may change every habit and plan.
   bool get canEdit => _can['edit'] == true;
 
   /// New habit / New plan and Duplicate (D-45).
   bool get canNewH => _can['create_habits'] == true || canEdit;
   bool get canNewS => _can['create_supplements'] == true || canEdit;
 
-  /// The open habit / plan: everything with "Edit gym templates", else only what this person made.
+  /// The open habit / plan: everything with "Edit master templates", else only what this person made.
   bool _mine(Map? x) => x != null && '${x['created_by'] ?? ''}' == Services.session.me?.id;
   bool get canEditH => canEdit || (canNewH && _mine(hSaved));
   bool get canEditS => canEdit || (canNewS && _mine(sSaved));

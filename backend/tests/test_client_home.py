@@ -29,7 +29,7 @@ def test_home_has_every_card(client_user):
     assert "No sugary drinks" not in [h["name"] for h in d["habits"]]
     kinds = [c["kind"] for c in d["coming_up"]]
     assert kinds == ["session", "checkin", "plan_end"]
-    assert d["coming_up"][0]["place"] == "Gym floor" and d["coming_up"][1]["questions"] > 0
+    assert d["coming_up"][0]["place"] == "Training floor" and d["coming_up"][1]["questions"] > 0
     assert d["unread"] == sum(not n["read"] for n in d["notices"])
     assert d["trainer_note"]["by"]["full_name"] == "Aman Verma" and d["trainer_note"]["body"]
 

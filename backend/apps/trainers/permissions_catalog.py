@@ -12,8 +12,8 @@ GROUPS = [
     ]),
     ("Training", [
         ("training.programs_edit", "Create and edit programs", "For his clients"),
-        ("training.use_templates", "Use gym templates", "Copy master programs"),
-        ("training.edit_templates", "Edit gym templates", "Changes master programs"),
+        ("training.use_templates", "Use master templates", "Copy master programs"),
+        ("training.edit_templates", "Edit master templates", "Changes master programs"),
         ("training.custom_exercises", "Add custom exercises", ""),
     ]),
     ("Nutrition", [
@@ -36,7 +36,7 @@ GROUPS = [
         ("content.manage", "Manage content library", ""),
     ]),
     ("Automations", [
-        ("automations.manage", "Create and edit automations", "Gym-wide flows: messages, forms, tasks"),
+        ("automations.manage", "Create and edit automations", "App-wide flows: messages, forms, tasks"),
     ]),
 ]
 

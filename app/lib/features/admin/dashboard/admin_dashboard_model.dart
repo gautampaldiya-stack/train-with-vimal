@@ -81,11 +81,14 @@ class AdRisk {
 /// One Recent activity line: **who** verb target, and how long ago ("14m", "3h", "2d").
 class AdEvent {
   AdEvent(Map j)
-      : who = '${j['actor_label'] ?? 'System'}',
+      : raw = j,
+        who = '${j['actor_label'] ?? 'System'}',
         initials = '${j['actor_initials'] ?? 'S'}',
         color = '${j['actor_avatar_color'] ?? 'c4'}',
         what = ['${j['verb'] ?? ''}', '${j['target_label'] ?? ''}'].where((s) => s.isNotEmpty).join(' '),
         at = DateTime.tryParse('${j['created_at']}');
+  /// The whole row: a tap opens the same detail drawer as the Activity log (Probid 13 Dec).
+  final Map raw;
   final String who, initials, color, what;
   final DateTime? at;
 

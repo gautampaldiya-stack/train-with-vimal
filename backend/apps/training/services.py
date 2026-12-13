@@ -791,7 +791,8 @@ def finish_workout(wl, *, effort=None, note="", duration_seconds=None, time_brea
     client = wl.client
     trainer = client.client_profile.trainer
     activity_log("finished a workout", "workout", actor=None if auto else client, target=wl, target_label=wl.name,
-                 client=client, meta={"sets_done": wl.sets_done, "sets_planned": wl.sets_planned})
+                 client=client, meta={"sets_done": wl.sets_done, "sets_planned": wl.sets_planned,
+                                      "seconds": wl.duration_seconds or 0, "volume_kg": _volume_kg(wl)})
     best = wl.sets.filter(is_pr=True).select_related("exercise").order_by("-weight_kg").first()
     if best is not None:
         from apps.notifications.services import notify
@@ -1227,3 +1228,12 @@ def exercise_details(client, exercise):
 def _set_line(s):
     return {"weight_kg": float(s.weight_kg) if s.weight_kg is not None else None, "reps": s.reps,
             "seconds": s.seconds, "is_bodyweight": s.is_bodyweight, "set_type": s.set_type}
+
+
+def _volume_kg(wl):
+    """Weight × reps of the finished work sets, for the Activity row ("3,240 kg"); 0 when no weights."""
+    from django.db.models import F, Sum
+
+    v = wl.sets.filter(done=True, is_warmup=False, weight_kg__isnull=False, reps__gt=0).aggregate(
+        v=Sum(F("weight_kg") * F("reps")))["v"]
+    return float(v or 0)

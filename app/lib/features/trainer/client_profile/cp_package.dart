@@ -601,7 +601,7 @@ class _PackageBuilderState extends State<PackageBuilder> {
       title: 'Package details',
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [
-        meField('Package name', AppTextField(controller: name, placeholder: '3 months · Gym', onChanged: (_) => err.remove('name')), error: err['name'], req: true),
+        meField('Package name', AppTextField(controller: name, placeholder: '3 months · In person', onChanged: (_) => err.remove('name')), error: err['name'], req: true),
         Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
           Expanded(child: meField('Price (₹)', AppTextField(controller: price, placeholder: '9000', keyboard: TextInputType.number, formatters: [FilteringTextInputFormatter.digitsOnly]), error: err['price'])),
           Expanded(

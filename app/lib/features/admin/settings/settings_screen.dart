@@ -21,6 +21,7 @@ import '../../../core/widgets/responsive.dart';
 import '../../../core/widgets/select.dart';
 import '../../../core/widgets/tabs.dart';
 import '../../../core/widgets/tooltip.dart';
+import '../../trainer/me/me_overview.dart' show MyThemeTabs;
 import '../../trainer/me/me_pick.dart';
 import 'settings_access.dart';
 import 'settings_common.dart';
@@ -55,7 +56,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           'b' => 'How your app, emails and invite links look to clients.',
           'r' => 'Who can see and change what. Trainer access is fine-tuned on each trainer profile.',
           'i' => 'Outside services the app sends through or reads from.',
-          _ => 'Your gym details and the defaults every new client starts with.',
+          _ => 'Your details and the defaults every new client starts with.',
         },
       ),
       children: [
@@ -167,7 +168,7 @@ class _GeneralTabState extends State<_GeneralTab> {
   }
 
   Future<void> _save() async {
-    if (c['name']!.text.trim().isEmpty) return setState(() => errs = {'name': 'Enter the gym or business name.'});
+    if (c['name']!.text.trim().isEmpty) return setState(() => errs = {'name': 'Enter the business name.'});
     setState(() => saving = true);
     try {
       final r = await Services.api.patch<Map>('settings/gym/', {for (final e in c.entries) e.key: e.value.text.trim()});
@@ -181,7 +182,7 @@ class _GeneralTabState extends State<_GeneralTab> {
           e.value.text = '${r[e.key] ?? ''}';
         }
       });
-      showToast(context, 'Gym profile saved', sub: 'Emails and the client app use the new details');
+      showToast(context, 'Profile saved', sub: 'Emails and the client app use the new details');
     } on ApiError catch (e) {
       if (!mounted) return;
       setState(() {
@@ -229,17 +230,17 @@ class _GeneralTabState extends State<_GeneralTab> {
 
   @override
   Widget build(BuildContext context) {
-    if (error != null && gym.isEmpty) return stError('the gym profile', error!, load);
+    if (error != null && gym.isEmpty) return stError('the business profile', error!, load);
     if (loading && gym.isEmpty) return stLoading();
     final cw = widget.cw, phone = cw < 600;
     final profile = StEditCard(
       cw: cw,
       icon: AppIcons.home,
       tone: 0,
-      title: 'Gym profile',
+      title: 'Business profile',
       sub: 'Clients see this on emails and in their app',
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
-        _field('name', Text.rich(TextSpan(text: 'Gym / business name', style: AppText.label, children: [TextSpan(text: '*', style: AppText.label.copyWith(color: AppColors.badText))]))),
+        _field('name', Text.rich(TextSpan(text: 'Business name', style: AppText.label, children: [TextSpan(text: '*', style: AppText.label.copyWith(color: AppColors.badText))]))),
         if (phone) ...[
           _field('email', Text('Contact email', style: AppText.label), keyboard: TextInputType.emailAddress),
           _field('phone', Text('Phone', style: AppText.label), keyboard: TextInputType.phone),
@@ -255,11 +256,11 @@ class _GeneralTabState extends State<_GeneralTab> {
         ]),
         if (phone) ...[
           _field('whatsapp', Text('WhatsApp', style: AppText.label), keyboard: TextInputType.phone, placeholder: 'Same as phone'),
-          _field('support_hours', Text('Gym hours', style: AppText.label), placeholder: 'Mon–Sat, 9 am – 9 pm'),
+          _field('support_hours', Text('Working hours', style: AppText.label), placeholder: 'Mon–Sat, 9 am – 9 pm'),
         ] else
           Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
             Expanded(child: _field('whatsapp', Text('WhatsApp', style: AppText.label), keyboard: TextInputType.phone, placeholder: 'Same as phone')),
-            Expanded(child: _field('support_hours', Text('Gym hours', style: AppText.label), placeholder: 'Mon–Sat, 9 am – 9 pm')),
+            Expanded(child: _field('support_hours', Text('Working hours', style: AppText.label), placeholder: 'Mon–Sat, 9 am – 9 pm')),
           ]),
         _field('address', Text('Address', style: AppText.label), maxLines: phone ? 2 : 1),
         // Social links (Gautam 2026-10-23): one field each instead of the board's single "Website / Instagram".
@@ -296,31 +297,28 @@ class _GeneralTabState extends State<_GeneralTab> {
     //   return phone ? s : SizedBox(width: 220, child: s);
     // }
 
-    final regional = StEditCard(
-      cw: cw,
-      icon: AppIcons.globe,
-      tone: 1,
-      title: 'Regional & defaults',
-      sub: 'New clients get these by default and can change their own units',
-      body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [
-        StRow(
-          first: true,
-          phone: phone,
-          title: 'Units',
-          sub: units == 'metric' ? 'Weight in kg, body in cm, food in grams' : 'Weight in lb, body in inches, food in ounces',
-          control: SegmentedTabs<String>(
-            items: const [TabItem('metric', 'Metric · kg, cm'), TabItem('imperial', 'Imperial · lb, in')],
-            value: units,
-            onChanged: (v) {
-              if (v == units) return;
-              _patch({'default_units': v}, toast: 'Units set to $v', sub: 'For new clients', undo: {'default_units': units});
-            },
-          ),
-        ),
+    // Regional & defaults (Probid 13 Dec): a small card in the side column, under Privacy & terms.
+    final regional = AppCard(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
+        Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
+          Text('Regional & defaults', style: AppText.s(14.5, W.w8)),
+          Text('New clients start with these and can change their own units.', style: AppText.s(12.5, W.w5, color: AppColors.muted, h: 1.4)),
+        ]),
+        Text('Units', style: AppText.label),
+        // only as wide as its labels (Probid 13 Dec: no long stretched tabs)
+        Align(alignment: Alignment.centerLeft, child: SegmentedTabs<String>(
+          items: const [TabItem('metric', 'Metric · kg, cm'), TabItem('imperial', 'Imperial · lb, in')],
+          value: units,
+          onChanged: (v) {
+            if (v == units) return;
+            _patch({'default_units': v}, toast: 'Units set to $v', sub: 'For new clients', undo: {'default_units': units});
+          },
+        )),
+        Text(units == 'metric' ? 'Weight in kg, body in cm, food in grams' : 'Weight in lb, body in inches, food in ounces',
+            style: AppText.s(12, W.w5, color: AppColors.muted, h: 1.4)),
         // Week starts on removed (Probid 3 Dec): plans, packages and weekly numbers always run Monday to Sunday.
-        // Hidden for now (Gautam 2026-10-23): the gym runs on IST and the app is English only.
-        // StRow(phone: phone, stretch: true, title: 'Timezone', sub: 'Reminders and automations run on this clock', control: select(tz, 'timezone')),
-        // StRow(phone: phone, stretch: true, title: 'App language', sub: 'Menus and default messages', control: select(langs, 'language')),
+        // Timezone / App language hidden for now (Gautam 2026-10-23): the app runs on IST and is English only.
       ]),
     );
 
@@ -337,7 +335,7 @@ class _GeneralTabState extends State<_GeneralTab> {
       ]),
     );
     // Privacy policy and Terms of use pages, edited here (Probid 5 Dec)
-    return stGrid(cw, [profile, regional], Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [side, const LegalPagesCard()]));
+    return stGrid(cw, [profile], Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [side, const LegalPagesCard(), regional]));
   }
 }
 
@@ -487,27 +485,51 @@ class _BrandingTabState extends State<_BrandingTab> {
       await Services.api.delete('settings/branding/logo/');
       if (!mounted) return;
       setState(() => br = {...br, 'logo': null, 'logo_name': null, 'logo_px': null});
-      showToast(context, 'Logo removed', sub: 'Your initials show until you upload a new one');
+      showToast(context, 'Logo removed', sub: 'The Train With Vimal logo shows until you upload a new one');
     } on ApiError catch (e) {
       if (mounted) showToast(context, 'Could not remove the logo', sub: e.message, kind: ToastKind.err);
     }
   }
 
-  /// `.st-lg`: the logo, or the gym's initials on the brand colour.
-  Widget _logo(double size, double radius, double font) {
+  /// `.st-lg`: the uploaded logo, else the app's own Train With Vimal logo (Probid 13 Dec: show the logo that is
+  /// set, not initials). `dark`: the white-letter logo (dark preview / dark theme).
+  Widget _logo(double size, double radius, double font, {bool? dark}) {
     final url = br['logo'] as String?;
-    final initials = Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(color: color, borderRadius: AppRadius.all(radius)),
-      child: Text(stInitials('${br['name'] ?? ''}'), style: AppText.s(font, W.w8, color: AppColors.onAccent)),
-    );
+    final d = dark ?? Theme.of(context).brightness == Brightness.dark;
+    final initials = SizedBox(width: size, height: size, child: SvgPicture.asset(d ? 'assets/logo_dark.svg' : 'assets/logo.svg', width: size, height: size));
     if (url == null || url.isEmpty) return initials;
     final img = url.toLowerCase().endsWith('.svg')
         ? SvgPicture.network(url, width: size, height: size, fit: BoxFit.cover, placeholderBuilder: (_) => initials)
         : Image.network(url, width: size, height: size, fit: BoxFit.cover, errorBuilder: (_, _, _) => initials);
     return ClipRRect(borderRadius: AppRadius.all(radius), child: SizedBox(width: size, height: size, child: img));
+  }
+
+  /// Default theme (everyone who never picked one, saved with Apply) next to the admin's own pick, which is saved
+  /// at once and only changes the admin's screens (Probid 13 Dec: it moved here from My profile).
+  Widget _themes(bool phone) {
+    final def = Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 6, children: [
+      Text('Default theme', style: AppText.label),
+      SegmentedTabs<String>(
+        items: const [TabItem('light', 'Light'), TabItem('dark', 'Dark'), TabItem('system', 'Match phone')],
+        value: theme,
+        onChanged: (v) {
+          if (v != theme) _draftPatch({'theme': v});
+        },
+      ),
+      Text(
+        theme == 'system'
+            ? 'What everyone sees the first time they open the app: it follows their phone. Anyone who picks their own keeps it.'
+            : 'What everyone sees the first time they open the app: $theme mode. Anyone who picks their own keeps it.',
+        style: AppText.s(12, W.w5, color: AppColors.muted, h: 1.45),
+      ),
+    ]);
+    final mine = Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 6, children: [
+      Text('Your appearance', style: AppText.label),
+      const MyThemeTabs(),
+      Text('Only on your own screens. Saved at once, no Apply needed.', style: AppText.s(12, W.w5, color: AppColors.muted, h: 1.45)),
+    ]);
+    if (phone || widget.cw < 980) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [def, mine]);
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 20, children: [Expanded(child: def), Expanded(child: mine)]);
   }
 
   @override
@@ -589,22 +611,7 @@ class _BrandingTabState extends State<_BrandingTab> {
           Text(hexErr ?? 'Buttons, links, progress bars and the selected tab use this colour.',
               style: AppText.s(12, hexErr == null ? W.w5 : W.w6, color: hexErr == null ? AppColors.muted : AppColors.badText)),
         ]),
-        Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 6, children: [
-          Text('Default theme', style: AppText.label),
-          SegmentedTabs<String>(
-            items: const [TabItem('light', 'Light'), TabItem('dark', 'Dark'), TabItem('system', 'Match phone')],
-            value: theme,
-            onChanged: (v) {
-              if (v != theme) _draftPatch({'theme': v});
-            },
-          ),
-          Text(
-            theme == 'system'
-                ? 'The app follows each person’s phone setting: clients, trainers and you. Anyone can still pick their own.'
-                : 'Clients, trainers and you see $theme mode, unless someone picked their own in their app.',
-            style: AppText.s(12, W.w5, color: AppColors.muted, h: 1.45),
-          ),
-        ]),
+        _themes(phone),
       ]),
       foot: Row(spacing: 10, children: [
         AppButton('Reset', kind: BtnKind.text, icon: AppIcons.undo, onPressed: _reset),
@@ -647,7 +654,7 @@ class _BrandingTabState extends State<_BrandingTab> {
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
               Row(spacing: 8, children: [
-                _logo(28, 8, 10.5),
+                _logo(28, 8, 10.5, dark: dark),
                 Expanded(child: CutText('${br['name'] ?? 'Train With Vimal'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13, W.w7, color: txt))),
               ]),
               Text('Good morning, Sana', style: AppText.s(16, W.w8, color: txt)),

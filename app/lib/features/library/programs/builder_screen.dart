@@ -787,7 +787,7 @@ class _ProgramBuilderScreenState extends State<ProgramBuilderScreen> {
         decoration: BoxDecoration(color: AppColors.sub, borderRadius: AppRadius.all(AppRadius.card)),
         child: Wrap(spacing: 10, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
           AppIcon(AppIcons.lock, size: 15, color: AppColors.muted),
-          Text('Only Vimal or a trainer with “Edit gym templates” can change this program.', style: AppText.s(13, W.w6, color: AppColors.text2)),
+          Text('Only Vimal or a trainer with “Edit master templates” can change this program.', style: AppText.s(13, W.w6, color: AppColors.text2)),
           if (m.canCreate) AppButton('Duplicate to edit', size: BtnSize.sm, icon: AppIcons.copy, onPressed: _duplicate),
         ]),
       );

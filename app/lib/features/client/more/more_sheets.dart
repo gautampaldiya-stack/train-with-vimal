@@ -76,7 +76,7 @@ Future<void> showCoachSheet(BuildContext context, MoreController c) {
     if (s == null || start == null) return 'No session booked';
     final today = DateUtils.dateOnly(DateTime.now());
     final day = DateUtils.isSameDay(start, today) ? 'Today' : dayShort(start);
-    final where = s['is_call'] == true ? 'Call' : ('${s['place']}'.isEmpty ? 'At the gym' : '${s['place']}');
+    final where = s['is_call'] == true ? 'Call' : ('${s['place']}'.isEmpty ? 'In person' : '${s['place']}');
     return '$day, ${clock(start)} · $where · ${s['minutes']} min';
   }
 

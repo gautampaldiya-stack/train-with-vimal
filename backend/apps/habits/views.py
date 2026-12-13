@@ -90,7 +90,7 @@ class _StaffWrite:
         u = request.user
         if u.is_trainer and request.method not in ("GET", "HEAD", "OPTIONS") and self.action not in ("assign", "duplicate"):
             if obj.created_by_id != u.id and not u.trainer_profile.has_perm("training.edit_templates"):
-                raise PermissionDenied("Only Vimal or a trainer with \"Edit gym templates\" can change this. "
+                raise PermissionDenied("Only Vimal or a trainer with \"Edit master templates\" can change this. "
                                        "Duplicate it to make your own.")
 
 

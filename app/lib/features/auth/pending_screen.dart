@@ -120,13 +120,13 @@ class _PendingScreenState extends State<PendingScreen> with WidgetsBindingObserv
     final me = Services.session.me!;
     final ok = !me.pending;
     final coach = me.coachFirst;
-    final team = me.hasCoach ? 'Coach $coach' : 'The gym team';
+    final team = me.hasCoach ? 'Coach $coach' : 'Our coaching team';
     final n = me.setupDone.length;
     final tl = [
       ('Account created', '${me.email ?? me.phone ?? ''} · ${_joined(me)}', true, false),
       (
         'Coach approval',
-        ok ? 'Approved by ${me.coachFull}' : '${me.hasCoach ? me.coachFull : 'The gym team'} · usually within 24 hours',
+        ok ? 'Approved by ${me.coachFull}' : '${me.hasCoach ? me.coachFull : 'Our coaching team'} · usually within 24 hours',
         ok,
         !ok,
       ),

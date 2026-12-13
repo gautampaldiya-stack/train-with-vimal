@@ -65,7 +65,7 @@ class _AddState extends SafeNotifier {
 const _accessModes = [('assigned', 'Assigned clients'), ('all', 'All clients'), ('custom', 'Custom')];
 const _accessHelp = {
   'assigned': 'Only the clients you give them: their plans and check-ins. Best for new trainers.',
-  'all': 'Every client of the gym. For senior trainers who cover for others.',
+  'all': 'Every client. For senior trainers who cover for others.',
   'custom': 'Pick each permission yourself after adding. Starts the same as Assigned clients.',
 };
 
@@ -224,7 +224,7 @@ Future<(Map, bool)?> showAddTrainerDrawer(BuildContext context) {
       },
     ),
     footer: (ctx) => [
-      if (!ctx.isPhone) Expanded(child: CutText('They cannot add trainers or change gym settings', maxLines: 1, style: AppText.s(12.5, W.w6, color: AppColors.muted))),
+      if (!ctx.isPhone) Expanded(child: CutText('They cannot add trainers or change settings', maxLines: 1, style: AppText.s(12.5, W.w6, color: AppColors.muted))),
       AppButton('Cancel', expand: ctx.isPhone, onPressed: () => Navigator.of(ctx).pop()),
       ListenableBuilder(
         listenable: s,

@@ -12,6 +12,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+### 2026-12-13 · Settings, "gym" word, Activity log (D-120)
+- **Pehle:** Admin ki apni theme My profile me; Branding me logo ki jagah initials; "Gym profile", "Gym hours" jaise words; Regional card bada, Business profile ke neeche; Roles me Open buttons card ke neeche; grey box me text. Activity log patla (980), Export, Show more, grey chhoti line, detail me When / By / From tiles.
+- **Ab:** Branding me Default theme ke bagal "Your appearance"; TWV logo dikhta hai; app me kahin "gym" nahi (Business / coaching team / in person / master templates); Regional chhota, Privacy & terms ke neeche; Roles buttons title ke right, cards same height; grey box hataye. Activity log baaki pages jitna chauda, page numbers, Export nahi, har row saaf line (pehle → baad, workout sets / time / volume), drawer me ek saaf sentence. Dashboard Recent activity: tooltip sirf cut text par, tap par drawer. Edit my details me placeholders.
+- **Kyun:** Probid ke comments, 13 Dec.
+- **Updated:** app settings, activity, dashboards, me_overview / me_edit, ~30 text files; backend activity (detail, serializers, views, trainer_home), gym/views, training/services, messages; tests test_activity_d120 · Decision D-120
+
 ### 2026-12-13 · D-119 live deploy + purana test theek
 - **Pehle:** D-119 (branding sync, automation time / recipients, email design, Pick people) sirf `working` par. `test_missed_workout_and_plan_end` kuch dino par fail hota tha.
 - **Ab:** `working` → `develop` merge (Probid ka "deploy me daal do", 13 Dec), live par. Migrations accounts 0004, automations 0004 + 0005, notifications 0009 api start par apne aap chalti hain. Automation poll ab har 5 min (beat). Test: seed ka us din wala session bhi hata diya (session = training gina jata tha, isliye notice nahi banta tha).

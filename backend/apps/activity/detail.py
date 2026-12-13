@@ -9,6 +9,8 @@ from decimal import Decimal
 
 from django.utils import timezone
 
+from apps.common.utils import dfmt
+
 
 def _num(v):
     if v is None:
@@ -124,6 +126,56 @@ def _checkin(sub):
     return stats, [{"title": sub.form.name, "sub": "", "rows": rows}], sub.reply or ""
 
 
+def _app(source):
+    """"Admin · Web" → "on the web", "Client · Android app" → "in the Android app"."""
+    where = (source or "").rpartition("·")[2].strip()
+    if not where or where == "System":
+        return ""
+    return "on the web" if where == "Web" else f"in the {where}"
+
+
+def summary(e):
+    """One plain sentence (Probid 13 Dec: no "When / By / From" tiles): "Vimal Singh applied new branding on
+    Sat, 13 Dec at 10:35 am, on the web."."""
+    when = timezone.localtime(e.created_at)
+    who = e.actor_label or ("An automation" if e.actor_type == "automation" else "The system")
+    what = f"{who} {e.verb}".strip()
+    t = e.target_label
+    if t and t.lower() not in what.lower() and not (e.client_id and t == e.client.full_name and e.client.full_name in what):
+        what += f" ({t})"
+    day = dfmt(when, "%a, %-d %b")
+    clock = dfmt(when, "%-I:%M %p").lower()
+    app = _app(e.source)
+    return f"{what} on {day} at {clock}{', ' + app if app else ''}."
+
+
+def row_line(e):
+    """The second line of an Activity row, in words: "Brand colour: Blue → Green", "Weight: kg → lb",
+    "Push day · 18 of 18 sets · 52 min · 3,240 kg", else the note or the item."""
+    meta = e.meta or {}
+    if e.change_from or e.change_to:
+        return f"{e.change_from or '—'} → {e.change_to or '—'}"
+    changes = [str(c) for c in (meta.get("changes") or [])]
+    if changes:
+        return " · ".join(changes[:2]) + (f" · and {len(changes) - 2} more" if len(changes) > 2 else "")
+    rows = ((meta.get("mine") or {}).get("rows")) or []
+    if rows:
+        return " · ".join(f"{r[0]}: {r[1]}" for r in rows[:2]) + (f" · and {len(rows) - 2} more" if len(rows) > 2 else "")
+    if meta.get("note"):
+        return str(meta["note"])
+    parts = []
+    t = e.target_label
+    if t and t.lower() not in (e.verb or "").lower() and not (e.client_id and t == e.client.full_name):
+        parts.append(t)
+    if meta.get("sets_planned"):
+        parts.append(f"{meta.get('sets_done', 0)} of {meta['sets_planned']} sets")
+    if meta.get("seconds"):
+        parts.append(_mins(meta["seconds"]))
+    if meta.get("volume_kg"):
+        parts.append(units.w_volume(Decimal(str(meta["volume_kg"]))))
+    return " · ".join(parts)
+
+
 def build(e):
     """The sheet for one ActivityEvent."""
     from apps.checkins.models import Submission
@@ -138,6 +190,7 @@ def build(e):
         "target": e.target_label,
         "client": {"id": str(e.client_id), "name": e.client.full_name} if e.client_id else None,
         "tab": "overview", "log": None, "stats": [], "sections": [], "note": (e.meta or {}).get("note", ""),
+        "summary": summary(e),
     }
     stats, sections, note = [], [], ""
     if e.target_type == "WorkoutLog" and e.target_id:
@@ -163,21 +216,18 @@ def build(e):
         out["tab"] = "plans"
     elif e.kind == "body" and e.client_id:
         out["tab"] = "progress"
-    if not stats:
-        stats = []
-        if e.target_label and (not e.client_id or e.target_label != e.client.full_name):
-            stats.append({"label": "What", "value": e.target_label})
-        stats += [{"label": "When", "value": when.strftime("%a, %d %b · %I:%M %p").replace(" 0", " ")},
-                 {"label": "By", "value": out["who"]}]
-        if e.source:
-            stats.append({"label": "From", "value": e.source})
+    # The summary sentence says what / when / who / where; no "When / By / From" tiles any more (Probid 13 Dec).
+    rows = ((e.meta or {}).get("mine") or {}).get("rows") or []
+    if rows:  # a client's profile / preferences: each field, old → new
+        sections.insert(0, {"title": "What changed", "sub": "", "rows": [
+            {"label": str(r[0]), "value": str(r[1]), "sub": ""} for r in rows]})
     changes = [str(c) for c in ((e.meta or {}).get("changes") or [])]
     if changes:  # an edited workout (M73): what changed, old → new, first
         rows = []
         for c in changes:
             head, _, rest = c.partition(": ")
             rows.append({"label": head if rest else "", "value": rest or c, "sub": ""})
-        sections.insert(0, {"title": "What changed", "sub": f"Version {(e.meta or {}).get('version', '')}".strip(),
+        sections.insert(0, {"title": "What changed", "sub": f"Version {(e.meta or {})['version']}" if (e.meta or {}).get("version") else "",
                             "rows": rows})
     out.update(stats=stats, sections=sections, note=note or out["note"])
     return out

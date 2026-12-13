@@ -126,7 +126,7 @@ class MeController extends SafeNotifier {
   int? get since => (profile['experience_since'] as num?)?.toInt();
   int? get years => since == null ? null : (DateTime.now().year - since!).clamp(0, 80);
   String get yearsText => years == null ? '' : '$years ${years == 1 ? 'year' : 'years'}';
-  String get mode => switch ('${profile['mode'] ?? ''}') { 'gym' => 'Gym', 'online' => 'Online', _ => 'Gym and online' };
+  String get mode => switch ('${profile['mode'] ?? ''}') { 'gym' => 'In person', 'online' => 'Online', _ => 'In person and online' };
   String get gender => switch ('${me['gender'] ?? ''}') { 'male' => 'Male', 'female' => 'Female', 'other' => 'Other', _ => '' };
   String get accessLevel => switch ('${me['access_mode'] ?? ''}') { 'all' => 'All clients', 'custom' => 'Custom', _ => 'Assigned clients' };
   Map<String, dynamic>? get lastLogin => (me['last_login'] as Map?)?.cast<String, dynamic>();
