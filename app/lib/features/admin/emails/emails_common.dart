@@ -38,10 +38,12 @@ const emSample = {
   'date': '7 Oct',
 };
 
-String emFill(String s) => s.replaceAllMapped(RegExp(r'\{\{\s*(\w+)\s*\}\}'), (m) {
+// one or two braces each side, like the server: "{{first_name}" still fills in (Probid 14 Dec)
+String emFill(String s) => s.replaceAllMapped(RegExp(r'\{\{?\s*(\w+)\s*\}\}?'), (m) {
+      final k = m[1]!.toLowerCase();
       // {{gym_name}} is the Settings name (D-119), once `gym/` is read
-      if (m[1] == 'gym_name' && '${emGym.value['name'] ?? ''}'.isNotEmpty) return '${emGym.value['name']}';
-      return emSample[m[1]] ?? m[0]!;
+      if (k == 'gym_name' && '${emGym.value['name'] ?? ''}'.isNotEmpty) return '${emGym.value['name']}';
+      return emSample[k] ?? m[0]!;
     });
 
 /// Subject (email) or title (push, in-app); WhatsApp has none.

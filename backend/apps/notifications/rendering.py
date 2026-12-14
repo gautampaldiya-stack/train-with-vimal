@@ -7,7 +7,9 @@ from django.utils import timezone
 from apps.common.utils import dfmt
 
 VARIABLES = ["first_name", "coach_name", "gym_name", "package_name", "date"]
-_VAR_RE = re.compile(r"\{\{\s*([a-z_]+)\s*\}\}")
+# One or two braces on each side, any case: a typed "{{first_name}" still fills in (Probid 14 Dec 2026: the
+# client saw "hello{{first_name} ..."). Only the known VARIABLES are replaced; anything else stays as typed.
+_VAR_RE = re.compile(r"\{\{?\s*([A-Za-z_]+)\s*\}\}?")
 
 
 def _gym_name():
@@ -33,4 +35,10 @@ def context_for(user, extra=None):
 
 
 def render(text, ctx):
-    return _VAR_RE.sub(lambda m: str(ctx.get(m.group(1), m.group(0))), text or "")
+    def fill(m):
+        key = m.group(1).lower()
+        if key not in ctx:
+            return m.group(0)
+        return str(ctx[key])
+
+    return _VAR_RE.sub(fill, text or "")
