@@ -7,6 +7,7 @@ django-environ==0.14.0
 drf-spectacular==0.30.0
 django-celery-beat==2.9.0
 celery==5.6.3
+packaging==26.3  # kombu 5.7 redis transport imports it but does not install it; worker + beat crashed without it (D-121)
 redis==6.4.0
 channels==4.3.2
 channels_redis==4.3.0
