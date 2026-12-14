@@ -911,6 +911,10 @@ Remaining me ye **abhi code me nahi** hai (`bpm`, `Circuit`, `Swap days`, `Send 
 10. ✅ Dashboard Recent activity: tooltip sirf cut text par; tap par wahi drawer (admin + trainer).
 11. ⬜ Check-in rows ki line (abhi sirf naam), agar Probid chahe.
 
+### AH. Vimal ka video 2: notification (Probid 14 Dec, D-121)
+1. ✅ Bug 8: "Once" automation (2:10, Riya, Push + In-app) nahi aayi. Time badalne par ab dobara jaati hai; late poll par bhi ghante ke andar.
+2. ⬜ Live par deploy ke baad dobara test (Probid / Vimal).
+
 ## Rollback ka asar
 28 Oct ko `working` ko `develop` (`4ccacdd`) par wapas kiya gaya. D-61 … D-79 ka kaam (logger D-75, rest D-79, activity detail D-69, invite links D-70, meal-plan totals D-71, form config D-68, Progress weeks D-74, dark theme D-78, ...) sirf `/mnt/project-files/backup-oct28/working-before-rollback-d059df1.bundle` me hai. Jo items upar ⬜ hain par pehle bane the, unhe bundle se wapas laya ja sakta hai (Probid ki haan par).
 

@@ -91,18 +91,25 @@ def test_package_starts_and_ends_follow_the_package_dates(db):
     """Probid 3 Dec: automation "Send it" has Package starts / Package ends, on the client's package dates."""
     client = User.objects.filter(role="client", status="active").first()
     today = timezone.localdate()
+    from apps.packages.models import ClientPackage
+
+    ClientPackage.objects.filter(client=client).delete()  # the demo seed may give this client a package today
     p = _package(client, today + timedelta(days=2))
     _package(client, today, state="draft")  # a draft never fires
     now = timezone.localtime().replace(hour=9, minute=3)  # within the 5-minute window (D-119)
+
+    def mine(a, at):  # only this client's rows: other demo packages may fall on the same days
+        return [x for x in engine.candidates(a, at) if x[0] == client]
+
     starts = Automation.objects.create(name="Welcome to the package", trigger="package_starts",
                                        trigger_config={"days_before": 2, "time": "09:00"})
-    assert list(engine.candidates(starts, now)) == [(client, f"pkstart:{p.id}")]
+    assert mine(starts, now) == [(client, f"pkstart:{p.id}")]
     starts.trigger_config = {"days_before": 0, "time": "09:00"}
-    assert list(engine.candidates(starts, now)) == []  # nothing that is on starts today
+    assert mine(starts, now) == []  # nothing that is on starts today
     ends = Automation.objects.create(name="Package ends", trigger="package_ending",
                                      trigger_config={"days_before": (p.end_date - today).days, "time": "09:00"})
-    assert list(engine.candidates(ends, now)) == [(client, f"pkend:{p.id}")]
-    assert list(engine.candidates(ends, now.replace(hour=15))) == []  # waits for its time
+    assert mine(ends, now) == [(client, f"pkend:{p.id}")]
+    assert mine(ends, now.replace(hour=15)) == []  # waits for its time
 
 
 def test_package_triggers_read_well(admin):

@@ -22,6 +22,7 @@ from .models import EVENT_TRIGGERS, HIDDEN_TRIGGERS, Automation, AutomationRun, 
 log = logging.getLogger(__name__)
 User = get_user_model()
 
+CATCH_UP_MINUTES = 60  # schedule triggers still send if a poll in the hour after the time was missed
 POLL_MINUTES = 5  # any minute works (Probid 12 Dec 2026: 10:15, 10:35): at most 5 minutes late
 
 
@@ -254,14 +255,22 @@ def process_due_runs(limit=500):
 
 
 # ---------------------------------------------------------------- polling
-def _in_window(now, hhmm):
-    """True if local `now` is within the 15-minute poll window starting at hh:mm."""
+def _in_window(now, hhmm, catch_up=False):
+    """True if local `now` is within the poll window starting at hh:mm. `catch_up` (Every day / Every week / On a
+    date, Probid 14 Dec 2026): any poll in the hour after the time still sends, so a late or skipped poll (worker
+    restart, deploy) does not lose the message; the run's dedupe key keeps it to once."""
     try:
         h, m = (int(x) for x in str(hhmm or "09:00").split(":")[:2])
     except ValueError:
         h, m = 9, 0
     start = now.replace(hour=h, minute=m, second=0, microsecond=0)
-    return start <= now < start + timedelta(minutes=POLL_MINUTES)
+    return start <= now < start + timedelta(minutes=CATCH_UP_MINUTES if catch_up else POLL_MINUTES)
+
+
+def _hhmm(cfg):
+    """The set time as "14:10", part of the dedupe key: moving the time on the same day sends again
+    (Probid 14 Dec 2026: changed 2:09 → 2:10 for a test and nothing came)."""
+    return str((cfg or {}).get("time") or "09:00")[:5]
 
 
 def _clients():
@@ -288,15 +297,15 @@ def candidates(automation, now):
 
     t, cfg = automation.trigger, automation.trigger_config or {}
     today = now.date()
-    if t == "every_day" and _in_window(now, cfg.get("time")):
+    if t == "every_day" and _in_window(now, cfg.get("time"), catch_up=True):
         for c in _people(automation):
-            yield c, f"day:{today}"
-    elif t == "every_week" and now.weekday() == int(cfg.get("weekday", 6)) and _in_window(now, cfg.get("time")):
+            yield c, f"day:{today}:{_hhmm(cfg)}"
+    elif t == "every_week" and now.weekday() == int(cfg.get("weekday", 6)) and _in_window(now, cfg.get("time"), catch_up=True):
         for c in _people(automation):
-            yield c, f"week:{today}"
-    elif t == "on_date" and str(today) == str(cfg.get("date")) and _in_window(now, cfg.get("time")):
+            yield c, f"week:{today}:{_hhmm(cfg)}"
+    elif t == "on_date" and str(today) == str(cfg.get("date")) and _in_window(now, cfg.get("time"), catch_up=True):
         for c in _people(automation):
-            yield c, f"date:{today}"
+            yield c, f"date:{today}:{_hhmm(cfg)}"
     elif t == "birthday" and _in_window(now, cfg.get("time", "09:00")):
         for c in _clients().filter(date_of_birth__month=today.month, date_of_birth__day=today.day):
             yield c, f"bday:{today.year}"

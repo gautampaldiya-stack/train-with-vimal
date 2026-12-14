@@ -12,6 +12,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+### 2026-12-14 · Automation time par na aana (D-121)
+- **Pehle:** Same automation ka time usi din badla (2:09 → 2:10) to dobara nahi jaata tha; poll late ho to message chhoot jata tha.
+- **Ab:** Time badle to naye time par phir jaata hai; set time ke 1 ghante ke andar koi bhi poll bhej deta hai (ek hi baar).
+- **Kyun:** Vimal ke video me "Hello" 2:10 par Riya ko nahi aaya (Probid, 14 Dec, Bug 8).
+- **Updated:** backend automations/engine.py; tests test_automation_schedule_d121 (+ 2 date-wale tests steady) · Decision D-121
+
 ### 2026-12-13 · Settings, "gym" word, Activity log (D-120)
 - **Pehle:** Admin ki apni theme My profile me; Branding me logo ki jagah initials; "Gym profile", "Gym hours" jaise words; Regional card bada, Business profile ke neeche; Roles me Open buttons card ke neeche; grey box me text. Activity log patla (980), Export, Show more, grey chhoti line, detail me When / By / From tiles.
 - **Ab:** Branding me Default theme ke bagal "Your appearance"; TWV logo dikhta hai; app me kahin "gym" nahi (Business / coaching team / in person / master templates); Regional chhota, Privacy & terms ke neeche; Roles buttons title ke right, cards same height; grey box hataye. Activity log baaki pages jitna chauda, page numbers, Export nahi, har row saaf line (pehle → baad, workout sets / time / volume), drawer me ek saaf sentence. Dashboard Recent activity: tooltip sirf cut text par, tap par drawer. Edit my details me placeholders.

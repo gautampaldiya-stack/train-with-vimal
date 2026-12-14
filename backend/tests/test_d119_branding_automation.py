@@ -65,8 +65,9 @@ def test_any_minute_sends_within_five_minutes(admin):
     def at(h, m):
         return list(engine.candidates(auto, timezone.make_aware(datetime(2026, 12, 20, h, m), tz)))
 
-    assert at(10, 30) == [] and at(10, 40) == []
+    assert at(10, 30) == [] and at(11, 35) == []
     assert at(10, 35) and at(10, 39)
+    assert at(10, 40)  # D-121: a late poll in the hour still sends (the run's key keeps it to once)
 
 
 def test_gym_name_is_the_gym_profile_name(db):
