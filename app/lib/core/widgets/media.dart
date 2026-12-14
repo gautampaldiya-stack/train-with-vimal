@@ -652,6 +652,38 @@ class NetImage extends StatelessWidget {
       );
 }
 
+/// A message's picture in a notification row (Probid 14 Dec 2026): a rounded preview under the text; a tap opens it
+/// full screen with zoom ([showImageViewer]).
+class NoticePicture extends StatelessWidget {
+  const NoticePicture(this.url, {super.key, this.title, this.height = 132});
+  final String url;
+  final String? title;
+  final double height;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 6, bottom: 2),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Semantics(
+            button: true,
+            label: 'Open picture',
+            child: Hover(
+              onTap: () => showImageViewer(context, [url], title: title),
+              builder: (_, h, _) => Container(
+                constraints: BoxConstraints(maxWidth: 280, maxHeight: height),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: h ? AppColors.accent : AppColors.line),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: NetImage(url, fit: BoxFit.cover, height: height),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
 /// First page of a PDF as a picture (Content drawer preview, Gautam 22 Oct). Shows [fallback] while loading or on error.
 class PdfFirstPage extends StatelessWidget {
   const PdfFirstPage(this.url, {super.key, required this.fallback});

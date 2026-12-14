@@ -918,6 +918,7 @@ Remaining me ye **abhi code me nahi** hai (`bpm`, `Circuit`, `Swap days`, `Send 
 4. ✅ 5:43 wala 5:45 par aaya: automation check ab har minute (pehle har 5 minute).
 5. ✅ Client Notifications: automation message tap par neeche sheet ("Mark as unread") ab nahi khulti; sirf read hota hai (pura text row me hai).
 7. ✅ "hello{{first_name}" (ek closing bracket) raw text me gaya: ab ek ya do bracket dono se naam bhar jaata hai (server + preview).
+8. ✅ Notification me picture: list me preview, tap par full screen (client + staff), phone push me badi picture.
 6. ✅ Live log: workout reminder crash (`combine() ... not str`) jab client ne Reminders kabhi save nahi kiye.
 
 ## Rollback ka asar

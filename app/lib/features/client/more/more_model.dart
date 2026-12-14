@@ -95,9 +95,10 @@ class MoNotice {
         body = '${j['body'] ?? ''}',
         event = '${j['event'] ?? ''}',
         route = '${_m(j['data'])['route'] ?? ''}',
+        image = '${j['image_url'] ?? ''}',
         at = _d(j['created_at']) ?? DateTime.now(),
         read = j['read_at'] != null;
-  final String id, title, body, event, route;
+  final String id, title, body, event, route, image;
   final DateTime at;
   bool read;
 }

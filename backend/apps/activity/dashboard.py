@@ -457,6 +457,7 @@ class ClientHomeView(APIView):
         from apps.checkins.models import Form, Question, Submission
         from apps.habits.models import HabitAssignment
         from apps.habits.views import habits_day
+        from apps.notifications.images import url as image_url
         from apps.notifications.models import Notification
         from apps.nutrition import services as food
         from apps.scheduling.models import Session
@@ -534,7 +535,8 @@ class ClientHomeView(APIView):
             "supplements": hab["supplements"],
             "coming_up": coming,
             "notices": [{"id": str(n.id), "title": n.title, "body": n.body, "created_at": n.created_at,
-                         "read": n.read_at is not None, "event": n.event, "data": n.data} for n in notices],
+                         "read": n.read_at is not None, "event": n.event, "data": n.data,
+                         "image_url": image_url((n.data or {}).get("image", ""), request)} for n in notices],
             "unread": Notification.objects.filter(recipient=u, in_app=True, read_at__isnull=True).count(),
             "trainer": _person(cp.trainer) if cp.trainer else None,
             "layout": home_layout(cp),

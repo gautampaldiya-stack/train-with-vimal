@@ -65,7 +65,7 @@ class EmDot extends StatelessWidget {
 class EmPreview extends StatelessWidget {
   const EmPreview({super.key, required this.channel, required this.on, required this.head, required this.body, required this.sender, required this.replyTo, this.image = ''});
   final String channel, head, body, sender, replyTo;
-  final String image; // the message's picture (email only)
+  final String image; // the message's picture (email, push, in-app)
   final bool on;
 
   @override
@@ -420,7 +420,7 @@ class EmPicture extends StatelessWidget {
       Row(
         children: [
           Expanded(child: Text('Picture', style: AppText.label)),
-          Text('Optional · shows in the email', style: AppText.s(12, W.w5, color: AppColors.muted)),
+          Text('Optional · in the email, push and in-app', style: AppText.s(12, W.w5, color: AppColors.muted)),
         ],
       ),
       if (url.isEmpty)

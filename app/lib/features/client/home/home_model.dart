@@ -345,8 +345,9 @@ class HomeNotice {
         at = _dateOr(j['created_at']) ?? DateTime.now(),
         read = j['read'] == true,
         event = '${j['event'] ?? ''}',
-        route = '${(j['data'] as Map?)?['route'] ?? ''}';
-  final String id, title, body, event, route;
+        route = '${(j['data'] as Map?)?['route'] ?? ''}',
+        image = '${j['image_url'] ?? ''}';
+  final String id, title, body, event, route, image;
   final DateTime at;
   bool read;
 }

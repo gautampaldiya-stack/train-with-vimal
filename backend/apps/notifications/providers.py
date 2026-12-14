@@ -84,7 +84,7 @@ def fcm_project_id():
         return ""
 
 
-def send_push(device_token, title, body, data=None, platform="android"):
+def send_push(device_token, title, body, data=None, platform="android", image=""):
     if settings.PUSH_PROVIDER == "console":
         log.info("PUSH -> %s… | %s | %s | %s", device_token[:12], title, body, json.dumps(data or {}))
         return f"console-{int(time.time() * 1000)}"
@@ -109,13 +109,22 @@ def send_push(device_token, title, body, data=None, platform="android"):
         webpush["notification"] = {"icon": f"{base}/icons/Icon-192.png", "badge": f"{base}/icons/Icon-maskable-192.png",
                                    **({"tag": tag, "renotify": True} if tag else {})}
     aps = {"sound": "default", **({"thread-id": tag} if tag else {})}
+    note = {"title": title, "body": body}
+    apns = {"payload": {"aps": aps}}
+    if image.startswith("https://"):
+        # The message's picture (Probid 14 Dec 2026): Android shows it big when the push is pulled down, iPhone
+        # through the notification service (mutable-content), the browser under the text.
+        note["image"] = image
+        aps["mutable-content"] = 1
+        apns["fcm_options"] = {"image": image}
+        webpush.setdefault("notification", {})["image"] = image
     message = {
         "token": device_token,
-        "notification": {"title": title, "body": body},
+        "notification": note,
         "data": data,
         # No channel_id (D-80): the app makes no "default" channel, so Android uses Firebase's own channel.
         "android": android,
-        "apns": {"payload": {"aps": aps}},
+        "apns": apns,
         "webpush": webpush,
     }
     resp = httpx.post(

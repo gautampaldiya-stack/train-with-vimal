@@ -789,7 +789,7 @@ class _AutomationSimpleScreenState extends State<AutomationSimpleScreen> {
           ),
         ]),
       ),
-      if (imageUrl.isNotEmpty && channels.contains('email'))
+      if (imageUrl.isNotEmpty)
         ClipRRect(
           borderRadius: AppRadius.all(10),
           child: Image.network(imageUrl, height: 120, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox.shrink()),

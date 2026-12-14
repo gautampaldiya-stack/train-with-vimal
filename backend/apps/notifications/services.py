@@ -13,6 +13,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from .models import Channel, Delivery, MessageTemplate, Notification, NotificationSettings
+from .images import url as image_url
 from .rendering import context_for, render
 
 log = logging.getLogger(__name__)
@@ -68,6 +69,7 @@ def _serialize(n):
         "actor_name": n.actor.full_name if n.actor_id else None,
         "actor_initials": n.actor.initials if n.actor_id else None,
         "actor_color": n.actor.avatar_color if n.actor_id else None,
+        "image_url": image_url((n.data or {}).get("image", "")),
     }
 
 
