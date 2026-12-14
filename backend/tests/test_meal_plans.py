@@ -2,6 +2,10 @@
 trainer: the same rules as programs (D-39, D-43) — a trainer changes only plans they made (or all with "Edit gym
 templates"), sees and changes only their own clients, Delete → Undo brings the clients back, and Assign + Undo on
 the same day leaves no Plan history."""
+from datetime import timedelta
+
+from django.utils import timezone
+
 from apps.accounts.models import User
 from apps.nutrition.models import MealPlan, MealPlanAssignment
 
@@ -42,6 +46,9 @@ def test_trainer_assign_keeps_other_trainers_clients(admin, trainer):
                  .values_list("client_id", flat=True))
     mine = [str(c["id"]) for c in trainer.get(f"{M}{p.id}/clients/").json()]
     assert others and mine
+    # the plan must have run before today (seed data is made today; on a Monday nothing is logged yet either)
+    MealPlanAssignment.objects.filter(plan=p, client_id=mine[0], status="active").update(
+        created_at=timezone.now() - timedelta(days=7))
     r = trainer.post(f"{M}{p.id}/assign/", {"clients": mine[1:]}, format="json").json()
     assert r["removed"] == 1
     still = set(MealPlanAssignment.objects.filter(plan=p, status="active").values_list("client_id", flat=True))

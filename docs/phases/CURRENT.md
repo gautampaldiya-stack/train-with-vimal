@@ -2,7 +2,7 @@
 
 Updated with every push, so anyone (another Claude session, local Claude Code, a developer) can pick up from here.
 
-**Last updated:** 2026-12-14 · branch `working` (D-120 live 2026-12-13; D-121 on working, not deployed)
+**Last updated:** 2026-12-14 · branch `working` (D-120 live 2026-12-13; D-121 live 2026-12-14)
 
 **Full list of done / remaining work: [../WORK-TRACKER.md](../WORK-TRACKER.md)** (update it with every push).
 

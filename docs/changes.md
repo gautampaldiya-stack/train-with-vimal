@@ -18,6 +18,7 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Kyun:** Vimal ke video me "Hello" 2:10 par Riya ko nahi aaya (Probid, 14 Dec, Bug 8).
 - **Updated:** backend automations/engine.py; tests test_automation_schedule_d121 (+ 2 date-wale tests steady) · Decision D-121
 - **Aur (same din):** Kisi bhi list se editor kholo, save karo, wapas aao: list ab naye data ke saath dobara load hoti hai (pehle purana dikhta tha). `ReloadOnReturn` router me, sab pages par.
+- **Deploy (14 Dec):** test_meal_plans assign test Monday ko fail hota tha (seed plan aaj bana, kuch log nahi → Undo jaisa delete). Test me plan 7 din purana kiya. Develop par live.
 
 ### 2026-12-13 · Settings, "gym" word, Activity log (D-120)
 - **Pehle:** Admin ki apni theme My profile me; Branding me logo ki jagah initials; "Gym profile", "Gym hours" jaise words; Regional card bada, Business profile ke neeche; Roles me Open buttons card ke neeche; grey box me text. Activity log patla (980), Export, Show more, grey chhoti line, detail me When / By / From tiles.
