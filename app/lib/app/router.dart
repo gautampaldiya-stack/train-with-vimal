@@ -321,7 +321,8 @@ final appRouter = GoRouter(
           path: '/:section',
           // Library pages with an editor in the page (Habits & supplements) ask before they close too.
           onExit: (context, _) => LeaveGuard.ask(context),
-          pageBuilder: (_, st) => _page(st, _screen('/${st.pathParameters['section']}', st)),
+          // a list page under an open editor loads again when you come back to it (Probid 14 Dec)
+          pageBuilder: (_, st) => _page(st, ReloadOnReturn(path: '/${st.pathParameters['section']}', child: _screen('/${st.pathParameters['section']}', st))),
           routes: [
             GoRoute(
               path: ':id',
@@ -475,4 +476,49 @@ void _tabMove(GoRouterState st) {
   final from = order(_lastTop), to = order(path);
   if (_lastTop != null && from != to) _tabDir = to > from ? 1 : -1;
   _lastTop = path;
+}
+
+/// A section page (`/automations`, `/clients`, `/programs` …) stays alive under the page opened from it
+/// (`/automations/<id>`). When you come back from that page, the section page is built fresh, so it loads its data
+/// again and every save, rename, Turn on or delete shows at once (Probid 14 Dec 2026: "save karte hai, list me
+/// reflect nahi hota").
+class ReloadOnReturn extends StatefulWidget {
+  const ReloadOnReturn({super.key, required this.path, required this.child});
+  final String path;
+  final Widget child;
+  @override
+  State<ReloadOnReturn> createState() => _ReloadOnReturnState();
+}
+
+class _ReloadOnReturnState extends State<ReloadOnReturn> {
+  GoRouterDelegate? _router;
+  String _was = '';
+  int _gen = 0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final r = GoRouter.of(context).routerDelegate;
+    if (r != _router) {
+      _router?.removeListener(_changed);
+      _router = r..addListener(_changed);
+      _was = r.currentConfiguration.uri.path;
+    }
+  }
+
+  void _changed() {
+    final now = _router?.currentConfiguration.uri.path ?? '';
+    final back = now == widget.path && _was.startsWith('${widget.path}/');
+    _was = now;
+    if (back && mounted) setState(() => _gen++);
+  }
+
+  @override
+  void dispose() {
+    _router?.removeListener(_changed);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => KeyedSubtree(key: ValueKey(_gen), child: widget.child);
 }

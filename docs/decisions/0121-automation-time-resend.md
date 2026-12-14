@@ -18,3 +18,10 @@ message, because only the 5 minutes after the set time counted.
 ## Tests
 `tests/test_automation_schedule_d121.py`. Also made two date-dependent tests steady (package dates on a seeded
 client; the weekly check-in board numbers on Mon–Wed).
+
+## Lists show a save at once
+Probid (14 Dec): "save karte hai automation but bahar list me reflect nahi hota". A page opened from a list
+(`/automations/<id>`, `/programs/<id>`, `/clients/<id>` …) sits on top of the list page, which stayed alive with its old
+data. `ReloadOnReturn` (app/lib/app/router.dart) builds the section page fresh when you come back to it from a deeper
+page, so every list (automations, programs, meal plans, exercises, forms, clients, trainers, check-ins, client pages)
+loads again. Checked in the browser: rename + save an automation, back to the list, the new name shows.

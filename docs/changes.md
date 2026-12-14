@@ -17,6 +17,7 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Ab:** Time badle to naye time par phir jaata hai; set time ke 1 ghante ke andar koi bhi poll bhej deta hai (ek hi baar).
 - **Kyun:** Vimal ke video me "Hello" 2:10 par Riya ko nahi aaya (Probid, 14 Dec, Bug 8).
 - **Updated:** backend automations/engine.py; tests test_automation_schedule_d121 (+ 2 date-wale tests steady) · Decision D-121
+- **Aur (same din):** Kisi bhi list se editor kholo, save karo, wapas aao: list ab naye data ke saath dobara load hoti hai (pehle purana dikhta tha). `ReloadOnReturn` router me, sab pages par.
 
 ### 2026-12-13 · Settings, "gym" word, Activity log (D-120)
 - **Pehle:** Admin ki apni theme My profile me; Branding me logo ki jagah initials; "Gym profile", "Gym hours" jaise words; Regional card bada, Business profile ke neeche; Roles me Open buttons card ke neeche; grey box me text. Activity log patla (980), Export, Show more, grey chhoti line, detail me When / By / From tiles.
