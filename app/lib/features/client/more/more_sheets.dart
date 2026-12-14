@@ -4,7 +4,6 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -348,36 +347,6 @@ Future<void> showEditProfileSheet(BuildContext context, MoreController c) {
       CaButton('Cancel', kind: CaBtnKind.out, onPressed: () => Navigator.of(ctx).pop()),
       CaButton('Save', loading: busy.value, onPressed: () => save(ctx)),
     ]),
-  );
-}
-
-// ─────────────────────────────── Notification (from the list)
-
-Future<void> showNoticeSheet(BuildContext context, MoreController c, MoNotice n, String when) {
-  final (ic, tone) = noticeLook(n.event);
-  final link = noticeLink(n.event, n.route);
-  return showAppSheet(
-    context,
-    title: n.title,
-    sub: when,
-    footerStretch: true,
-    builder: (_) => Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
-      MoIc(moIcon(ic), tone: moTone(tone)),
-      Expanded(child: Text(n.body.isEmpty ? n.title : n.body, style: AppText.s(14, W.w4, h: 1.5))),
-    ]),
-    footer: (ctx) => [
-      // no Delete here (Probid D21): a notification can be marked unread, not removed
-      CaButton('Mark as unread', kind: CaBtnKind.out, icon: AppIcons.bell, onPressed: () {
-        Navigator.of(ctx).pop();
-        c.markUnread(n);
-        showToast(context, 'Marked as unread', sub: n.title, kind: ToastKind.info);
-      }),
-      if (link != null)
-        CaButton(link.$2, trailingIcon: AppIcons.chevronRight, onPressed: () {
-          Navigator.of(ctx).pop();
-          context.go(link.$1);
-        }),
-    ],
   );
 }
 

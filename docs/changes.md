@@ -12,6 +12,11 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+### 2026-12-14 · Automation time par, notification tap, workout reminder (D-121 follow-up)
+- **Pehle:** 5:43 ki automation 5:45 par aati thi (check har 5 min). Client Notifications me automation message tap karne par neeche sheet + "Mark as unread" khulti thi. Live log me workout reminder crash ho raha tha (Reminders save na kiye client par).
+- **Ab:** Check har minute (slow scans abhi bhi 15 min). Tap par sirf read hota hai, sheet nahi (pura text row me hi hai). Workout reminder default 7:00 time sahi padhta hai.
+- **Updated:** settings/base.py (automations-poll har minute), automations/engine.py, notifications/reminders.py (`_clock`), client more_screen/more_sheets; tests test_automation_schedule_d121 (+1), test_workout_reminder_default_time (naya)
+
 ### 2026-12-14 · Automation time par na aana (D-121)
 - **Pehle:** Same automation ka time usi din badla (2:09 → 2:10) to dobara nahi jaata tha; poll late ho to message chhoot jata tha.
 - **Ab:** Time badle to naye time par phir jaata hai; set time ke 1 ghante ke andar koi bhi poll bhej deta hai (ek hi baar).

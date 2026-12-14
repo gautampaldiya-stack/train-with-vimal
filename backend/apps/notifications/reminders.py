@@ -5,7 +5,7 @@ Times are local (settings.TIME_ZONE). Beat runs most of these every 15 minutes; 
 15-minute window that starts now.
 """
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 
 from celery import shared_task
 from django.contrib.auth import get_user_model
@@ -34,6 +34,17 @@ def once(user, kind, ref, day):
 def _prefs(user):
     p = getattr(user, "reminder_prefs", None)
     return p or ReminderPreference(user=user)
+
+
+def _clock(value, fallback=time(7, 0)):
+    """A TimeField value as a time. A client who never opened Reminders has an unsaved ReminderPreference whose
+    workout_time is still the model default string "07:00", which crashed workout_reminders (14 Dec live log)."""
+    if isinstance(value, time):
+        return value
+    try:
+        return time.fromisoformat(str(value))
+    except ValueError:
+        return fallback
 
 
 def _active_clients():
@@ -72,7 +83,7 @@ def workout_reminders():
         p = _prefs(c)
         if not p.workout:
             continue
-        at = timezone.make_aware(datetime.combine(today, p.workout_time)) - timedelta(hours=1)
+        at = timezone.make_aware(datetime.combine(today, _clock(p.workout_time))) - timedelta(hours=1)
         if not (at <= local < at + WINDOW):
             continue
         pd = program_day_for(active_program(c, today), today)

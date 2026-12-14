@@ -51,3 +51,14 @@ def test_a_missed_poll_still_sends_within_the_hour(admin, django_capture_on_comm
         assert engine.poll_triggers(_at(14, 40)) == 0
     a2 = _once(admin, riya, "12:00")
     assert engine.poll_triggers(_at(14, 40)) == 0 and not AutomationRun.objects.filter(automation=a2).exists()  # too late
+
+
+def test_poll_runs_every_minute_so_543_sends_at_543(admin, settings, django_capture_on_commit_callbacks):
+    """Probid 14 Dec 2026: a 5:43 pm message came at 5:45 (poll was every 5 minutes)."""
+    assert str(settings.CELERY_BEAT_SCHEDULE["automations-poll"]["schedule"]._orig_minute) == "*"
+    riya = get_user_model().objects.get(email="riya@example.com")
+    _once(admin, riya, "17:43")
+    with django_capture_on_commit_callbacks(execute=True):
+        assert engine.poll_triggers(_at(17, 42)) == 0
+        assert engine.poll_triggers(_at(17, 43)) == 1
+        assert engine.poll_triggers(_at(17, 44)) == 0  # once

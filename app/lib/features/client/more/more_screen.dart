@@ -742,15 +742,12 @@ class _ClientMoreScreenState extends State<ClientMoreScreen> {
       button: true,
       label: n.title,
       child: Hover(
-        // straight to what it is about, and read (Probid 30 Nov: no sheet); one with no page shows its text
+        // straight to what it is about, and read (Probid 30 Nov: no sheet). One with no page (an automation
+        // message) is only marked read: its full text is already in the row (Probid 14 Dec: no sheet for it either).
         onTap: () {
           c.markRead(n);
           final link = noticeLink(n.event, n.route);
-          if (link != null) {
-            context.go(link.$1);
-          } else {
-            showNoticeSheet(context, c, n, when);
-          }
+          if (link != null) context.go(link.$1);
         },
         builder: (_, h, _) => Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),

@@ -3,7 +3,7 @@
 Two ways a run starts:
 - event triggers (client_approved, plan_starts, form_sent, goal_weight) call `fire_event` from the code
   where the thing happens;
-- every other trigger is checked by `poll_triggers`, which Celery beat runs every 15 minutes.
+- every other trigger is checked by `poll_triggers`, which Celery beat runs every minute (slow scans every 15).
 
 A run is one client going through one automation. The unique (automation, client, dedupe_key) row means
 the same trigger never starts the same flow twice, even if two workers poll at once.
@@ -23,7 +23,8 @@ log = logging.getLogger(__name__)
 User = get_user_model()
 
 CATCH_UP_MINUTES = 60  # schedule triggers still send if a poll in the hour after the time was missed
-POLL_MINUTES = 5  # any minute works (Probid 12 Dec 2026: 10:15, 10:35): at most 5 minutes late
+POLL_MINUTES = 5  # window for the once-a-day triggers (birthday, package, plan ends); their key keeps it to once
+# The poll itself runs every minute (Probid 14 Dec 2026: a 5:43 pm message came at 5:45), so a set time sends on time.
 
 
 # ---------------------------------------------------------------- starting runs
@@ -398,7 +399,7 @@ def poll_triggers(now=None):
     for a in Automation.objects.filter(status=Automation.Status.ON).exclude(trigger__in=EVENT_TRIGGERS) \
             .exclude(trigger=""):
         # the slow scans (no activity, missed check-in / workouts, streak, flat weight) keep their old 15 minutes
-        if a.trigger in SLOW_TRIGGERS and now.minute % 15 >= POLL_MINUTES:
+        if a.trigger in SLOW_TRIGGERS and now.minute % 15:
             continue
         try:
             for client, key in candidates(a, now):
