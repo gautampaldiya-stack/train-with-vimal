@@ -61,9 +61,11 @@ Gautam has to share it from the old account, or just use `design/screens/` from 
   beat, db, redis (`docker-compose.prod.yml`). Server folder `/root/twv` (deploy runs as root, like Gautam's other
   project `/root/probid_v2`). Server `.env` = `/root/twv/backend/.env` (made by hand from `deploy/env.example`; it
   must use the docker names `db` and `redis`, not localhost).
-- **Auto deploy:** push to `develop` -> `.github/workflows/deploy-develop.yml`: tests -> build web -> rsync over SSH ->
-  `docker compose up -d --build` -> health check. GitHub secrets: `VPS_HOST`, `VPS_USER` (root), `VPS_SSH_KEY`,
-  optional `VPS_PORT`, optional `FIREBASE_JSON`. First green deploy 2026-10-23.
+- **Auto deploy (D-122):** `.github/workflows/ci.yml`. PR working -> develop = checks only (pytest / flutter
+  analyze, only for the part that changed). Merge the PR (merge commit) = push to develop = checks, then
+  **Deploy backend** (rsync backend/deploy/compose -> `docker compose up -d --build`, health, worker + beat running)
+  and/or **Deploy frontend** (flutter build web -> rsync web/). GitHub secrets: `VPS_HOST`, `VPS_USER` (root),
+  `VPS_SSH_KEY`, optional `VPS_PORT`, optional `FIREBASE_JSON`. First green deploy 2026-10-23.
 - **Branch rule (Gautam 2026-10-23):** push daily work to `working` only. Merge to `develop` **only when Gautam asks**
   (every push to develop deploys the live site).
 - Full steps, handy commands, backups: `deploy/README.md`.

@@ -12,6 +12,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+### 2026-12-15 · CI: ek file ci.yml, backend / frontend alag, PR se deploy (D-122)
+- **Pehle:** `deploy-develop.yml`: develop par har push par saare tests + sab kuch dobara deploy; deploy working ko seedha develop par push karke (koi PR / merge commit nahi, graph me ek hi line).
+- **Ab:** `ci.yml`: PR par sirf checks; develop par push par checks, phir sirf jo badla wahi live (Deploy backend / Deploy frontend alag jobs). Backend deploy ke baad worker + beat chal rahe hain ye bhi check. Deploy working → develop PR + merge commit se.
+- **Kyun:** Probid 15 Dec: "merge kese kar rahe ho, pata to chale", "frontend, backend devide karo", "ci.yml rakh do".
+- **Updated:** .github/workflows/ci.yml (naya), deploy-develop.yml hataya, .github/scripts/ssh-key.sh + health.sh, deploy/README.md, HANDOFF.md · Decision D-122
+
 ### 2026-12-14 · Notification me picture
 - **Pehle:** Template / automation ki picture sirf email me jaati thi.
 - **Ab:** Notifications list (client More → Notifications, Home sheet, staff Notifications) me text ke neeche picture ka preview; picture ya row tap par full screen (zoom). Phone push me badi picture (Android pull-down, iPhone, browser). Editor: "Optional · in the email, push and in-app".

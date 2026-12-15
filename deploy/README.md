@@ -27,11 +27,17 @@ The frontend (Flutter web build) goes to `~/twv/web/`; nothing goes in the Cloud
 └─ secrets/                     ← YOU put firebase-service-account.json here (never uploaded, never deleted)
 ```
 
-Every push to the **`develop`** branch runs `.github/workflows/deploy-develop.yml`:
-1. **test**: backend `pytest` and `flutter analyze`. If this fails, nothing is deployed.
-2. **deploy**: `flutter build web`, upload to the server, `docker compose -f docker-compose.prod.yml up -d --build`
-   (runs `migrate` and `collectstatic` on start), then a check that `/health/` and the app answer.
-   Until the GitHub secrets (step 7) exist, this job skips itself with a warning instead of failing.
+One workflow, `.github/workflows/ci.yml` (D-122, 15 Dec 2026):
+1. **Pull request** into `develop` / `main` (the `working` → `develop` PR): checks only, nothing goes live.
+   Backend `pytest` if `backend/`, `deploy/` or `docker-compose.prod.yml` changed; `flutter analyze` if `app/` changed.
+2. **Push to `develop`** (that PR merged, with a merge commit so the graph shows both branches): the same checks,
+   then only the part that changed goes live:
+   - **Deploy backend**: upload `backend/`, `deploy/`, `docker-compose.prod.yml`, `docker compose up -d --build`
+     (API runs `migrate` + `collectstatic` at start; worker + beat get the new image), health check, and a check that
+     Celery worker + beat are running.
+   - **Deploy frontend**: `flutter build web`, upload to `~/twv/web` (nginx serves it as is), health check.
+   A failed check stops both deploys. **Run workflow** on develop (Actions tab) checks and deploys everything.
+   Shared steps: `.github/scripts/ssh-key.sh` (3 tries on the SSH port) and `.github/scripts/health.sh`.
 
 The database and the uploads live in Docker volumes on the server; deploys never touch them.
 

@@ -1,0 +1,188 @@
+# CI + deploy in one file (Probid 15 Dec 2026: "ci.yml", split backend / frontend).
+#   Pull request into develop / main → checks only (nothing goes live): backend pytest, app flutter analyze.
+#   Push to develop (the working → develop PR merged) → the same checks, then only the part that changed goes live
+#   on https://twv.prowavetech.in (CloudPanel VPS):
+#     backend  (backend/, docker-compose.prod.yml, deploy/) → API, Celery worker + beat, nginx config
+#     frontend (app/)                                        → Flutter web build
+#   Run workflow (Actions tab) on develop = check + deploy everything.
+# One-time server setup (secrets, folders): deploy/README.md.
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}   # a deploy is never cut in half
+
+env:
+  API_URL: https://twv.prowavetech.in   # one domain: the app and its API (/api, /ws, /media)
+  FLUTTER_VERSION: "3.47.7"
+  APP_DIR: twv                          # ~/twv on the server (home of VPS_USER, e.g. /root/twv); made by the first deploy
+
+jobs:
+  # ------------------------------------------------------------------ what changed
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.pick.outputs.backend }}
+      frontend: ${{ steps.pick.outputs.frontend }}
+      deploy: ${{ steps.pick.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Compare with the last version
+        id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          case "$EVENT" in
+            pull_request) base="$PR_BASE" ;;
+            push) base="$BEFORE" ;;
+            *) base="" ;;
+          esac
+          # first push of a branch, a force push or Run workflow: no reliable base → everything
+          if [ -n "$base" ] && ! echo "$base" | grep -qE '^0+$' && files=$(git diff --name-only "$base" HEAD 2>/dev/null); then
+            echo "Changed files:"; echo "$files"
+            echo "$files" | grep -qE '^(backend/|docker-compose\.prod\.yml|deploy/|\.github/)' && b=true || b=false
+            echo "$files" | grep -qE '^(app/|\.github/)' && f=true || f=false
+          else
+            b=true; f=true
+          fi
+          [ "$EVENT" != "pull_request" ] && [ "$REF" = "refs/heads/develop" ] && d=true || d=false
+          echo "backend=$b" >> "$GITHUB_OUTPUT"; echo "frontend=$f" >> "$GITHUB_OUTPUT"; echo "deploy=$d" >> "$GITHUB_OUTPUT"
+          echo "### Backend: $b · Frontend: $f · Deploy: $d" >> "$GITHUB_STEP_SUMMARY"
+
+  # ------------------------------------------------------------------ checks
+  backend-tests:
+    name: Backend tests
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: twv, POSTGRES_PASSWORD: twv, POSTGRES_DB: twv }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U twv" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: backend/requirements*.txt }
+      - name: pytest
+        working-directory: backend
+        env:
+          SECRET_KEY: ci-only-secret
+          DATABASE_URL: postgres://twv:twv@localhost:5432/twv
+          REDIS_URL: ""
+          CHANNELS_REDIS_URL: ""
+        run: |
+          pip install -r requirements-dev.txt
+          python -m pytest --create-db -q -p no:cacheprovider
+
+  frontend-checks:
+    name: App analyzer
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: "${{ env.FLUTTER_VERSION }}", channel: stable, cache: true }
+      - name: flutter analyze
+        working-directory: app
+        run: |
+          flutter pub get
+          flutter analyze lib
+
+  # ------------------------------------------------------------------ deploy (develop only)
+  # A part goes live only when every check that ran is green (a skipped check = that part did not change).
+  deploy-backend:
+    name: Deploy backend
+    needs: [changes, backend-tests, frontend-checks]
+    if: >-
+      always() && needs.changes.outputs.deploy == 'true' && needs.changes.outputs.backend == 'true'
+      && needs.backend-tests.result == 'success' && needs.frontend-checks.result != 'failure'
+      && needs.frontend-checks.result != 'cancelled'
+    runs-on: ubuntu-latest
+    env:
+      SSH: ssh -i /home/runner/.ssh/id_deploy -p ${{ secrets.VPS_PORT || 22 }}
+      TARGET: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:twv
+      VPS: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: SSH key
+        env: { VPS_SSH_KEY: "${{ secrets.VPS_SSH_KEY }}", VPS_HOST: "${{ secrets.VPS_HOST }}", VPS_PORT: "${{ secrets.VPS_PORT || 22 }}" }
+        run: bash .github/scripts/ssh-key.sh
+      - name: Upload backend and docker files
+        # backend/.env, secrets/ and the docker volumes (database, uploads) stay on the server
+        run: |
+          $SSH "$VPS" "mkdir -p ~/$APP_DIR/web ~/$APP_DIR/backend ~/$APP_DIR/deploy ~/$APP_DIR/secrets"
+          rsync -az --no-owner --no-group --delete --exclude ".env" --exclude "media/" --exclude "staticfiles/" --exclude "__pycache__/" \
+            -e "$SSH" backend/ "$TARGET/backend/"
+          rsync -az --no-owner --no-group -e "$SSH" docker-compose.prod.yml "$TARGET/"
+          rsync -az --no-owner --no-group --delete -e "$SSH" deploy/ "$TARGET/deploy/"
+      - name: Start the new backend
+        # API runs migrate + collectstatic at start; worker + beat get the same new image; web reloads nginx.conf
+        run: |
+          $SSH "$VPS" "cd ~/$APP_DIR && { test -f backend/.env || { echo 'backend/.env is missing on the server (deploy/README.md step 6)'; exit 1; }; } && docker compose -f docker-compose.prod.yml up -d --build --remove-orphans && docker compose -f docker-compose.prod.yml restart web && docker image prune -f"
+      - name: Health check
+        env: { VPS_HOST: "${{ secrets.VPS_HOST }}" }
+        run: bash .github/scripts/health.sh
+      - name: Worker and beat are up
+        # 14 Dec 2026: worker + beat crash-looped after a deploy (missing packaging) and nothing was sent
+        run: |
+          sleep 20
+          out=$($SSH "$VPS" "cd ~/$APP_DIR && docker compose -f docker-compose.prod.yml ps worker beat --format '{{.Service}} {{.State}}'")
+          echo "$out"
+          if [ "$(echo "$out" | grep -c ' running$')" != 2 ]; then
+            echo "::error::Celery worker or beat is not running. Logs below."
+            $SSH "$VPS" "cd ~/$APP_DIR && docker compose -f docker-compose.prod.yml logs --tail 40 worker beat"
+            exit 1
+          fi
+
+  deploy-frontend:
+    name: Deploy frontend
+    needs: [changes, backend-tests, frontend-checks]
+    if: >-
+      always() && needs.changes.outputs.deploy == 'true' && needs.changes.outputs.frontend == 'true'
+      && needs.frontend-checks.result == 'success' && needs.backend-tests.result != 'failure'
+      && needs.backend-tests.result != 'cancelled'
+    runs-on: ubuntu-latest
+    env:
+      SSH: ssh -i /home/runner/.ssh/id_deploy -p ${{ secrets.VPS_PORT || 22 }}
+      TARGET: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:twv
+      VPS: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: "${{ env.FLUTTER_VERSION }}", channel: stable, cache: true }
+      - name: Build web app
+        working-directory: app
+        env:
+          FIREBASE_JSON: ${{ secrets.FIREBASE_JSON }}   # app/firebase.json content; empty = push off (D-56)
+        run: |
+          flutter pub get
+          printf '%s' "${FIREBASE_JSON:-{\}}" > firebase.json
+          dart run tool/firebase_web.dart
+          flutter build web --release --no-web-resources-cdn --dart-define=API_URL=$API_URL --dart-define-from-file=firebase.json
+      - name: SSH key
+        env: { VPS_SSH_KEY: "${{ secrets.VPS_SSH_KEY }}", VPS_HOST: "${{ secrets.VPS_HOST }}", VPS_PORT: "${{ secrets.VPS_PORT || 22 }}" }
+        run: bash .github/scripts/ssh-key.sh
+      - name: Upload web app
+        # nginx serves ~/twv/web as it is: no container restart needed
+        run: |
+          $SSH "$VPS" "mkdir -p ~/$APP_DIR/web"
+          rsync -az --no-owner --no-group --delete -e "$SSH" app/build/web/ "$TARGET/web/"
+      - name: Health check
+        env: { VPS_HOST: "${{ secrets.VPS_HOST }}" }
+        run: bash .github/scripts/health.sh
