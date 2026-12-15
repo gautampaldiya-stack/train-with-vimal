@@ -180,7 +180,9 @@ class AdminDashboardView(APIView):
                          "reply_hours": st["reply_hours"]})
         perf.sort(key=lambda r: (r["adherence"] is None, r["adherence"] or 0))
         at_risk = active.filter(at_risk=True).select_related("user", "trainer").order_by("-updated_at")
-        recent = ActivityEvent.objects.select_related("client").order_by("-created_at")[:5]
+        # automation set-up lines (created / turned on / off) stay in the Activity log only (Probid 15 Dec 2026)
+        recent = (ActivityEvent.objects.exclude(target_type="Automation").select_related("client")
+                  .order_by("-created_at")[:5])
         actions = needs_action(request.user)
         from .trainer_home import notices
 

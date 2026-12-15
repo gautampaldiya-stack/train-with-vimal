@@ -141,7 +141,9 @@ def summary(e):
     who = e.actor_label or ("An automation" if e.actor_type == "automation" else "The system")
     what = f"{who} {e.verb}".strip()
     t = e.target_label
-    if t and t.lower() not in what.lower() and not (e.client_id and t == e.client.full_name and e.client.full_name in what):
+    if e.target_type == "Automation" and t:
+        what += f" “{t}”"  # "turned on an automation “de”" (Probid 15 Dec: "de" alone read as cut text)
+    elif t and t.lower() not in what.lower() and not (e.client_id and t == e.client.full_name and e.client.full_name in what):
         what += f" ({t})"
     day = dfmt(when, "%a, %-d %b")
     clock = dfmt(when, "%-I:%M %p").lower()
@@ -165,6 +167,8 @@ def row_line(e):
         return str(meta["note"])
     parts = []
     t = e.target_label
+    if e.target_type == "Automation" and t:
+        return f"“{t}”"
     if t and t.lower() not in (e.verb or "").lower() and not (e.client_id and t == e.client.full_name):
         parts.append(t)
     if meta.get("sets_planned"):
@@ -174,6 +178,73 @@ def row_line(e):
     if meta.get("volume_kg"):
         parts.append(units.w_volume(Decimal(str(meta["volume_kg"]))))
     return " · ".join(parts)
+
+
+_WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+
+
+def _clock(hhmm):
+    try:
+        h, m = (int(x) for x in str(hhmm or "09:00").split(":")[:2])
+    except ValueError:
+        return str(hhmm)
+    return f"{(h % 12) or 12}:{m:02d} {'am' if h < 12 else 'pm'}"
+
+
+def automation_when(a):
+    """When it sends, in words, like its row on the Automations page: "On Mon, 14 Dec 2026 at 5:43 pm"."""
+    from datetime import date
+
+    cfg = a.trigger_config or {}
+    t = a.trigger
+    at = _clock(cfg.get("time"))
+    if t == "on_date":
+        try:
+            d = dfmt(date.fromisoformat(str(cfg.get("date"))), "%a, %-d %b %Y")
+        except ValueError:
+            d = str(cfg.get("date") or "a date")
+        return f"On {d} at {at}"
+    if t == "every_day":
+        return f"Every day at {at}"
+    if t == "every_week":
+        return f"Every {_WEEKDAYS[int(cfg.get('weekday', 6)) % 7]} at {at}"
+    if t == "birthday":
+        return f"On the client's birthday at {at}"
+    return a.get_trigger_display() if t else "No trigger yet"
+
+
+def _automation(pk):
+    """Automation lines (created / turned on / off, Probid 15 Dec 2026): what the automation is now."""
+    from apps.automations.models import Automation
+
+    a = Automation.all_objects.filter(pk=pk).select_related("scope_trainer").first()
+    if a is None or a.deleted_at:
+        return [], "This automation was deleted."
+    names = {"push": "Push", "in_app": "In-app", "email": "Email"}
+    chans = " + ".join(names.get(c, c) for c in (a.channels or [])) or "—"
+    if a.audience == "pick":
+        n = a.audience_clients.count()
+        who = f"{n} picked {'person' if n == 1 else 'people'}"
+    elif a.audience == "trainer" and a.scope_trainer_id:
+        who = f"{a.scope_trainer.full_name}'s clients"
+    else:
+        who = a.get_audience_display()
+    rows = [
+        {"label": "Name", "value": a.name, "sub": ""},
+        {"label": "Status now", "value": a.get_status_display(), "sub": ""},
+        {"label": "Sends", "value": automation_when(a), "sub": ""},
+        {"label": "Who gets it", "value": who, "sub": ""},
+        {"label": "Channels", "value": chans, "sub": ""},
+    ]
+    if a.simple and a.title:
+        rows.append({"label": "Title", "value": a.title, "sub": ""})
+    if a.simple and a.body:
+        # {{first_name}} → [first name], as on the automation page (each person gets their own name)
+        import re
+
+        body = re.sub(r"\{\{?\s*(\w+)\s*\}\}?", lambda m: f"[{m.group(1).replace('_', ' ')}]", a.body)
+        rows.append({"label": "Message", "value": body[:300], "sub": ""})
+    return [{"title": "Automation", "sub": "", "rows": rows}], ""
 
 
 def build(e):
@@ -212,6 +283,8 @@ def build(e):
         else:
             out.update(tab="logs", log="weekly" if sub.form_type == "weekly" else "daily")
             stats, sections, note = _checkin(sub)
+    elif e.target_type == "Automation" and e.target_id:
+        sections, note = _automation(e.target_id)
     elif e.kind == "plan" and e.client_id:
         out["tab"] = "plans"
     elif e.kind == "body" and e.client_id:

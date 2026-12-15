@@ -12,6 +12,11 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+### 2026-12-15 · Activity: automation lines (AI)
+- **Pehle:** Dashboard Recent activity me ek automation ke liye 5 baar "turned on an automation de" (har Save and keep on par); drawer me sirf ek line.
+- **Ab:** Automation lines sirf Activity log me; asli on/off par hi ek line (turn off bhi); naam quotes me; drawer me Automation section (status, kab jaati hai, kisko, channels, title, message).
+- **Updated:** automations/views.py, activity/dashboard.py, activity/detail.py (automation_when, _automation), admin_dashboard_model.dart; tests test_activity_automation_d123
+
 ### 2026-12-15 · CI: ek file ci.yml, backend / frontend alag, PR se deploy (D-122)
 - **Pehle:** `deploy-develop.yml`: develop par har push par saare tests + sab kuch dobara deploy; deploy working ko seedha develop par push karke (koi PR / merge commit nahi, graph me ek hi line).
 - **Ab:** `ci.yml`: PR par sirf checks; develop par push par checks, phir sirf jo badla wahi live (Deploy backend / Deploy frontend alag jobs). Backend deploy ke baad worker + beat chal rahe hain ye bhi check. Deploy working → develop PR + merge commit se.
