@@ -12,6 +12,13 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+### 2026-12-15 · My activity (trainer / admin): row tap opens the detail
+- **Pehle:** My activity (staff, My profile) ki row par tap karne se kuch nahi hota tha.
+- **Ab:** Row tap = wahi detail drawer jo Activity log me khulta hai (kya hua, numbers, before → now, note, View client). Login row par chhota sheet (device + time). Server ab row me `client`, `client_name`, `actor_label` bhi bhejta hai.
+- **Kyun:** Probid 15 Dec: activity par click karte hain to achha detail dikhna chahiye.
+- **Updated:** trainer/me/me_tabs.dart, trainers/me.py; WORK-TRACKER X7
+- **Check baaki:** cloud me Flutter/Django nahi, analyze + tests + 390/1280 check PC par.
+
 ### 2026-12-15 · Help & support: "Contact Management" wording
 - **Pehle:** Help & support me "Contact to the Management" (sheet row, toast, login "Need help?" sheet) aur "Contact the management" (More row sub-line).
 - **Ab:** Sab jagah "Contact Management". Sirf text badla, kaam wahi.

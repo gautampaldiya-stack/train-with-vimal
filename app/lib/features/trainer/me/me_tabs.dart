@@ -13,6 +13,7 @@ import '../../../core/widgets/input.dart';
 import '../../../core/widgets/overlays.dart';
 import '../../../core/widgets/responsive.dart';
 import '../../../core/widgets/tooltip.dart';
+import '../../admin/activity/activity_detail.dart';
 import 'me_common.dart';
 import 'me_model.dart';
 import 'me_overview.dart';
@@ -608,7 +609,9 @@ class _ActRow extends StatelessWidget {
     final time = Padding(padding: const EdgeInsets.only(top: 5), child: Text(meTime(r['created_at']), style: AppText.s(12, W.w5, color: AppColors.muted)));
     return Stack(children: [
       if (!last) Positioned(left: 13, top: 34, bottom: 0, child: Container(width: 1.5, color: AppColors.line)),
-      Padding(
+      Hover(
+        onTap: () => _open(context),
+        builder: (_, h, _) => Padding(
         padding: const EdgeInsets.fromLTRB(0, 5, 0, 7),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
           Container(width: 28, height: 28, alignment: Alignment.center, decoration: BoxDecoration(color: bg, shape: BoxShape.circle), child: AppIcon(ic, size: 14, color: fg)),
@@ -633,7 +636,26 @@ class _ActRow extends StatelessWidget {
           ),
           if (src.isEmpty) time else AppTooltip(message: src, side: TipSide.below, child: time),
         ]),
+        ),
       ),
     ]);
+  }
+
+  /// Tap (Probid 15 Dec): the same detail drawer as the Activity log (what happened, numbers, before → now, note);
+  /// a login has no detail on the server, so it gets a small sheet with the device and time.
+  void _open(BuildContext context) {
+    if ('${r['kind']}' != 'login') {
+      showActivityDetail(context, r);
+      return;
+    }
+    final t = meParse(r['created_at']);
+    showAppSheet<void>(
+      context,
+      title: 'Logged in',
+      sub: [if (t != null) meDayLabel(DateTime(t.year, t.month, t.day)), meTime(r['created_at'])].where((x) => x.isNotEmpty).join(' · '),
+      footerStretch: true,
+      builder: (_) => Text('You logged in from ${'${r['note'] ?? ''}'.isEmpty ? 'this device' : r['note']}.', style: AppText.s(14, W.w5, h: 1.5)),
+      footer: (ctx) => [AppButton('Close', expand: true, onPressed: () => Navigator.of(ctx).pop())],
+    );
   }
 }
