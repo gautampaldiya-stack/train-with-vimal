@@ -43,4 +43,4 @@ correctness is top priority"; approved the plan: "done karo")
 - `tests/test_calc.py`: 21 passed. Full suite with a fresh database: all pass except two that need this PC's real
   FCM key and local video tools (`test_push_test_command_reports_each_device`, `test_cover_frames_…`).
 - Vikram Singh (demo): food 12–16 Oct client app = admin diary (1701, 1339, 1960, 1157, 1960 kcal); workouts
-  12–15 Oct admin list = client detail (6218, 5518, 7538, 4778 kg). Screenshots: `docs/screenshots/batch1/phase1/`.
+  12–15 Oct admin list = client detail (6218, 5518, 7538, 4778 kg). Screenshots were in `docs/screenshots/batch1/phase1/` (folder removed 15 Dec 2026, still in git history).

@@ -12,6 +12,30 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+### 2026-12-15 · Client profile: past package builder me khulta hai
+- **Pehle:** Past packages ki row tap par "Package details" modal.
+- **Ab:** Usi Package tab me builder khulta hai, pehle sirf dekhne ke liye: title "naam · ended date", saare fields locked, "Plans in this package" (workout · weeks, meal plan, supplements, habits) aur "Plan changes" (was → now, date · kisne). Upar Edit button; Edit ke baad Cancel + Save changes, sirf record fields (name, price, service type, amount paid, payment date, note) badalte hain. Phone par wahi buttons neeche.
+- **Kyun:** Probid 15 Dec: "modal kyu, builder aana chahiye… pehle show kare is package me ye tha, ye changes the, edit btn click kare tab".
+- **Updated:** cp_package.dart (showPackageRecord modal hataya); test_packages_n.py::test_past_package_record_edit_from_the_builder
+
+### 2026-12-15 · Activity: automation lines (AI)
+- **Pehle:** Dashboard Recent activity me ek automation ke liye 5 baar "turned on an automation de" (har Save and keep on par); drawer me sirf ek line.
+- **Ab:** Automation lines sirf Activity log me; asli on/off par hi ek line (turn off bhi); naam quotes me; drawer me Automation section (status, kab jaati hai, kisko, channels, title, message).
+- **Updated:** automations/views.py, activity/dashboard.py, activity/detail.py (automation_when, _automation), admin_dashboard_model.dart; tests test_activity_automation_d123
+
+### 2026-12-15 · CI: ek file ci.yml, backend / frontend alag, PR se deploy (D-122)
+- **Pehle:** `deploy-develop.yml`: develop par har push par saare tests + sab kuch dobara deploy; deploy working ko seedha develop par push karke (koi PR / merge commit nahi, graph me ek hi line).
+- **Ab:** `ci.yml`: PR par sirf checks; develop par push par checks, phir sirf jo badla wahi live (Deploy backend / Deploy frontend alag jobs). Backend deploy ke baad worker + beat chal rahe hain ye bhi check. Deploy working → develop PR + merge commit se.
+- **Kyun:** Probid 15 Dec: "merge kese kar rahe ho, pata to chale", "frontend, backend devide karo", "ci.yml rakh do".
+- **Updated:** .github/workflows/ci.yml (naya), deploy-develop.yml hataya, .github/scripts/ssh-key.sh + health.sh, deploy/README.md, HANDOFF.md · Decision D-122
+
+### 2026-12-14 · Notification me picture
+- **Pehle:** Template / automation ki picture sirf email me jaati thi.
+- **Ab:** Notifications list (client More → Notifications, Home sheet, staff Notifications) me text ke neeche picture ka preview; picture ya row tap par full screen (zoom). Phone push me badi picture (Android pull-down, iPhone, browser). Editor: "Optional · in the email, push and in-app".
+- **Kyun:** Probid 14 Dec: "agar notification me image ho to vo kese dikhe".
+- **15 Dec:** Probid: abhi add nahi karna, code me rakho. Switch OFF: `NOTIFICATION_PICTURES` (server, default False) + `kNoticePictures` (app). Picture abhi sirf email me.
+- **Updated:** API `image_url` (notifications list, live socket row, me/home notices); providers.send_push(image=); app NoticePicture (media.dart); test_notice_picture
+
 ### 2026-12-14 · Automation time par, notification tap, workout reminder (D-121 follow-up)
 - **Pehle:** 5:43 ki automation 5:45 par aati thi (check har 5 min). Client Notifications me automation message tap karne par neeche sheet + "Mark as unread" khulti thi. Live log me workout reminder crash ho raha tha (Reminders save na kiye client par).
 - **Ab:** Check har minute (slow scans abhi bhi 15 min). Tap par sirf read hota hai, sheet nahi (pura text row me hi hai). Workout reminder default 7:00 time sahi padhta hai. `{{first_name}` (ek bracket kam) bhi naam se bhar jaata hai.

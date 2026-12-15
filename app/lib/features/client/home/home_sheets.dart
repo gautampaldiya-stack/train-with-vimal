@@ -5,6 +5,7 @@ import '../../../core/icons/app_icons.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/client.dart';
 import '../../../core/widgets/hover.dart';
+import '../../../core/widgets/media.dart' show NoticePicture, showImageViewer;
 import '../../../core/widgets/overlays.dart';
 import 'home_model.dart';
 import 'home_parts.dart';
@@ -32,7 +33,14 @@ class NoticeRow extends StatelessWidget {
     final (icon, tone) = _look;
     return ChRow(first: first, top: true, onTap: onTap, children: [
       ChIcon(icon, tone: tone),
-      Expanded(child: ChTwoLine(n.title, n.body, size: 13.5, dot: !n.read)),
+      Expanded(
+        child: n.image.isEmpty
+            ? ChTwoLine(n.title, n.body, size: 13.5, dot: !n.read)
+            : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                ChTwoLine(n.title, n.body, size: 13.5, dot: !n.read),
+                NoticePicture(n.image, title: n.title, height: 110),
+              ]),
+      ),
       Padding(padding: const EdgeInsets.only(top: 2), child: Text(since(n.at), style: AppText.s(11.5, W.w4, color: AppColors.muted))),
     ]);
   }
@@ -53,10 +61,15 @@ String? noticeRoute(HomeNotice n) {
   };
 }
 
-/// A tapped notification is read, its sheet / panel closes and its page opens (Probid 17 Nov).
+/// A tapped notification is read, its sheet / panel closes and its page opens (Probid 17 Nov). A message with a
+/// picture and no page of its own opens the picture full screen (Probid 14 Dec 2026).
 void openNotice(BuildContext sheet, BuildContext page, HomeController c, HomeNotice n) {
   c.readOne(n);
   Navigator.of(sheet).pop();
+  if (n.image.isNotEmpty && !n.route.startsWith('/')) {
+    showImageViewer(page, [n.image], title: n.title);
+    return;
+  }
   final to = noticeRoute(n);
   if (to != null) GoRouter.of(page).go(to);
 }

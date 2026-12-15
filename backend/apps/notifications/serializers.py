@@ -48,12 +48,19 @@ class NotificationSerializer(serializers.ModelSerializer):
     actor_name = serializers.CharField(source="actor.full_name", default=None)
     actor_initials = serializers.CharField(source="actor.initials", default=None)
     actor_color = serializers.CharField(source="actor.avatar_color", default=None)
+    # the message's picture (template / automation, Probid 14 Dec 2026): shown in the list, tap opens it big
+    image_url = serializers.SerializerMethodField()
 
     class Meta:
         model = Notification
         fields = ["id", "event", "title", "body", "data", "read_at", "created_at", "actor", "actor_name",
-                  "actor_initials", "actor_color"]
+                  "actor_initials", "actor_color", "image_url"]
         read_only_fields = fields
+
+    def get_image_url(self, obj):
+        from .images import notice_url
+
+        return notice_url((obj.data or {}).get("image", ""), self.context.get("request"))
 
 
 class DeviceTokenSerializer(serializers.ModelSerializer):

@@ -14,6 +14,7 @@ import '../../../core/widgets/avatar.dart';
 import '../../../core/widgets/button.dart';
 import '../../../core/widgets/card.dart';
 import '../../../core/widgets/hover.dart';
+import '../../../core/widgets/media.dart' show NoticePicture, showImageViewer;
 import '../../../core/widgets/overlays.dart';
 import '../../../core/widgets/responsive.dart';
 import '../../../core/widgets/tabs.dart';
@@ -31,8 +32,9 @@ class StaffNotice {
         initials = '${j['actor_initials'] ?? ''}',
         color = '${j['actor_color'] ?? ''}',
         at = DateTime.tryParse('${j['created_at']}')?.toLocal() ?? DateTime.now(),
+        image = '${j['image_url'] ?? ''}',
         read = j['read_at'] != null;
-  final String id, title, body, route, actor, initials, color;
+  final String id, title, body, route, actor, initials, color, image;
   final DateTime at;
   bool read;
 }
@@ -167,7 +169,11 @@ class _StaffNotificationsScreenState extends State<StaffNotificationsScreen> {
 
   void _open(StaffNotice n) {
     _setRead(n, true);
-    if (n.route.isNotEmpty) context.go(n.route);
+    if (n.route.isNotEmpty) {
+      context.go(n.route);
+    } else if (n.image.isNotEmpty) {
+      showImageViewer(context, [n.image], title: n.title); // a message's picture (Probid 14 Dec 2026)
+    }
   }
 
   Future<void> _readAll() async {
@@ -374,6 +380,7 @@ class _NoticeRow extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
                 Text(n.title, style: AppText.s(13.5, n.read ? W.w6 : W.w7, h: 1.35, color: h && n.route.isNotEmpty ? AppColors.accentText : AppColors.text)),
                 if (n.body.isNotEmpty) Text(n.body, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.s(12.5, W.w4, color: AppColors.text2, h: 1.4)),
+                if (n.image.isNotEmpty) NoticePicture(n.image, title: n.title),
                 Text(_time, style: AppText.s(12, W.w5, color: AppColors.muted)),
               ]),
             ),

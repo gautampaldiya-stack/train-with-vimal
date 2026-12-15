@@ -85,8 +85,16 @@ class AdEvent {
         who = '${j['actor_label'] ?? 'System'}',
         initials = '${j['actor_initials'] ?? 'S'}',
         color = '${j['actor_avatar_color'] ?? 'c4'}',
-        what = ['${j['verb'] ?? ''}', '${j['target_label'] ?? ''}'].where((s) => s.isNotEmpty).join(' '),
+        what = _what(j),
         at = DateTime.tryParse('${j['created_at']}');
+  /// "turned on an automation “Christmas offer”": an automation's name in quotes, so a short name ("de") does not
+  /// read as cut text (Probid 15 Dec).
+  static String _what(Map j) {
+    final verb = '${j['verb'] ?? ''}', t = '${j['target_label'] ?? ''}';
+    if (t.isEmpty) return verb;
+    return j['target_type'] == 'Automation' ? '$verb “$t”' : '$verb $t';
+  }
+
   /// The whole row: a tap opens the same detail drawer as the Activity log (Probid 13 Dec).
   final Map raw;
   final String who, initials, color, what;

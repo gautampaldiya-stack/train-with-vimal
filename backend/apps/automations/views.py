@@ -429,16 +429,23 @@ class AutomationViewSet(SoftDeleteViewMixin, viewsets.ModelViewSet):
         if issues:
             return Response({"error": {"code": "not_ready", "message": f"Not ready to turn on — {issues[0]}",
                                        "fields": {"problems": issues}}}, status=400)
+        was = a.status
         a.status = Automation.Status.ON
         a.save(update_fields=["status", "updated_at"])
-        activity_log("turned on an automation", "system", actor=request.user, target=a, target_label=a.name)
+        # "Save and keep on" calls turn-on again: only a real switch-on is a line in the log (Probid 15 Dec 2026:
+        # five "turned on an automation de" rows for one automation)
+        if was != Automation.Status.ON:
+            activity_log("turned on an automation", "system", actor=request.user, target=a, target_label=a.name)
         return Response(AutomationSerializer(self.get_queryset().get(id=a.id)).data)
 
     @action(detail=True, methods=["post"], url_path="turn-off")
     def turn_off(self, request, pk=None):
         a = self.get_object()
+        was = a.status
         a.status = Automation.Status.OFF
         a.save(update_fields=["status", "updated_at"])
+        if was == Automation.Status.ON:
+            activity_log("turned off an automation", "system", actor=request.user, target=a, target_label=a.name)
         return Response(AutomationSerializer(self.get_queryset().get(id=a.id)).data)
 
     @action(detail=True, methods=["post"], url_path="save-draft")

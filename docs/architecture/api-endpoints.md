@@ -240,7 +240,7 @@ Generated from the Django URL config. Base: `/api/v1/`. Full request/response sh
 | `message-templates/<pk>/reset/` | POST | MessageTemplateViewSet | Emails & alerts → Client messages (admin only). |
 | `message-templates/stats/` | GET | MessageTemplateViewSet | Emails & alerts → Client messages (admin only). |
 | `message-templates/variables/` | GET | MessageTemplateViewSet | Emails & alerts → Client messages (admin only). |
-| `notifications/` | GET | NotificationViewSet | Bell panel / Notifications page (client `/more/notifications`, staff `/notifications`). Cursor paged, ?unread=1 for the Unread tab. Rows carry `actor_name`, `actor_initials`, `actor_color`. |
+| `notifications/` | GET | NotificationViewSet | Bell panel / Notifications page (client `/more/notifications`, staff `/notifications`). Cursor paged, ?unread=1 for the Unread tab. Rows carry `actor_name`, `actor_initials`, `actor_color`, `image_url` (the message picture, "" when none; 14 Dec 2026). |
 | `notifications/<pk>/` | DELETE | NotificationViewSet | Bell panel / Notifications page. ?unread=1 for the Unread tab. |
 | `notifications/<pk>/read/` | POST | NotificationViewSet | Bell panel / Notifications page. ?unread=1 for the Unread tab. |
 | `notifications/<pk>/unread_one/` | POST | NotificationViewSet | Bell panel / Notifications page. ?unread=1 for the Unread tab. |

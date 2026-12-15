@@ -96,10 +96,14 @@ def send_delivery(self, delivery_id):
                 data.setdefault("event", d.notification.event)  # reminders of one kind replace each other
             # Every device gets its try (D-80): one phone with a passing FCM error used to stop the loop, so the
             # person's other phones / browsers got nothing and a retry sent it twice to the ones before it.
+            from .images import notice_url
+
+            img = notice_url(data.get("image", ""))
             sent, error = 0, None
             for t in tokens:
                 try:
-                    providers.send_push(t.token, d.subject or d.notification.title, d.body, data, t.platform)
+                    providers.send_push(t.token, d.subject or d.notification.title, d.body, data, t.platform,
+                                        image=img)
                     sent += 1
                 except providers.ProviderError as exc:
                     log.warning("push to %s (%s) failed: %s", user.email, t.platform, exc)

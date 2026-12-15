@@ -11,6 +11,7 @@ import '../../../core/theme/theme.dart';
 import '../../../core/widgets/skeleton.dart';
 import '../../../core/widgets/client.dart';
 import '../../../core/widgets/hover.dart';
+import '../../../core/widgets/media.dart' show NoticePicture, showImageViewer;
 import '../../../core/widgets/overlays.dart';
 import '../../../core/widgets/responsive.dart';
 import '../home/home_model.dart' show clock, dayShort, inNum, since;
@@ -744,10 +745,15 @@ class _ClientMoreScreenState extends State<ClientMoreScreen> {
       child: Hover(
         // straight to what it is about, and read (Probid 30 Nov: no sheet). One with no page (an automation
         // message) is only marked read: its full text is already in the row (Probid 14 Dec: no sheet for it either).
+        // A message with a picture and no page opens the picture full screen (Probid 14 Dec 2026).
         onTap: () {
           c.markRead(n);
           final link = noticeLink(n.event, n.route);
-          if (link != null) context.go(link.$1);
+          if (link != null) {
+            context.go(link.$1);
+          } else if (n.image.isNotEmpty) {
+            showImageViewer(context, [n.image], title: n.title);
+          }
         },
         builder: (_, h, _) => Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
@@ -762,6 +768,7 @@ class _ClientMoreScreenState extends State<ClientMoreScreen> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
                 Text(n.title, style: AppText.s(13.5, n.read ? W.w6 : W.w8, color: h ? AppColors.accentText : AppColors.text)),
                 if (n.body.isNotEmpty) Text(n.body, style: AppText.s(12.5, W.w4, color: AppColors.text2, h: 1.4)),
+                if (n.image.isNotEmpty) NoticePicture(n.image, title: n.title),
                 Text(when, style: AppText.s(11.5, W.w6, color: AppColors.muted)),
               ]),
             ),

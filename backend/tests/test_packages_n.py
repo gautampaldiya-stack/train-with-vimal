@@ -279,3 +279,24 @@ def test_plan_change_in_a_running_package_starts_next_monday(admin, isha, body, 
     assert cpk.pending == {} and cpk.program_assignment.program_id == other.id
     assert cpk.program_assignment.start_date == nxt and old_pa.end_date == nxt - timedelta(days=1)
     assert cpk.changes[0]["on"] == str(nxt) and cpk.changes[0]["by"]
+
+
+def test_past_package_record_edit_from_the_builder(admin, isha, body):
+    """Probid 15 Dec 2026: a past package opens in the builder; Edit saves only its record, plans stay as they ran."""
+    admin.post(_url(isha), body, format="json")
+    cpk = ClientPackage.objects.get(client=isha, state="on")
+    admin.post(_url(isha, str(cpk.id), "end"))
+    cpk.refresh_from_db()
+    prog = cpk.program_id
+    past = admin.get(_url(isha)).json()["history"][0]
+    assert past["status"] == "completed" and past["plans"]["workout"]["name"]
+    r = admin.patch(_url(isha, str(cpk.id)), {"name": "Old 12 weeks", "price": "9000", "amount_paid": "8000",
+                                              "note": "Paid in two parts", "service_type": past["service_type"]},
+                    format="json")
+    assert r.status_code == 200, r.content
+    row = r.json()["history"][0]
+    assert row["name"] == "Old 12 weeks" and row["note"] == "Paid in two parts" and str(row["amount_paid"]).startswith("8000")
+    # the plans and dates are not part of a past package's record
+    admin.patch(_url(isha, str(cpk.id)), {"program": None, "weeks": 4}, format="json")
+    cpk.refresh_from_db()
+    assert cpk.program_id == prog and cpk.weeks == past["weeks"]

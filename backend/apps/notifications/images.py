@@ -49,3 +49,9 @@ def url(path, request=None):
         return request.build_absolute_uri(rel if rel.startswith("/") else "/" + rel)
     base = (settings.FRONTEND_URL or "").rstrip("/")
     return f"{base}{rel if rel.startswith('/') else '/' + rel}" if base else ""
+
+
+def notice_url(path, request=None):
+    """The picture link for notification lists and push: "" while NOTIFICATION_PICTURES is off (Probid 15 Dec 2026:
+    keep the code, do not show it yet). The email always has its picture (url)."""
+    return url(path, request) if getattr(settings, "NOTIFICATION_PICTURES", False) else ""
