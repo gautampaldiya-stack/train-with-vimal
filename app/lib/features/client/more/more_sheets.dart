@@ -657,7 +657,17 @@ Future<void> showActivitySheet(BuildContext context, MoAct a) {
     sub: '$day · ${a.time}',
     footerStretch: true,
     // what happened, in full (Probid 30 Nov): the log's own lines; it never jumps to the logger or a page
-    builder: (_) => a.rows.isEmpty ? Text(a.sub, style: AppText.s(14, W.w5, h: 1.5)) : moKvs(a.rows, pad: 9),
+    // what it was, in plain words (Probid 15 Dec): the kind icon with a one-line summary, then every detail as a list
+    builder: (_) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [
+      Row(crossAxisAlignment: CrossAxisAlignment.center, spacing: 12, children: [
+        MoIc(moIcon(a.icon), tone: moTone(a.color), size: 40),
+        Expanded(child: Text(a.sub.isEmpty ? a.title : a.sub, style: AppText.s(14.5, W.w6, h: 1.4))),
+      ]),
+      if (a.rows.isNotEmpty) ...[
+        Text('Details', style: AppText.s(13, W.w7)),
+        moKvs(a.rows, pad: 9),
+      ],
+    ]),
     footer: (ctx) => [CaButton('Close', kind: CaBtnKind.out, onPressed: () => Navigator.of(ctx).pop())],
   );
 }

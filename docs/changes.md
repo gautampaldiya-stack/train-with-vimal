@@ -12,6 +12,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+### 2026-12-15 · Client My activity sheet: what was done, clearly
+- **Pehle:** Row tap par sheet me sirf key-value list.
+- **Ab:** Upar kind icon + ek line me summary (jaise "45 min · 5 of 6 exercises"), neeche "Details" list (har exercise ke sets, foods, calories, weight change, reply status). Koi page nahi khulta.
+- **Kyun:** Probid 15 Dec: sheet me achhe se dikhe ki kya kiya.
+- **Updated:** client/more/more_sheets.dart (showActivitySheet); WORK-TRACKER X8. PC par analyze + 390/1280 check baaki.
+
 ### 2026-12-15 · My activity (trainer / admin): row tap opens the detail
 - **Pehle:** My activity (staff, My profile) ki row par tap karne se kuch nahi hota tha.
 - **Ab:** Row tap = wahi detail drawer jo Activity log me khulta hai (kya hua, numbers, before → now, note, View client). Login row par chhota sheet (device + time). Server ab row me `client`, `client_name`, `actor_label` bhi bhejta hai.

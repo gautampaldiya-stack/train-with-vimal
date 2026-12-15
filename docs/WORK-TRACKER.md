@@ -795,6 +795,7 @@ Remaining me ye **abhi code me nahi** hai (`bpm`, `Circuit`, `Swap days`, `Send 
 5. ⬜ Phone par test.
 6. ✅ (15 Dec) "Contact to the Management" → "Contact Management" (client Help & support, login Need help?, More row). Naya APK chahiye.
 7. ✅ (15 Dec) Staff My activity: row tap = detail drawer (login = small sheet). PC par analyze + test baaki.
+8. ✅ (15 Dec) Client My activity sheet: icon + summary line + Details list. PC par check baaki.
 
 ### Y. Flexible week + Remaining + admin This week (Probid 9 Dec, D-114)
 1. ✅ Is hafte ka koi bhi workout (aage / peeche) aaj "Start as today"; aaj ka "Start today".
