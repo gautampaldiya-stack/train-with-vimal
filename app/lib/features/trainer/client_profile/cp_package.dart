@@ -108,13 +108,6 @@ class _CpPackagePanelState extends State<CpPackagePanel> {
     if (ok) _act('clients/${c.id}/packages/${p['id']}/', ok: draft ? 'Draft deleted' : 'Package removed', sub: '${p['name']}', delete: true);
   }
 
-  Future<void> _record(Map p) async {
-    final r = await showPackageRecord(context, c: c, p: p);
-    if (r != null && mounted) {
-      setState(() => page = r);
-      showToast(context, 'Package saved', sub: '${p['name']}', kind: ToastKind.ok);
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -185,7 +178,7 @@ class _CpPackagePanelState extends State<CpPackagePanel> {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
             child: hist.isEmpty
                 ? Text('None yet.', style: AppText.s(13, W.w5, color: AppColors.muted))
-                : Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [for (final p in hist.take(6)) _Row(p, onTap: () => _record(p))]),
+                : Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [for (final p in hist.take(6)) _Row(p, onTap: () => widget.onBuild(p))]),
           ),
         ],
       ),
@@ -346,72 +339,6 @@ class _Row extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────── Package details (a past package: its record only)
-
-Future<Map?> showPackageRecord(BuildContext context, {required CpController c, required Map p}) {
-  final name = TextEditingController(text: '${p['name'] ?? ''}');
-  final amount = TextEditingController(text: p['amount_paid'] == null ? '' : '${num.tryParse('${p['amount_paid']}')?.round() ?? ''}');
-  final price = TextEditingController(text: p['price'] == null ? '' : '${num.tryParse('${p['price']}')?.round() ?? ''}');
-  final note = TextEditingController(text: '${p['note'] ?? ''}');
-  var paidOn = p['paid_on'] == null ? null : DateTime.parse('${p['paid_on']}');
-  var busy = false;
-  String? err;
-  return showAppModal<Map>(
-    context,
-    title: 'Package details',
-    body: 'A past package: only its record (name, price, payment) can change.',
-    icon: AppIcons.archive,
-    width: 480,
-    content: (ctx) => StatefulBuilder(
-      builder: (ctx, set) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [
-        meField('Package name', AppTextField(controller: name), error: err),
-        Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
-          Expanded(child: meField('Price (₹)', AppTextField(controller: price, keyboard: TextInputType.number, formatters: [FilteringTextInputFormatter.digitsOnly]))),
-          Expanded(child: meField('Amount paid (₹)', AppTextField(controller: amount, keyboard: TextInputType.number, formatters: [FilteringTextInputFormatter.digitsOnly]))),
-        ]),
-        meField(
-          'Payment date',
-          DateBox(paidOn == null ? 'Not paid yet' : _d.format(paidOn!), onTap: () async {
-            final t = DateUtils.dateOnly(DateTime.now());
-            final v = await showDatePicker(context: ctx, initialDate: paidOn ?? t, firstDate: t.subtract(const Duration(days: 730)), lastDate: t);
-            if (v != null) set(() => paidOn = v);
-          }),
-        ),
-        meField('Note (only the team sees it)', AppTextField(controller: note, maxLines: 2, minLines: 2)),
-      ]),
-    ),
-    actions: (ctx) => [
-      AppButton('Cancel', onPressed: () => Navigator.of(ctx).pop()),
-      StatefulBuilder(
-        builder: (ctx, set) => AppButton.primary('Save', icon: AppIcons.check, loading: busy, onPressed: busy
-            ? null
-            : () async {
-                set(() => busy = true);
-                try {
-                  final r = await Services.api.patch<Map>('clients/${c.id}/packages/${p['id']}/', {
-                    'name': name.text.trim(),
-                    'price': price.text.trim().isEmpty ? null : price.text.trim(),
-                    'amount_paid': amount.text.trim().isEmpty ? null : amount.text.trim(),
-                    'paid_on': paidOn == null ? null : DateFormat('yyyy-MM-dd').format(paidOn!),
-                    'note': note.text.trim(),
-                  });
-                  if (ctx.mounted) Navigator.of(ctx).pop(r);
-                } on ApiError catch (e) {
-                  set(() => busy = false);
-                  err = e.fields['name']?.first;
-                  if (ctx.mounted) showToast(ctx, 'Could not save', sub: e.message, kind: ToastKind.info);
-                }
-              }),
-      ),
-    ],
-  ).whenComplete(() {
-    name.dispose();
-    amount.dispose();
-    price.dispose();
-    note.dispose();
-  });
-}
-
 // ─────────────────────────────── the builder (opens in the tab, like the workout plan editor)
 
 /// [d] itself when it is a Monday, else the Monday after (a package starts on a Monday, Probid 2 Dec).
@@ -436,6 +363,12 @@ class _PackageBuilderState extends State<PackageBuilder> {
 
   /// Edit package on a scheduled or running one (not a draft).
   bool get editing => src != null && src!['status'] != 'draft';
+
+  /// A past package (Past packages, Probid 15 Dec 2026): opens here to look at; Edit unlocks only its record (name,
+  /// price, service type, payment, note). Its plans and dates stay as they ran.
+  bool get past => src?['status'] == 'completed';
+  bool recordEdit = false;
+  bool get locked => past && !recordEdit;
   bool get started => editing && src!['status'] != 'scheduled';
   late final name = TextEditingController(text: '${src?['name'] ?? ''}');
   late final price = TextEditingController(text: src?['price'] == null ? '' : '${num.tryParse('${src!['price']}')?.round() ?? ''}');
@@ -511,12 +444,22 @@ class _PackageBuilderState extends State<PackageBuilder> {
     err = {};
     if (name.text.trim().length < 2) err['name'] = 'Give the package a name.';
     if (weeks < 1 || weeks > 52) err['weeks'] = 'Pick 1 to 52 weeks.';
-    if (program == null && meal == null && supp == null && habits.isEmpty) err['plans'] = 'Add at least one plan: workout, meal plan, supplements or habits.';
+    if (!past && program == null && meal == null && supp == null && habits.isEmpty) err['plans'] = 'Add at least one plan: workout, meal plan, supplements or habits.';
     if (err.isNotEmpty) return setState(() {});
     setState(() => busy = true);
     final d = DateFormat('yyyy-MM-dd');
     final changed = plansChanged;
-    final body = {
+    final body = past
+        ? {
+            // a past package: only its record (the server keeps the rest as it ran)
+            'name': name.text.trim(),
+            'price': price.text.trim().isEmpty ? null : price.text.trim(),
+            'service_type': service,
+            'amount_paid': amount.text.trim().isEmpty ? null : amount.text.trim(),
+            'paid_on': paidOn == null ? null : d.format(paidOn!),
+            'note': note.text.trim(),
+          }
+        : {
       'name': name.text.trim(),
       if (!editing) 'weeks': weeks,
       'price': price.text.trim().isEmpty ? null : price.text.trim(),
@@ -559,14 +502,81 @@ class _PackageBuilderState extends State<PackageBuilder> {
     }
   }
 
+  /// A past package's plans as they ran (`plans`): one row each, nothing to pick.
+  Widget _pastPlans() {
+    final pl = (src?['plans'] as Map?) ?? const {};
+    final w = pl['workout'] as Map?, m = pl['meal'] as Map?, s = pl['supplements'] as Map?;
+    final h = [for (final x in (pl['habits'] as List? ?? const [])) '$x'];
+    Widget row(AppIconData ic, String label, String? value) => Row(spacing: 12, children: [
+          cpIcon(ic, size: 32),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
+              Text(label, style: AppText.s(12, W.w5, color: AppColors.muted)),
+              Text(value ?? 'None', style: AppText.s(13.5, W.w6, color: value == null ? AppColors.text2 : AppColors.text)),
+            ]),
+          ),
+        ]);
+    final changes = [for (final x in (src?['changes'] as List? ?? const [])) x as Map];
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [
+      row(AppIcons.dumbbell, 'Workout plan', w == null ? null : '${w['name']}${w['weeks'] == null ? '' : ' · ${w['weeks']} weeks'}'),
+      row(AppIcons.apple, 'Meal plan', m == null ? null : '${m['name']}'),
+      row(AppIcons.pill, 'Supplements', s == null ? null : '${s['name']}'),
+      row(AppIcons.checkCircle, 'Habits', h.isEmpty ? null : h.join(', ')),
+      // what changed while it ran (Probid 15 Dec: "ye changes the")
+      Divider(height: 1, color: AppColors.line),
+      Text('PLAN CHANGES', style: AppText.s(11.5, W.w8, color: AppColors.muted, ls: .6)),
+      if (changes.isEmpty) Text('No plan changed while it ran.', style: AppText.s(13, W.w5, color: AppColors.muted)),
+      for (final ch in changes.reversed)
+        Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
+          SizedBox(width: 92, child: Text('${ch['label']}', style: AppText.s(13, W.w6, color: AppColors.text2))),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
+              Text.rich(TextSpan(children: [
+                TextSpan(text: 'was ${ch['from']}', style: AppText.s(13, W.w5, color: AppColors.muted)),
+                TextSpan(text: '  →  now ', style: AppText.s(13, W.w5, color: AppColors.muted)),
+                TextSpan(text: '${ch['to']}', style: AppText.s(13, W.w7)),
+              ])),
+              Text([_dm(ch['on']), if ('${ch['by'] ?? ''}'.isNotEmpty) 'by ${ch['by']}'].join(' · '), style: AppText.cap),
+            ]),
+          ),
+        ]),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
     if (loadErr != null) return CpError(loadErr!, onRetry: _load);
     if (opts == null || page == null) return const CpLoading();
     final phone = context.isPhone;
     final assignLabel = editing ? 'Save changes' : (forcedStart != null ? 'Schedule package' : 'Assign package');
-    final title = src == null ? 'New package for ${c.first}' : (editing ? 'Edit package · ${src!['name']}' : 'Edit draft · ${src!['name']}');
-    final bar = phone
+    final title = past
+        ? (recordEdit ? 'Edit past package · ${src!['name']}' : '${src!['name']} · ended ${_date(src!['end_date'])}')
+        : src == null
+            ? 'New package for ${c.first}'
+            : (editing ? 'Edit package · ${src!['name']}' : 'Edit draft · ${src!['name']}');
+    void stopEdit() => setState(() {
+          recordEdit = false;
+          err = {};
+          name.text = '${src!['name'] ?? ''}';
+          price.text = src!['price'] == null ? '' : '${num.tryParse('${src!['price']}')?.round() ?? ''}';
+          amount.text = src!['amount_paid'] == null ? '' : '${num.tryParse('${src!['amount_paid']}')?.round() ?? ''}';
+          note.text = '${src!['note'] ?? ''}';
+          service = '${src!['service_type'] ?? ''}';
+          paidOn = src!['paid_on'] == null ? null : DateTime.parse('${src!['paid_on']}');
+        });
+    final bar = past
+        ? Wrap(alignment: WrapAlignment.spaceBetween, runSpacing: 10, spacing: 8, children: [
+            AppButton(phone ? 'Back' : 'Back to package', icon: AppIcons.chevronLeft, onPressed: () => widget.onClose(false)),
+            if (!phone)
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                if (recordEdit) ...[
+                  AppButton('Cancel', onPressed: busy ? null : stopEdit),
+                  AppButton.primary('Save changes', icon: AppIcons.check, loading: busy, onPressed: busy ? null : () => _save(draft: false)),
+                ] else
+                  AppButton.primary('Edit', icon: AppIcons.edit, onPressed: () => setState(() => recordEdit = true)),
+              ]),
+          ])
+        : phone
         ? Row(spacing: 8, children: [
             AppButton('Back', icon: AppIcons.chevronLeft, iconOnly: true, onPressed: () => widget.onClose(false)),
             Expanded(
@@ -601,20 +611,22 @@ class _PackageBuilderState extends State<PackageBuilder> {
       title: 'Package details',
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [
-        meField('Package name', AppTextField(controller: name, placeholder: '3 months · In person', onChanged: (_) => err.remove('name')), error: err['name'], req: true),
+        meField('Package name', AppTextField(controller: name, enabled: !locked, placeholder: '3 months · In person', onChanged: (_) => err.remove('name')), error: err['name'], req: !locked),
         Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
-          Expanded(child: meField('Price (₹)', AppTextField(controller: price, placeholder: '9000', keyboard: TextInputType.number, formatters: [FilteringTextInputFormatter.digitsOnly]), error: err['price'])),
+          Expanded(child: meField('Price (₹)', AppTextField(controller: price, enabled: !locked, placeholder: '9000', keyboard: TextInputType.number, formatters: [FilteringTextInputFormatter.digitsOnly]), error: err['price'])),
           Expanded(
             child: meField(
                 'Service type',
-                AppSelect(service.isEmpty ? 'Pick one' : service, entries: [
+                locked
+                    ? DateBox(service.isEmpty ? 'Not set' : service, icon: AppIcons.lock)
+                    : AppSelect(service.isEmpty ? 'Pick one' : service, entries: [
                   for (final s in (opts!['service_types'] as List? ?? const [])) MenuEntry('$s', onTap: () => setState(() => service = '$s')),
                 ])),
           ),
         ]),
         if (editing)
           meField('Length', DateBox('$weeks weeks · ${_date(src!['start_date'])} – ${_date(src!['end_date'])}', icon: AppIcons.lock),
-              hint: 'The length and start stay as assigned. To change them, end this package and make a new one.')
+              hint: past ? 'It ran from ${_date(src!['start_date'])} to ${_date(src!['end_date'])}.' : 'The length and start stay as assigned. To change them, end this package and make a new one.')
         else
           meField(
             'Length',
@@ -640,13 +652,15 @@ class _PackageBuilderState extends State<PackageBuilder> {
     );
     final gives = CpCard(
       title: editing ? 'Plans in this package' : 'What comes with it',
-      sub: started
+      sub: past
+          ? 'The plans ${c.first} had in this package. They can\'t change now.'
+          : started
           ? (changeDay.isAfter(endShown)
               ? '${src!['name']} ends before next Monday. Change the plans in the next package.'
               : 'A plan you change here starts on ${DateFormat('EEE, d MMM').format(changeDay)}${DateUtils.isSameDay(changeDay, DateTime.now()) ? ' (today)' : ''}. Until then ${c.first} stays on the current plan; the old one then moves to plan history.')
           : null,
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
+      child: past ? _pastPlans() : Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
         if (err['plans'] != null) Text(err['plans']!, style: AppText.s(12.5, W.w6, color: AppColors.badText)),
         pick('Workout plan', 'programs', program, (v) => program = v, 'No workout plan', AppIcons.dumbbell, 'Search workout plans'),
         if (!editing && progWeeks != null && weeks > progWeeks)
@@ -722,29 +736,38 @@ class _PackageBuilderState extends State<PackageBuilder> {
         ],
         Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
           Expanded(
-            child: meField('Amount paid (₹)', AppTextField(controller: amount, placeholder: price.text.isEmpty ? '0' : price.text, keyboard: TextInputType.number, formatters: [FilteringTextInputFormatter.digitsOnly]),
+            child: meField('Amount paid (₹)', AppTextField(controller: amount, enabled: !locked, placeholder: price.text.isEmpty ? '0' : price.text, keyboard: TextInputType.number, formatters: [FilteringTextInputFormatter.digitsOnly]),
                 error: err['amount_paid'], hint: 'A record only'),
           ),
           Expanded(
             child: meField(
               'Payment date',
-              DateBox(paidOn == null ? 'Not paid yet' : DateFormat('d MMM yyyy').format(paidOn!), onTap: () async {
-                final t = DateUtils.dateOnly(DateTime.now());
-                final v = await showDatePicker(context: context, initialDate: paidOn ?? t, firstDate: t.subtract(const Duration(days: 365)), lastDate: t);
-                if (v != null) setState(() => paidOn = v);
-              }),
+              DateBox(paidOn == null ? 'Not paid yet' : DateFormat('d MMM yyyy').format(paidOn!), icon: locked ? AppIcons.lock : AppIcons.calendar, onTap: locked
+                  ? null
+                  : () async {
+                      final t = DateUtils.dateOnly(DateTime.now());
+                      final v = await showDatePicker(context: context, initialDate: paidOn ?? t, firstDate: t.subtract(Duration(days: past ? 730 : 365)), lastDate: t);
+                      if (v != null) setState(() => paidOn = v);
+                    }),
               error: err['paid_on'],
             ),
           ),
         ]),
-        meField('Note (only the team sees it)', AppTextField(controller: note, placeholder: 'Anything to remember', maxLines: 2, minLines: 2)),
+        meField('Note (only the team sees it)', AppTextField(controller: note, enabled: !locked, placeholder: 'Anything to remember', maxLines: 2, minLines: 2)),
       ]),
     );
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: phone ? 14 : 16, children: [
       bar,
-      if (!(phone && editing)) Text(title, style: AppText.h3),
+      if (!(phone && editing) || past) Text(title, style: AppText.h3),
       CpColumns(leftFlex: 7, rightFlex: 5, breakpoint: 860, left: [details, gives], right: [when]),
-      if (phone)
+      if (phone && past)
+        recordEdit
+            ? Row(spacing: 8, children: [
+                Expanded(child: AppButton('Cancel', expand: true, onPressed: busy ? null : stopEdit)),
+                Expanded(child: AppButton.primary('Save changes', icon: AppIcons.check, expand: true, loading: busy, onPressed: busy ? null : () => _save(draft: false))),
+              ])
+            : AppButton.primary('Edit', icon: AppIcons.edit, expand: true, onPressed: () => setState(() => recordEdit = true))
+      else if (phone)
         AppButton.primary(mustDraft ? 'Save as draft' : assignLabel, icon: AppIcons.check, expand: true, loading: busy, onPressed: busy ? null : () => _save(draft: mustDraft)),
     ]);
   }

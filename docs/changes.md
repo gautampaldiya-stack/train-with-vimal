@@ -12,6 +12,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+### 2026-12-15 · Client profile: past package builder me khulta hai
+- **Pehle:** Past packages ki row tap par "Package details" modal.
+- **Ab:** Usi Package tab me builder khulta hai, pehle sirf dekhne ke liye: title "naam · ended date", saare fields locked, "Plans in this package" (workout · weeks, meal plan, supplements, habits) aur "Plan changes" (was → now, date · kisne). Upar Edit button; Edit ke baad Cancel + Save changes, sirf record fields (name, price, service type, amount paid, payment date, note) badalte hain. Phone par wahi buttons neeche.
+- **Kyun:** Probid 15 Dec: "modal kyu, builder aana chahiye… pehle show kare is package me ye tha, ye changes the, edit btn click kare tab".
+- **Updated:** cp_package.dart (showPackageRecord modal hataya); test_packages_n.py::test_past_package_record_edit_from_the_builder
+
 ### 2026-12-15 · Activity: automation lines (AI)
 - **Pehle:** Dashboard Recent activity me ek automation ke liye 5 baar "turned on an automation de" (har Save and keep on par); drawer me sirf ek line.
 - **Ab:** Automation lines sirf Activity log me; asli on/off par hi ek line (turn off bhi); naam quotes me; drawer me Automation section (status, kab jaati hai, kisko, channels, title, message).

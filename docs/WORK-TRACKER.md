@@ -926,7 +926,7 @@ Remaining me ye **abhi code me nahi** hai (`bpm`, `Circuit`, `Swap days`, `Send 
 2. ✅ "Save and keep on" har baar "turned on" nahi likhta: sirf asli on/off par ek line. Turn off bhi ab log hota hai.
 3. ✅ Automation ka naam quotes me ("de" kata hua nahi lagta); lamba text "…" + tooltip (pehle se).
 4. ✅ Drawer: Automation section (Name, Status now, Sends, Who gets it, Channels, Title, Message).
-5. ⬜ Client profile → Package → Past packages: row tap par "Package details" modal ki jagah builder (dekhne ke liye), aur usme Edit ka option (Probid 15 Dec). Alag thread me.
+5. ✅ Client profile → Package → Past packages: row tap par modal ki jagah usi tab me builder khulta hai. Pehle sirf dekhna (fields locked, "Plans in this package" + "Plan changes" was → now). Edit button dabane par hi name, price, service type, payment, note badal sakte hain; plans / weeks nahi (Probid 15 Dec).
 6. ✅ Phone tests (Probid 15 Dec): Android notification, offline (airplane mode) + sync, back gesture.
 
 ## Rollback ka asar
