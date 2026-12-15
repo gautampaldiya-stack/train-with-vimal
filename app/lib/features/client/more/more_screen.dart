@@ -469,7 +469,7 @@ class _ClientMoreScreenState extends State<ClientMoreScreen> {
         ),
         // an error or a bug goes straight to the management from here (Probid 11 Dec)
         MoMenuRow(icon: AppIcons.flag, title: 'Report a problem', sub: 'An error or a bug? Send it to the management', onTap: () => _report()),
-        MoMenuRow(icon: AppIcons.help, title: 'Help & support', sub: 'Contact the management', onTap: () => _help()),
+        MoMenuRow(icon: AppIcons.help, title: 'Help & support', sub: 'Contact Management', onTap: () => _help()),
         MoMenuRow(icon: AppIcons.info, title: 'About', sub: 'App version, what’s new', onTap: () => context.go('/more/about')),
       ];
 

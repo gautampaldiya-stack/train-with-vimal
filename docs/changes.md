@@ -12,6 +12,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+### 2026-12-15 · Help & support: "Contact Management" wording
+- **Pehle:** Help & support me "Contact to the Management" (sheet row, toast, login "Need help?" sheet) aur "Contact the management" (More row sub-line).
+- **Ab:** Sab jagah "Contact Management". Sirf text badla, kaam wahi.
+- **Kyun:** Probid 15 Dec: "Contact Management karna hai".
+- **Updated:** more_sheets.dart, more_screen.dart, auth/sheets.dart; WORK-TRACKER section X item 6
+
 ### 2026-12-15 · Client profile: past package builder me khulta hai
 - **Pehle:** Past packages ki row tap par "Package details" modal.
 - **Ab:** Usi Package tab me builder khulta hai, pehle sirf dekhne ke liye: title "naam · ended date", saare fields locked, "Plans in this package" (workout · weeks, meal plan, supplements, habits) aur "Plan changes" (was → now, date · kisne). Upar Edit button; Edit ke baad Cancel + Save changes, sirf record fields (name, price, service type, amount paid, payment date, note) badalte hain. Phone par wahi buttons neeche.

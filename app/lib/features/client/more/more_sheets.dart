@@ -616,7 +616,7 @@ Future<void> showHelpAboutSheet(BuildContext context, MoreController c, {String?
   return showAppSheet(
     context,
     title: 'Help & support',
-    sub: 'Report a problem or contact the management',
+    sub: 'Report a problem or Contact Management',
     footerStretch: true,
     // No common questions here any more (Probid 30 Nov): report a problem and the gym's contact rows.
     builder: (ctx) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
@@ -625,10 +625,10 @@ Future<void> showHelpAboutSheet(BuildContext context, MoreController c, {String?
           Navigator.of(ctx).pop();
           showReportSheet(context, screenshot: screenshot, page: page, version: d.version);
         }, first: true),
-        row(AppIcons.phone, 'Contact to the Management', [if (phone.isNotEmpty) prettyPhone(phone), if ('${d.gym['hours'] ?? ''}'.trim().isNotEmpty) '${d.gym['hours']}'].join(' · '), () async {
+        row(AppIcons.phone, 'Contact Management', [if (phone.isNotEmpty) prettyPhone(phone), if ('${d.gym['hours'] ?? ''}'.trim().isNotEmpty) '${d.gym['hours']}'].join(' · '), () async {
           final n = phone.replaceAll(RegExp(r'[^0-9+]'), '');
           if (n.isEmpty) {
-            showToast(context, 'Contact to the Management', sub: 'Ask ${d.coachFirst} at your next session', kind: ToastKind.info);
+            showToast(context, 'Contact Management', sub: 'Ask ${d.coachFirst} at your next session', kind: ToastKind.info);
             return;
           }
           await launchUrl(Uri.parse('tel:$n')).catchError((_) => false);

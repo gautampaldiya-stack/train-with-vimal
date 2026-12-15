@@ -793,6 +793,7 @@ Remaining me ye **abhi code me nahi** hai (`bpm`, `Circuit`, `Swap days`, `Send 
 3. ✅ Swap day ⋯ se nikal kar aaj ke card par Start workout ke saath.
 4. ✅ "Contact the gym" → "Contact to the Management".
 5. ⬜ Phone par test.
+6. ✅ (15 Dec) "Contact to the Management" → "Contact Management" (client Help & support, login Need help?, More row). Naya APK chahiye.
 
 ### Y. Flexible week + Remaining + admin This week (Probid 9 Dec, D-114)
 1. ✅ Is hafte ka koi bhi workout (aage / peeche) aaj "Start as today"; aaj ka "Start today".
