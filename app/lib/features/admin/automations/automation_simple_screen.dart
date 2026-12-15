@@ -19,6 +19,7 @@ import '../../../core/widgets/responsive.dart';
 import '../../../core/widgets/select.dart';
 import '../../../core/widgets/tabs.dart';
 import '../../../core/widgets/tooltip.dart';
+import '../../../core/widgets/media.dart' show kNoticePictures;
 import '../../library/lib_common.dart' show plural;
 import '../../library/nutrition/meal_builder_sheets.dart' show NuStep;
 import '../../trainer/client_profile/cp_content_drawers.dart' show DrDateBox, DrOpt, DrOpts, DrSwitch, drField;
@@ -789,7 +790,7 @@ class _AutomationSimpleScreenState extends State<AutomationSimpleScreen> {
           ),
         ]),
       ),
-      if (imageUrl.isNotEmpty)
+      if (imageUrl.isNotEmpty && (kNoticePictures || channels.contains('email')))
         ClipRRect(
           borderRadius: AppRadius.all(10),
           child: Image.network(imageUrl, height: 120, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox.shrink()),

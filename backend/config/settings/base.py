@@ -279,6 +279,8 @@ DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="Train With Vimal <hello@
 
 # Channel providers: "console" logs instead of sending (dev); real providers need keys.
 PUSH_PROVIDER = env("PUSH_PROVIDER", default="console")  # console | fcm
+# Message picture in notification lists + push (14 Dec 2026). Built, kept OFF until Probid says (15 Dec): email only.
+NOTIFICATION_PICTURES = env.bool("NOTIFICATION_PICTURES", default=False)
 FCM_PROJECT_ID = env("FCM_PROJECT_ID", default="")
 FCM_SERVICE_ACCOUNT_FILE = env("FCM_SERVICE_ACCOUNT_FILE", default="")
 WHATSAPP_PROVIDER = env("WHATSAPP_PROVIDER", default="console")  # console | meta

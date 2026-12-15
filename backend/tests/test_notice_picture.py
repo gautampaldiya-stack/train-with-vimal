@@ -18,7 +18,17 @@ def _picture():
     return PATH
 
 
-def test_lists_give_the_picture_link(client_user, django_capture_on_commit_callbacks):
+def test_off_by_default_lists_give_no_picture(client_user, django_capture_on_commit_callbacks):
+    """Probid 15 Dec 2026: keep the feature in the code, but do not show it yet."""
+    riya = get_user_model().objects.get(email="riya@example.com")
+    with django_capture_on_commit_callbacks(execute=True):
+        send_text(riya, "Hi", "Pic", channels=["in_app"], data={"image": _picture()})
+    assert client_user.get("/api/v1/notifications/").json()["results"][0]["image_url"] == ""
+    assert client_user.get("/api/v1/me/home/").json()["notices"][0]["image_url"] == ""
+
+
+def test_lists_give_the_picture_link(client_user, settings, django_capture_on_commit_callbacks):
+    settings.NOTIFICATION_PICTURES = True
     riya = get_user_model().objects.get(email="riya@example.com")
     with django_capture_on_commit_callbacks(execute=True):
         send_text(riya, "Hello {{first_name}}", "Look at this", channels=["in_app"], data={"image": _picture()})

@@ -16,6 +16,7 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Pehle:** Template / automation ki picture sirf email me jaati thi.
 - **Ab:** Notifications list (client More → Notifications, Home sheet, staff Notifications) me text ke neeche picture ka preview; picture ya row tap par full screen (zoom). Phone push me badi picture (Android pull-down, iPhone, browser). Editor: "Optional · in the email, push and in-app".
 - **Kyun:** Probid 14 Dec: "agar notification me image ho to vo kese dikhe".
+- **15 Dec:** Probid: abhi add nahi karna, code me rakho. Switch OFF: `NOTIFICATION_PICTURES` (server, default False) + `kNoticePictures` (app). Picture abhi sirf email me.
 - **Updated:** API `image_url` (notifications list, live socket row, me/home notices); providers.send_push(image=); app NoticePicture (media.dart); test_notice_picture
 
 ### 2026-12-14 · Automation time par, notification tap, workout reminder (D-121 follow-up)

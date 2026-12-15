@@ -14,6 +14,7 @@ import '../../../core/widgets/overlays.dart';
 import '../../../core/widgets/responsive.dart';
 import '../../../core/widgets/tabs.dart';
 import '../../../core/widgets/tooltip.dart';
+import '../../../core/widgets/media.dart' show kNoticePictures;
 import '../../trainer/client_profile/cp_content_drawers.dart' show drField;
 import '../forms/forms_common.dart' show FmCheck;
 
@@ -65,7 +66,7 @@ class EmDot extends StatelessWidget {
 class EmPreview extends StatelessWidget {
   const EmPreview({super.key, required this.channel, required this.on, required this.head, required this.body, required this.sender, required this.replyTo, this.image = ''});
   final String channel, head, body, sender, replyTo;
-  final String image; // the message's picture (email, push, in-app)
+  final String image; // the message's picture (email; push + in-app when kNoticePictures)
   final bool on;
 
   @override
@@ -420,7 +421,7 @@ class EmPicture extends StatelessWidget {
       Row(
         children: [
           Expanded(child: Text('Picture', style: AppText.label)),
-          Text('Optional · in the email, push and in-app', style: AppText.s(12, W.w5, color: AppColors.muted)),
+          Text(kNoticePictures ? 'Optional · in the email, push and in-app' : 'Optional · shows in the email', style: AppText.s(12, W.w5, color: AppColors.muted)),
         ],
       ),
       if (url.isEmpty)

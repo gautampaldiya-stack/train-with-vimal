@@ -652,6 +652,11 @@ class NetImage extends StatelessWidget {
       );
 }
 
+/// Message pictures in notification lists + push (14 Dec 2026): built, kept OFF until Probid says (15 Dec). The
+/// server switch is NOTIFICATION_PICTURES; this one only changes the editor's wording. Rows show a picture only when
+/// the server sends `image_url`.
+const kNoticePictures = false;
+
 /// A message's picture in a notification row (Probid 14 Dec 2026): a rounded preview under the text; a tap opens it
 /// full screen with zoom ([showImageViewer]).
 class NoticePicture extends StatelessWidget {

@@ -457,7 +457,7 @@ class ClientHomeView(APIView):
         from apps.checkins.models import Form, Question, Submission
         from apps.habits.models import HabitAssignment
         from apps.habits.views import habits_day
-        from apps.notifications.images import url as image_url
+        from apps.notifications.images import notice_url as image_url
         from apps.notifications.models import Notification
         from apps.nutrition import services as food
         from apps.scheduling.models import Session

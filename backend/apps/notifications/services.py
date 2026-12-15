@@ -13,7 +13,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from .models import Channel, Delivery, MessageTemplate, Notification, NotificationSettings
-from .images import url as image_url
+from .images import notice_url as image_url
 from .rendering import context_for, render
 
 log = logging.getLogger(__name__)

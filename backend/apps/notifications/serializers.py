@@ -58,9 +58,9 @@ class NotificationSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
     def get_image_url(self, obj):
-        from .images import url
+        from .images import notice_url
 
-        return url((obj.data or {}).get("image", ""), self.context.get("request"))
+        return notice_url((obj.data or {}).get("image", ""), self.context.get("request"))
 
 
 class DeviceTokenSerializer(serializers.ModelSerializer):

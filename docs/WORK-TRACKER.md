@@ -918,11 +918,11 @@ Remaining me ye **abhi code me nahi** hai (`bpm`, `Circuit`, `Swap days`, `Send 
 4. ✅ 5:43 wala 5:45 par aaya: automation check ab har minute (pehle har 5 minute).
 5. ✅ Client Notifications: automation message tap par neeche sheet ("Mark as unread") ab nahi khulti; sirf read hota hai (pura text row me hai).
 7. ✅ "hello{{first_name}" (ek closing bracket) raw text me gaya: ab ek ya do bracket dono se naam bhar jaata hai (server + preview).
-8. ✅ Notification me picture: list me preview, tap par full screen (client + staff), phone push me badi picture.
+8. ⏸ Notification me picture: bana hua hai (list preview, tap full screen, push picture) par Probid 15 Dec: abhi nahi dikhana. Switch OFF: server `NOTIFICATION_PICTURES` + app `kNoticePictures`. Jab Probid bole, dono true.
 6. ✅ Live log: workout reminder crash (`combine() ... not str`) jab client ne Reminders kabhi save nahi kiye.
 
 ## Rollback ka asar
 28 Oct ko `working` ko `develop` (`4ccacdd`) par wapas kiya gaya. D-61 … D-79 ka kaam (logger D-75, rest D-79, activity detail D-69, invite links D-70, meal-plan totals D-71, form config D-68, Progress weeks D-74, dark theme D-78, ...) sirf `/mnt/project-files/backup-oct28/working-before-rollback-d059df1.bundle` me hai. Jo items upar ⬜ hain par pehle bane the, unhe bundle se wapas laya ja sakta hai (Probid ki haan par).
 
 ## Park ki hui cheezein (jab tak Probid na bole mat banao)
-Daily summary design · Gym news admin screen · phone health data · WhatsApp · iOS Live Activity (iOS app try karte waqt yaad dilana).
+Daily summary design · Gym news admin screen · phone health data · WhatsApp · Notification me picture (code me hai, switch OFF, AH 8) · iOS Live Activity (iOS app try karte waqt yaad dilana).
