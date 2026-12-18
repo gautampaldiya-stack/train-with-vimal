@@ -12,6 +12,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+### 2026-12-18 · iPhone workout Live Activity (D-123)
+- **Pehle:** iPhone par workout chalte waqt lock screen par kuch nahi (Live Activity parked thi). Sirf Android ongoing notification.
+- **Ab:** iPhone lock screen + Dynamic Island par exercise, set line, workout clock, rest countdown + bar; Complete set, Pause / Resume, Skip rest timer, +30 sec (iOS 17+); tap = logger; Finish / Cancel par hat jaata hai. Brand colour. Push ki zarurat nahi. Tracker me naya section AJ: Live Activity + Android aur iPhone home-screen widgets (⬜).
+- **Kyun:** Probid 18 Dec: "ios live activity ka karenge abhi aaj", widgets tracker me add.
+- **Updated:** lib/core/live/ios_live.dart (naya), live_notice_io.dart, live_notice.dart; ios/Runner/LiveActivityPlugin.swift, AppDelegate.swift, Info.plist, project.pbxproj; ios/LiveActivity/* (naya); test/ios_live_test.dart; WORK-TRACKER AJ · Decision D-123. Widget extension target Mac par Xcode se banana baaki (D-123 steps).
+
 ### 2026-12-15 · Client My activity sheet: what was done, clearly
 - **Pehle:** Row tap par sheet me sirf key-value list.
 - **Ab:** Upar kind icon + ek line me summary (jaise "45 min · 5 of 6 exercises"), neeche "Details" list (har exercise ke sets, foods, calories, weight change, reply status). Koi page nahi khulta.
