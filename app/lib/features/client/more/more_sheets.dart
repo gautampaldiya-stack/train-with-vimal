@@ -616,7 +616,7 @@ Future<void> showHelpAboutSheet(BuildContext context, MoreController c, {String?
   return showAppSheet(
     context,
     title: 'Help & support',
-    sub: 'Report a problem or contact the management',
+    sub: 'Report a problem or Contact Management',
     footerStretch: true,
     // No common questions here any more (Probid 30 Nov): report a problem and the gym's contact rows.
     builder: (ctx) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
@@ -625,10 +625,10 @@ Future<void> showHelpAboutSheet(BuildContext context, MoreController c, {String?
           Navigator.of(ctx).pop();
           showReportSheet(context, screenshot: screenshot, page: page, version: d.version);
         }, first: true),
-        row(AppIcons.phone, 'Contact to the Management', [if (phone.isNotEmpty) prettyPhone(phone), if ('${d.gym['hours'] ?? ''}'.trim().isNotEmpty) '${d.gym['hours']}'].join(' · '), () async {
+        row(AppIcons.phone, 'Contact Management', [if (phone.isNotEmpty) prettyPhone(phone), if ('${d.gym['hours'] ?? ''}'.trim().isNotEmpty) '${d.gym['hours']}'].join(' · '), () async {
           final n = phone.replaceAll(RegExp(r'[^0-9+]'), '');
           if (n.isEmpty) {
-            showToast(context, 'Contact to the Management', sub: 'Ask ${d.coachFirst} at your next session', kind: ToastKind.info);
+            showToast(context, 'Contact Management', sub: 'Ask ${d.coachFirst} at your next session', kind: ToastKind.info);
             return;
           }
           await launchUrl(Uri.parse('tel:$n')).catchError((_) => false);
@@ -657,7 +657,17 @@ Future<void> showActivitySheet(BuildContext context, MoAct a) {
     sub: '$day · ${a.time}',
     footerStretch: true,
     // what happened, in full (Probid 30 Nov): the log's own lines; it never jumps to the logger or a page
-    builder: (_) => a.rows.isEmpty ? Text(a.sub, style: AppText.s(14, W.w5, h: 1.5)) : moKvs(a.rows, pad: 9),
+    // what it was, in plain words (Probid 15 Dec): the kind icon with a one-line summary, then every detail as a list
+    builder: (_) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [
+      Row(crossAxisAlignment: CrossAxisAlignment.center, spacing: 12, children: [
+        MoIc(moIcon(a.icon), tone: moTone(a.color), size: 40),
+        Expanded(child: Text(a.sub.isEmpty ? a.title : a.sub, style: AppText.s(14.5, W.w6, h: 1.4))),
+      ]),
+      if (a.rows.isNotEmpty) ...[
+        Text('Details', style: AppText.s(13, W.w7)),
+        moKvs(a.rows, pad: 9),
+      ],
+    ]),
     footer: (ctx) => [CaButton('Close', kind: CaBtnKind.out, onPressed: () => Navigator.of(ctx).pop())],
   );
 }

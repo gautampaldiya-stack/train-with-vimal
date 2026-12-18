@@ -6,6 +6,8 @@ import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import 'ios_live.dart';
+
 const _port = 'twv.live_notice';
 const _id = 7101;
 const _restId = 7102;
@@ -89,6 +91,8 @@ class LiveNotice {
   static bool get _android => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   static Future<void> init() async {
+    // iPhone: the Live Activity takes the place of the ongoing notification (tracker AJ 1), same button ids
+    IosLive.hook(onAction: (a) => onAction?.call(a), onOpen: () => onOpen?.call());
     if (!_android || _ready) return;
     try {
       _rx?.close();
@@ -201,7 +205,9 @@ class LiveNotice {
 
   /// Between sets: "Squat · 60 kg × 5 (2 of 5)" with the workout clock and Complete set; "Add values to mark as
   /// complete" with Open; "Workout finished" with Finish workout / Return to workout (Probid 17 Nov, like Strong).
-  static Future<void> workout({required String title, required String body, required DateTime startedAt, bool paused = false, List<String> actions = const []}) => _show(
+  static Future<void> workout({required String title, required String body, required DateTime startedAt, bool paused = false, List<String> actions = const []}) => IosLive.on
+      ? IosLive.workout(title: title, body: body, startedAt: startedAt, paused: paused, actions: actions)
+      : _show(
         'w|$title|$body|${startedAt.millisecondsSinceEpoch}|$paused|${actions.join(',')}',
         title,
         body,
@@ -216,7 +222,9 @@ class LiveNotice {
       );
 
   /// Resting: "Next: Overhead press" with a bar, the count down and Pause / Skip rest timer / +30 sec.
-  static Future<void> rest({required String title, required String body, required DateTime endsAt, required int total, required int left, bool paused = false}) => _show(
+  static Future<void> rest({required String title, required String body, required DateTime endsAt, required int total, required int left, bool paused = false}) => IosLive.on
+      ? IosLive.rest(title: title, body: body, endsAt: endsAt, total: total, left: left, paused: paused)
+      : _show(
         'r|$title|$body|${endsAt.millisecondsSinceEpoch ~/ 1000}|$total|$paused|${left ~/ 5}',
         title,
         body,
@@ -290,6 +298,7 @@ class LiveNotice {
   }
 
   static Future<void> clear() async {
+    if (IosLive.on) await IosLive.clear();
     _last = null;
     _again = null;
     await cancelRestDone();

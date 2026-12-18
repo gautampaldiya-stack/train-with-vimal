@@ -793,6 +793,9 @@ Remaining me ye **abhi code me nahi** hai (`bpm`, `Circuit`, `Swap days`, `Send 
 3. ✅ Swap day ⋯ se nikal kar aaj ke card par Start workout ke saath.
 4. ✅ "Contact the gym" → "Contact to the Management".
 5. ⬜ Phone par test.
+6. ✅ (15 Dec) "Contact to the Management" → "Contact Management" (client Help & support, login Need help?, More row). Naya APK chahiye.
+7. ✅ (15 Dec) Staff My activity: row tap = detail drawer (login = small sheet). PC par analyze + test baaki.
+8. ✅ (15 Dec) Client My activity sheet: icon + summary line + Details list. PC par check baaki.
 
 ### Y. Flexible week + Remaining + admin This week (Probid 9 Dec, D-114)
 1. ✅ Is hafte ka koi bhi workout (aage / peeche) aaj "Start as today"; aaj ka "Start today".
@@ -929,8 +932,13 @@ Remaining me ye **abhi code me nahi** hai (`bpm`, `Circuit`, `Swap days`, `Send 
 5. ✅ Client profile → Package → Past packages: row tap par modal ki jagah usi tab me builder khulta hai. Pehle sirf dekhna (fields locked, "Plans in this package" + "Plan changes" was → now). Edit button dabane par hi name, price, service type, payment, note badal sakte hain; plans / weeks nahi (Probid 15 Dec).
 6. ✅ Phone tests (Probid 15 Dec): Android notification, offline (airplane mode) + sync, back gesture.
 
+### AJ. iOS Live Activity + home-screen widgets (Probid 18 Dec)
+1. ⬜ *(18 Dec: code bana, D-123; Mac par Xcode se WorkoutLive target jodna + iPhone test baaki)* iOS Live Activity: workout chalte waqt lock screen + Dynamic Island par clock, exercise, set line, rest countdown; "Complete set" button; tap = logger; Finish / Cancel par hat jaaye. Android ongoing notification (F34) jaisa hi. Mac + Xcode chahiye.
+2. ⬜ Android home-screen widget (Probid 18 Dec: "widgets wala ok"). Kya dikhe: abhi tay nahi.
+3. ⬜ Apple (iPhone) home-screen widget. Kya dikhe: abhi tay nahi.
+
 ## Rollback ka asar
 28 Oct ko `working` ko `develop` (`4ccacdd`) par wapas kiya gaya. D-61 … D-79 ka kaam (logger D-75, rest D-79, activity detail D-69, invite links D-70, meal-plan totals D-71, form config D-68, Progress weeks D-74, dark theme D-78, ...) sirf `/mnt/project-files/backup-oct28/working-before-rollback-d059df1.bundle` me hai. Jo items upar ⬜ hain par pehle bane the, unhe bundle se wapas laya ja sakta hai (Probid ki haan par).
 
 ## Park ki hui cheezein (jab tak Probid na bole mat banao)
-Daily summary design · Gym news admin screen · phone health data · WhatsApp · Notification me picture (code me hai, switch OFF, AH 8) · iOS Live Activity (iOS app try karte waqt yaad dilana).
+Daily summary design · Gym news admin screen · phone health data · WhatsApp · Notification me picture (code me hai, switch OFF, AH 8). (iOS Live Activity 18 Dec ko park se nikla, AJ 1.)

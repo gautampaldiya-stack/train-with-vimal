@@ -166,6 +166,8 @@ def activity_response(user, request):
             note = obj.target_label
         rows.append({"id": str(obj.id), "kind": obj.kind, "created_at": at, "verb": verb, "who": who,
                      "note": note, "change_from": obj.change_from, "change_to": obj.change_to,
+                     "client": obj.client_id, "client_name": who or (obj.client.full_name if obj.client_id and obj.client else ""),
+                     "actor_label": user.full_name,
                      "source": f"{user.first_name} · {(obj.source or 'Web').split('·')[-1].strip()}"})
     # Rows per local day (day headers "Today · 2") under the same range and kind.
     days = {}

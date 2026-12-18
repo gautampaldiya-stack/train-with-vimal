@@ -51,7 +51,7 @@ Future<void> showHelpSheet(BuildContext context) async {
         CaMenuRow(
           divider: false,
           lead: const CaIconTile(icon: AppIcons.phone),
-          title: 'Contact to the Management',
+          title: 'Contact Management',
           sub: 'Management · 9 am – 9 pm',
           trailing: AppIcon(AppIcons.arrowRight, size: 16, color: AppColors.muted),
           onTap: () => open(ctx, () async {

@@ -12,6 +12,31 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+### 2026-12-18 · iPhone workout Live Activity (D-123)
+- **Pehle:** iPhone par workout chalte waqt lock screen par kuch nahi (Live Activity parked thi). Sirf Android ongoing notification.
+- **Ab:** iPhone lock screen + Dynamic Island par exercise, set line, workout clock, rest countdown + bar; Complete set, Pause / Resume, Skip rest timer, +30 sec (iOS 17+); tap = logger; Finish / Cancel par hat jaata hai. Brand colour. Push ki zarurat nahi. Tracker me naya section AJ: Live Activity + Android aur iPhone home-screen widgets (⬜).
+- **Kyun:** Probid 18 Dec: "ios live activity ka karenge abhi aaj", widgets tracker me add.
+- **Updated:** lib/core/live/ios_live.dart (naya), live_notice_io.dart, live_notice.dart; ios/Runner/LiveActivityPlugin.swift, AppDelegate.swift, Info.plist, project.pbxproj; ios/LiveActivity/* (naya); test/ios_live_test.dart; WORK-TRACKER AJ · Decision D-123. Widget extension target Mac par Xcode se banana baaki (D-123 steps).
+
+### 2026-12-15 · Client My activity sheet: what was done, clearly
+- **Pehle:** Row tap par sheet me sirf key-value list.
+- **Ab:** Upar kind icon + ek line me summary (jaise "45 min · 5 of 6 exercises"), neeche "Details" list (har exercise ke sets, foods, calories, weight change, reply status). Koi page nahi khulta.
+- **Kyun:** Probid 15 Dec: sheet me achhe se dikhe ki kya kiya.
+- **Updated:** client/more/more_sheets.dart (showActivitySheet); WORK-TRACKER X8. PC par analyze + 390/1280 check baaki.
+
+### 2026-12-15 · My activity (trainer / admin): row tap opens the detail
+- **Pehle:** My activity (staff, My profile) ki row par tap karne se kuch nahi hota tha.
+- **Ab:** Row tap = wahi detail drawer jo Activity log me khulta hai (kya hua, numbers, before → now, note, View client). Login row par chhota sheet (device + time). Server ab row me `client`, `client_name`, `actor_label` bhi bhejta hai.
+- **Kyun:** Probid 15 Dec: activity par click karte hain to achha detail dikhna chahiye.
+- **Updated:** trainer/me/me_tabs.dart, trainers/me.py; WORK-TRACKER X7
+- **Check baaki:** cloud me Flutter/Django nahi, analyze + tests + 390/1280 check PC par.
+
+### 2026-12-15 · Help & support: "Contact Management" wording
+- **Pehle:** Help & support me "Contact to the Management" (sheet row, toast, login "Need help?" sheet) aur "Contact the management" (More row sub-line).
+- **Ab:** Sab jagah "Contact Management". Sirf text badla, kaam wahi.
+- **Kyun:** Probid 15 Dec: "Contact Management karna hai".
+- **Updated:** more_sheets.dart, more_screen.dart, auth/sheets.dart; WORK-TRACKER section X item 6
+
 ### 2026-12-15 · Client profile: past package builder me khulta hai
 - **Pehle:** Past packages ki row tap par "Package details" modal.
 - **Ab:** Usi Package tab me builder khulta hai, pehle sirf dekhne ke liye: title "naam · ended date", saare fields locked, "Plans in this package" (workout · weeks, meal plan, supplements, habits) aur "Plan changes" (was → now, date · kisne). Upar Edit button; Edit ke baad Cancel + Save changes, sirf record fields (name, price, service type, amount paid, payment date, note) badalte hain. Phone par wahi buttons neeche.

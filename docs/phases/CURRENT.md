@@ -2,11 +2,15 @@
 
 Updated with every push, so anyone (another Claude session, local Claude Code, a developer) can pick up from here.
 
-**Last updated:** 2026-12-14 · branch `working` (D-120 live 2026-12-13; D-121 live 2026-12-14)
+**Last updated:** 2026-12-18 · branch `working` (D-120 live 2026-12-13; D-121 live 2026-12-14; D-123 on working)
 
 **Full list of done / remaining work: [../WORK-TRACKER.md](../WORK-TRACKER.md)** (update it with every push).
 
 ## Done
+- 2026-12-18: D-123 iPhone workout Live Activity (lock screen + Dynamic Island, same text / buttons as the
+  Android ongoing notification, no push). Code + Flutter tests done in the cloud; **next:** Probid adds the
+  WorkoutLive widget target on his Mac (D-123 steps) and tests on his iPhone with a free Apple ID. Tracker AJ 2–3:
+  Android + iPhone home-screen widgets not started (what they show: not decided). Not deployed, no migration.
 - 2026-12-14: D-121 scheduled automation sends again when its time moves the same day; a late poll in the hour
   still sends (once). Not deployed. No migration. Live check: celery worker + beat running on the VPS.
 - 2026-12-13: D-120 Settings tidy-up (Your appearance in Branding, TWV logo, Business profile, small Regional card,
