@@ -2,11 +2,17 @@
 
 Updated with every push, so anyone (another Claude session, local Claude Code, a developer) can pick up from here.
 
-**Last updated:** 2026-12-18 · branch `working` (D-120 live 2026-12-13; D-121 live 2026-12-14; D-123 on working)
+**Last updated:** 2026-12-19 · branch `working` (D-120 live 2026-12-13; D-121 live 2026-12-14; D-123 + D-124 on working)
 
 **Full list of done / remaining work: [../WORK-TRACKER.md](../WORK-TRACKER.md)** (update it with every push).
 
 ## Done
+- 2026-12-19: D-124 client My package page (`/package`: Current / Upcoming / Past → package → workout and meal plan
+  week by week: changes from the week before, Done / Missed with sets, meals logged), upcoming package plans always shown, exercise tap =
+  exercise page, "What you did" sets, Train / Food "Your plan starts", staff "Week by week" drawer (current card, scheduled / running builder, past package), Home "Your
+  plan starts …", food history by the plan of that day ("Nothing logged" days without numbers, Other food fixed),
+  daily / weekly check-ins only while a plan runs. **Deploy needs migration** nutrition 0013 (runs
+  on its own at api start). Not deployed. Every past package stays visible (AK 8). Open: phone test.
 - 2026-12-18: D-123 iPhone workout Live Activity (lock screen + Dynamic Island, same text / buttons as the
   Android ongoing notification, no push). Code + Flutter tests done in the cloud; **next:** Probid adds the
   WorkoutLive widget target on his Mac (D-123 steps) and tests on his iPhone with a free Apple ID. Tracker AJ 2–3:

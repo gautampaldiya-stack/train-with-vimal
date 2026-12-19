@@ -13,7 +13,7 @@ import '../../../core/widgets/skeleton.dart';
 import '../../../core/widgets/hover.dart';
 import '../../../core/widgets/overlays.dart';
 import '../../../core/widgets/responsive.dart';
-import '../home/home_model.dart' show inNum, mealTime;
+import '../home/home_model.dart' show dayShort, inNum, mealTime;
 import '../home/home_parts.dart';
 import '../train/train_history.dart' show histTile;
 import '../train/train_parts.dart' show TwoTabs;
@@ -694,7 +694,13 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
       return [
         ChCard(children: [
           // No Log food here (Probid 2026-11-04): meals come from the plan, so there is nothing to log into yet.
-          ChHead(lead: const ChIcon(AppIcons.food, tone: ChTone.green), title: 'No meal plan yet', sub: 'Your coach adds your meal plan. Logging opens once it is ready.'),
+          ChHead(
+            lead: const ChIcon(AppIcons.food, tone: ChTone.green),
+            title: d.planStarts == null ? 'No meal plan yet' : 'Your plan starts from ${dayShort(d.planStarts!.starts)}',
+            sub: d.planStarts == null
+                ? 'Your coach adds your meal plan. Logging opens once it is ready.'
+                : 'Your meals show here from that day.',
+          ),
         ]),
       ];
     }

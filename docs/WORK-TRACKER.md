@@ -1,6 +1,6 @@
 # Work tracker — kitna hua, kitna baki
 
-Probid ki poori list ek jagah. **Last updated: 2026-12-05** · branch `working`.
+Probid ki poori list ek jagah. **Last updated: 2026-12-19** · branch `working`.
 Isko har kaam ke saath update karo: kaam khatam hone par item **Remaining se Completed me** le jao
 (ya uska mark ✅ karo) aur `changes.md` / `phases/CURRENT.md` me bhi likho.
 
@@ -936,6 +936,25 @@ Remaining me ye **abhi code me nahi** hai (`bpm`, `Circuit`, `Swap days`, `Send 
 1. ⬜ *(18 Dec: code bana, D-123; Mac par Xcode se WorkoutLive target jodna + iPhone test baaki)* iOS Live Activity: workout chalte waqt lock screen + Dynamic Island par clock, exercise, set line, rest countdown; "Complete set" button; tap = logger; Finish / Cancel par hat jaaye. Android ongoing notification (F34) jaisa hi. Mac + Xcode chahiye.
 2. ⬜ Android home-screen widget (Probid 18 Dec: "widgets wala ok"). Kya dikhe: abhi tay nahi.
 3. ⬜ Apple (iPhone) home-screen widget. Kya dikhe: abhi tay nahi.
+
+### AK. Food history + My Package (Probid 19 Dec, video + list)
+1. ✅ Food history din ka page: "Other food" me meal ke apne foods dobara nahi aate. Meal card me us meal ka sab kuch (plan ke foods asli portion ke saath, swap "in place of", meal me add kiya extra / off-plan). Other food = sirf Other time wale ya jo kisi meal ke naam me nahi.
+2. ✅ Food history list: jis din plan tha par log nahi kiya wo din bhi dikhta hai, sirf "Nothing logged" (koi count, kcal, bar nahi). Kcal / protein sirf jis din khana log hua. Khatam ho chuke plan ke din bhi (us din ka plan, us weekday ke meals, us plan ka target). Plan khatam hone ke baad ke khali din nahi dikhte.
+3. ✅ Home: plan assign hai par baad me start hoga to "Plan not assigned yet" nahi, "Your plan starts <date>" (workout card + Food card). Package chal raha ho par workout plan khatam ho gaya ho tab bhi agla start dikhe.
+4. ✅ My Package naya page (More → My package, /package): Current / Upcoming / Past (Show more); package tap = detail (Workout, Meal plan, Supplements, Habits, plan changes); Workout = week chips, har din ke exercises, Done / Missed, us week me kya badla (pichhle week se); Meal = meals + portion + kcal, coach ne us week kya badla. Probid ka OK 19 Dec (D-124).
+5. ✅ Admin / coach: client profile → Package me current, past aur upcoming package ke "Week by week" (drawer me wahi page jo client dekhta hai).
+6. ✅ Upcoming package ka workout + meal plan client start se pehle dekh sakta hai (log nahi). Probid: koi switch nahi, hamesha dikhe (pehle bana "Show to client before start" switch hata diya).
+7. ✅ Train / Food page par bhi "Your plan starts <date>" + "<package> is assigned. Your workouts / meals show here from <day>."
+8. ✅ Probid: plan / package complete, expire ya end, kuch bhi ho, My package → Past me hamesha dikhta hai (plans week by week ke saath).
+9. ✅ Probid (19 Dec): package / plan khatam, stop ya expire ho to daily / weekly check-in band. Ab check-in sirf jab plan chal raha ho; coach ne switch ON kiya ho tab bhi. "What <client> sees" me likha hai kab start hoga ("Starts with her plan on Mon 8 Feb").
+10. ✅ Sawal ka jawab: naya package hamesha Monday se start hota hai (D-101), 21 Dec (Monday) wala tab se Train / Food me.
+11. ✅ Package workout: har exercise tap = exercise page (About / History / Charts / Records); done din par "What you did" (har exercise ke sets, kg × reps).
+12. ✅ Week chips: kata hua chip nahi; pichhla week poora dikhta hai, tap kiya chip beech me aata hai.
+13. ✅ Admin client profile → Package: Up next / Past packages ke cards ache (icon, plans) + ek "View package" button → drawer: Workout · Meal plan · Check-ins (us package ke weekly / daily check-ins, tap = jawab).
+14. ✅ Home no plan: "No current plan" (kuch assign nahi) ya "Your plan starts from <date>" + My package button; package naam / "Assigned by" nahi. Train / Food bhi "Your plan starts from".
+15. ✅ Food history: upar calories / protein bina card / box ke.
+16. ✅ Package workout: accordion smooth, title ke neeche sirf "3 months (13 weeks)", "Same as week" / "No change" lines nahi, rest day note saaf ("On this rest day"), done din par har exercise ke neeche kiye sets (ek list), neeche ek "Full workout · 55 min · 16 sets" line; plan me nahi tha to "Added".
+17. ✅ Probid 20 Dec: done din ki exercise list congested thi: ab har exercise number + naam + plan line + note alag line, sets alag green chips me, beech me line.
 
 ## Rollback ka asar
 28 Oct ko `working` ko `develop` (`4ccacdd`) par wapas kiya gaya. D-61 … D-79 ka kaam (logger D-75, rest D-79, activity detail D-69, invite links D-70, meal-plan totals D-71, form config D-68, Progress weeks D-74, dark theme D-78, ...) sirf `/mnt/project-files/backup-oct28/working-before-rollback-d059df1.bundle` me hai. Jo items upar ⬜ hain par pehle bane the, unhe bundle se wapas laya ja sakta hai (Probid ki haan par).

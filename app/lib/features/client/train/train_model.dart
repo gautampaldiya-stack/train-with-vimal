@@ -139,6 +139,13 @@ class TrainData {
   final DateTime date;
   final int? week, weeks;
   final String program;
+
+  /// No plan yet but one is assigned for later (AK 7): "Your plan starts Mon, 21 Dec".
+  ({String name, DateTime starts})? get planStarts {
+    final p = (json['plan_starts'] as Map?);
+    final d = p == null ? null : DateTime.tryParse('${p['start_date']}');
+    return d == null ? null : (name: '${p!['name']}', starts: d);
+  }
   final List<TrainDay> strip;
   final Map<String, dynamic>? day;
   final List<TrainEx> exercises;

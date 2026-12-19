@@ -415,7 +415,7 @@ class _ClientMoreScreenState extends State<ClientMoreScreen> {
                 : '${pk['name']} · week ${pk['week']} of ${pk['weeks']} · ${pk['days_left']} days left',
         pill: '${pk?['status']}' == 'ending_soon' ? 'Ending soon' : null,
         pillTone: ChTone.amber,
-        onTap: () => context.go('/more/profile'),
+        onTap: () => context.go('/package'),
       ),
       MoMenuRow(
         icon: AppIcons.target,

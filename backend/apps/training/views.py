@@ -799,7 +799,7 @@ class MyTrainView(APIView):
     def get(self, request):
         from django.utils.dateparse import parse_date
 
-        from apps.activity.dashboard import _day_minutes, _person
+        from apps.activity.dashboard import _day_minutes, _person, plan_starts
         from apps.checkins.models import WeightLog
         from apps.scheduling.models import Session
 
@@ -869,6 +869,8 @@ class MyTrainView(APIView):
             "week": week,
             "weeks": pa.effective_program.weeks if pa else None,
             "program": pa.effective_program.name if pa else None,
+            # no plan yet but one is assigned for later: "Your plan starts Mon 21 Dec" (AK 7)
+            "plan_starts": None if pa else plan_starts(u, timezone.localdate(), "workout"),
             "strip": strip,
             "day": {"id": pd.id, "name": pd.title if rows or not pd.is_rest else "", "is_rest": pd.is_rest,
                     "note": pd.rest_note,

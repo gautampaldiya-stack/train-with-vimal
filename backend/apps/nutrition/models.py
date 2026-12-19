@@ -315,3 +315,20 @@ class FoodImportJob(TimeStampedModel):
     rows = models.JSONField(default=list)
     summary = models.JSONField(default=dict)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+
+
+class MealPlanWeek(models.Model):
+    """What a client's meal plan was in one week of it (Probid 19 Dec 2026: My package shows, week by week, what
+    the coach changed). [before] = the plan when the week began (the nightly roll, the first time it sees the week),
+    [data] = the plan after the coach's last change that week. Week 1 starts on the assignment's start date.
+    before = null: the week's start was not recorded (the change came before the first nightly roll)."""
+
+    assignment = models.ForeignKey(MealPlanAssignment, on_delete=models.CASCADE, related_name="weeks")
+    week = models.PositiveSmallIntegerField()
+    before = models.JSONField(null=True, blank=True)
+    data = models.JSONField(default=dict)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["week"]
+        constraints = [models.UniqueConstraint(fields=["assignment", "week"], name="uniq_meal_plan_week")]

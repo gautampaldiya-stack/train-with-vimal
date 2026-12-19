@@ -2,7 +2,8 @@
 
 The coach turns them on or off per client in the client profile. A new client starts with both check-ins off
 (Probid 11 Dec 2026, set in `clients.services.create_client`), and with no water card. Clients from before that can
-still have None = follow the plan: on once the client has a workout or meal plan, off before that (K68). Water is the
+still have None = follow the plan: on once the client has a workout or meal plan, off before that (K68). On or
+follow-the-plan, a check-in goes only while a plan runs: it stops when the package ends (Probid 19 Dec 2026). Water is the
 water habit: on assigns the gym's water habit, off ends it.
 """
 from django.utils import timezone
@@ -17,9 +18,28 @@ def has_plan(client):
 
 
 def _on(client, field):
+    """A check-in goes to the client only while a plan runs (Probid 19 Dec 2026: when the package ends, stops or
+    expires, check-ins stop too, also when the coach had turned them on). Off = never; on / follow the plan = while
+    a workout or meal plan is active."""
     cp = getattr(client, "client_profile", None)
     v = getattr(cp, field, None) if cp else None
-    return has_plan(client) if v is None else bool(v)
+    return v is not False and has_plan(client)
+
+
+def plan_starts_on(client):
+    """The day the next plan starts when none runs now (the next package, else an up-next workout or meal plan)."""
+    from apps.nutrition.models import MealPlanAssignment
+    from apps.packages.services import next_package
+    from apps.training.models import AssignmentStatus, ProgramAssignment
+
+    today = timezone.localdate()
+    p = next_package(client, today)
+    days = [p.start_date] if p else []
+    days += list(ProgramAssignment.objects.filter(client=client, status=AssignmentStatus.UP_NEXT, start_date__gt=today)
+                 .values_list("start_date", flat=True)[:1])
+    days += list(MealPlanAssignment.objects.filter(client=client, status="up_next", start_date__gt=today)
+                 .values_list("start_date", flat=True)[:1])
+    return min(days) if days else None
 
 
 def daily_on(client):
@@ -45,14 +65,23 @@ def water_ml(client):
     return water_goal(water_habit(client, timezone.localdate()), (mp.custom_plan or mp.plan) if mp else None)
 
 
+def _shown(client, v):
+    return has_plan(client) if v is None else bool(v)
+
+
 def state(client):
     """For the client profile: each toggle's value and whether the coach set it or it follows the plan."""
     cp = client.client_profile
     return {
         "water_ml": water_ml(client),
-        "daily_checkin": daily_on(client), "daily_checkin_auto": cp.daily_checkin is None,
-        "weekly_checkin": weekly_on(client), "weekly_checkin_auto": cp.weekly_checkin is None,
+        # the switch: the coach's pick (on stays on between packages and waits for the next plan)
+        "daily_checkin": _shown(client, cp.daily_checkin), "daily_checkin_auto": cp.daily_checkin is None,
+        "weekly_checkin": _shown(client, cp.weekly_checkin), "weekly_checkin_auto": cp.weekly_checkin is None,
         "water": water_on(client), "has_plan": has_plan(client),
+        # no plan runs: the check-ins wait for this day (the next package / plan start), null = nothing assigned
+        "starts_on": None if has_plan(client) else plan_starts_on(client),
+        # the coach's own pick: true / false, null = follow the plan
+        "daily_checkin_set": cp.daily_checkin, "weekly_checkin_set": cp.weekly_checkin,
     }
 
 

@@ -30,12 +30,13 @@ def test_no_plan_no_check_in_cards(admin):
     assert not toggles.has_plan(u)
     assert client_daily_form(u) is None and client_weekly_form(u) is None
     assert checkin_today(u, timezone.localdate()) is None or checkin_today(u, timezone.localdate())["form"] is None
-    # the coach turns them on before any plan
+    # the coach turns them on before any plan: they wait for the plan (Probid 19 Dec 2026: check-ins only while a
+    # plan runs, they stop when the package ends)
     r = admin.patch(f"/api/v1/clients/{u.id}/", {"daily_checkin": True, "weekly_checkin": True}, format="json")
     assert r.status_code == 200, r.content
     assert r.json()["toggles"]["daily_checkin"] is True and r.json()["toggles"]["daily_checkin_auto"] is False
     u = fresh(u)
-    assert client_daily_form(u) is not None and client_weekly_form(u) is not None
+    assert client_daily_form(u) is None and client_weekly_form(u) is None
 
 
 def test_a_client_with_a_plan_can_be_switched_off_and_back_to_auto(admin):
