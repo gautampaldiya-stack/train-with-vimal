@@ -1111,7 +1111,12 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
           Expanded(child: Text(label.toUpperCase(), style: AppText.s(11.5, W.w8, color: AppColors.text2, ls: .575))),
           if (!day.noPlan) Text(dayShort(day.date), style: AppText.s(12.5, W.w7, color: AppColors.muted)), // no date with no plan (Probid 10 Dec)
         ]),
-        Text(day.noPlan ? 'Plan not assigned yet' : (day.rest ? 'Rest and recover' : day.name), style: AppText.s(22, W.w8, ls: -0.22)),
+        Text(
+            day.noPlan
+                // a plan is assigned but starts later: say when, never "not assigned" (Probid 19 Dec)
+                ? (d.packageStarts == null ? 'No current plan' : 'Your plan starts from ${dayShort(d.packageStarts!.starts)}')
+                : (day.rest ? 'Rest and recover' : day.name),
+            style: AppText.s(22, W.w8, ls: -0.22)),
         Wrap(spacing: 6, runSpacing: 6, children: [
           for (final t in tags)
             Container(
@@ -1199,29 +1204,14 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
       ));
     }
     if (day.noPlan) {
-      // when the plan starts, said nicely: a round calendar, the day in bold, the package under it; no grey box
-      final ps = d.packageStarts;
-      body.add(Padding(
-        padding: const EdgeInsets.only(top: 12, bottom: 2),
-        child: Row(spacing: 12, children: [
-          Container(
-            width: 40,
-            height: 40,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: AppColors.accentSoft, shape: BoxShape.circle),
-            child: AppIcon(AppIcons.calendarAlt, size: 19, color: AppColors.accentText),
-          ),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
-              Text(ps == null ? 'Your plan is on its way' : 'Starts ${dayShort(ps.starts)}', style: AppText.s(15, W.w7)),
-              Text(
-                ps == null ? '${d.coachFirst} has not assigned your workout plan yet. It shows up here as soon as it is ready.' : 'Your plan begins with ${ps.name}.',
-                style: AppText.s(13, W.w5, color: AppColors.muted, h: 1.4),
-              ),
-            ]),
-          ),
-        ]),
-      ));
+      // Probid 19 Dec: no extra words (no package name, no "Assigned by"); the title says when, the button opens
+      // My package. With nothing assigned the title alone ("No current plan").
+      if (d.packageStarts != null) {
+        body.add(Padding(
+          padding: const EdgeInsets.only(top: 12, bottom: 2),
+          child: CaButton('My package', kind: CaBtnKind.out, expand: true, icon: AppIcons.archive, onPressed: () => context.go('/package')),
+        ));
+      }
     } else if (day.rest) {
       body.add(Padding(
         padding: const EdgeInsets.only(top: 10),
@@ -1297,7 +1287,9 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
       ChHead(
         lead: const ChIcon(AppIcons.food, tone: ChTone.green),
         title: 'Food',
-        sub: hasPlan ? '${inNum(t[0])} kcal plan${d.goal.isEmpty ? '' : ' · ${d.goal}'}' : 'No meal plan yet',
+        sub: hasPlan
+            ? '${inNum(t[0])} kcal plan${d.goal.isEmpty ? '' : ' · ${d.goal}'}'
+            : (d.packageStarts == null ? 'No meal plan yet' : 'Your plan starts from ${dayShort(d.packageStarts!.starts)}'),
         action: chSm('See all', () => context.go('/food')),
       ),
       Row(spacing: 16, children: [

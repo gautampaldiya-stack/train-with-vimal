@@ -33,6 +33,7 @@ import '../features/auth/verify_email_screen.dart';
 import '../features/auth/setup/checklist_screen.dart';
 import '../features/auth/setup/done_screen.dart';
 import '../features/auth/setup/setup_screen.dart';
+import '../features/client/package/package_pages.dart';
 import '../features/client/checkins/checkins_form.dart';
 import '../features/client/checkins/checkins_history.dart';
 import '../features/client/checkins/checkins_screen.dart';
@@ -170,6 +171,10 @@ final Map<String, Widget Function(GoRouterState)> screens = {
       ),
   '/library': (_) => const ClientLibraryScreen(),
   '/library/:id': (st) => ClientLibraryScreen(key: ValueKey(st.uri.toString()), id: st.pathParameters['id']),
+  // My package: its own pages (Probid 19 Dec): current / upcoming / past, a package, its plans week by week
+  '/package': (_) => const MyPackageScreen(),
+  '/package/:id': (st) => PackageDetailScreen(key: ValueKey(st.uri.toString()), id: st.pathParameters['id']!),
+  '/package/:id/:sub': (st) => PackagePlanScreen(key: ValueKey(st.uri.toString()), id: st.pathParameters['id']!, kind: st.pathParameters['sub']!),
   '/more': (_) => const ClientMoreScreen(),
   '/more/:id': (st) => st.pathParameters['id'] == 'about'
       ? const ClientAboutScreen()
@@ -423,7 +428,9 @@ bool _phoneWide() {
 
 Widget _screen(String key, GoRouterState st) {
   final map = switch (Services.session.me?.role) { Role.trainer => trainerScreens, Role.admin => adminScreens, _ => screens };
-  return map[key]?.call(st) ?? _Holding(key);
+  // three-part paths with a changing middle part (`/package/<id>/workout`) are registered as `/<section>/:id/:sub`
+  final any = st.pathParameters['sub'] != null ? map['/${st.pathParameters['section']}/:id/:sub'] : null;
+  return map[key]?.call(st) ?? any?.call(st) ?? _Holding(key);
 }
 
 class _Holding extends StatelessWidget {

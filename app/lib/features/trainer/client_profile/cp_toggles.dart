@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../../app/services.dart';
 import '../../../core/api/api_error.dart';
@@ -49,9 +50,16 @@ class _CpTogglesState extends State<CpToggles> {
   String _sub(String key) {
     if (key == 'water') return t['water'] == true ? 'Water card and reminder on · ${_litres(t['water_ml'])} a day' : 'No water card';
     final on = t[key] == true;
+    final set = t['${key}_set'];
+    // check-ins go only while a plan runs (Probid 19 Dec): they start with the plan and stop when the package ends
+    final starts = DateTime.tryParse('${t['starts_on'] ?? ''}');
+    if (set == false) return 'Off · turn it on when ${c.first} should see it';
+    if (t['has_plan'] != true) {
+      return starts == null ? 'Starts when a plan is assigned' : 'Starts with ${pronoun(c)} plan on ${DateFormat('EEE d MMM').format(starts)}';
+    }
     // a client from before 11 Dec 2026 can still follow the plan; a new client starts off
-    if (t['${key}_auto'] != false) return t['has_plan'] == true ? 'On with ${pronoun(c)} plan' : 'Off until a plan is assigned';
-    return on ? 'On · ${c.first} sees it' : 'Off · turn it on when ${c.first} should see it';
+    if (t['${key}_auto'] != false) return 'On with ${pronoun(c)} plan · stops when the package ends';
+    return on ? 'On · ${c.first} sees it · stops when the package ends' : 'Off · turn it on when ${c.first} should see it';
   }
 
   static String _litres(Object? ml) {

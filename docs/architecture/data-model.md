@@ -1176,6 +1176,20 @@ Constraints: uniq_water_day
 
 ## packages
 
+### MealPlanWeek
+
+What a meal plan assignment looked like each week (D-124), so My package can show what the coach changed that week.
+
+| Field | Type | Notes |
+|---|---|---|
+| `assignment` | ForeignKey | → MealPlanAssignment (`weeks`) |
+| `week` | PositiveSmallIntegerField | week of the assignment (1 = its first 7 days); unique with assignment |
+| `before` | JSONField | the plan at the start of that week; null if first seen after a change |
+| `data` | JSONField | the plan now / at the end of that week (meals, times, options, foods, amounts, kcal) |
+| `updated_at` | DateTimeField | |
+
+Written by the nightly `roll_plans` and after every meal plan save (reflect flush).
+
 ### ClientPackage
 
 One package for one client (D-97): the plans it bundles, its length, dates and payment record.

@@ -425,13 +425,39 @@ def progress_summary(client):
 
 
 def _package_starts(client, today):
-    """No package runs yet but one is waiting: Home's "Your plan starts on …" note (D-97)."""
+    """No plan runs today but one is waiting: Home's "Your plan starts on …" (D-97). Also when a package is still
+    on but its workout plan has ended (Probid 19 Dec: never "Plan not assigned yet" when a plan is assigned)."""
+    from apps.clients.metrics import active_program
     from apps.packages.services import current_package, next_package
+    from apps.training.models import AssignmentStatus, ProgramAssignment
 
-    if current_package(client, today):
+    if current_package(client, today) and active_program(client, today):
         return None
     p = next_package(client, today)
-    return {"name": p.name, "start_date": p.start_date, "weeks": p.weeks} if p else None
+    if p:
+        return {"name": p.name, "start_date": p.start_date, "weeks": p.weeks}
+    a = (ProgramAssignment.objects.filter(client=client, status=AssignmentStatus.UP_NEXT, start_date__gt=today)
+         .select_related("program").order_by("start_date").first())
+    return {"name": a.program.name, "start_date": a.start_date, "weeks": a.program.weeks} if a else None
+
+
+def plan_starts(client, today, kind):
+    """Train / Food with no plan today (Probid 19 Dec, AK 7): the next package, else the next up-next workout
+    ([kind] "workout") or meal plan ("meal") → {name, start_date, weeks}; None when nothing is waiting."""
+    from apps.nutrition.models import MealPlanAssignment
+    from apps.packages.services import next_package
+    from apps.training.models import AssignmentStatus, ProgramAssignment
+
+    p = next_package(client, today)
+    if p:
+        return {"name": p.name, "start_date": p.start_date, "weeks": p.weeks}
+    if kind == "workout":
+        a = (ProgramAssignment.objects.filter(client=client, status=AssignmentStatus.UP_NEXT, start_date__gt=today)
+             .select_related("program").order_by("start_date").first())
+        return {"name": a.program.name, "start_date": a.start_date, "weeks": a.program.weeks} if a else None
+    m = (MealPlanAssignment.objects.filter(client=client, status="up_next", start_date__gt=today)
+         .select_related("plan").order_by("start_date").first())
+    return {"name": m.plan.name, "start_date": m.start_date, "weeks": None} if m else None
 
 
 class HomeLayoutView(APIView):

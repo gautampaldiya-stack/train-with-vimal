@@ -116,7 +116,20 @@ class ClientPackageView(APIView):
 
 
 class ClientPackageActionView(ClientPackageView):
-    """POST …/schedule/ (Draft → Scheduled) and …/end/ (end a running package today)."""
+    """POST …/schedule/ (Draft → Scheduled) and …/end/ (end a running package today).
+    GET …/detail/, …/workout/, …/meals/: the same pages the client sees in My package (Probid 19 Dec), for any
+    package of the client (past, running, scheduled or draft)."""
+
+    def get(self, request, client_pk, pk, what):
+        from django.http import Http404
+
+        from . import detail
+
+        views = {"detail": detail.package_detail, "workout": detail.workout_view, "meals": detail.meals_view}
+        if what not in views:
+            raise Http404
+        _, cpk = self._get(request, client_pk, pk)
+        return Response(views[what](cpk, for_client=False))
 
     def post(self, request, client_pk, pk, what):
         from django.http import Http404
@@ -140,8 +153,11 @@ def client_package_page(client, today=None):
     today = today or timezone.localdate()
     cur, nxt = services.current_package(client, today), services.next_package(client, today)
     row = lambda p: p and {k: v for k, v in ClientPackageSerializer(p).data.items() if k in CLIENT_KEYS}  # noqa: E731
-    past = ClientPackage.objects.filter(client=client, state=ClientPackage.State.ENDED).order_by("-end_date")[:10]
-    return {"current": row(cur), "next": row(nxt), "history": [row(p) for p in past]}
+    past = ClientPackage.objects.filter(client=client, state=ClientPackage.State.ENDED).order_by("-end_date")
+    upcoming = (ClientPackage.objects.filter(client=client, state=ClientPackage.State.ON, start_date__gt=today)
+                .order_by("start_date"))
+    return {"current": row(cur), "next": row(nxt), "upcoming": [row(p) for p in upcoming[:10]],
+            "history": [row(p) for p in past[:10]], "history_count": past.count()}
 
 
 class MyPackageView(APIView):
@@ -152,3 +168,38 @@ class MyPackageView(APIView):
 
     def get(self, request):
         return Response(client_package_page(request.user))
+
+
+class MyPastPackagesView(APIView):
+    """My package → Past: every finished package, 10 at a time (`?offset=`)."""
+
+    permission_classes = [IsClient]
+
+    def get(self, request):
+        try:
+            offset = max(0, int(request.query_params.get("offset", 0)))
+        except ValueError:
+            offset = 0
+        qs = ClientPackage.objects.filter(client=request.user, state=ClientPackage.State.ENDED).order_by("-end_date")
+        rows = [{k: v for k, v in ClientPackageSerializer(p).data.items() if k in CLIENT_KEYS}
+                for p in qs[offset:offset + 10]]
+        return Response({"count": qs.count(), "offset": offset, "results": rows})
+
+
+class MyPackageDetailView(APIView):
+    """My package → one package (`me/package/<id>/`) and its plans (`…/workout/`, `…/meals/`): the client's own,
+    never a draft; a scheduled one's plans too (look only, Probid 19 Dec)."""
+
+    permission_classes = [IsClient]
+
+    def get(self, request, pk, what="detail"):
+        from django.http import Http404
+
+        from . import detail
+
+        views = {"detail": detail.package_detail, "workout": detail.workout_view, "meals": detail.meals_view}
+        if what not in views:
+            raise Http404
+        cpk = get_object_or_404(ClientPackage.objects.exclude(state=ClientPackage.State.DRAFT), pk=pk,
+                                client=request.user)
+        return Response(views[what](cpk, for_client=True))

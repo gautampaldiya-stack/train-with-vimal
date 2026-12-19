@@ -416,8 +416,10 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
             )),
       );
 
-  void _back() => context.go(widget.from == 'progress' ? '/progress/history' : '/train/history');
-  String get _backTip => widget.from == 'progress' ? 'All history' : 'Workout history';
+  // opened from My package (Probid 19 Dec): back goes to that plan page
+  bool get _fromPackage => (widget.from ?? '').startsWith('/package');
+  void _back() => context.go(_fromPackage ? widget.from! : (widget.from == 'progress' ? '/progress/history' : '/train/history'));
+  String get _backTip => _fromPackage ? 'My package' : (widget.from == 'progress' ? 'All history' : 'Workout history');
 
   @override
   Widget build(BuildContext context) {
@@ -642,8 +644,12 @@ class HistStat {
 /// The stats on top of a history page (Probid 19 Nov: not plain, not loud): one white card, each stat with a small
 /// coloured icon, the number, its label and, when it has a target, a thin bar in the same colour.
 class HistStats extends StatelessWidget {
-  const HistStats(this.stats, {super.key});
+  const HistStats(this.stats, {super.key, this.plain = false});
   final List<HistStat> stats;
+
+  /// No card around it (Food history, Probid 19 Dec: "card type na ho, box type na ho"): the stats sit on the page
+  /// side by side, each a coloured label, a big number and a thin bar; a hairline under them ends the block.
+  final bool plain;
 
   @override
   Widget build(BuildContext context) {
@@ -701,6 +707,36 @@ class HistStats extends StatelessWidget {
             ),
           if (s.of != null) Text(s.of!, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12, W.w5, color: AppColors.muted)),
         ]);
+    if (plain) {
+      Widget flat(HistStat s) => Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4, children: [
+            Row(spacing: 6, children: [
+              AppIcon(s.icon, size: 14, color: s.fg),
+              Flexible(child: Text(s.label.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(11, W.w7, color: s.fg, ls: .5))),
+            ]),
+            Text.rich(
+              TextSpan(children: [
+                TextSpan(text: s.value, style: AppText.s(28, W.w8, ls: -0.6, tabular: true, color: AppColors.text)),
+                if (s.unit.isNotEmpty) TextSpan(text: ' ${s.unit}', style: AppText.s(13, W.w6, color: AppColors.muted)),
+              ]),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            if (s.progress != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(3),
+                  child: LinearProgressIndicator(value: s.progress!.clamp(0.0, 1.0), minHeight: 4, backgroundColor: AppColors.barTrack, color: s.fg),
+                ),
+              ),
+            if (s.of != null) Text(s.of!, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12, W.w5, color: AppColors.muted)),
+          ]);
+      return Container(
+        padding: const EdgeInsets.fromLTRB(2, 4, 2, 18),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 28, children: [for (final s in stats) Expanded(child: flat(s))]),
+      );
+    }
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
       decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.line)),

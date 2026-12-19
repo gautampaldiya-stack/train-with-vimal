@@ -14,7 +14,7 @@ import '../../../core/widgets/skeleton.dart';
 import '../../../core/widgets/hover.dart';
 import '../../../core/widgets/overlays.dart';
 import '../../../core/widgets/responsive.dart';
-import '../home/home_model.dart' show clock;
+import '../home/home_model.dart' show clock, dayShort;
 import '../home/home_parts.dart';
 import 'exercise_details.dart' show showExerciseDetails;
 import 'train_model.dart';
@@ -356,7 +356,7 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
           ),
         );
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
-      ghost(1, 130, text: 'No plan is assigned to you yet'),
+      ghost(1, 130, text: d.planStarts == null ? 'No plan is assigned to you yet' : 'Your plan starts from ${dayShort(d.planStarts!.starts)}'),
       ExcludeSemantics(child: ghost(.8, 110)),
       ExcludeSemantics(child: ghost(.55, 140)),
       ExcludeSemantics(child: ghost(.3, 100)),
@@ -397,10 +397,10 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
           decoration: BoxDecoration(color: AppColors.accentSoft, shape: BoxShape.circle),
           child: AppIcon(AppIcons.dumbbell, size: 21, color: AppColors.accentText),
         ),
-        Text('No workout plan yet', textAlign: TextAlign.center, style: AppText.s(16, W.w8)),
+        Text(d.planStarts == null ? 'No workout plan yet' : 'Your plan starts from ${dayShort(d.planStarts!.starts)}', textAlign: TextAlign.center, style: AppText.s(16, W.w8)),
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 300),
-          child: Text('$coach has not given you a workout plan. Your workouts will show here as soon as it is ready.',
+          child: Text(d.planStarts == null ? '$coach has not given you a workout plan. Your workouts will show here as soon as it is ready.' : 'Your workouts show here from that day.',
               textAlign: TextAlign.center, style: AppText.s(13, W.w5, color: AppColors.muted, h: 1.4)),
         ),
       ]),

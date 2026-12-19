@@ -14,8 +14,13 @@ import '../../../core/widgets/input.dart';
 import '../../../core/widgets/overlays.dart';
 import '../../../core/widgets/responsive.dart';
 import '../../../core/widgets/select.dart';
+import '../../../core/widgets/tabs.dart';
+import '../../client/package/package_pages.dart' show PackagePlanView;
 import '../me/me_common.dart' show meField;
 import 'cp_common.dart';
+import 'cp_logs.dart' show cpWeeklyLine;
+import 'cp_logs_detail.dart' show openCpLog;
+import 'cp_logs_parts.dart' show cpOne, cpNum;
 import 'cp_model.dart';
 
 /// Client profile → Package (tracker N, D-97; Probid 1 Dec: no library page, the package is built right here like
@@ -140,7 +145,8 @@ class _CpPackagePanelState extends State<CpPackagePanel> {
               action: next.isEmpty ? AppButton.primary('New package', icon: AppIcons.plus, onPressed: () => widget.onBuild(null)) : null),
         )
       else
-        _Current(cur, first: c.first, onEdit: () => widget.onBuild(cur), onEnd: () => _end(cur)),
+        _Current(cur, first: c.first, onEdit: () => widget.onBuild(cur), onEnd: () => _end(cur),
+            onView: (kind) => showPackageView(context, c, cur, tab: kind)),
       CpColumns(
         leftFlex: 7,
         rightFlex: 5,
@@ -155,7 +161,7 @@ class _CpPackagePanelState extends State<CpPackagePanel> {
                 Text(cur == null ? 'Nothing next.' : 'No next package yet. Make one now and keep it as a draft; schedule it in the last 15 days.',
                     style: AppText.s(13, W.w5, color: AppColors.muted)),
               for (final p in next)
-                _Row(p, onTap: () => widget.onBuild(p), actions: [
+                _Row(p, onView: () => showPackageView(context, c, p), onTap: () => widget.onBuild(p), actions: [
                   AppButton('Edit', size: BtnSize.sm, onPressed: () => widget.onBuild(p)),
                   AppIconButton(AppIcons.trash, tooltip: 'Remove package', small: true, ghost: true, onPressed: () => _remove(p)),
                 ]),
@@ -178,7 +184,7 @@ class _CpPackagePanelState extends State<CpPackagePanel> {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
             child: hist.isEmpty
                 ? Text('None yet.', style: AppText.s(13, W.w5, color: AppColors.muted))
-                : Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [for (final p in hist.take(6)) _Row(p, onTap: () => widget.onBuild(p))]),
+                : Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [for (final p in hist.take(6)) _Row(p, onView: () => showPackageView(context, c, p), onTap: () => widget.onBuild(p))]),
           ),
         ],
       ),
@@ -189,10 +195,13 @@ class _CpPackagePanelState extends State<CpPackagePanel> {
 /// The running package: name + status, service type · week N of M, a progress bar of the days, dates, days left,
 /// what it gives, price and amount paid.
 class _Current extends StatelessWidget {
-  const _Current(this.p, {required this.first, required this.onEdit, required this.onEnd});
+  const _Current(this.p, {required this.first, required this.onEdit, required this.onEnd, required this.onView});
   final Map p;
   final String first;
   final VoidCallback onEdit, onEnd;
+
+  /// Workout / meal plan week by week, the same pages the client sees (Probid 19 Dec).
+  final void Function(String kind) onView;
 
   @override
   Widget build(BuildContext context) {
@@ -263,11 +272,12 @@ class _Current extends StatelessWidget {
           ]),
           Divider(height: 1, color: AppColors.line),
           Text('WHAT $first GETS'.toUpperCase(), style: AppText.s(11.5, W.w8, color: AppColors.muted, ls: .6)),
-          for (final (ic, l, v) in gives)
+          for (final (i, (ic, l, v)) in gives.indexed)
             Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
               AppIcon(ic, size: 15, color: AppColors.muted),
               SizedBox(width: 92, child: Text(l, style: AppText.s(13, W.w6, color: AppColors.text2))),
               Expanded(child: Text(v, style: AppText.s(13, W.w6, color: v == 'None' ? AppColors.muted : AppColors.text))),
+              if (i < 2 && v != 'None') AppButton('Week by week', kind: BtnKind.text, size: BtnSize.sm, onPressed: () => onView(i == 0 ? 'workout' : 'meals')),
             ]),
           if (pending != null) ...[
             Divider(height: 1, color: AppColors.line),
@@ -308,31 +318,62 @@ class _Current extends StatelessWidget {
   }
 }
 
+/// One package in Up next / Past packages (Probid 19 Dec: clearer cards): icon, name + status, weeks · dates · paid,
+/// the plans it gives (icon + name each), and a foot with "Week by week" for its workout / meal plan and its actions.
 class _Row extends StatelessWidget {
-  const _Row(this.p, {this.actions = const [], this.onTap});
+  const _Row(this.p, {this.actions = const [], this.onTap, this.onView});
   final Map p;
   final List<Widget> actions;
   final VoidCallback? onTap;
+
+  /// Opens the package drawer (Workout · Meal plan · Check-ins).
+  final VoidCallback? onView;
   @override
   Widget build(BuildContext context) {
     final (label, tone) = packageStatus('${p['status']}');
+    final st = '${p['status']}';
+    final past = !const {'active', 'ending_soon', 'scheduled', 'draft'}.contains(st);
+    final plans = (p['plans'] as Map?) ?? const {};
+    final w = (plans['workout'] as Map?)?['name'] as String?;
+    final m = (plans['meal'] as Map?)?['name'] as String?;
+    final sp = (plans['supplements'] as Map?)?['name'] as String?;
+    final habits = (plans['habits'] as List? ?? const []).length;
+    Widget give(AppIconData ic, String t) => Row(mainAxisSize: MainAxisSize.min, spacing: 5, children: [
+          AppIcon(ic, size: 13, color: AppColors.muted),
+          Flexible(child: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12.5, W.w5, color: AppColors.text2))),
+        ]);
+    final gives = [
+      if (w != null) give(AppIcons.dumbbell, w),
+      if (m != null) give(AppIcons.apple, m),
+      if (sp != null) give(AppIcons.pill, sp),
+      if (habits > 0) give(AppIcons.checkCircle, '$habits habit${habits == 1 ? '' : 's'}'),
+    ];
+    // one clear button (Probid 19 Dec: two "week by week" links were confusing): the package with its tabs
+    final views = [if (onView != null) AppButton('View package', size: BtnSize.sm, icon: AppIcons.eye, onPressed: onView)];
     return Hover(
       onTap: onTap,
       builder: (_, h, _) => Container(
-        padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-        decoration: BoxDecoration(color: h ? AppColors.sub : AppColors.card, border: Border.all(color: AppColors.line), borderRadius: AppRadius.all(10)),
-        child: Row(spacing: 10, children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
-              Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                Text('${p['name']}', style: AppText.s(14, W.w7)),
-                AppBadge(label, tone: tone, plain: true),
+        padding: const EdgeInsets.fromLTRB(14, 12, 10, 10),
+        decoration: BoxDecoration(color: h ? AppColors.outlineHover : AppColors.card, border: Border.all(color: h ? AppColors.line2 : AppColors.line), borderRadius: AppRadius.all(12)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
+            cpIcon(past ? AppIcons.archive : AppIcons.calendar,
+                bg: past ? AppColors.sub : AppColors.accentSoft, fg: past ? AppColors.text2 : AppColors.accentText, size: 36),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
+                Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  Text('${p['name']}', style: AppText.s(14.5, W.w7)),
+                  AppBadge(label, tone: tone, plain: true),
+                ]),
+                Text('${p['weeks']} weeks · ${_date(p['start_date'])} – ${_date(p['end_date'])}${moneyText(p['amount_paid']).isNotEmpty ? ' · paid ${moneyText(p['amount_paid'])}' : ''}',
+                    style: AppText.cap),
               ]),
-              Text('${p['weeks']} weeks · ${_date(p['start_date'])} – ${_date(p['end_date'])}${moneyText(p['amount_paid']).isNotEmpty ? ' · paid ${moneyText(p['amount_paid'])}' : ''}',
-                  style: AppText.cap),
-            ]),
-          ),
-          ...actions,
+            ),
+            ...actions,
+            if (actions.isEmpty && onTap != null) Padding(padding: const EdgeInsets.only(top: 10), child: AppIcon(AppIcons.chevronRight, size: 15, color: AppColors.chevron)),
+          ]),
+          if (gives.isNotEmpty) Padding(padding: const EdgeInsets.only(left: 48), child: Wrap(spacing: 14, runSpacing: 6, children: gives)),
+          if (views.isNotEmpty) Padding(padding: const EdgeInsets.only(left: 48), child: Row(children: views)),
         ]),
       ),
     );
@@ -386,6 +427,7 @@ class _PackageBuilderState extends State<PackageBuilder> {
   late Set<String> habits = {for (final h in ((wait['habit_ids'] ?? src?['habit_ids']) as List? ?? const [])) '$h'};
   late DateTime start = src?['start_date'] == null ? nextMonday(DateTime.now()) : DateTime.parse('${src!['start_date']}');
   late bool notify = src?['notify'] != false;
+
   late DateTime? paidOn = src?['paid_on'] == null ? null : DateTime.parse('${src!['paid_on']}');
   Map? opts, page;
   bool busy = false;
@@ -507,7 +549,7 @@ class _PackageBuilderState extends State<PackageBuilder> {
     final pl = (src?['plans'] as Map?) ?? const {};
     final w = pl['workout'] as Map?, m = pl['meal'] as Map?, s = pl['supplements'] as Map?;
     final h = [for (final x in (pl['habits'] as List? ?? const [])) '$x'];
-    Widget row(AppIconData ic, String label, String? value) => Row(spacing: 12, children: [
+    Widget row(AppIconData ic, String label, String? value, [String? kind]) => Row(spacing: 12, children: [
           cpIcon(ic, size: 32),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
@@ -515,11 +557,14 @@ class _PackageBuilderState extends State<PackageBuilder> {
               Text(value ?? 'None', style: AppText.s(13.5, W.w6, color: value == null ? AppColors.text2 : AppColors.text)),
             ]),
           ),
+          // what was in it, week by week, and what the client did (Probid 19 Dec)
+          if (kind != null && value != null)
+            AppButton('Week by week', kind: BtnKind.text, size: BtnSize.sm, onPressed: () => showPackageView(context, c, src!, tab: kind)),
         ]);
     final changes = [for (final x in (src?['changes'] as List? ?? const [])) x as Map];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [
-      row(AppIcons.dumbbell, 'Workout plan', w == null ? null : '${w['name']}${w['weeks'] == null ? '' : ' · ${w['weeks']} weeks'}'),
-      row(AppIcons.apple, 'Meal plan', m == null ? null : '${m['name']}'),
+      row(AppIcons.dumbbell, 'Workout plan', w == null ? null : '${w['name']}${w['weeks'] == null ? '' : ' · ${w['weeks']} weeks'}', 'workout'),
+      row(AppIcons.apple, 'Meal plan', m == null ? null : '${m['name']}', 'meals'),
       row(AppIcons.pill, 'Supplements', s == null ? null : '${s['name']}'),
       row(AppIcons.checkCircle, 'Habits', h.isEmpty ? null : h.join(', ')),
       // what changed while it ran (Probid 15 Dec: "ye changes the")
@@ -662,6 +707,12 @@ class _PackageBuilderState extends State<PackageBuilder> {
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       child: past ? _pastPlans() : Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
         if (err['plans'] != null) Text(err['plans']!, style: AppText.s(12.5, W.w6, color: AppColors.badText)),
+        // a scheduled / running package: what it gives week by week, as the client sees it (Probid 19 Dec)
+        if (editing && (src!['program'] != null || src!['meal_plan'] != null))
+          Align(
+            alignment: Alignment.centerLeft,
+            child: AppButton('View package', kind: BtnKind.outline, size: BtnSize.sm, icon: AppIcons.eye, onPressed: () => showPackageView(context, c, src!)),
+          ),
         pick('Workout plan', 'programs', program, (v) => program = v, 'No workout plan', AppIcons.dumbbell, 'Search workout plans'),
         if (!editing && progWeeks != null && weeks > progWeeks)
           Text('The plan has $progWeeks weeks; ${c.first} gets $weeks. The last ${weeks - progWeeks} are empty for you to fill in the Workout tab.',
@@ -900,3 +951,178 @@ class DateBox extends StatelessWidget {
         ),
       );
 }
+
+// ─────────────────────────────── one package in a drawer (staff)
+
+/// Staff: one package in a wide drawer (Probid 19 Dec): tabs Workout · Meal plan · Check-ins. Workout and meal plan
+/// are the client's own week-by-week pages; Check-ins lists the weekly / daily check-ins of the package's dates,
+/// each opening its answers (the same drawer as Logs).
+Future<void> showPackageView(BuildContext context, CpController c, Map p, {String tab = 'workout'}) => showAppDrawer(
+      context,
+      title: '${p['name']}',
+      sub: '${_date(p['start_date'])} – ${_date(p['end_date'])}',
+      wide: true,
+      builder: (_) => _PackageView(c: c, p: p, tab: tab),
+    );
+
+class _PackageView extends StatefulWidget {
+  const _PackageView({required this.c, required this.p, required this.tab});
+  final CpController c;
+  final Map p;
+  final String tab;
+  @override
+  State<_PackageView> createState() => _PackageViewState();
+}
+
+class _PackageViewState extends State<_PackageView> {
+  late String tab = widget.tab;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.p;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Align(
+        alignment: Alignment.centerLeft,
+        child: SegmentedTabs<String>(
+          items: const [TabItem('workout', 'Workout'), TabItem('meals', 'Meal plan'), TabItem('checkins', 'Check-ins')],
+          value: tab,
+          onChanged: (v) => setState(() => tab = v),
+        ),
+      ),
+      const SizedBox(height: 16),
+      if (tab == 'checkins')
+        _PackageCheckins(c: widget.c, p: p)
+      else
+        PackagePlanView(
+          key: ValueKey(tab),
+          base: 'clients/${widget.c.id}/packages/${p['id']}/',
+          kind: tab,
+          page: (_, _, children) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+        ),
+    ]);
+  }
+}
+
+class _PackageCheckins extends StatefulWidget {
+  const _PackageCheckins({required this.c, required this.p});
+  final CpController c;
+  final Map p;
+  @override
+  State<_PackageCheckins> createState() => _PackageCheckinsState();
+}
+
+class _PackageCheckinsState extends State<_PackageCheckins> {
+  String kind = 'weekly';
+  List<Map> rows = [];
+  int count = 0, page = 1;
+  bool loading = true;
+  String? error;
+
+  DateTime get _start => DateTime.parse('${widget.p['start_date']}');
+  DateTime get _end {
+    final e = DateTime.parse('${widget.p['end_date']}');
+    final t = DateUtils.dateOnly(DateTime.now());
+    return e.isAfter(t) ? t : e;
+  }
+
+  bool get _notStarted => _start.isAfter(DateUtils.dateOnly(DateTime.now()));
+
+  @override
+  void initState() {
+    super.initState();
+    if (!_notStarted) _load();
+  }
+
+  Future<void> _load({bool more = false}) async {
+    final f = DateFormat('yyyy-MM-dd');
+    setState(() => (loading = true, error = null));
+    try {
+      final j = await Services.api.get<Map>('clients/${widget.c.id}/checkins/', query: {
+        'kind': kind,
+        'range': 'custom',
+        'from': f.format(_start),
+        'to': f.format(_end),
+        'page': more ? page + 1 : 1,
+        'page_size': 50,
+      });
+      if (!mounted) return;
+      setState(() {
+        final got = [for (final r in (j['results'] as List? ?? const [])) r as Map];
+        rows = more ? [...rows, ...got] : got;
+        page = more ? page + 1 : 1;
+        count = (j['count'] as num?)?.toInt() ?? rows.length;
+        loading = false;
+      });
+    } on ApiError catch (e) {
+      if (mounted) setState(() => (error = e.message, loading = false));
+    }
+  }
+
+  void _open(int i) => openCpLog(context, widget.c, slot: kind, rows: rows, index: i, onChanged: _load);
+
+  String _dailyLine(Map r) => [
+        if (r['sleep'] != null) 'Sleep ${cpOne(r['sleep'] as num)} h',
+        if ('${r['energy'] ?? ''}'.isNotEmpty) 'Energy ${r['energy']}',
+        if ('${r['mood'] ?? ''}'.isNotEmpty) 'Mood ${r['mood']}',
+        if (r['steps'] != null) '${cpNum(r['steps'] as num)} steps',
+      ].join(' · ');
+
+  @override
+  Widget build(BuildContext context) {
+    final first = widget.c.first;
+    if (_notStarted) {
+      return EmptyState('Not started yet', icon: AppIcons.clipboard, sub: 'Check-ins $first sends during this package show here from ${_date(widget.p['start_date'])}.');
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
+      Row(children: [
+        SegmentedTabs<String>(
+          items: const [TabItem('weekly', 'Weekly'), TabItem('daily', 'Daily')],
+          value: kind,
+          onChanged: (v) {
+            kind = v;
+            _load();
+          },
+        ),
+        const Spacer(),
+        if (!loading && error == null) Text('${rows.where((r) => r['id'] != null).length} sent', style: AppText.s(12.5, W.w6, color: AppColors.muted)),
+      ]),
+      if (loading && rows.isEmpty)
+        const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator(strokeWidth: 2.4)))
+      else if (error != null)
+        EmptyState('Could not load the check-ins', icon: AppIcons.alert, sub: error, action: AppButton('Try again', onPressed: _load))
+      else if (rows.isEmpty)
+        EmptyState('No check-ins', icon: AppIcons.clipboard, sub: 'No ${kind == 'weekly' ? 'weekly' : 'daily'} check-ins were due during this package.')
+      else ...[
+        Container(
+          decoration: BoxDecoration(border: Border.all(color: AppColors.line), borderRadius: AppRadius.all(12)),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+          child: Column(children: [
+            for (final (i, r) in rows.indexed)
+              if (kind == 'weekly')
+                AppRow(
+                  title: 'Week ${r['week']}',
+                  sub: cpWeeklyLine(r),
+                  trailing: switch ('${r['status']}') {
+                    'to_review' => const AppBadge('To review', tone: Tone.info),
+                    'reviewed' => const AppBadge('Reviewed', tone: Tone.ok),
+                    _ => const AppBadge('Missed', tone: Tone.bad),
+                  },
+                  chevron: true,
+                  onTap: () => _open(i),
+                )
+              else
+                AppRow(
+                  title: cpDay(r['date']),
+                  sub: r['id'] == null ? null : (_dailyLine(r).isEmpty ? 'Sent' : _dailyLine(r)),
+                  trailing: r['id'] == null ? const AppBadge('Not sent', tone: Tone.bad) : (r['reviewed'] == true ? const AppBadge('Reviewed', tone: Tone.ok) : null),
+                  chevron: r['id'] != null,
+                  onTap: r['id'] == null ? null : () => _open(i),
+                ),
+          ]),
+        ),
+        if (rows.length < count) Align(alignment: Alignment.centerLeft, child: AppButton('Show more', size: BtnSize.sm, onPressed: loading ? null : () => _load(more: true))),
+      ],
+    ]);
+  }
+}
+
