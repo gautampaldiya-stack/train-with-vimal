@@ -954,7 +954,7 @@ Remaining me ye **abhi code me nahi** hai (`bpm`, `Circuit`, `Swap days`, `Send 
 14. ✅ Home no plan: "No current plan" (kuch assign nahi) ya "Your plan starts from <date>" + My package button; package naam / "Assigned by" nahi. Train / Food bhi "Your plan starts from".
 15. ✅ Food history: upar calories / protein bina card / box ke.
 16. ✅ Package workout: accordion smooth, title ke neeche sirf "3 months (13 weeks)", "Same as week" / "No change" lines nahi, rest day note saaf ("On this rest day"), done din par har exercise ke neeche kiye sets (ek list), neeche ek "Full workout · 55 min · 16 sets" line; plan me nahi tha to "Added".
-17. ✅ Probid 20 Dec: done din ki exercise list congested thi: ab har exercise number + naam + plan line + note alag line, sets alag green chips me, beech me line.
+17. ✅ Probid 20 Dec: done din ki exercise list congested thi: ab har exercise number + naam + plan line + note alag line, sets alag green chips me, beech me line. Phir Probid: "itna bada nahi" → size thoda kam (beech ka).
 
 ## Rollback ka asar
 28 Oct ko `working` ko `develop` (`4ccacdd`) par wapas kiya gaya. D-61 … D-79 ka kaam (logger D-75, rest D-79, activity detail D-69, invite links D-70, meal-plan totals D-71, form config D-68, Progress weeks D-74, dark theme D-78, ...) sirf `/mnt/project-files/backup-oct28/working-before-rollback-d059df1.bundle` me hai. Jo items upar ⬜ hain par pehle bane the, unhe bundle se wapas laya ja sakta hai (Probid ki haan par).

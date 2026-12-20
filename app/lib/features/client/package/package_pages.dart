@@ -802,46 +802,46 @@ class _PackagePlanViewState extends State<PackagePlanView> {
     return _exTap(
       e,
       (h) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
+        padding: const EdgeInsets.symmetric(vertical: 3),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 12,
+          spacing: 10,
           children: [
             Container(
-              width: 26,
-              height: 26,
+              width: 22,
+              height: 22,
               alignment: Alignment.center,
               decoration: BoxDecoration(color: changed ? AppColors.amberBg : AppColors.accentSoft, shape: BoxShape.circle),
-              child: Text('$n', style: AppText.s(12, W.w8, color: changed ? AppColors.amberText : AppColors.accentText)),
+              child: Text('$n', style: AppText.s(11, W.w8, color: changed ? AppColors.amberText : AppColors.accentText)),
             ),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(name, style: AppText.s(15, W.w7, color: h ? AppColors.accentText : AppColors.text)),
-                  const SizedBox(height: 3),
-                  Text(plan, style: AppText.s(13, W.w5, color: AppColors.text2)),
-                  if (note.isNotEmpty) ...[const SizedBox(height: 4), Text(note, style: AppText.s(12.5, W.w5, color: AppColors.muted, h: 1.4))],
+                  Text(name, style: AppText.s(14, W.w7, color: h ? AppColors.accentText : AppColors.text)),
+                  const SizedBox(height: 1),
+                  Text(plan, style: AppText.s(12.5, W.w5, color: AppColors.text2)),
+                  if (note.isNotEmpty) ...[const SizedBox(height: 2), Text(note, style: AppText.s(12, W.w5, color: AppColors.muted, h: 1.35))],
                   if (did != null && did.isNotEmpty) ...[
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 6),
                     Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
+                      spacing: 5,
+                      runSpacing: 5,
                       children: [
                         for (final (k, t) in did.indexed)
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                            decoration: BoxDecoration(color: AppColors.okBg, borderRadius: BorderRadius.circular(8)),
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                            decoration: BoxDecoration(color: AppColors.okBg, borderRadius: BorderRadius.circular(6)),
                             child: Text.rich(
                               TextSpan(
                                 children: [
                                   TextSpan(
                                     text: '${k + 1}  ',
-                                    style: AppText.s(11.5, W.w7, color: AppColors.okText.withValues(alpha: .7)),
+                                    style: AppText.s(10.5, W.w7, color: AppColors.okText.withValues(alpha: .7)),
                                   ),
                                   TextSpan(
                                     text: t,
-                                    style: AppText.s(12.5, W.w7, color: AppColors.okText, tabular: true),
+                                    style: AppText.s(12, W.w7, color: AppColors.okText, tabular: true),
                                   ),
                                 ],
                               ),
@@ -857,8 +857,8 @@ class _PackagePlanViewState extends State<PackagePlanView> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: AppIcon(AppIcons.chevronRight, size: 15, color: AppColors.chevron),
+              padding: const EdgeInsets.only(top: 3),
+              child: AppIcon(AppIcons.chevronRight, size: 14, color: AppColors.chevron),
             ),
           ],
         ),
