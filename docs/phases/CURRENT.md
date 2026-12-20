@@ -6,6 +6,10 @@ Updated with every push, so anyone (another Claude session, local Claude Code, a
 
 **Full list of done / remaining work: [../WORK-TRACKER.md](../WORK-TRACKER.md)** (update it with every push).
 
+## Waiting
+- 2026-12-20: D-125 plan for phone home-screen widgets (tracker AJ 2–3). No code until Probid OKs it; first step after
+  the OK is a new `ClientWidgets` board.
+
 ## Done
 - 2026-12-19: D-124 client My package page (`/package`: Current / Upcoming / Past → package → workout and meal plan
   week by week: changes from the week before, Done / Missed with sets, meals logged), upcoming package plans always shown, exercise tap =
