@@ -60,6 +60,20 @@ One row per logged-in device ("Where you are logged in").
 | `last_active_at` | DateTimeField |  |
 | `revoked_at` | DateTimeField | optional; indexed |
 
+
+### WidgetToken
+Phone home-screen widget key (D-125): one per login session, only its SHA-256 kept; dies with the session.
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | UUIDField |  |
+| `created_at` | DateTimeField | indexed |
+| `updated_at` | DateTimeField |  |
+| `user` | ForeignKey | → User; indexed |
+| `session` | OneToOneField | → UserSession |
+| `token_hash` | CharField | unique |
+| `last_used_at` | DateTimeField | optional |
+
 ### OneTimeToken
 Email verification, password reset and coach-made login links.
 

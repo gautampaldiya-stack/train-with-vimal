@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Log water popup from the Water / Today widget (D-125, board ClientWidgets): the app's Log water sheet, shown over
+     the home screen without opening the app. WaterPopupActivity.kt. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/ws_back"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/twv_w_dim">
+    <LinearLayout android:id="@+id/ws_sheet" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_gravity="bottom" android:orientation="vertical" android:background="@drawable/twv_w_sheet_bg"
+        android:clickable="true" android:focusable="true"
+        android:paddingStart="18dp" android:paddingEnd="18dp" android:paddingTop="10dp" android:paddingBottom="18dp">
+        <View android:layout_width="36dp" android:layout_height="4dp" android:layout_gravity="center_horizontal"
+            android:background="@drawable/twv_w_grab" />
+        <TextView android:id="@+id/ws_title" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="10dp" android:text="Water · today" android:textSize="17sp" android:textStyle="bold"
+            android:textColor="@color/twv_w_text" />
+        <TextView android:id="@+id/ws_sub" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="2dp" android:textSize="12sp" android:textColor="@color/twv_w_muted" />
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center_horizontal"
+            android:layout_marginTop="14dp" android:orientation="horizontal" android:background="@drawable/twv_w_seg_bg" android:padding="3dp">
+            <TextView android:id="@+id/ws_ml" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="ml"
+                android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="5dp" android:paddingBottom="5dp"
+                android:textSize="12sp" android:textStyle="bold" android:contentDescription="Water in ml" />
+            <TextView android:id="@+id/ws_l" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="L"
+                android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="5dp" android:paddingBottom="5dp"
+                android:textSize="12sp" android:textStyle="bold" android:contentDescription="Water in litres" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp"
+            android:orientation="horizontal" android:gravity="center">
+            <ImageView android:id="@+id/ws_minus" android:layout_width="44dp" android:layout_height="44dp" android:padding="13dp"
+                android:background="@drawable/twv_w_round_btn" android:src="@drawable/twv_w_ic_minus" android:contentDescription="Less" />
+            <EditText android:id="@+id/ws_val" android:layout_width="150dp" android:layout_height="wrap_content" android:gravity="center"
+                android:background="@null" android:textSize="34sp" android:textStyle="bold" android:textColor="@color/twv_w_text"
+                android:inputType="numberDecimal" android:imeOptions="actionDone" android:maxLength="6" android:selectAllOnFocus="true"
+                android:importantForAutofill="no" android:hint="0" android:contentDescription="Water today" />
+            <TextView android:id="@+id/ws_unit" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginEnd="12dp" android:textSize="20sp" android:textStyle="bold" android:textColor="@color/twv_w_text" />
+            <ImageView android:id="@+id/ws_plus" android:layout_width="44dp" android:layout_height="44dp" android:padding="13dp"
+                android:background="@drawable/twv_w_round_btn" android:src="@drawable/twv_w_ic_plus" android:contentDescription="More" />
+        </LinearLayout>
+        <TextView android:id="@+id/ws_line" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp"
+            android:gravity="center" android:textSize="13sp" android:textStyle="bold" android:textColor="@color/twv_w_text" />
+        <TextView android:id="@+id/ws_hint" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp"
+            android:gravity="center" android:textSize="12sp" android:textColor="@color/twv_w_muted" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:orientation="horizontal">
+            <TextView android:id="@+id/ws_cancel" android:layout_width="0dp" android:layout_weight="1" android:layout_height="42dp" android:gravity="center"
+                android:background="@drawable/twv_w_btn_out" android:text="Cancel" android:textSize="14sp" android:textStyle="bold" android:textColor="@color/twv_w_text" />
+            <TextView android:id="@+id/ws_save" android:layout_width="0dp" android:layout_weight="1" android:layout_height="42dp" android:layout_marginStart="10dp"
+                android:gravity="center" android:background="@drawable/twv_w_btn_pri" android:text="Save" android:textSize="14sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

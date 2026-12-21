@@ -4,7 +4,7 @@ One file per decision. Add a new file for every new decision (next number), and 
 
 | # | Decision | Date |
 |---|---|---|
-| [D-125](0125-home-screen-widgets.md) | Phone home-screen widgets (client: Today, Water, Workout, Food; Android + iPhone) — plan, waiting for Probid's OK | 2026-12-20 |
+| [D-125](0125-home-screen-widgets.md) | Phone home-screen widgets (client: Today, Water + Log water popup, Workout, Food); widget key; Android built, iPhone next | 2026-12-21 |
 | [D-111](0111-store-readiness.md) | Store readiness: no gallery permission (photo picker), release keystore, public Delete your account page, trainer can ask to delete, iPhone back swipe, text size cap, haptics | 2026-12-06 |
 | [D-01](0001-flutter-for-android-ios-and-web.md) | Flutter for Android, iOS and web | 2026-10-14 |
 | [D-02](0002-django-drf-postgresql-celery-redis-channels.md) | Django + DRF + PostgreSQL + Celery/Redis + Channels | 2026-10-14 |

@@ -234,6 +234,17 @@ class OneTimeToken(TimeStampedModel):
         return self.used_at is None and self.expires_at > dj_tz.now()
 
 
+class WidgetToken(TimeStampedModel):
+    """Phone home-screen widgets (D-125): a read-mostly key the widget uses when the app is closed (refresh the
+    widget, Log water popup). One per logged-in device session; it dies with that session (Log out, Log out of all
+    others, password reset), so the widget never outlives the login. Only the SHA-256 is stored."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="widget_tokens")
+    session = models.OneToOneField(UserSession, on_delete=models.CASCADE, related_name="widget_token")
+    token_hash = models.CharField(max_length=64, unique=True)
+    last_used_at = models.DateTimeField(null=True, blank=True)
+
+
 def report_shot_path(instance, filename):
     return f"reports/{instance.user_id}/{uuid.uuid4().hex}.png"
 

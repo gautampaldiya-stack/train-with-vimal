@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="twv_w_today_desc">Today: workout, next meal, water and check-in</string>
+    <string name="twv_w_water_desc">Water today and Log water</string>
+    <string name="twv_w_workout_desc">Today\'s workout and Start workout</string>
+    <string name="twv_w_food_desc">Calories, protein, carbs, fat and your next meal</string>
+</resources>

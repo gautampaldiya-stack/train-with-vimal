@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Phone home-screen widgets (D-125): the app's theme colours (light). Dark set in values-night. The brand colour
+     comes from the data (Settings → Branding) and is put on at draw time. -->
+<resources>
+    <color name="twv_w_bg">#FFFFFF</color>
+    <color name="twv_w_text">#171717</color>
+    <color name="twv_w_text2">#3F3F46</color>
+    <color name="twv_w_muted">#6B6B70</color>
+    <color name="twv_w_line">#E6E6E1</color>
+    <color name="twv_w_line2">#D4D4CE</color>
+    <color name="twv_w_sub">#F1F1EE</color>
+    <color name="twv_w_ok">#11663D</color>
+    <color name="twv_w_ok_bg">#E8F6EE</color>
+    <color name="twv_w_ok_solid">#22C55E</color>
+    <color name="twv_w_warn">#9A3A10</color>
+    <color name="twv_w_warn_bg">#FFF1E6</color>
+    <color name="twv_w_water">#1E40AF</color>
+    <color name="twv_w_water_bg">#E2EDFD</color>
+    <color name="twv_w_amber">#F59E0B</color>
+    <color name="twv_w_violet">#A78BFA</color>
+    <color name="twv_w_accent">#2563EB</color>
+    <color name="twv_w_dim">#73000000</color>
+</resources>

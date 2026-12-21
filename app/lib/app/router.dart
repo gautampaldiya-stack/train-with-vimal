@@ -112,7 +112,7 @@ final Map<String, Widget Function(GoRouterState)> screens = {
   '/home': (_) => const ClientHomeScreen(),
   '/habits': (_) => const ClientHabitsScreen(),
   '/food': (st) => ClientFoodScreen(key: ValueKey(st.uri.toString()), meal: int.tryParse(st.uri.queryParameters['meal'] ?? ''),
-      water: st.uri.queryParameters['water'] == '1'),
+      water: st.uri.queryParameters['water'] == '1', eat: st.uri.queryParameters['eat'] == '1'),
   '/food/:id': (st) => switch (st.pathParameters['id']) {
         'log' => FoodLogScreen(key: ValueKey(st.uri.toString()), meal: st.uri.queryParameters['meal'], at: st.uri.queryParameters['at'], date: st.uri.queryParameters['date'],
             replace: int.tryParse(st.uri.queryParameters['replace'] ?? ''), replaceName: st.uri.queryParameters['rname']),

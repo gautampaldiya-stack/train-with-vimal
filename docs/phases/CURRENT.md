@@ -2,13 +2,15 @@
 
 Updated with every push, so anyone (another Claude session, local Claude Code, a developer) can pick up from here.
 
-**Last updated:** 2026-12-19 · branch `working` (D-120 live 2026-12-13; D-121 live 2026-12-14; D-123 + D-124 on working)
+**Last updated:** 2026-12-21 · branch `working` (D-120 live 2026-12-13; D-121 live 2026-12-14; D-123 + D-124 on working)
 
 **Full list of done / remaining work: [../WORK-TRACKER.md](../WORK-TRACKER.md)** (update it with every push).
 
 ## Waiting
-- 2026-12-20: D-125 plan for phone home-screen widgets (tracker AJ 2–3). No code until Probid OKs it; first step after
-  the OK is a new `ClientWidgets` board.
+- 2026-12-21: D-125 phone home-screen widgets. Board `ClientWidgets` OK. Built: backend `me/widget/` + widget key
+  + `me/widget/water/` (migration accounts 0005, runs at api start), app `lib/core/home_widgets/`, Android Today /
+  Water (Log water popup) / Workout / Food. **Next:** Probid tests on the moto g54 (APK pointing at LIVE needs the
+  backend deployed first, or a local backend); then iPhone widgets (Mac). Not deployed.
 
 ## Done
 - 2026-12-19: D-124 client My package page (`/package`: Current / Upcoming / Past → package → workout and meal plan

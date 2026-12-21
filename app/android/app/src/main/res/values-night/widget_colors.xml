@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Phone widgets, dark phone (D-125): the app's dark theme colours. -->
+<resources>
+    <color name="twv_w_bg">#17181B</color>
+    <color name="twv_w_text">#F2F2F3</color>
+    <color name="twv_w_text2">#D0D0D5</color>
+    <color name="twv_w_muted">#9B9BA3</color>
+    <color name="twv_w_line">#2A2B30</color>
+    <color name="twv_w_line2">#36373D</color>
+    <color name="twv_w_sub">#222327</color>
+    <color name="twv_w_ok">#9DEFC7</color>
+    <color name="twv_w_ok_bg">#16301F</color>
+    <color name="twv_w_ok_solid">#2FCB68</color>
+    <color name="twv_w_warn">#F3AC8C</color>
+    <color name="twv_w_warn_bg">#34261A</color>
+    <color name="twv_w_water">#8DB0FA</color>
+    <color name="twv_w_water_bg">#1A2540</color>
+    <color name="twv_w_amber">#F59E0B</color>
+    <color name="twv_w_violet">#A78BFA</color>
+    <color name="twv_w_accent">#3B76F0</color>
+    <color name="twv_w_dim">#8C000000</color>
+</resources>

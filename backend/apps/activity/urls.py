@@ -1,7 +1,7 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
-from . import dashboard
+from . import dashboard, widget
 from .views import ActivityViewSet
 
 router = DefaultRouter()
@@ -14,5 +14,8 @@ urlpatterns = [
     path("dashboard/dismiss/", dashboard.DismissView.as_view(), name="dashboard-dismiss"),
     path("me/home/", dashboard.ClientHomeView.as_view(), name="my-home"),
     path("me/home/layout/", dashboard.HomeLayoutView.as_view(), name="my-home-layout"),
+    path("me/widget/", widget.ClientWidgetView.as_view(), name="my-widget"),
+    path("me/widget/token/", widget.WidgetTokenView.as_view(), name="my-widget-token"),
+    path("me/widget/water/", widget.WidgetWaterView.as_view(), name="my-widget-water"),
     *router.urls,
 ]

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Phone home-screen widget (D-125, board ClientWidgets). Drawn by widgets/WkWidget.kt. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/wk_root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/twv_w_bg" android:padding="14dp">
+    <LinearLayout android:id="@+id/wk_main" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="6dp">
+        <ImageView android:id="@+id/wk_hd_ic" android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/twv_w_ic_dumbbell" android:contentDescription="@null" />
+        <TextView android:id="@+id/wk_hd_title" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:text="Today’s workout" android:textSize="11sp" android:textStyle="bold" android:textColor="@color/twv_w_muted" android:maxLines="1" />
+        
+    </LinearLayout>
+        <LinearLayout android:id="@+id/wk_body" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical">
+            <TextView android:id="@+id/wk_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="18sp" android:textStyle="bold" android:textColor="@color/twv_w_text" android:maxLines="2" android:ellipsize="end" />
+            <TextView android:id="@+id/wk_sub" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:textSize="11.5sp" android:textColor="@color/twv_w_muted" android:maxLines="2" android:ellipsize="end" />
+            <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+            <LinearLayout android:id="@+id/wk_done" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:visibility="gone">
+                <ImageView android:id="@+id/wk_done_ic" android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/twv_w_ic_done" android:contentDescription="@null" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:text="Done" android:textSize="12sp" android:textStyle="bold" android:textColor="@color/twv_w_ok" />
+            </LinearLayout>
+            <FrameLayout android:id="@+id/wk_btn" android:layout_width="match_parent" android:layout_height="32dp" >
+        <ImageView android:id="@+id/wk_btn_bg" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/twv_w_pill" android:scaleType="fitXY" android:contentDescription="@null" />
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_gravity="center" android:orientation="horizontal" android:gravity="center_vertical" android:paddingStart="12dp" android:paddingEnd="12dp">
+            <ImageView android:id="@+id/wk_btn_ic" android:layout_width="14dp" android:layout_height="14dp" android:src="@drawable/twv_w_ic_play" android:contentDescription="@null" />
+            <TextView android:id="@+id/wk_btn_tx" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="5dp" android:text="Start workout" android:textSize="12sp" android:textStyle="bold" android:textColor="#FFFFFF" android:maxLines="1" />
+        </LinearLayout>
+    </FrameLayout>
+        </LinearLayout>
+    </LinearLayout>
+    <TextView android:id="@+id/wk_upd" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="top|end" android:textSize="10sp" android:textStyle="bold" android:textColor="@color/twv_w_muted" android:visibility="gone" />
+    <LinearLayout android:id="@+id/wk_signin" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:visibility="gone">
+        <ImageView android:layout_width="36dp" android:layout_height="36dp" android:src="@mipmap/ic_launcher" android:contentDescription="@null" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="Sign in to see your day" android:textSize="13sp" android:textStyle="bold" android:textColor="@color/twv_w_text" android:gravity="center" />
+        <FrameLayout android:id="@+id/wk_signin_btn" android:layout_width="wrap_content" android:layout_height="32dp" android:layout_marginTop="8dp">
+        <ImageView android:id="@+id/wk_signin_btn_bg" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/twv_w_pill" android:scaleType="fitXY" android:contentDescription="@null" />
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_gravity="center" android:orientation="horizontal" android:gravity="center_vertical" android:paddingStart="12dp" android:paddingEnd="12dp">
+            <ImageView android:id="@+id/wk_signin_btn_ic" android:layout_width="14dp" android:layout_height="14dp" android:src="@drawable/twv_w_ic_play" android:contentDescription="@null" />
+            <TextView android:id="@+id/wk_signin_btn_tx" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="5dp" android:text="Open app" android:textSize="12sp" android:textStyle="bold" android:textColor="#FFFFFF" android:maxLines="1" />
+        </LinearLayout>
+    </FrameLayout>
+    </LinearLayout>
+</FrameLayout>

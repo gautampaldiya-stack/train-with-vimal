@@ -1,6 +1,7 @@
 from django.core.cache import cache
 from django.utils import timezone
 from rest_framework import exceptions
+from rest_framework.authentication import BaseAuthentication
 from rest_framework_simplejwt.authentication import JWTAuthentication
 
 from apps.common import units
@@ -37,3 +38,44 @@ class SessionJWTAuthentication(JWTAuthentication):
 
 def forget_session_cache(session_ids):
     cache.delete_many([f"sess-revoked:{s}" for s in session_ids])
+
+
+class WidgetTokenAuthentication(BaseAuthentication):
+    """`Authorization: Widget <key>` from the phone home-screen widgets (D-125). Only the widget views accept it.
+    The key dies with its login session, and only an active client account gets in."""
+
+    keyword = "Widget"
+
+    def authenticate(self, request):
+        header = request.headers.get("Authorization", "")
+        if not header.startswith(self.keyword + " "):
+            return None
+        user, token = widget_user(header[len(self.keyword) + 1:].strip())
+        if user is None:
+            raise exceptions.AuthenticationFailed("Open the app and sign in again.", code="widget_signed_out")
+        if not token.last_used_at or (timezone.now() - token.last_used_at).total_seconds() > SEEN_EVERY_SECONDS:
+            type(token).objects.filter(pk=token.pk).update(last_used_at=timezone.now())
+        units.set_reader(user)
+        return user, token
+
+    def authenticate_header(self, request):
+        return self.keyword
+
+
+def widget_user(raw):
+    """(user, WidgetToken) for a widget key, or (None, None) when it is unknown, its session is logged out, or the
+    account is not an active client."""
+    import hashlib
+
+    from .models import AccountStatus, Role, WidgetToken
+
+    if not raw or len(raw) > 200:
+        return None, None
+    t = (WidgetToken.objects.select_related("user", "session")
+         .filter(token_hash=hashlib.sha256(raw.encode()).hexdigest()).first())
+    if t is None or t.session.revoked_at is not None:
+        return None, None
+    u = t.user
+    if not (u.is_active and u.status == AccountStatus.ACTIVE and u.role == Role.CLIENT):
+        return None, None
+    return u, t

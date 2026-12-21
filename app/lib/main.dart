@@ -7,6 +7,7 @@ import 'app/app.dart';
 import 'app/app_theme.dart';
 import 'app/router.dart';
 import 'app/services.dart';
+import 'core/home_widgets/home_widgets.dart';
 import 'core/live/live_notice.dart';
 
 Future<void> main() async {
@@ -17,6 +18,8 @@ Future<void> main() async {
   await _portraitOnPhones();
   Services.push.onOpen = (route) => appRouter.go(route); // tapped push → its page
   LiveNotice.onRoute = (route) => route.startsWith('/') ? appRouter.go(route) : null; // push shown while open
+  HomeWidgets.onOpen = (route) => appRouter.go(route); // tapped home-screen widget → its page (D-125)
+  await HomeWidgets.init();
   await Services.session.restore();
   await AppTheme.instance.init(); // light / dark and the brand colour before the first frame (D-107)
   runApp(const TwvApp());

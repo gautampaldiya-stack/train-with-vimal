@@ -1,6 +1,6 @@
 # D-125 · Phone home-screen widgets (tracker AJ 2 + 3) — PLAN, waiting for Probid's OK
 
-**Date:** 2026-12-20 · **Asked by:** Probid ("Hame widgets banane hai phones ke liye") · **Status:** plan only, no code yet
+**Date:** 2026-12-20 · **Asked by:** Probid ("Hame widgets banane hai phones ke liye") · **Status:** board OK (21 Dec); backend + app + Android built 21 Dec (phone test open); iPhone next
 
 ## Who gets widgets
 - **Clients only** (Android + iPhone). Trainer / admin: no widget for now (they work on the full app or web).
@@ -43,15 +43,28 @@ All words come from the Home page, nothing new is invented. No "gym" word, no gr
 - Log out clears the widget. "Keep me logged in" off: the widget shows "Sign in to see your day" after the app
   closes.
 
-## How it is built
-- **Flutter:** `home_widget` (pub.dev 0.11.0) to share the snapshot + redraw; `workmanager` for the Android
-  background fetch; water + button handled in Flutter's background callback (same outbox code).
-- **Android:** native widget code in Kotlin (Jetpack Glance), 3 widget providers in `android/app`.
-  Testable here: build the APK pointing at LIVE and try on Probid's moto g54.
-- **iPhone:** a WidgetKit (SwiftUI) extension `TwvWidgets` sharing data through an App Group, same JSON.
-  Log water opens the app's sheet on iPhone. **The cloud has no Mac**, so the iPhone code is
-  written here but the target is added and tested on Probid's Mac in Xcode (same as D-123), with a step list.
-  Lock-screen widgets: later.
+## How it is built (21 Dec)
+- **Server:** `GET me/widget/` (activity/widget.py) from the same code as Home (`home_week`, `day_view`,
+  `checkin_today`, `_package_starts`), today + tomorrow, brand colour, glass size. `POST me/widget/token/` gives the
+  app a **widget key** for this login (WidgetToken, only the SHA-256 kept, one per login session, dies with Log out /
+  Log out of all others / password reset; only an active client gets in). The key reaches only the widget views
+  (`Authorization: Widget <key>`): `me/widget/` and `POST me/widget/water/ {total, date}` (same rules as the app's
+  water sheet; `Idempotency-Key` works with the widget key too). Why a key and not the login tokens: the app refreshes
+  and rotates its own tokens; a closed widget using them would log the app out. Tests `test_widget_d125.py`.
+- **App (Flutter):** `lib/core/home_widgets/` with `home_widget` 0.11.0. After sign in (approved client, "Keep me
+  logged in" on) it gets the key, saves the snapshot and redraws; again 2 s after any write / server change / app
+  resume (`Fresh` pings). Sign out wipes it. Widget taps open `twvwidget://open?route=<page>`; Food's Mark as eaten
+  opens `/food?meal=<id>&eat=1` (the meal's Mark as eaten choice opens by itself).
+- **Android:** native RemoteViews widgets (Kotlin, `android/.../widgets/`): TodayWidget, WaterWidget, WorkoutWidget,
+  FoodWidget, colours from the app theme (values / values-night), brand colour put on in code, rings and bars drawn
+  as pictures. Not Jetpack Glance: plain RemoteViews works on every Android the app supports and needs no Compose.
+  WidgetRefreshWorker (WorkManager, every 30 min, online) fetches with the key; a refused key → "Sign in to see your
+  day". **Log water popup** = WaterPopupActivity (see-through, over the home screen, not in recent apps): the app's
+  sheet words, Save updates the widgets at once and WaterSyncWorker sends it when online (retries, one per day).
+  Font: the phone's own (widgets cannot use Plus Jakarta Sans).
+- **iPhone (next):** a WidgetKit (SwiftUI) extension `TwvWidgets` sharing the same JSON through the App Group
+  `group.com.trainwithvimal.app` (the app already writes it there). Log water opens the app's sheet (widgets cannot
+  show a popup). The cloud has no Mac: the target is added and tested on Probid's Mac in Xcode (as D-123).
 
 ## Order
 1. Board `ClientWidgets.dc.html` → Probid OK.
