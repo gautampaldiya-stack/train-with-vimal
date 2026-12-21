@@ -7,13 +7,14 @@
 - Web has no home-screen widgets.
 - Not signed in, or signed in as staff: the widget shows the TWV logo + "Sign in to see your day" (tap = app).
 
-## The 3 widgets
+## The 4 widgets (Food added by Probid 21 Dec)
 
 | # | Widget | Size (Android cells / iPhone) | Shows | Tap |
 |---|---|---|---|---|
 | 1 | **Today** | 4×2, can grow to 4×3 / iPhone medium + large | Day + date ("Sun 20 Dec"), today's workout (name, "6 exercises", or Done ✓ / Rest day / Missed), next meal not logged yet (name, time, kcal), water (1.5 of 3 L + bar), check-in if due ("Daily check-in · due today") | Each row opens its page: Train on that day, Food, Water sheet, Check-in |
 | 2 | **Water** | 2×2 / iPhone small | Ring with litres of target, **+250 ml** button (amount = the client's glass size) | Button logs water without opening the app; rest of the widget opens the Water sheet |
 | 3 | **Workout** | 2×2 / iPhone small | Today's workout name + exercises count, or "Rest day" / "Done ✓" / "Your plan starts <date>"; **Start** button | Start opens the logger on today's workout |
+| 4 | **Food** | 4×2 / iPhone medium (small = only the calories ring) | Today's calories ring (eaten of target, plan food blue, off-plan amber, like the Food page), Protein · Carbs · Fat left, next meal not logged yet (name, time, kcal, foods), **Mark as eaten** button | Mark as eaten opens the app on that meal's "Mark as eaten" sheet (with / without photo); rest of the widget opens Food. No plan: "No current plan" / "Your plan starts from <date>" |
 
 Extra rows when there is no plan: "No current plan" / "Your plan starts from <date>" (same words as Home, D-124).
 All words come from the Home page, nothing new is invented. No "gym" word, no grey boxes (ui-wording rules).
@@ -60,6 +61,7 @@ All words come from the Home page, nothing new is invented. No "gym" word, no gr
 Docs (tracker AJ 2–3, status.md, CURRENT.md, changes.md, memory) updated with each step.
 
 ## Open questions for Probid
-1. These 3 widgets OK, or add / remove one (e.g. Next meal alone, Weekly adherence %)?
+1. ~~Which widgets?~~ Probid 21 Dec: add Food too → 4 widgets.
 2. Water **+250 ml** button on the widget (logs without opening the app): yes?
 3. Trainer / admin widget (e.g. "3 check-ins to review"): later, OK?
+4. Food: Mark as eaten opens the app (so the photo option stays). Logging straight from the widget: later?
