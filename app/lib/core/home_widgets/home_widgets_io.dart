@@ -25,7 +25,7 @@ class HomeWidgets {
 
   static const _androidPkg = 'com.trainwithvimal.app.widgets.';
   static const _android = ['TodayWidget', 'WaterWidget', 'WorkoutWidget', 'FoodWidget'];
-  static const iosKind = 'TwvWidgets';
+  static const _ios = ['TwvToday', 'TwvWater', 'TwvWorkout', 'TwvFood'];
   static const appGroup = 'group.com.trainwithvimal.app';
 
   /// A widget was tapped: open its page (`/train`, `/food?meal=12&eat=1` …). Set in main().
@@ -119,7 +119,9 @@ class HomeWidgets {
         await HomeWidget.updateWidget(qualifiedAndroidName: '$_androidPkg$n');
       }
     } else {
-      await HomeWidget.updateWidget(iOSName: iosKind);
+      for (final k in _ios) {
+        await HomeWidget.updateWidget(iOSName: k);
+      }
     }
   }
 }

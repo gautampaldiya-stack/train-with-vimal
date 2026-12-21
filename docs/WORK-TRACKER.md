@@ -935,7 +935,7 @@ Remaining me ye **abhi code me nahi** hai (`bpm`, `Circuit`, `Swap days`, `Send 
 ### AJ. iOS Live Activity + home-screen widgets (Probid 18 Dec)
 1. ⬜ *(18 Dec: code bana, D-123; Mac par Xcode se WorkoutLive target jodna + iPhone test baaki)* iOS Live Activity: workout chalte waqt lock screen + Dynamic Island par clock, exercise, set line, rest countdown; "Complete set" button; tap = logger; Finish / Cancel par hat jaaye. Android ongoing notification (F34) jaisa hi. Mac + Xcode chahiye.
 2. ⬜ *(21 Dec: Android ke 4 widgets bane — Today, Water + Log water popup, Workout, Food; board OK; backend `me/widget/` + widget key; phone test baaki)* Android home-screen widget (Probid 18 Dec: "widgets wala ok"; 20 Dec "widgets banane hai"; 21 Dec Food add, +250 ml ki jagah popup, popup me keyboard se type).
-3. ⬜ *(20 Dec: plan D-125, Mac par test)* Apple (iPhone) home-screen widget.
+3. ⬜ *(21 Dec: iPhone ke 4 widgets ka code bana — TwvWidgets.swift, App Group, twvwidget link; Mac par Xcode steps D-125 me; paid Apple account chahiye App Group ke liye; test baaki)* Apple (iPhone) home-screen widget.
 
 ### AK. Food history + My Package (Probid 19 Dec, video + list)
 1. ✅ Food history din ka page: "Other food" me meal ke apne foods dobara nahi aate. Meal card me us meal ka sab kuch (plan ke foods asli portion ke saath, swap "in place of", meal me add kiya extra / off-plan). Other food = sirf Other time wale ya jo kisi meal ke naam me nahi.

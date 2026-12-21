@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- D-125: the WorkoutLive extension (Live Activity + home-screen widgets) reads the widget data the app saves
+     in this App Group. In Xcode: WorkoutLive target > Signing & Capabilities > + App Groups, tick this group. -->
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.trainwithvimal.app</string>
+	</array>
+</dict>
+</plist>

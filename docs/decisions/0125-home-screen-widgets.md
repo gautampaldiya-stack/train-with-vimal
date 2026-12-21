@@ -62,15 +62,24 @@ All words come from the Home page, nothing new is invented. No "gym" word, no gr
   day". **Log water popup** = WaterPopupActivity (see-through, over the home screen, not in recent apps): the app's
   sheet words, Save updates the widgets at once and WaterSyncWorker sends it when online (retries, one per day).
   Font: the phone's own (widgets cannot use Plus Jakarta Sans).
-- **iPhone (next):** a WidgetKit (SwiftUI) extension `TwvWidgets` sharing the same JSON through the App Group
-  `group.com.trainwithvimal.app` (the app already writes it there). Log water opens the app's sheet (widgets cannot
-  show a popup). The cloud has no Mac: the target is added and tested on Probid's Mac in Xcode (as D-123).
+- **iPhone (code written 21 Dec, not tested):** SwiftUI widgets in the existing WorkoutLive extension (D-123),
+  file `ios/LiveActivity/TwvWidgets.swift`, listed in `WorkoutLiveBundle.swift`: TwvToday (medium + large),
+  TwvWater (small), TwvWorkout (small), TwvFood (small + medium). They read the same JSON (`twv_json`, `twv_key`,
+  `twv_api`) from the App Group `group.com.trainwithvimal.app` and refresh themselves every 30 min + at midnight
+  with the widget key. Log water opens the app's Log water sheet (`/food?water=1`; iPhone widgets cannot show a
+  popup). Taps use `twvwidget://` (added to Runner Info.plist). Entitlements: `Runner/Runner.entitlements` and
+  `LiveActivity/WorkoutLive.entitlements` carry the App Group.
+  **Mac steps (Probid, Xcode):** 1) open `ios/Runner.xcworkspace`; 2) WorkoutLive target > Build Phases > Compile
+  Sources: add `TwvWidgets.swift` (if the target was not made yet, follow D-123 first); 3) Runner and WorkoutLive >
+  Signing & Capabilities > + App Groups > tick `group.com.trainwithvimal.app`; 4) run on the iPhone, long-press the
+  home screen > + > Train With Vimal. **Blocker:** a free Apple ID (personal team) most likely cannot use App
+  Groups, so the widgets will show "Sign in" until the paid Apple Developer account is in.
 
 ## Order
 1. Board `ClientWidgets.dc.html` → Probid OK.
 2. Backend `me/widget/` + tests.
 3. Android widgets + background refresh + water button → APK test on the phone.
-4. iPhone widgets → Mac test with Probid.
+4. iPhone widgets (code done 21 Dec) → Mac test with Probid (needs the paid Apple account for App Groups).
 Docs (tracker AJ 2–3, status.md, CURRENT.md, changes.md, memory) updated with each step.
 
 ## Open questions for Probid

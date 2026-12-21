@@ -75,6 +75,7 @@
 				<key>CFBundleURLSchemes</key>
 				<array>
 					<string>twvlive</string>
+					<string>twvwidget</string>
 				</array>
 			</dict>
 		</array>

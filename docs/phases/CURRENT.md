@@ -10,7 +10,8 @@ Updated with every push, so anyone (another Claude session, local Claude Code, a
 - 2026-12-21: D-125 phone home-screen widgets. Board `ClientWidgets` OK. Built: backend `me/widget/` + widget key
   + `me/widget/water/` (migration accounts 0005, runs at api start), app `lib/core/home_widgets/`, Android Today /
   Water (Log water popup) / Workout / Food. **Next:** Probid tests on the moto g54 (APK pointing at LIVE needs the
-  backend deployed first, or a local backend); then iPhone widgets (Mac). Not deployed.
+  backend deployed first, or a local backend). iPhone widgets coded (TwvWidgets.swift), Mac + Xcode test with Probid
+  next (App Group needs the paid Apple account). Not deployed.
 
 ## Done
 - 2026-12-19: D-124 client My package page (`/package`: Current / Upcoming / Past → package → workout and meal plan
