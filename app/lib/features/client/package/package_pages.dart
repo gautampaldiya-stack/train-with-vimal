@@ -42,7 +42,8 @@ Widget packagePill(Map p) => switch ('${p['status']}') {
   _ => _pill('Completed', AppColors.sub, AppColors.text2),
 };
 
-Widget _card({required Widget child, VoidCallback? onTap, EdgeInsets padding = const EdgeInsets.all(14)}) => onTap == null
+/// [still]: an open card keeps its white ground under the mouse (Probid 21 Dec: no grey on an open day).
+Widget _card({required Widget child, VoidCallback? onTap, EdgeInsets padding = const EdgeInsets.all(14), bool still = false}) => onTap == null
     ? Container(
         padding: padding,
         decoration: BoxDecoration(
@@ -57,9 +58,9 @@ Widget _card({required Widget child, VoidCallback? onTap, EdgeInsets padding = c
         builder: (_, h, _) => Container(
           padding: padding,
           decoration: BoxDecoration(
-            color: h ? AppColors.outlineHover : AppColors.white,
+            color: h && !still ? AppColors.outlineHover : AppColors.white,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: h ? AppColors.line2 : AppColors.line),
+            border: Border.all(color: h && !still ? AppColors.line2 : AppColors.line),
           ),
           child: child,
         ),
@@ -730,6 +731,7 @@ class _PackagePlanViewState extends State<PackagePlanView> {
     final canOpen = ex.isNotEmpty || done.isNotEmpty || '${d['rest_note'] ?? ''}'.isNotEmpty;
     return _card(
       onTap: canOpen ? () => setState(() => _open = open ? null : i) : null,
+      still: open,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 0,
@@ -795,75 +797,63 @@ class _PackagePlanViewState extends State<PackagePlanView> {
 
   /// One exercise of a day, with room (Probid 20 Dec: "congested na ho"): a number, the name, the plan line,
   /// the coach note on its own line, and the sets done as separate green chips. Tap = the exercise page.
+  /// One exercise of a day on ONE line (Probid 21 Dec: the open day got too long): number, name, and under it
+  /// "4 sets · best 20 kg × 10" when done, else the plan line ("4 × 6–8 · rest 120 s"). Every set is on the exercise
+  /// page (tap) and in the full workout (the line at the bottom).
   Widget _exItem(int n, Map e, List<String>? did, {required bool dayDone, required bool changed}) {
     final name = [if ('${e['circuit'] ?? ''}'.isNotEmpty) '${e['circuit']} ·', if ('${e['group'] ?? ''}'.isNotEmpty) '${e['group']} ·', '${e['name']}'].join(' ');
-    final plan = ['${e['line']}', if ((e['rest'] as num? ?? 0) > 0) 'rest ${e['rest']} s'].join(' · ');
-    final note = '${e['note'] ?? ''}';
+    final hasDid = did != null && did.isNotEmpty;
+    final String sub;
+    final Color subColor;
+    if (hasDid) {
+      sub = '${did.length} set${did.length == 1 ? '' : 's'} · best ${_best(did)}';
+      subColor = AppColors.okText;
+    } else if (dayDone) {
+      sub = 'Not done';
+      subColor = AppColors.amberText;
+    } else {
+      sub = ['${e['line']}', if ((e['rest'] as num? ?? 0) > 0) 'rest ${e['rest']} s'].join(' · ');
+      subColor = AppColors.text2;
+    }
     return _exTap(
       e,
       (h) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 3),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 10,
-          children: [
-            Container(
-              width: 22,
-              height: 22,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(color: changed ? AppColors.amberBg : AppColors.accentSoft, shape: BoxShape.circle),
-              child: Text('$n', style: AppText.s(11, W.w8, color: changed ? AppColors.amberText : AppColors.accentText)),
-            ),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(name, style: AppText.s(14, W.w7, color: h ? AppColors.accentText : AppColors.text)),
-                  const SizedBox(height: 1),
-                  Text(plan, style: AppText.s(12.5, W.w5, color: AppColors.text2)),
-                  if (note.isNotEmpty) ...[const SizedBox(height: 2), Text(note, style: AppText.s(12, W.w5, color: AppColors.muted, h: 1.35))],
-                  if (did != null && did.isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 5,
-                      runSpacing: 5,
-                      children: [
-                        for (final (k, t) in did.indexed)
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                            decoration: BoxDecoration(color: AppColors.okBg, borderRadius: BorderRadius.circular(6)),
-                            child: Text.rich(
-                              TextSpan(
-                                children: [
-                                  TextSpan(
-                                    text: '${k + 1}  ',
-                                    style: AppText.s(10.5, W.w7, color: AppColors.okText.withValues(alpha: .7)),
-                                  ),
-                                  TextSpan(
-                                    text: t,
-                                    style: AppText.s(12, W.w7, color: AppColors.okText, tabular: true),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ] else if (dayDone) ...[
-                    const SizedBox(height: 6),
-                    Text('Not done', style: AppText.s(12.5, W.w7, color: AppColors.amberText)),
-                  ],
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(top: 3),
-              child: AppIcon(AppIcons.chevronRight, size: 14, color: AppColors.chevron),
-            ),
-          ],
-        ),
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Row(spacing: 10, children: [
+          Container(
+            width: 22,
+            height: 22,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: hasDid ? AppColors.okBg : (changed ? AppColors.amberBg : AppColors.accentSoft), shape: BoxShape.circle),
+            child: hasDid
+                ? AppIcon(AppIcons.check, size: 12, color: AppColors.okText, stroke: 2.6)
+                : Text('$n', style: AppText.s(11, W.w8, color: changed ? AppColors.amberText : AppColors.accentText)),
+          ),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
+              Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(14, W.w6, color: h ? AppColors.accentText : AppColors.text)),
+              Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12.5, W.w5, color: subColor)),
+            ]),
+          ),
+          AppIcon(AppIcons.chevronRight, size: 14, color: AppColors.chevron),
+        ]),
       ),
     );
+  }
+
+  /// The heaviest set ("20 kg × 10"); sets without a weight ("8 reps", "45 s"): the one with the most reps / time.
+  static String _best(List<String> sets) {
+    double score(String t) {
+      final kg = RegExp(r'([\d.]+)\s*(kg|lb)').firstMatch(t);
+      final reps = RegExp(r'×\s*(\d+)').firstMatch(t) ?? RegExp(r'(\d+)\s*reps').firstMatch(t) ?? RegExp(r'(\d+)').firstMatch(t);
+      return (kg == null ? 0 : double.parse(kg.group(1)!) * 1000) + (reps == null ? 0 : double.parse(reps.group(1)!));
+    }
+
+    var best = sets.first;
+    for (final t in sets) {
+      if (score(t) > score(best)) best = t;
+    }
+    return best;
   }
 
   /// A rest day's coach note, written plainly: a small steps icon, "REST DAY" and the note (no box).

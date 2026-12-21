@@ -348,7 +348,8 @@ class _FoodDayHistoryScreenState extends State<FoodDayHistoryScreen> {
           padding: EdgeInsets.only(top: 12),
           child: CaEmpty(icon: AppIcons.food, title: 'Nothing logged this day', sub: 'Meals and foods you log show here.'),
         ),
-      if (d.waterAssigned) ...[
+      // a day with nothing logged shows no numbers at all, water included (Probid 21 Dec)
+      if (d.waterAssigned && !(none && d.waterMl == 0)) ...[
         const SizedBox(height: 8),
         _head('Water', null),
         _water(d),
