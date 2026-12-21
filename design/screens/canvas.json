@@ -1042,6 +1042,16 @@
       "w": 1440,
       "x": 2460,
       "y": 3200
+    },
+    "ClientWidgets.dc.html": {
+      "expand": "fill",
+      "h": 1600,
+      "is_interactive": true,
+      "page": "client",
+      "title": "Client · Phone widgets",
+      "w": 1280,
+      "x": 0,
+      "y": 21900
     }
   },
   "createdOnFiles": {
