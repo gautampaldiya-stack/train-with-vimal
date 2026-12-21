@@ -106,6 +106,24 @@ body{margin:0}
 .twg-signin{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:8px;text-align:center}
 .twg-signin img{width:40px;height:40px;border-radius:10px}
 .twg-signin b{font-size:13px}
+.twg-pop{width:360px;height:560px;border-radius:28px;position:relative;overflow:hidden;background:linear-gradient(160deg,#C9D6F2 0%,#E9D9EF 55%,#F6E3D4 100%)}
+.twg-pop .twg-dim{position:absolute;inset:0;background:rgba(15,16,18,.45)}
+.twg-pop .twg-shot{position:absolute;left:16px;right:16px;top:20px;opacity:.9}
+.twg-sh{position:absolute;left:0;right:0;bottom:0;background:var(--panel);border-radius:20px 20px 0 0;padding:10px 18px 18px;box-shadow:0 -8px 24px rgba(0,0,0,.15);--wa:var(--accent)}
+.twg-sh .twg-grab{display:block;width:36px;height:4px;border-radius:2px;background:var(--line2);margin:0 auto 10px}
+.twg-sh h3{margin:0;font-size:17px;font-weight:800}
+.twg-sh .twg-shs{font-size:12px;color:var(--muted);margin:2px 0 12px}
+.twg-seg{display:flex;gap:4px;background:var(--sub);border-radius:8px;padding:3px;width:max-content;margin:0 auto 14px}
+.twg-seg button{border:0;background:transparent;font:inherit;font-size:12px;font-weight:700;padding:5px 14px;border-radius:6px;color:var(--muted);cursor:pointer}
+.twg-seg button.on{background:var(--panel);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.twg-big{display:flex;align-items:center;justify-content:center;gap:22px}
+.twg-big button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line2);background:var(--panel);display:grid;place-items:center;cursor:pointer;color:var(--text)}
+.twg-big b{font-size:34px;font-weight:800;min-width:110px;text-align:center}
+.twg-sh .twg-line{text-align:center;font-size:13px;font-weight:700;margin:10px 0 2px}
+.twg-sh .twg-hint{text-align:center;font-size:12px;color:var(--muted);margin:0 0 16px}
+.twg-sf{display:flex;gap:10px}
+.twg-sf button{flex:1;height:42px;border-radius:8px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;border:1px solid var(--line2);background:var(--panel);color:var(--text)}
+.twg-sf button.pri{background:var(--wa);border-color:var(--wa);color:#fff}
 .twg-notes{margin-top:28px;max-width:1100px;font-size:12.5px;line-height:1.6;color:var(--text2)}
 .twg-notes h2{font-size:14px;margin:0 0 6px;color:var(--text)}
 .twg-notes ul{margin:0;padding-left:18px}
@@ -134,7 +152,7 @@ body{margin:0}
 <div class="twg tw2" onClick="{{go.water}}">
 <div class="twg-hd"><svg class="i" viewBox="0 0 24 24"><path d="M12 3.5s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg><span class="grow">Water</span></div>
 <div class="twg-wat"><div class="twg-ring" style="width: 68px; height: 68px"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" class="tr"/><circle cx="40" cy="40" r="34" class="fg {{water.ok}}" style="stroke-dasharray: {{water.dash}}"/></svg><div><b>{{water.now}}</b><span>of 3 L</span></div></div>
-<button class="twg-btn" onClick="{{water.plus}}"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>250 ml</button></div>
+<button class="twg-btn" onClick="{{water.log}}"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Log water</button></div>
 </div>
 <!-- 3 Workout 2x2 -->
 <div class="twg tw2 twg-wk" onClick="{{go.train}}">
@@ -152,6 +170,15 @@ body{margin:0}
 </div>
 </div>
 </sc-for>
+<div class="twg-col"><h2>Log water popup (opens from the Water widget)</h2>
+<div class="twg-pop" style="--accent: {{acc}}"><div class="twg-dim"></div>
+<div class="twg-sh"><i class="twg-grab"></i><h3>Water · today</h3><p class="twg-shs">Target 3 L · set by your coach</p>
+<div class="twg-seg"><button class="{{pop.mlCls}}" onClick="{{pop.toMl}}">ml</button><button class="{{pop.lCls}}" onClick="{{pop.toL}}">L</button></div>
+<div class="twg-big"><button aria-label="Less" onClick="{{pop.minus}}"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><b>{{pop.val}}</b><button aria-label="More" onClick="{{pop.plus}}"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+<p class="twg-line">{{pop.line}}</p><p class="twg-hint">{{pop.hint}}</p>
+<div class="twg-sf"><button onClick="{{pop.cancel}}">Cancel</button><button class="pri" onClick="{{pop.save}}">Save</button></div></div></div>
+<p class="twg-sub" style="max-width: 360px">Same as the app’s Log water sheet. Android: opens as a small popup over the home screen, the full app does not open. iPhone: widgets cannot show a popup, so the tap opens the app on this sheet. Save works offline too (outbox, syncs later); the widget shows the new total at once.</p>
+</div>
 <div class="twg-col"><h2>Other states (light; dark is the same with dark colours)</h2>
 <div class="twg-st">
 <div class="twg4"><div class="twg" onClick="{{go.package}}" style="--accent: {{acc}}"><div class="twg-hd"><img src="twv-logo.svg" alt=""><span class="grow">Today</span><em>Sun, 20 Dec</em></div><div class="twg-empty"><b>Your plan starts from Mon, 21 Dec</b><span>Your workouts and meals show here from Monday.</span><button class="twg-btn out" onClick="{{go.package}}">My package</button></div></div><p>No plan yet (Today, Workout and Food show the same line). With nothing assigned: “No current plan”.</p></div>
@@ -165,7 +192,7 @@ body{margin:0}
 </div>
 <div class="twg-notes"><h2>What each tap does</h2><ul>
 <li><b>Today</b>: workout row → Train on today · meal row → Food on that meal · water row → Water sheet · check-in row → Check-in · rest of the widget → Home.</li>
-<li><b>Water</b>: <b>+ 250 ml</b> logs one glass (the client’s glass size) without opening the app; offline it goes to the outbox and syncs later. One tap = one glass. Rest of the widget → Water sheet.</li>
+<li><b>Water</b>: <b>Log water</b> (or anywhere on the widget) → the Log water popup: ml / L, − / total / + (one glass a tap), tap the amount to type it, Cancel / Save. Saved offline too (outbox, syncs later). Opens once on a double tap.</li>
 <li><b>Workout</b>: <b>Start workout</b> (or Continue workout) → the logger on today’s workout. Rest of the widget → Train.</li>
 <li><b>Food</b>: <b>Mark as eaten</b> → the app on that meal’s Mark as eaten sheet (with / without photo). Rest of the widget → Food.</li>
 <li>Sizes: Android Today and Food 4×2 (can grow to 4×3, more rows), Water and Workout 2×2. iPhone: medium (Today, Food), small (Water, Workout, Food ring only).</li>
@@ -173,7 +200,7 @@ body{margin:0}
 </div>
 <sc-if value="{{hasToast}}" hint-placeholder-val="{{false}}"><div class="ca-toast info" style="position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%)"><span class="ca-ti"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/></svg></span><div><b>{{toast.t}}</b><sc-if value="{{toast.s}}" hint-placeholder-val="{{true}}"><span>{{toast.s}}</span></sc-if></div><button class="ca-tx" aria-label="Dismiss" onClick="{{toast.close}}"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></sc-if>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1180}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1680,"height":1300}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { ml: 1500, brand: 0 }; }
   renderVals() {
@@ -186,17 +213,25 @@ class Component extends DCLogic {
     const ml = st.ml, L = (v) => (v / 1000).toFixed(v % 1000 ? (v % 100 ? 2 : 1) : 0).replace(/\.?0+$/, '') + ' L';
     const pct = Math.min(1, ml / 3000);
     const water = { now: L(ml), line: L(ml) + ' of 3 L', pct: Math.round(pct * 100) + '%', dash: Math.round(pct * 214) + ' 214', ok: ml >= 3000 ? 'ok' : '',
-      plus: (e) => { stop(e); const n = ml + 250; this.setState({ ml: n, toast: { t: '250 ml logged', s: n >= 3000 ? 'Water goal reached' : L(n) + ' of 3 L today · no app opened' } }); } };
+      log: (e) => { stop(e); this.setState({ pml: ml, toast: { t: 'Log water popup opens', s: 'See the popup on the right' } }); } };
+    const pml = st.pml == null ? ml : st.pml, inL = !!st.inL, left = Math.max(0, 3000 - pml), gl = (n) => n + (n === 1 ? ' glass' : ' glasses');
+    const pop = { val: inL ? L(pml) : pml.toLocaleString('en-IN') + ' ml', mlCls: inL ? '' : 'on', lCls: inL ? 'on' : '',
+      toMl: () => this.setState({ inL: false }), toL: () => this.setState({ inL: true }),
+      line: pml >= 3000 ? 'Goal complete · ' + gl(Math.round(pml / 250)) : L(left) + ' to go · ' + gl(Math.ceil(left / 250)) + ' more',
+      hint: inL ? 'One glass = 0.25 L. Tap the amount to type it.' : 'One glass = 250 ml. Tap the amount to type it.',
+      minus: () => this.setState({ pml: Math.max(0, pml - 250) }), plus: () => this.setState({ pml: pml + 250 }),
+      cancel: () => this.setState({ pml: null }),
+      save: () => this.setState({ ml: pml, pml: null, toast: pml >= 3000 && ml < 3000 ? { t: 'Water goal complete!', s: L(pml) + ' today' } : { t: L(pml) + ' logged today', s: pml >= 3000 ? 'Goal complete' : L(3000 - pml) + ' to go' } }) };
     return {
       brands: B.map((b, i) => ({ n: b[0], c: b[1], cls: i === st.brand ? 'on' : '', pick: () => this.setState({ brand: i }) })),
       acc: br[1],
       themes: [{ label: 'Light phone', cls: '', acc: br[1], logo: 'twv-logo.svg' }, { label: 'Dark phone', cls: 'dk', acc: br[2], logo: 'twv-logo-dark.svg' }],
-      water, resetWater: () => this.setState({ ml: 1500 }),
+      water, pop, resetWater: () => this.setState({ ml: 1500, pml: null }),
       wk: { short: 'Not started' },
       mac: [['Protein', '62 g left', 'p', '45%'], ['Carbs', '80 g left', 'c', '52%'], ['Fat', '18 g left', 'f', '60%']].map(([n, v, c, p]) => ({ n, v, c, p })),
       go: {
         home: open('Opens Home', 'Tap on the widget outside a row'), train: open('Opens Train', 'On today'), meal: open('Opens Food', 'On Lunch'),
-        water: open('Opens the Water sheet', 'Log water, today'), checkin: open('Opens Daily check-in', 'Today'), start: open('Opens the workout logger', 'Upper A · Start sheet'),
+        water: open('Opens the Log water popup', 'Water · today'), checkin: open('Opens Daily check-in', 'Today'), start: open('Opens the workout logger', 'Upper A · Start sheet'),
         food: open('Opens Food', 'Today'), eat: open('Opens Mark as eaten', 'Lunch · with or without a photo'), package: open('Opens My package', ''), login: open('Opens the app', 'Sign in page')
       },
       hasToast: !!st.toast, toast: st.toast ? { t: st.toast.t, s: st.toast.s || '', close: () => this.setState({ toast: null }) } : {},

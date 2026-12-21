@@ -12,7 +12,7 @@
 | # | Widget | Size (Android cells / iPhone) | Shows | Tap |
 |---|---|---|---|---|
 | 1 | **Today** | 4×2, can grow to 4×3 / iPhone medium + large | Day + date ("Sun 20 Dec"), today's workout (name, "6 exercises", or Done ✓ / Rest day / Missed), next meal not logged yet (name, time, kcal), water (1.5 of 3 L + bar), check-in if due ("Daily check-in · due today") | Each row opens its page: Train on that day, Food, Water sheet, Check-in |
-| 2 | **Water** | 2×2 / iPhone small | Ring with litres of target, **+250 ml** button (amount = the client's glass size) | Button logs water without opening the app; rest of the widget opens the Water sheet |
+| 2 | **Water** | 2×2 / iPhone small | Ring with litres of target, **Log water** button (Probid 21 Dec: not +250 ml) | Opens the **Log water popup**, same as the app's sheet: Water · today, Target 3 L · set by your coach, ml / L, − / total / +, "1 L to go · 4 glasses more", Cancel / Save. Android: a small popup over the home screen, the full app does not open. iPhone: widgets cannot show a popup, so it opens the app on that sheet |
 | 3 | **Workout** | 2×2 / iPhone small | Today's workout name + exercises count, or "Rest day" / "Done ✓" / "Your plan starts <date>"; **Start** button | Start opens the logger on today's workout |
 | 4 | **Food** | 4×2 / iPhone medium (small = only the calories ring) | Today's calories ring (eaten of target, plan food blue, off-plan amber, like the Food page), Protein · Carbs · Fat left, next meal not logged yet (name, time, kcal, foods), **Mark as eaten** button | Mark as eaten opens the app on that meal's "Mark as eaten" sheet (with / without photo); rest of the widget opens Food. No plan: "No current plan" / "Your plan starts from <date>" |
 
@@ -38,7 +38,7 @@ All words come from the Home page, nothing new is invented. No "gym" word, no gr
 
 ## Offline
 - The widget always shows the last snapshot, with a small "Updated 10:42" line when it is more than 1 hour old.
-- **+250 ml** without internet: the number goes up on the widget at once and the log goes into the same offline
+- **Log water popup** Save without internet: the number goes up on the widget at once and the log goes into the same offline
   outbox as the app (`Idempotency-Key`, D-07); it syncs when the phone is online. One tap = one log (UI rule).
 - Log out clears the widget. "Keep me logged in" off: the widget shows "Sign in to see your day" after the app
   closes.
@@ -49,7 +49,7 @@ All words come from the Home page, nothing new is invented. No "gym" word, no gr
 - **Android:** native widget code in Kotlin (Jetpack Glance), 3 widget providers in `android/app`.
   Testable here: build the APK pointing at LIVE and try on Probid's moto g54.
 - **iPhone:** a WidgetKit (SwiftUI) extension `TwvWidgets` sharing data through an App Group, same JSON.
-  +250 ml button needs iOS 17 (older iPhones: tap opens the app). **The cloud has no Mac**, so the iPhone code is
+  Log water opens the app's sheet on iPhone. **The cloud has no Mac**, so the iPhone code is
   written here but the target is added and tested on Probid's Mac in Xcode (same as D-123), with a step list.
   Lock-screen widgets: later.
 
@@ -62,6 +62,6 @@ Docs (tracker AJ 2–3, status.md, CURRENT.md, changes.md, memory) updated with 
 
 ## Open questions for Probid
 1. ~~Which widgets?~~ Probid 21 Dec: add Food too → 4 widgets.
-2. Water **+250 ml** button on the widget (logs without opening the app): yes?
+2. ~~Water button~~ Probid 21 Dec: Log water popup instead of +250 ml. Board OK 21 Dec.
 3. Trainer / admin widget (e.g. "3 check-ins to review"): later, OK?
 4. Food: Mark as eaten opens the app (so the photo option stays). Logging straight from the widget: later?
