@@ -136,6 +136,7 @@ final Map<String, Widget Function(GoRouterState)> screens = {
         id: st.pathParameters['id'],
         edit: st.uri.queryParameters['edit'] == '1',
         from: st.uri.queryParameters['from'],
+        day: DateTime.tryParse(st.uri.queryParameters['day'] ?? ''),
       ),
   '/progress': (_) => const ClientProgressScreen(),
   '/progress/:id': (st) {

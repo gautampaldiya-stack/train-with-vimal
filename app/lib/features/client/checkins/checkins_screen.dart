@@ -22,9 +22,12 @@ import '../../../core/widgets/tooltip.dart';
 /// Check-ins (boards `ClientCheckin` phone and `ClientCheckinWeb`). `/checkins` is the list,
 /// `/checkins/daily` and `/checkins/weekly` the two forms, `/checkins/<id>` opens a past check-in.
 class ClientCheckinsScreen extends StatefulWidget {
-  const ClientCheckinsScreen({super.key, this.id, this.edit = false, this.from});
+  const ClientCheckinsScreen({super.key, this.id, this.edit = false, this.from, this.day});
   final String? id;
   final bool edit;
+
+  /// `?day=yyyy-MM-dd`: open the daily check-in of that day (Home's "Yesterday's check-in" row, Probid 22 Dec).
+  final DateTime? day;
 
   /// `?from=home`: opened from the Home card, so back goes to Home.
   final String? from;
@@ -42,6 +45,8 @@ class _ClientCheckinsScreenState extends State<ClientCheckinsScreen> {
     super.initState();
     // From Home: the open day (today, or yesterday while unsent), not a day picked earlier on the strip.
     if (widget.from == 'home') CheckinsController.pickedDay = null;
+    final d = widget.day, t = DateTime.now();
+    if (d != null && !DateUtils.isSameDay(d, t)) CheckinsController.pickedDay = DateTime(d.year, d.month, d.day);
     c.start().then((_) => _openFromLink());
   }
 

@@ -417,3 +417,35 @@ def test_check_ins_and_home_open_on_today_even_with_yesterday_unsent(client_user
     assert _page(client_user, day=str(today))["daily"]["date"] == str(today)
     home = client_user.get("/api/v1/me/home/").json()["checkin_today"]
     assert home["date"] == str(today) and home["is_yesterday"] is False
+
+
+def test_home_shows_yesterdays_unsent_daily_as_its_own_row(client_user):
+    """Probid 22 Dec: yesterday's daily is open until tonight, so while it is not sent Home shows it (Fill now);
+    once sent, or before the client's start day, the row goes away."""
+    from apps.accounts.models import User
+    from apps.checkins.client_page import client_daily_form
+
+    today = timezone.localdate()
+    y = today - timedelta(days=1)
+    riya = User.objects.get(email="riya@example.com")
+    ClientProfile.objects.filter(user=riya).update(start_date=today - timedelta(days=30))
+    Submission.objects.filter(client=riya, form_type="daily", date=y).delete()
+    home = client_user.get("/api/v1/me/home/").json()["checkin_today"]
+    assert home["date"] == str(today)  # the main row stays today's
+    assert home["yesterday"] == {"date": str(y), "questions": home["questions"]}
+
+    # sent → gone
+    Submission.objects.create(client=riya, form=client_daily_form(riya), form_type="daily", date=y)
+    assert client_user.get("/api/v1/me/home/").json()["checkin_today"]["yesterday"] is None
+
+
+def test_home_yesterday_row_not_before_the_client_start(client_user):
+    from unittest import mock
+
+    from apps.accounts.models import User
+
+    today = timezone.localdate()
+    riya = User.objects.get(email="riya@example.com")
+    Submission.objects.filter(client=riya, form_type="daily", date=today - timedelta(days=1)).delete()
+    with mock.patch("apps.checkins.client_page._start", return_value=today):
+        assert client_user.get("/api/v1/me/home/").json()["checkin_today"]["yesterday"] is None

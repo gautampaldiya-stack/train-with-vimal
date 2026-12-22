@@ -4,6 +4,7 @@ One file per decision. Add a new file for every new decision (next number), and 
 
 | # | Decision | Date |
 |---|---|---|
+| [D-126](0126-home-yesterday-checkin.md) | Home Check-ins card shows yesterday's unsent daily check-in (open until tonight) as its own Fill now row | 2026-12-22 |
 | [D-125](0125-home-screen-widgets.md) | Phone home-screen widgets (client: Today, Water + Log water popup, Workout, Food); widget key; Android built, iPhone next | 2026-12-21 |
 | [D-111](0111-store-readiness.md) | Store readiness: no gallery permission (photo picker), release keystore, public Delete your account page, trainer can ask to delete, iPhone back swipe, text size cap, haptics | 2026-12-06 |
 | [D-01](0001-flutter-for-android-ios-and-web.md) | Flutter for Android, iOS and web | 2026-10-14 |

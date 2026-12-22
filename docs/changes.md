@@ -12,6 +12,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+### 2026-12-22 · Home Check-ins: kal ka baki daily check-in bhi (D-126)
+- **Pehle:** Home par sirf aaj ka daily check-in (E45, 4 Nov). Kal ka nahi bheja ho to sirf Check-ins page ki strip par kal chunke bhar sakte the.
+- **Ab:** Kal ka daily nahi bheja aur wo abhi khula hai (aaj raat tak), to Home ke Check-ins card me alag row "Yesterday's check-in · Open until tonight · 6 questions" + **Fill now**, aaj wali row ke upar. Tap = kal ka form. Bhejte hi row hat jaati hai. "N to fill" me bhi ginti. Client ke start din se pehle kabhi nahi. Aaj wali row pehle jaisi.
+- **Kyun:** Probid 22 Dec: "home checkins me agar past (yesterday ka baki ho to show kare) fill ka".
+- **Updated:** backend activity/dashboard.py (`checkin_today.yesterday`); app home_model.dart, home_screen.dart, checkins_screen.dart (`day`), router (`/checkins/daily?day=`); tests test_client_checkins.py; WORK-TRACKER E52 · Decision D-126.
+
 ### 2026-12-21 · Phone home-screen widgets: board, backend, app, Android (D-125)
 - **Pehle:** Phone par koi home-screen widget nahi tha (tracker AJ 2–3 "kya dikhe tay nahi").
 - **Ab:** Client ke liye 4 Android widgets: **Today** 4×2 (workout, agla meal, paani, check-in), **Water** 2×2 (ring + Log water), **Workout** 2×2 (Start / Continue workout), **Food** 4×2 (calories ring plan + off-plan, protein / carbs / fat left, agla meal, Mark as eaten). Log water = popup home screen ke upar (app nahi khulta; ml / L, − / total / +, type bhi, Cancel / Save, offline bhi). Har tap apna page kholta hai. Light / dark phone ke hisaab se, brand colour Settings → Branding se. Sign out / staff / "Keep me logged in" off = "Sign in to see your day". App khula ho to har log ke baad widget turant update; band ho to har ~30 min (widget key se). Naya board `ClientWidgets`. iPhone ke 4 widgets ka code bhi bana (SwiftUI, WorkoutLive extension me; Log water app ka sheet kholta hai) — Mac par Xcode steps aur test baaki, App Group ke liye paid Apple account chahiye.

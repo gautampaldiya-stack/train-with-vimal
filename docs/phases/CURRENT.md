@@ -2,7 +2,7 @@
 
 Updated with every push, so anyone (another Claude session, local Claude Code, a developer) can pick up from here.
 
-**Last updated:** 2026-12-21 · branch `working` (D-120 live 2026-12-13; D-121 live 2026-12-14; D-123 + D-124 on working)
+**Last updated:** 2026-12-22 · branch `working` (D-120 live 2026-12-13; D-121 live 2026-12-14; D-123 + D-124 on working)
 
 **Full list of done / remaining work: [../WORK-TRACKER.md](../WORK-TRACKER.md)** (update it with every push).
 
@@ -14,6 +14,8 @@ Updated with every push, so anyone (another Claude session, local Claude Code, a
   next (App Group needs the paid Apple account). Not deployed.
 
 ## Done
+- 2026-12-22: D-126 Home Check-ins card shows yesterday's unsent daily check-in (open until tonight) as its own
+  Fill now row above today's; tap opens yesterday's form. Not deployed, no migration.
 - 2026-12-19: D-124 client My package page (`/package`: Current / Upcoming / Past → package → workout and meal plan
   week by week: changes from the week before, Done / Missed with sets, meals logged), upcoming package plans always shown, exercise tap =
   exercise page, "What you did" sets, Train / Food "Your plan starts", staff "Week by week" drawer (current card, scheduled / running builder, past package), Home "Your

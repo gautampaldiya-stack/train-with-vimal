@@ -359,11 +359,20 @@ def checkin_today(client, today):
             return None
         return {"form": None, "status": "none", "onboarding": onboarding, "weekly": weekly}
 
-    day = today  # Home shows only today's daily (Probid 2026-11-04); yesterday is on the Check-ins strip
+    from apps.checkins.client_page import _start
+
+    day = today  # the main daily row is today's (Probid 2026-11-04)
     sub = Submission.objects.filter(client=client, form_type="daily", date=day).order_by("-created_at").first()
+    questions = Question.objects.filter(form=form, is_removed=False).count()
+    # Yesterday's daily is still open until tonight: while it is not sent, Home shows it as its own row with
+    # Fill now (Probid 22 Dec). Never before the client's start day (same rule as the Check-ins strip).
+    y = today - timedelta(days=1)
+    pending_y = None
+    if y >= _start(client) and not Submission.objects.filter(client=client, form_type="daily", date=y).exists():
+        pending_y = {"date": y, "questions": questions}
     return {"form": form.id, "status": "sent" if sub else "pending", "sent_at": sub.created_at if sub else None,
             "date": day, "is_yesterday": day < today, "onboarding": onboarding, "weekly": weekly,
-            "questions": Question.objects.filter(form=form, is_removed=False).count(), "due": "9:00 pm"}
+            "yesterday": pending_y, "questions": questions, "due": "9:00 pm"}
 
 
 def adherence_week(client, today):

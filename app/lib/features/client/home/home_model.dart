@@ -427,7 +427,7 @@ extension HomeExtras on HomeData {
     final c = checkin;
     if (c == null) return false;
     final w = c.weekly;
-    return (c.onboarding != null && c.onboarding!['complete'] != true) || (c.form.isNotEmpty && !c.sent) || (w != null && w['open'] == true && w['started'] != false && w['sent'] != true);
+    return (c.onboarding != null && c.onboarding!['complete'] != true) || (c.form.isNotEmpty && !c.sent) || c.pendingYesterday != null || (w != null && w['open'] == true && w['started'] != false && w['sent'] != true);
   }
 
   /// The cards shown: the client's layout, with Check-ins put back on top while one is pending, even if it was
@@ -439,7 +439,8 @@ extension HomeExtras on HomeData {
 
   /// Today's daily check-in: (form id, sent, sent at, questions); null when the coach has no daily form.
   /// [yesterday]: yesterday's is still open and not sent (it can be sent until the end of the next day).
-  ({String form, bool sent, DateTime? at, int questions, String due, bool yesterday, Map<String, dynamic>? onboarding, Map<String, dynamic>? weekly})? get checkin {
+  /// [pendingYesterday]: yesterday's daily, not sent and still open until tonight: its own row on Home (Probid 22 Dec).
+  ({String form, bool sent, DateTime? at, int questions, String due, bool yesterday, DateTime? pendingYesterday, Map<String, dynamic>? onboarding, Map<String, dynamic>? weekly})? get checkin {
     final c = json['checkin_today'] as Map?;
     if (c == null) return null;
     return (
@@ -451,6 +452,7 @@ extension HomeExtras on HomeData {
       questions: _n(c['questions']).toInt(),
       due: '${c['due'] ?? ''}',
       yesterday: c['is_yesterday'] == true,
+      pendingYesterday: c['form'] == null ? null : DateTime.tryParse('${(c['yesterday'] as Map?)?['date']}'),
     );
   }
 

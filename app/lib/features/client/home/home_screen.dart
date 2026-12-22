@@ -630,6 +630,16 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
         onTap: () => context.go('/setup'),
       ));
     }
+    // Yesterday's daily still open until tonight and not sent: its own row above today's (Probid 22 Dec).
+    final py = ci.pendingYesterday;
+    if (ci.form.isNotEmpty && py != null) {
+      rows.add(_ciRow(
+        title: 'Yesterday\'s check-in',
+        sub: 'Open until tonight · ${ci.questions} question${ci.questions == 1 ? '' : 's'}',
+        action: 'Fill now',
+        onTap: () => context.go('/checkins/daily?from=home&day=${DateFormat('yyyy-MM-dd').format(py)}'),
+      ));
+    }
     if (ci.form.isNotEmpty) {
       rows.add(ci.sent
           ? _ciRow(title: 'Daily check-in', sub: 'Sent${ci.at == null ? '' : ' · ${clock(ci.at!)}'}', done: true, onTap: () => context.go('/checkins'))
@@ -659,7 +669,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
     // Header like every Home card: icon, title and a line on what is left (Probid 2026-11-04).
     final c0 = d.checkin!;
     final w0 = c0.weekly;
-    final left = (c0.onboarding != null && c0.onboarding!['complete'] != true ? 1 : 0) + (c0.form.isNotEmpty && !c0.sent ? 1 : 0) +
+    final left = (c0.onboarding != null && c0.onboarding!['complete'] != true ? 1 : 0) + (c0.form.isNotEmpty && !c0.sent ? 1 : 0) + (c0.form.isNotEmpty && c0.pendingYesterday != null ? 1 : 0) +
         (w0 != null && w0['open'] == true && w0['started'] != false && w0['sent'] != true ? 1 : 0);
     return ChCard(gap: 0, children: [
       Padding(
