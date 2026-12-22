@@ -297,7 +297,7 @@ class _FormBuilderScreenState extends State<FormBuilderScreen> {
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 2, children: [
           Padding(padding: const EdgeInsets.fromLTRB(6, 2, 6, 6), child: Text('ADD QUESTION', style: AppText.s(11.5, W.w7, color: AppColors.muted, ls: .6))),
-          for (final (k, l) in qTypes)
+          for (final (k, l) in qTypesFor('${f['type']}'))
             Hover(
               onTap: () => _add(k),
               builder: (_, h, _) => Container(
@@ -318,7 +318,7 @@ class _FormBuilderScreenState extends State<FormBuilderScreen> {
   Future<void> _addAny({required bool palette}) async {
     if (palette) return _add('short');
     String? type;
-    await showActionSheet(context, title: 'Add question', [for (final (k, l) in qTypes) MenuEntry(l, lead: QTypeIcon(k), onTap: () => type = k)]);
+    await showActionSheet(context, title: 'Add question', [for (final (k, l) in qTypesFor('${f['type']}')) MenuEntry(l, lead: QTypeIcon(k), onTap: () => type = k)]);
     if (type != null && mounted) _add(type!);
   }
 
@@ -326,6 +326,7 @@ class _FormBuilderScreenState extends State<FormBuilderScreen> {
     final q = await showQuestionEditor(context,
         q: FmQ.blank(type),
         isNew: true,
+        kind: '${f['type']}',
         used: {for (final x in qs) x.metric},
         numbers: [for (final (k, x) in qs.indexed) if (x.type == 'number') (k, x)]);
     if (q == null || !mounted) return;
@@ -435,6 +436,7 @@ class _FormBuilderScreenState extends State<FormBuilderScreen> {
     final q = await showQuestionEditor(context,
         q: qs[i],
         isNew: false,
+        kind: '${f['type']}',
         index: i,
         total: qs.length,
         used: {for (final (k, x) in qs.indexed) if (k != i) x.metric},

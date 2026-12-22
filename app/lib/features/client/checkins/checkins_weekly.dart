@@ -338,9 +338,9 @@ class _WeeklyCheckinState extends State<WeeklyCheckin> {
           q: q,
           value: v,
           onChanged: (n) => _set(q, n),
-          under: diff == null || q.asField
-              ? null
-              : Text(diff, style: AppText.s(12.5, W.w7, color: d! < 0 ? AppColors.okText : (d > 0 ? AppColors.amberText : AppColors.muted))),
+          compare: compareLine(q, qs, (x) => _v['${x.id}']),
+          // the change since last week in the same pill as the daily weight (22 Dec)
+          note: q.asField ? null : diff,
         ),
         if (isW && !q.quick && !q.asField && (_todayWeight != null || last != null))
           CkTry(

@@ -521,9 +521,11 @@ String? compareLine(CkQ q, List<CkQ> all, Object? Function(CkQ q) ans) {
   final d = a * q.factor - b * other.factor;
   final x = ((d.abs() / q.factor) * 10).round() / 10;
   final xs = x == x.roundToDouble() ? '${x.toInt()}' : '$x';
-  final u = q.unitLabel == null ? '' : ' ${q.unitLabel}';
+  // Goal weight often has no unit of its own: it takes the unit of the number it is compared with ("8 kg to lose")
+  final unit = q.unitLabel ?? other.unitLabel;
+  final u = unit == null ? '' : ' $unit';
   if (x == 0) return 'Same as ${other.text.toLowerCase()}';
-  final weight = q.metric == 'weight' || q.unitLabel == 'kg' || q.unitLabel == 'lb';
+  final weight = q.metric == 'weight' || other.metric == 'weight' || unit == 'kg' || unit == 'lb';
   if (weight) return d < 0 ? '$xs$u to lose' : '$xs$u to gain';
   return '$xs$u ${d < 0 ? 'less' : 'more'} than ${other.text.toLowerCase()}';
 }

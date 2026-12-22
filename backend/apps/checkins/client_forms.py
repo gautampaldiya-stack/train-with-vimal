@@ -139,6 +139,9 @@ def save_questions(form, items, master=None):
     Answered questions taken off the list stay readable (as in the forms library builder)."""
     s = QuestionsIn(data={"questions": items})
     s.is_valid(raise_exception=True)
+    from .library import check_daily_types
+
+    check_daily_types(form.type, s.validated_data["questions"])
     mine = {q.id: q for q in form.questions.all()}
     src = {q.id: q for q in master.questions.all()} if master else {}
     keep = []
@@ -726,7 +729,8 @@ class ClientFormQuestionsView(APIView):
             "questions": question_rows(form, first),
             "types": [{"value": v, "label": TYPE_LABEL[v]} for v in
                       (QuestionType.SHORT, QuestionType.LONG, QuestionType.NUMBER, QuestionType.SCALE,
-                       QuestionType.YES_NO, QuestionType.PHOTO)],
+                       QuestionType.YES_NO, QuestionType.PHOTO)
+                      if not (v == QuestionType.PHOTO and form is not None and form.type == "daily")],
         })
 
     def put(self, request, client_pk, key):

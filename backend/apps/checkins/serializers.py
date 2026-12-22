@@ -289,6 +289,16 @@ class FormRowSerializer(serializers.ModelSerializer):
     def validate_description(self, v):
         return " ".join((v or "").split())
 
+    def validate_type(self, v):
+        """A form with a photo or body measurements question can't become a daily check-in (Probid 22 Dec)."""
+        f = self.instance
+        if f is not None and v == "daily" and f.type != "daily":
+            from .library import check_daily_types
+
+            check_daily_types(v, [q for q in f.questions.all() if not q.is_removed])
+            check_daily_types(v, f.draft_questions or [])
+        return v
+
     def validate_name(self, v):
         v = " ".join(v.split())
         if len(v) < 2:

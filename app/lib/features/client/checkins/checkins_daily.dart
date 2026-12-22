@@ -9,6 +9,7 @@ import '../../../core/widgets/overlays.dart';
 import '../../../core/widgets/responsive.dart';
 import '../../../core/api/api_error.dart';
 import '../home/home_model.dart' show clock;
+import 'checkins_answers.dart';
 import 'checkins_model.dart';
 import 'checkins_parts.dart';
 import '../../../app/units.dart';
@@ -297,39 +298,33 @@ class _DailyCheckinState extends State<DailyCheckin> {
     final v = _v[q.id];
     final title = q.text;
     if (q.type == 'number' && q.asField) {
-      // a plain number box (the coach chose Field)
-      final t = _texts[q.id] ??= TextEditingController(text: v == null ? '' : (v as num).toDouble().toStringAsFixed(1));
+      // a plain number box (the coach chose Field): the same box as the other forms, so whole numbers, max digits,
+      // the from / up to hint and "5 kg to lose" (compare) work here too (Probid 22 Dec test of every type)
       return CkQCard(
         title: title,
         sub: q.help,
         label: _tag(q),
         got: v != null,
         children: [
-          CkInput(
-            controller: t,
-            hint: 'Type a number',
-            keyboard: const TextInputType.numberWithOptions(decimal: true),
-            onChanged: () => _set(q, double.tryParse(t.text.trim().replaceAll(',', '.'))),
-          ),
+          CkNumberAnswer(q: q, value: v, onChanged: (n) => _set(q, n), compare: compareLine(q, f.questions, (x) => _v[x.id])),
         ],
       );
     }
     if (q.type == 'number') {
       // − / + starts from her last weight (weight) or the coach's minimum, never below it (E30 submit error).
       final x = (v as num?)?.toDouble() ?? q.last ?? q.min ?? 0;
-      double fit(double n) => n.clamp(q.min ?? -1e9, q.max ?? 1e9).toDouble();
       final last = d.lastWeight, when = d.lastWeightDate;
-      final diff = q.metric == 'weight' && last != null && when != null ? '${kgChange(x * q.factor - last, zero: '±0.0 ${U.w}')} since ${dayName(when)}' : _tag(q);
+      // the change since the last weigh-in sits in a pill under the number; the top right says Required like every card
+      final diff = q.metric == 'weight' && last != null && when != null ? '${kgChange(x * q.factor - last, zero: '±0.0 ${U.w}')} since ${dayName(when)}' : null;
       return CkQCard(
         title: title,
         sub: q.help,
-        label: diff,
+        label: _tag(q),
         children: [
           CkStepper(
             value: x.toStringAsFixed(1),
             suffix: q.unitLabel,
-            onMinus: () => _set(q, fit(((x - q.step) * 100).round() / 100)),
-            onPlus: () => _set(q, fit(((x + q.step) * 100).round() / 100)),
+            note: diff,
             onType: (n) => _set(q, n),
           ),
         ],

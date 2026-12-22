@@ -159,3 +159,19 @@ def test_profile_option_can_be_renamed_and_keeps_its_value(riya):
     field = next(f for f in onboarding.setup_fields(onboarding.form_questions()[0]) if f["key"] == "experience")
     first = field["options"][0]
     assert first["label"] == "Total beginner" and first["value"]
+
+
+def test_a_daily_check_in_never_gets_photo_or_measurements(admin):
+    """Probid 22 Dec type test: the daily page leaves photos and body measurements out, so the builder, the
+    per-client editor and a type change to daily all refuse them (they belong to the weekly check-in)."""
+    f = Form.objects.create(name="My daily", type="daily")
+    r = admin.put(f"/api/v1/forms/{f.id}/questions/",
+                  {"questions": [{"text": "Front photo", "type": "photo", "options": ["Front"]}]}, format="json")
+    assert r.status_code == 400 and "daily check-in can't ask Photo upload" in r.content.decode()
+    ok = admin.put(f"/api/v1/forms/{f.id}/questions/", {"questions": [{"text": "Sleep", "type": "short"}]}, format="json")
+    assert ok.status_code == 200, ok.content
+
+    s = Form.objects.create(name="Survey", type="survey")
+    Question.objects.create(form=s, text="Waist", type="measures", options=["waist"])
+    r = admin.patch(f"/api/v1/forms/{s.id}/", {"type": "daily"}, format="json")
+    assert r.status_code == 400 and "Body measurements" in r.content.decode()

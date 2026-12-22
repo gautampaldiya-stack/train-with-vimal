@@ -12,6 +12,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+### 2026-12-22 · Number answer bina − / +, har question type ka test aur fixes (D-127)
+- **Pehle:** Weight jaise number sawal me − / + buttons the, "−0.1 kg since Sun" upar kone me. Daily form me Photo / Body measurements builder me add ho jaate the par client ko kabhi dikhte nahi the. Coach ke bheje form me weight sawal par "30.0 kg" (min) likha aata tha par wo jawab nahi tha, Next band rehta tha (− / + hatne ke baad client atak jaata). Daily me Field wala number: whole number / max digits / "5 kg to lose" nahi. Whole number field me "12.5" type ho jaata, Send par error. Goal weight ka compare "8 less than your weight" (kg nahi).
+- **Ab:** Number = bada typed number, bagal me unit, neeche patli line (type karte waqt blue); koi − / + nahi. "since" ek chhoti blue pill me number ke neeche (daily aur weekly dono). Khali number me grey hint (pichla number) + "Same as last time" chip. Daily ke builder me Photo / Body measurements nahi aate; server bhi mana karta hai (builder, client ka apna form, type badal ke daily). Daily ka Field number baaki forms jaisa box. Whole number me sirf digits, max digits se zyada type nahi. Compare me weight ki unit: "8 kg to lose". Multiple choice ki "Pick up to 2" line ab ek hi baar (coach ke description me wahi likha ho to app apni line nahi dikhata).
+- **Kyun:** Probid 22 Dec: weight card "ache se acha", − / + "rakho hi mat", aur saare question types bana ke test karo + screenshots.
+- **Updated:** app checkins_parts.dart (CkStepper, CkInput formatters), checkins_answers.dart, checkins_daily.dart, checkins_weekly.dart, checkins_model.dart (compareLine), admin forms_common.dart + form_builder_screen.dart (`qTypesFor`); backend checkins/library.py (`check_daily_types`), serializers.py, client_forms.py; tests test_question_types_m76.py, app test/question_types_test.dart · Decision D-127.
+
 ### 2026-12-22 · Home Check-ins: kal ka baki daily check-in bhi (D-126)
 - **Pehle:** Home par sirf aaj ka daily check-in (E45, 4 Nov). Kal ka nahi bheja ho to sirf Check-ins page ki strip par kal chunke bhar sakte the.
 - **Ab:** Kal ka daily nahi bheja aur wo abhi khula hai (aaj raat tak), to Home ke Check-ins card me alag row "Yesterday's check-in · Open until tonight · 6 questions" + **Fill now**, aaj wali row ke upar. Tap = kal ka form. Bhejte hi row hat jaati hai. "N to fill" me bhi ginti. Client ke start din se pehle kabhi nahi. Aaj wali row pehle jaisi.

@@ -67,6 +67,11 @@ const qTypes = [
 ];
 const choiceTypes = {'single', 'multiple', 'dropdown'};
 
+/// The answer types a form of [kind] can ask: a daily check-in never asks photos or body measurements, they
+/// belong to the weekly one (Probid 22 Dec; the server says the same).
+List<(String, String)> qTypesFor(String? kind) =>
+    kind == 'daily' ? [for (final t in qTypes) if (t.$1 != 'photo' && t.$1 != 'measures') t] : qTypes;
+
 String qTypeLabel(String t) => qTypes.firstWhere((x) => x.$1 == t, orElse: () => qTypes.first).$2;
 
 AppIconData qTypeIcon(String t) => switch (t) {
@@ -582,6 +587,7 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
     List<(int, FmQ)> numbers = const [],
     List<FmQ> kids = const [],
     String? followOf,
+    String? kind,
     Map? answered}) {
   final w = q.copy();
   final text = TextEditingController(text: w.text);
@@ -735,7 +741,7 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
                   _KidRow(
                     k,
                     onEdit: () async {
-                      final got = await showQuestionEditor(ctx, q: k, isNew: false, followOf: ans, index: i, total: list.length, used: used);
+                      final got = await showQuestionEditor(ctx, q: k, isNew: false, followOf: ans, kind: kind, index: i, total: list.length, used: used);
                       if (got != null) set(() => list[i] = got);
                     },
                     onRemove: () => set(() => list.removeAt(i)),
@@ -743,7 +749,7 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
                 Align(
                   alignment: Alignment.centerLeft,
                   child: AppButton('Add question', icon: AppIcons.plus, size: BtnSize.sm, onPressed: () async {
-                    final got = await showQuestionEditor(ctx, q: FmQ.blank('short'), isNew: true, followOf: ans, used: used);
+                    final got = await showQuestionEditor(ctx, q: FmQ.blank('short'), isNew: true, followOf: ans, kind: kind, used: used);
                     if (got != null) set(() => list.add(got));
                   }),
                 ),
@@ -755,7 +761,7 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
           drField(
             'Answer type',
             Wrap(spacing: 6, runSpacing: 6, children: [
-              for (final (k, l) in qTypes)
+              for (final (k, l) in qTypesFor(kind))
                 if ((!locked || k == w.type) && !(followOf != null && k == 'yes_no'))
                   _TypeChip(k, l, on: w.type == k, onTap: locked ? null : () => set(() {
                         w.type = k;

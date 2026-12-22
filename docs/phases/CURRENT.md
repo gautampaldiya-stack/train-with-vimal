@@ -14,6 +14,8 @@ Updated with every push, so anyone (another Claude session, local Claude Code, a
   next (App Group needs the paid Apple account). Not deployed.
 
 ## Done
+- 2026-12-22: D-127 number answers typed (no − / +), "since" pill, daily forms without photo / measurements
+  (builder + server), every question type tested on daily, coach form and weekly. Not deployed, no migration.
 - 2026-12-22: D-126 Home Check-ins card shows yesterday's unsent daily check-in (open until tonight) as its own
   Fill now row above today's; tap opens yesterday's form. Not deployed, no migration.
 - 2026-12-19: D-124 client My package page (`/package`: Current / Upcoming / Past → package → workout and meal plan
