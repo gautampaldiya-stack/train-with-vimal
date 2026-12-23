@@ -36,3 +36,4 @@ daily check-in Steps question with no Steps tag)
 
 ## Not changed
 Everything else in the forms (Probid: "baaki sab theek hai").
+- Steps never has − / + (Probid 23 Dec): the Add steps sheet is one number box, the builder hides "Stepper − / +" for the Steps tag.

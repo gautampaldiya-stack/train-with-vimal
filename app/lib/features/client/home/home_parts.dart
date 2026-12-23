@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/icons/app_icons.dart';
 import '../../../core/theme/theme.dart';
@@ -345,8 +346,11 @@ class ChBigStepper extends StatefulWidget {
     this.editText,
     this.typeHint,
     this.decimal = false,
+    this.fieldOnly = false,
   });
   final String value, label;
+  /// Only a number box, no − / + (Steps, Probid 23 Dec: "sirf field rakho").
+  final bool fieldOnly;
   final VoidCallback onMinus, onPlus;
   final int? Function(String)? parse;
   final ValueChanged<int>? onTyped;
@@ -366,6 +370,10 @@ class _ChBigStepperState extends State<ChBigStepper> {
   @override
   void initState() {
     super.initState();
+    if (widget.fieldOnly) {
+      final t = widget.editText?.call() ?? widget.value;
+      _t.text = t == '0' ? '' : t;
+    }
     _f.addListener(() {
       if (!_f.hasFocus && _typing) _commit();
     });
@@ -401,8 +409,50 @@ class _ChBigStepperState extends State<ChBigStepper> {
   }
 
   @override
+  void didUpdateWidget(ChBigStepper old) {
+    super.didUpdateWidget(old);
+    // a quick-add chip changed the number from outside: show it in the box
+    if (widget.fieldOnly && !_f.hasFocus) {
+      final t = widget.editText?.call() ?? widget.value;
+      final now = t == '0' ? '' : t;
+      if (_t.text != now) _t.text = now;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final style = AppText.s(34, W.w8, ls: -0.68);
+    if (widget.fieldOnly) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Column(spacing: 4, children: [
+          SizedBox(
+            width: 220,
+            child: TextField(
+              controller: _t,
+              focusNode: _f,
+              textAlign: TextAlign.center,
+              style: style,
+              keyboardType: TextInputType.numberWithOptions(decimal: widget.decimal),
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
+              cursorColor: AppColors.accent,
+              onChanged: (t) => widget.onTyped?.call(widget.parse?.call(t.trim()) ?? 0),
+              decoration: InputDecoration(
+                isDense: true,
+                hintText: widget.typeHint ?? '0',
+                hintStyle: AppText.s(34, W.w8, ls: -0.68, color: AppColors.line2),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                filled: true,
+                fillColor: AppColors.white,
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: AppColors.line2)),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: AppColors.accent, width: 1.5)),
+              ),
+            ),
+          ),
+          Text(widget.label, textAlign: TextAlign.center, style: AppText.s(12.5, W.w6, color: AppColors.muted)),
+        ]),
+      );
+    }
     final Widget value = _typing
         ? SizedBox(
             width: 170,

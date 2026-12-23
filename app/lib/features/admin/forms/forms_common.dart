@@ -917,7 +917,9 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
           if (w.type == 'number')
             _Panel(children: [
               Wrap(spacing: 16, runSpacing: 12, crossAxisAlignment: WrapCrossAlignment.end, children: [
-                _seg('Input', [('stepper', 'Stepper − / +'), ('field', 'Type it')], w.settings['input'] == 'field' ? 'field' : 'stepper', (v) => set(() => w.settings['input'] = v)),
+                // Steps: typed only, no − / + (Probid 23 Dec)
+                if (w.metric != 'steps')
+                  _seg('Input', [('stepper', 'Stepper − / +'), ('field', 'Type it')], w.settings['input'] == 'field' ? 'field' : 'stepper', (v) => set(() => w.settings['input'] = v)),
                 if (numberUnits(w).length > 1)
                   _seg('Unit', [for (final u in numberUnits(w)) (u, u)], w.settings['unit'] == numberUnits(w)[1] ? numberUnits(w)[1] : numberUnits(w)[0],
                       (v) => set(() => v == numberUnits(w)[0] ? w.settings.remove('unit') : w.settings['unit'] = v)),

@@ -38,14 +38,15 @@ Future<void> showStepsSheet(BuildContext context, HabitsController c, Habit h) {
       builder: (_, n, _) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
         ChBigStepper(
           value: inNum(n),
-          label: '${h.unit.isEmpty ? 'done' : h.unit} · tap the number to type it',
+          fieldOnly: steps,
+          label: steps ? 'Steps' : '${h.unit.isEmpty ? 'done' : h.unit} · tap the number to type it',
           onMinus: () => v.value = (n - step).clamp(0, 200000),
           onPlus: () => v.value = (n + step).clamp(0, 200000),
           editText: () => '${v.value}',
           parse: (t) => int.tryParse(t.replaceAll(RegExp(r'[^0-9]'), ''))?.clamp(0, 200000),
           onTyped: (x) => v.value = x,
         ),
-        ChQuick(items: [for (final q in quick) ('+${inNum(q)}', q)], onPick: (q) => v.value = (n + q).clamp(0, 200000)),
+        if (!steps) ChQuick(items: [for (final q in quick) ('+${inNum(q)}', q)], onPick: (q) => v.value = (n + q).clamp(0, 200000)),
         Padding(padding: const EdgeInsets.only(top: 6), child: ChBar(h.target > 0 ? n / h.target : 0, color: AppColors.okSolid, height: 8)),
         Text(n >= h.target ? 'Goal reached' : '${inNum(h.target - n)}$unit to go', style: AppText.s(12.5, W.w6, color: AppColors.muted)),
       ]),
