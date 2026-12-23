@@ -122,7 +122,7 @@ final Map<String, Widget Function(GoRouterState)> screens = {
         _ => const ClientFoodScreen(),
       },
   '/food/history/:sub': (st) => FoodDayHistoryScreen(key: ValueKey(st.uri.toString()), date: st.pathParameters['sub']!, from: st.uri.queryParameters['from']),
-  '/checkins': (_) => const ClientCheckinsScreen(),
+  '/checkins': (st) => ClientCheckinsScreen(from: st.uri.queryParameters['from']),
   // one past check-in as a page, like a workout in Workout history (Probid 5 Dec: no sheet)
   '/checkins/history/:sub': (st) => CheckinDetailScreen(
         key: ValueKey(st.uri.toString()),

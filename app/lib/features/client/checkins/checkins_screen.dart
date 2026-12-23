@@ -106,11 +106,14 @@ class _ClientCheckinsScreenState extends State<ClientCheckinsScreen> {
 
   // ─────────────────────────────── Layouts
 
+  /// Opened from the Home card (`?from=home`): back goes to Home, not More (phone test 23 Dec).
+  bool get _home => widget.from == 'home';
+
   Widget _phone(CheckinsData d) => CaPinned(
     head: CaTopBar(
       title: 'Check-ins',
-      backTip: 'Back to More',
-      onBack: () => context.go('/more'),
+      backTip: _home ? 'Back to Home' : 'Back to More',
+      onBack: () => context.go(_home ? '/home' : '/more'),
       // Past check-ins are their own page now (Probid 19 Nov)
       actions: [CaBarText('History', icon: AppIcons.clock, onTap: () => context.go('/checkins/history'))],
     ),
@@ -206,7 +209,7 @@ class _ClientCheckinsScreenState extends State<ClientCheckinsScreen> {
     return Row(
       spacing: 10,
       children: [
-        CaBackBtn(tooltip: 'Back to More', onTap: () => context.go('/more')),
+        CaBackBtn(tooltip: _home ? 'Back to Home' : 'Back to More', onTap: () => context.go(_home ? '/home' : '/more')),
         Expanded(child: title),
       ],
     );

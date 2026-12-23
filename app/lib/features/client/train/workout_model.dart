@@ -1426,7 +1426,9 @@ class WorkoutController extends SafeNotifier {
           kind: ToastKind.ok);
     } else if (on && x.inCircuit) {
       // in a circuit the next exercise follows; no "done" toast per exercise
-    } else if (on && all && !quiet) {
+    } else if (on && all && !quiet && !restOpen) {
+      // with the rest timer open its Next card already says what follows; a toast there covered Skip / Edit
+      // (phone test 23 Dec)
       final next = sets.indexWhere((xs) => xs.any((y) => !y.done));
       toast?.call('${x.name} done', sub: next >= 0 ? 'Next: ${ex[next].name}' : 'Last one. Finish when you are ready', kind: ToastKind.ok);
     }

@@ -12,6 +12,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+### 2026-12-23 · Phone test round 2 (moto g54): workout edit summary, Check-ins back, rest toast
+- **Pehle:** purana workout Edit karke Finish karne par summary sirf edit ka time (1:02) aur "17th workout" dikhata tha, jaise naya workout ho. Home se Check-ins kholke back = More. Rest timer khula ho to "X done" toast Skip / Edit ke upar.
+- **Ab:** edit ke baad poora time (pehle ka + edit ka) aur "Nth workout" line nahi (naam + date). Home se aaye to back = Home. Rest timer khula ho to "done" toast nahi (uska Next card wahi batata hai).
+- **Kyun:** Probid 23 Dec phone test (c)–(f).
+- **Updated:** workout_screen.dart, workout_model.dart, checkins_screen.dart, home_screen.dart, router.dart.
+
 ### 2026-12-23 · Phone test round (moto g54): small fixes
 - **Pehle:** daily weight pill "+0.1 lb since Wed" jabki pichla weight 4 Nov ka tha; weekly check-in jaldi (Wed) bhejne par weight Sunday (future date) par save; client Check-ins / history me "1 photos".
 - **Ab:** 6 din se purana weight date ke saath ("since 4 Nov"), kal ka "since yesterday"; weekly ka weight aaj ki date par (kabhi future nahi); "1 photo".

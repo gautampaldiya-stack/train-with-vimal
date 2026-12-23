@@ -642,7 +642,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
     }
     if (ci.form.isNotEmpty) {
       rows.add(ci.sent
-          ? _ciRow(title: 'Daily check-in', sub: 'Sent${ci.at == null ? '' : ' · ${clock(ci.at!)}'}', done: true, onTap: () => context.go('/checkins'))
+          ? _ciRow(title: 'Daily check-in', sub: 'Sent${ci.at == null ? '' : ' · ${clock(ci.at!)}'}', done: true, onTap: () => context.go('/checkins?from=home'))
           : _ciRow(
               title: ci.yesterday ? 'Yesterday\'s check-in' : 'Daily check-in',
               sub: ci.yesterday ? 'Still open until tonight · ${ci.questions} questions' : '${ci.questions} question${ci.questions == 1 ? '' : 's'} · today',
@@ -655,7 +655,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
       final open = wk['open'] == true, sent = wk['sent'] == true;
       final dayTxt = DateFormat('EEE, d MMM').format(due);
       rows.add(sent
-          ? _ciRow(title: 'Weekly check-in', sub: 'Sent · due $dayTxt', done: true, onTap: () => context.go('/checkins'))
+          ? _ciRow(title: 'Weekly check-in', sub: 'Sent · due $dayTxt', done: true, onTap: () => context.go('/checkins?from=home'))
           : open
           ? _ciRow(
               title: 'Weekly check-in',
@@ -664,7 +664,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
               onTap: () => context.go('/checkins/weekly'),
             )
           // Not its day: the next due date instead of the button.
-          : _ciRow(title: 'Weekly check-in', sub: 'Next due $dayTxt', onTap: () => context.go('/checkins')));
+          : _ciRow(title: 'Weekly check-in', sub: 'Next due $dayTxt', onTap: () => context.go('/checkins?from=home')));
     }
     // Header like every Home card: icon, title and a line on what is left (Probid 2026-11-04).
     final c0 = d.checkin!;
@@ -1570,7 +1570,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
           final q = u['questions'] ?? 0, p = u['photos'] ?? 0;
           (icon, tone) = (AppIcons.clipboard, ChTone.amber);
           sub = '${dayShort(date)} · $q ${q == 1 ? 'question' : 'questions'}${p == 0 ? '' : ' and $p ${p == 1 ? 'photo' : 'photos'}'}';
-          tap = () => context.go('/checkins');
+          tap = () => context.go('/checkins?from=home');
         default:
           (icon, tone) = (AppIcons.flag, ChTone.gray);
           sub = '${dayShort(date)} · ${d.coachFirst} will set your next plan';

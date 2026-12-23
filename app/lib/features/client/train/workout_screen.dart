@@ -2574,7 +2574,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
 
   Widget _doneView(WorkoutController c, bool phone) {
     final coach = c.plan.coachFirst;
-    final total = c.finalSeconds;
+    // an edited / reopened workout shows its whole time and no "Nth workout" line: it is the same workout,
+    // not a new one (phone test 23 Dec: "1:02" and "17th workout" after Edit workout)
+    final total = c.finalSeconds + (c.reopened ? c.earlierSeconds : 0);
     final rest = math.min(c.restUsed, total), active = math.max(0, total - rest);
     final eff = c.effort;
     final effL = eff == 0 ? 'Tap a number' : '$eff of 10 · ${eff <= 3 ? 'easy' : eff <= 6 ? 'moderate' : eff <= 8 ? 'hard' : 'very hard'}';
@@ -2584,7 +2586,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: gap, children: kids),
         );
     Widget q(String t) => Text(t, style: AppText.s(15, W.w8));
-    final n = c.workoutNumber;
+    final n = c.reopened ? null : c.workoutNumber;
     final fmt = NumberFormat.decimalPattern('en_IN');
     // Simple finish page (Probid 30 Nov): a big tick, four numbers, each exercise's best set, then effort + note.
     Widget stat(String value, String label) => Expanded(
