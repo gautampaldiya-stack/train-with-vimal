@@ -676,27 +676,14 @@ Widget _mealBlock(
 // ─────────────────────────────── Daily check-in
 
 Widget _daily(CpController c, Map r, _Nav nav, VoidCallback changed) {
-  String v(Object? x) => x == null || '$x'.isEmpty ? '—' : '$x';
   if (r['id'] == null) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      CpKpis([('Sleep', '—'), ('Energy', '—'), ('Mood', '—'), ('Steps', r['steps'] == null ? '—' : cpNum(r['steps'] as num))]),
-      Padding(padding: const EdgeInsets.only(top: 8), child: Text('${c.first} did not send a check-in this day.', style: AppText.sub)),
-    ]);
+    return Text('${c.first} did not send a check-in this day.', style: AppText.sub);
   }
+  // Every answer of the form she filled, follow-ups included, in the form's order.
+  final qa = [for (final a in (r['answers'] as List? ?? const [])) ('${(a as Map)['q']}', '${a['a']}')];
   final reply = '${r['reply'] ?? ''}';
   return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-    CpKpis([
-      ('Sleep', r['sleep'] == null ? '—' : '${cpOne(r['sleep'] as num)} h'),
-      ('Energy', v(r['energy'])),
-      ('Mood', v(r['mood'])),
-      ('Steps', r['steps'] == null ? '—' : cpNum(r['steps'] as num)),
-    ]),
-    CpQa([
-      ('Hunger', v(r['hunger'])),
-      ('Water', r['water'] == null ? '—' : '${cpOne(r['water'] as num)} L'),
-      ('Morning weight', r['weight'] == null ? '—' : cpKg(r['weight'], keep: true)),
-      ('Note', v(r['note'])),
-    ]),
+    if (qa.isEmpty) Text('No answers in this check-in.', style: AppText.sub) else CpQa(qa),
     if (reply.isNotEmpty) cpQuote('Your reply', reply),
     CpReplyBox(
       hint: 'Reply to ${cpTheir(c)} check-in…',

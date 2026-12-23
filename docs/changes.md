@@ -12,6 +12,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+### 2026-12-23 · Client profile Logs / Forms: naya daily form, early weekly, daily in Forms (D-131)
+- **Pehle:** Logs → Daily check-ins hamesha purane default fields (Sleep, Energy, Mood, Hunger, Steps, Note) dikhata tha, naye form ke answers blank. Logs → Weekly check-ins me aaj (Wed) bheja weekly nahi dikhta tha (wo Sunday due date par save hota hai). Forms tab me daily check-in tha hi nahi.
+- **Ab:** Daily table ke columns = abhi wale daily form ke sawal, unke answers; row kholo to saare answers (follow-ups bhi). Purane form ke din: same sawal / same words wale column me, aur drawer me saare answers. Weekly rows client ke apne due day se (Check-ins page jaisa), early wala turant dikhta hai. Forms me "daily" row (Recurring, Every day), sawal + "Open answers in Logs"; edit nahi (ek hi form sabke liye). Scale "4 of 10" sahi.
+- **Kyun:** Probid 23 Dec video.
+- **Updated:** staff_logs.py, client_forms.py, cp_logs.dart, cp_logs_detail.dart, cp_forms.dart; test test_logs_live_forms_dec23.py · Decision D-131
+
 ### 2026-12-23 · Phone test round 2 (moto g54): workout edit summary, Check-ins back, rest toast
 - **Pehle:** purana workout Edit karke Finish karne par summary sirf edit ka time (1:02) aur "17th workout" dikhata tha, jaise naya workout ho. Home se Check-ins kholke back = More. Rest timer khula ho to "X done" toast Skip / Edit ke upar.
 - **Ab:** edit ke baad poora time (pehle ka + edit ka) aur "Nth workout" line nahi (naam + date). Home se aaye to back = Home. Rest timer khula ho to "done" toast nahi (uska Next card wahi batata hai).

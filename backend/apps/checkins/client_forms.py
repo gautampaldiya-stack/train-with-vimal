@@ -290,7 +290,8 @@ def _answer(a):
     if t == QuestionType.YES_NO or isinstance(v, bool):
         return "Yes" if v in (True, "yes", "Yes", 1, "true") else "No"
     if t == QuestionType.SCALE:
-        return f"{v} of 5"
+        hi = (a.question.settings or {}).get("to") or 5
+        return f"{v} of {hi}" if isinstance(v, (int, float)) else str(v)
     if isinstance(v, list):
         return ", ".join(str(x) for x in v)
     if t == QuestionType.MEASURES or isinstance(v, dict):
@@ -385,6 +386,12 @@ def rows(client, request=None):
                     "sub": ("Every Sunday" if on else "Stopped") + (
                         f" · edited for {_first(client)}" if edited else " · same as master"),
                     "icon": "calendar"})
+    # The daily check-in every client fills (the library's live daily form), so the coach sees it here too
+    # (Probid 23 Dec: the list showed only the weekly one).
+    daily = _live_form("daily")
+    if daily is not None:
+        out.append({"key": "daily", "kind": "daily", "name": daily.name, "status": "recurring",
+                    "status_label": "Recurring", "sub": "Every day · same as master", "icon": "calendar"})
     for s in (FormSchedule.objects.filter(client=client).exclude(repeat=FormSchedule.Repeat.ONCE, active=False)
               .select_related("form").order_by("-created_at")):
         if s.repeat == FormSchedule.Repeat.ONCE:
@@ -394,8 +401,9 @@ def rows(client, request=None):
         out.append({"key": f"sched:{s.id}", "kind": "schedule", "name": s.form.name, "status": st,
                     "status_label": label, "sub": schedule_label(s) if s.active else "Stopped",
                     "icon": "calendar", "at": s.created_at})
-    head = [r for r in out if r["kind"] in ("onboarding", "weekly")]
-    rest = sorted([r for r in out if r["kind"] not in ("onboarding", "weekly")], key=lambda r: r["at"], reverse=True)
+    fixed = ("onboarding", "weekly", "daily")
+    head = [r for r in out if r["kind"] in fixed]
+    rest = sorted([r for r in out if r["kind"] not in fixed], key=lambda r: r["at"], reverse=True)
     for r in rest:
         r.pop("at", None)
     return head[:1] + rest + head[1:] if head and head[0]["kind"] == "onboarding" else rest + head
@@ -434,6 +442,11 @@ def _resolve(client, key):
     if key == "weekly":
         own = own_weekly(client)
         return "weekly", own, own or master_weekly()
+    if key == "daily":
+        form = _live_form("daily")
+        if form is None:
+            raise serializers.ValidationError({"key": ["There is no daily check-in form."]})
+        return "daily", None, form
     kind, _, pk = key.partition(":")
     if kind == "req":
         r = get_object_or_404(FormRequest.objects.select_related("form"), id=pk, client=client)
@@ -497,6 +510,10 @@ def detail(client, key, request=None):
         if obj is None:
             out["actions"].remove("reset")
         return out
+    if kind == "daily":  # one library form for every client: edited in Forms & check-ins, not per client
+        out.update({"status": "recurring", "status_label": "Recurring",
+                    "cap": f"{master_line} · every day · answers are in Logs", "actions": []})
+        return out
     s = obj  # schedule
     out.update({"status": "recurring" if s.active and s.repeat != "once" else ("scheduled" if s.active else "stopped"),
                 "status_label": ("Recurring" if s.repeat != "once" else "Scheduled") if s.active else "Stopped",
@@ -511,6 +528,8 @@ def detail(client, key, request=None):
 def editable_copy(client, key, actor):
     """Her copy of the form behind `key` (made on first save) and the master it follows."""
     kind, obj, form = _resolve(client, key)
+    if kind == "daily":
+        raise serializers.ValidationError("The daily check-in is the same for every client. Change it in Forms & check-ins.")
     if kind in ("submission",) or (kind == "request" and obj.filled_at):
         raise serializers.ValidationError(f"{_first(client)} answered this one already. Send it again to change it.")
     if form is None:

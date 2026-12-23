@@ -14,6 +14,8 @@ Updated with every push, so anyone (another Claude session, local Claude Code, a
   next (App Group needs the paid Apple account). Not deployed.
 
 ## Done
+- 2026-12-23: D-131 client profile Logs: daily table shows the live daily form's questions + answers (not old
+  Sleep / Energy / Mood), weekly sent early shows at once, Forms tab lists the daily check-in. Not deployed, no migration.
 - 2026-12-23: D-130 check-ins: each day keeps its own answers (yesterday no longer shows / sends today's), daily
   numbers count only when typed (false "Answer … first" gone), Whole number / Decimal allowed per Number question,
   Steps always whole. **Deploy runs migration** checkins 0014 (data only). Not deployed.
