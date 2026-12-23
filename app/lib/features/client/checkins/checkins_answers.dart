@@ -117,6 +117,7 @@ class _CkNumberAnswerState extends State<CkNumberAnswer> {
         value: v == null ? '' : _f(v),
         hint: l != null ? _f(l) : (q.decimals ? '0.0' : '0'),
         suffix: q.unitLabel,
+        decimal: q.decimals,
         onType: (n) => widget.onChanged(n),
         note: widget.note,
         under: widget.under,

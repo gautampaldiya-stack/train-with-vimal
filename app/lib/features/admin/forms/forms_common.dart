@@ -728,7 +728,7 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
                   'quick': w.settings['quick'] == true,
                   'quick_step': num(qStep),
                   if (units.length > 1 && w.settings['unit'] == units[1]) 'unit': units[1],
-                  'decimals': w.settings['decimals'] != false,
+                  'decimals': w.metric != 'steps' && w.settings['decimals'] != false,
                   if (w.settings['input'] == 'field' && whole(digits) != null) 'digits': whole(digits),
                   if (w.settings['compare'] != null) 'compare': w.settings['compare'],
                 },
@@ -920,6 +920,10 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
                 // Steps: typed only, no − / + (Probid 23 Dec)
                 if (w.metric != 'steps')
                   _seg('Input', [('stepper', 'Stepper − / +'), ('field', 'Type it')], w.settings['input'] == 'field' ? 'field' : 'stepper', (v) => set(() => w.settings['input'] = v)),
+                // whole number or decimal, set per question (Probid 23 Dec); Steps are always whole
+                if (w.metric != 'steps')
+                  _seg('Numbers', const [('whole', 'Whole number'), ('decimal', 'Decimal allowed')], w.settings['decimals'] == false ? 'whole' : 'decimal',
+                      (v) => set(() => w.settings['decimals'] = v == 'decimal')),
                 if (numberUnits(w).length > 1)
                   _seg('Unit', [for (final u in numberUnits(w)) (u, u)], w.settings['unit'] == numberUnits(w)[1] ? numberUnits(w)[1] : numberUnits(w)[0],
                       (v) => set(() => v == numberUnits(w)[0] ? w.settings.remove('unit') : w.settings['unit'] = v)),
@@ -927,10 +931,9 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
               Row(spacing: 8, children: [
                 Expanded(child: drField('Min', AppTextField(controller: nMin, placeholder: 'None', keyboard: const TextInputType.numberWithOptions(decimal: true, signed: true)))),
                 Expanded(child: drField('Max', AppTextField(controller: nMax, placeholder: 'None', keyboard: const TextInputType.numberWithOptions(decimal: true, signed: true)))),
-                Expanded(child: drField('Step', AppTextField(controller: nStep, placeholder: '0.1', keyboard: const TextInputType.numberWithOptions(decimal: true)))),
+                Expanded(child: drField('Step', AppTextField(controller: nStep, placeholder: w.settings['decimals'] == false || w.metric == 'steps' ? '1' : '0.1', keyboard: const TextInputType.numberWithOptions(decimal: true)))),
                 if (w.settings['input'] == 'field') Expanded(child: drField('Max digits', AppTextField(controller: digits, placeholder: 'Any', keyboard: TextInputType.number))),
               ]),
-              DrSwitch(title: 'Decimals', sub: 'Off = whole numbers only, e.g. days or steps', value: w.settings['decimals'] != false, onChanged: (v) => set(() => w.settings['decimals'] = v)),
               DrSwitch(title: 'Quick pick', sub: 'Chips around the client\'s last answer, e.g. 72.0 · 72.2 · 72.4', value: w.settings['quick'] == true, onChanged: (v) => set(() => w.settings['quick'] = v)),
               if (w.settings['quick'] == true)
                 drField('Quick pick step', AppTextField(controller: qStep, placeholder: 'Same as Step', keyboard: const TextInputType.numberWithOptions(decimal: true))),
@@ -998,7 +1001,7 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
                             if (k == 'steps') w.settings..['input'] = 'field'..['decimals'] = false; // steps are typed, whole
                           })),
                 ]),
-                Text(w.type == 'scale' ? 'Leave None for your own scale. A tag saves the answer as Energy, Mood… for Progress and Home.' : (w.metric == 'steps' ? 'Filled with the steps from the client\'s Steps habit, and saved there too. Weekly: the week\'s steps a day.' : 'The answer is saved there too: Weight → weigh-ins, Height → profile, body sizes → measurements.'),
+                Text(w.type == 'scale' ? 'Leave None for your own scale. A tag saves the answer as Energy, Mood… for Progress and Home.' : (w.metric == 'steps' ? 'Whole steps, filled from the client\'s Steps habit and saved there too. Weekly: the week\'s steps a day.' : 'The answer is saved there too: Weight → weigh-ins, Height → profile, body sizes → measurements.'),
                     style: AppText.s(12, W.w5, color: AppColors.muted)),
               ]),
             ),

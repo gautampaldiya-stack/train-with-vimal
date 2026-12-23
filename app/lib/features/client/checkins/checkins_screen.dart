@@ -291,7 +291,7 @@ class _ClientCheckinsScreenState extends State<ClientCheckinsScreen> {
     final day = DateTime(dd.date.year, dd.date.month, dd.date.day);
     final isToday = day == realToday;
     // Picked an older day on the strip: only its own sent row (the queued one is today's or yesterday's).
-    final s = dd.sent ?? (dd.editable ? CheckinsController.queuedDaily : null);
+    final s = dd.sent ?? (dd.editable ? CheckinsController.queuedDailyOn(dd.date) : null);
     final name = isToday ? 'Today' : (dd.isYesterday ? 'Yesterday' : dayShortNoYear(day));
     String line() {
       final m = s!.metrics;

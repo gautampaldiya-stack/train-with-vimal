@@ -311,8 +311,11 @@ class CkChoiceGrid extends StatelessWidget {
 /// A number question's big value (no − / +, Probid 22 Dec). With [onType] she types it (Probid 2026-10-31):
 /// [value] is the plain number, [suffix] ("kg") sits beside it.
 class CkStepper extends StatefulWidget {
-  const CkStepper({super.key, required this.value, this.under, this.onType, this.suffix, this.note, this.hint});
+  const CkStepper({super.key, required this.value, this.under, this.onType, this.suffix, this.note, this.hint, this.decimal = true});
   final String value;
+
+  /// False: a whole-number question, only digits can be typed (Probid 23 Dec).
+  final bool decimal;
 
   /// Grey text while [value] is empty.
   final String? hint;
@@ -384,7 +387,8 @@ class _CkStepperState extends State<CkStepper> {
               controller: _t,
               focusNode: _f,
               textAlign: TextAlign.center,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: TextInputType.numberWithOptions(decimal: widget.decimal),
+              inputFormatters: [if (!widget.decimal) FilteringTextInputFormatter.digitsOnly],
               style: big,
               decoration: InputDecoration(
                 isDense: true,

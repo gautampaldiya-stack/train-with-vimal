@@ -297,7 +297,7 @@ def _answer(a):
         from .models import measures_text
 
         return measures_text(v)
-    return str(v)
+    return services.number_text(v)
 
 
 def answers_of(sub):

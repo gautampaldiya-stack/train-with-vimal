@@ -87,6 +87,16 @@ def visible_questions(questions, raw):
     return {q.id for q in questions if shows(q)}
 
 
+def is_whole(q):
+    """A Number question that takes whole numbers only: the builder's "Whole number", and Steps always."""
+    return q.type == QuestionType.NUMBER and ((q.settings or {}).get("decimals") is False or q.metric == "steps")
+
+
+def number_text(v):
+    """An answer as text without a stray ".0" (8500.0 → "8500")."""
+    return str(int(v)) if isinstance(v, float) and v.is_integer() else str(v)
+
+
 def _clean_value(q, v):
     """Validate one answer against its question type. Returns the stored value (or None)."""
     if v in (None, "", []):
@@ -119,11 +129,12 @@ def _clean_value(q, v):
             raise ValidationError({str(q.id): [f"Enter a number from {lo:g} to {hi:g}." if lo is not None and hi is not None
                                                else (f"Enter {lo:g} or more." if lo is not None else f"Enter {hi:g} or less.")]})
         st = q.settings or {}
-        if st.get("decimals") is False and n != n.to_integral_value():
+        if is_whole(q) and n != n.to_integral_value():
             raise ValidationError({str(q.id): ["Enter a whole number."]})
         if st.get("digits") and len(str(abs(n)).replace(".", "").lstrip("0") or "0") > st["digits"]:
             raise ValidationError({str(q.id): [f"Up to {st['digits']} digits."]})
-        return float(n)
+        # a whole-number question keeps a whole number: steps were stored as 8500.0 and showed so (Probid 23 Dec)
+        return int(n) if is_whole(q) else float(n)
     if t == QuestionType.DATE:
         return _clean_date(q, v)
     if t == QuestionType.PHONE:

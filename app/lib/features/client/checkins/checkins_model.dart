@@ -68,6 +68,12 @@ class CheckinsController extends SafeNotifier {
   /// Saved in the outbox, waiting for the network (shown as sent). Shared by every check-ins page.
   static CkRow? queuedDaily, queuedWeekly;
 
+  /// The daily check-in waiting offline, only on the day it is for (another day never shows it as sent).
+  static CkRow? queuedDailyOn(DateTime day) {
+    final q = queuedDaily;
+    return q != null && q.date.year == day.year && q.date.month == day.month && q.date.day == day.day ? q : null;
+  }
+
   /// This week's draft, shared by every check-ins page (a reload or another page never drops it).
   static Map<String, dynamic>? _draft;
   static int? _draftWeek;
@@ -114,7 +120,9 @@ class CheckinsController extends SafeNotifier {
   Future<void> start() async {
     _plan ??= Services.realtime.events.where((e) => e.event == 'plan_updated').listen((_) => load());
     final c = await Services.cache.read(_cacheKey);
-    if (c is Map && data == null) {
+    // the saved page is the open day's (today, or yesterday while unsent): never draw it for a day picked on the
+    // strip, or that day's page showed the open day's answers and sent them again (Probid 23 Dec)
+    if (c is Map && data == null && pickedDay == null) {
       _take(c.cast<String, dynamic>());
       await _readDraft();
       await _readFormDrafts();
@@ -649,7 +657,8 @@ class CkQ {
   int? get minPicks => (settings['min_picks'] as num?)?.toInt();
 
   /// Number: whole numbers only, the most digits a field takes, and the number it is compared with.
-  bool get decimals => settings['decimals'] != false;
+  /// Whole number or decimal, set per question in the builder; Steps are always whole (Probid 23 Dec).
+  bool get decimals => settings['decimals'] != false && !isSteps;
   int? get digits => (settings['digits'] as num?)?.toInt();
   String? get compareUid => (settings['compare'] as Map?)?['uid'] as String?;
   String get compareRule => '${(settings['compare'] as Map?)?['rule'] ?? 'any'}';
@@ -725,6 +734,8 @@ class CkQ {
     if (type == 'date') return CkQ.dateText(v);
     if (type == 'yes_no' && v is bool) return v ? 'Yes' : 'No';
     if (v is List) return v.join(', ');
+    // a number never shows a stray ".0" (steps came back as 8500.0); a whole-number question shows no decimals
+    if (type == 'number' && v is num && (!decimals || v == v.roundToDouble())) return '${v.round()}';
     return '$v';
   }
 }

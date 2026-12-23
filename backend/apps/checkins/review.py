@@ -132,7 +132,9 @@ def _daily_view(sub):
                 from .models import measures_text
 
                 return measures_text(v)
-            return str(v)
+            from .services import number_text
+
+            return number_text(v)
 
         lv = last.get(key)
         trend = ""

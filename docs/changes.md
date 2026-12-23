@@ -12,6 +12,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+### 2026-12-23 · Check-ins: kal / aaj ke alag answers, galat "required" error, steps whole number (D-130)
+- **Pehle:** Aaj ka daily bhejne ke baad kal (strip ya Home se) kholne par kal ke form me aaj ke hi answers bhare aate the, aur Send karne par wahi kal par bhi save ho jaate. Daily me Stepper wale number sawal (weight ke alawa) box me pichla number / min / "0.0" dikhate the jo asli jawab nahi tha, isliye Required hone par har baar "Answer … first". Steps "8500.0" dikhta tha. Builder me sirf "Decimals" switch.
+- **Ab:** Har din apne hi answers: page purana saved copy sirf khule din ke liye leta hai, aur din badle to answers us din se dobara bharta hai; offline wala check-in sirf apne din par. Daily ke number sawal khali box + grey hint + "Same as last time"; sirf type kiya number gina jaata hai. Builder: "Numbers: Whole number · Decimal allowed", Steps hamesha whole. Server whole number ko whole save karta hai, purane 8500.0 → 8500 (migration checkins 0014). Modal ko computer se phone width karne par debug assertion nahi.
+- **Kyun:** Probid 23 Dec. Home nahi chhuaa.
+- **Updated:** app checkins_model.dart, checkins_daily.dart, checkins_screen.dart, checkins_parts.dart, checkins_answers.dart, admin forms_common.dart, core overlays.dart; backend checkins/services.py, review.py, client_forms.py, migration 0014; tests test_checkins_dec23.py · Decision D-130.
+
 ### 2026-12-23 · PC test round: fixes from the web test (client, trainer, admin)
 - **Pehle:** lb client ke weekly check-in me "Last week, 68.6" chip kg ka number lb box me daalta tha ("−82.7 lb since last week", galat weight save hota); sawal ka "(kg)" lb client ko bhi. Daily bhejne ke baad note do baar. Workout khatam karke page chhodne par debug assertion ("widget tree was locked"). Trainer / admin ko body measurements `{'waist': 78.0}`. Trainer ki daily check-in notification client ki unit (lb) me. "1 photos".
 - **Ab:** chips client ki unit me; sawal ke text ki unit bhi client ki; note ek baar; live workout notifiers agle turn par saaf; "Waist 78 cm · Hips 92 cm"; coach ko hamesha kg / cm; "1 photo".

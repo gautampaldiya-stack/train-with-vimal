@@ -14,6 +14,9 @@ Updated with every push, so anyone (another Claude session, local Claude Code, a
   next (App Group needs the paid Apple account). Not deployed.
 
 ## Done
+- 2026-12-23: D-130 check-ins: each day keeps its own answers (yesterday no longer shows / sends today's), daily
+  numbers count only when typed (false "Answer … first" gone), Whole number / Decimal allowed per Number question,
+  Steps always whole. **Deploy runs migration** checkins 0014 (data only). Not deployed.
 - 2026-12-23: PC test round 1 (web, ~47 pages, 3 roles): 6 fixes (lb weekly chip, unit in question text, note twice,
   workout dispose assertion, measures in words, coach notification in kg). Phone test on the moto g54 still to do.
 - 2026-12-23: D-128 follow-ups: rating reason below a cut-off (required, inline), a question per picked option

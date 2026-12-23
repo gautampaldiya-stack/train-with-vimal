@@ -31,7 +31,11 @@ class _DailyCheckinState extends State<DailyCheckin> {
   CheckinsController get c => widget.c;
   final _v = <int, Object?>{};
   final _texts = <int, TextEditingController>{};
-  bool _editing = false, _filled = false, _busy = false;
+  bool _editing = false, _busy = false;
+
+  /// The day (and sent check-in) the answers on the page were filled from. Another day, or the fresh page after
+  /// the saved one, fills them again: one day's answers never show on, or get sent for, another day (Probid 23 Dec).
+  String? _filledFor;
   CkRow? _sent; // sent from this page (shown even before the reload)
 
   @override
@@ -59,13 +63,34 @@ class _DailyCheckinState extends State<DailyCheckin> {
   ];
   // follow-ups of a Yes / No show only on Yes
   List<CkQ> get qs => shownQs(_all, (q) => _v[q.id]);
-  CkRow? get today => _sent ?? d.sent ?? CheckinsController.queuedDaily;
+  CkRow? get today {
+    final s = _sent;
+    if (s != null && DateUtils.isSameDay(s.date, d.date)) return s;
+    return d.sent ?? CheckinsController.queuedDailyOn(d.date);
+  }
   String get coach => c.data!.coachFirst;
 
   /// Fills the answers once: today's check-in when editing, else the weight to start from.
   void _fill() {
-    if (_filled || c.data == null || d.form == null) return;
-    _filled = true;
+    if (c.data == null || d.form == null) return;
+    final key = '${d.date.year}-${d.date.month}-${d.date.day}|${today?.id ?? ''}';
+    if (key == _filledFor) return;
+    final otherDay = _filledFor != null && !_filledFor!.startsWith(key.split('|').first);
+    // the same day with answers being typed keeps them; another day always starts from that day's own answers
+    if (_filledFor != null && !otherDay && _dirty) return;
+    if (_filledFor != null) {
+      _v.clear();
+      _dirty = false;
+      final old = [..._texts.values];
+      _texts.clear();
+      // their fields still hold them until this frame is built
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        for (final t in old) {
+          t.dispose();
+        }
+      });
+    }
+    _filledFor = key;
     if (!_editing) _readDraft();
     final m = today?.metrics ?? const {};
     final a = today?.answers ?? const {};
@@ -126,8 +151,9 @@ class _DailyCheckinState extends State<DailyCheckin> {
   /// A draft saved by "Save and continue later" comes back the next time the page opens (today only).
   Future<void> _readDraft() async {
     if (today != null) return;
-    final dr = await c.readDailyDraft(d.date);
-    if (dr == null || !mounted) return;
+    final day = d.date;
+    final dr = await c.readDailyDraft(day);
+    if (dr == null || !mounted || !DateUtils.isSameDay(day, d.date)) return;
     setState(() {
       for (final MapEntry(:key, :value) in ((dr['answers'] as Map?) ?? const {}).entries) {
         final id = int.tryParse('$key');
@@ -154,7 +180,7 @@ class _DailyCheckinState extends State<DailyCheckin> {
     } else if (!keep) {
       await c.saveDailyDraft(d.date, null);
       if (_editing) {
-        _filled = false;
+        _filledFor = ''; // filled again from the sent answers, typed boxes too
         _v.clear();
       }
     }
@@ -305,7 +331,7 @@ class _DailyCheckinState extends State<DailyCheckin> {
   Widget _question(CkQ q, {bool kid = false}) {
     final v = _v[q.id];
     final title = q.text;
-    if (q.type == 'number' && q.asField) {
+    if (q.type == 'number' && (q.asField || q.metric != 'weight')) {
       // a plain number box (the coach chose Field): the same box as the other forms, so whole numbers, max digits,
       // the from / up to hint and "5 kg to lose" (compare) work here too (Probid 22 Dec test of every type)
       return CkQCard(
