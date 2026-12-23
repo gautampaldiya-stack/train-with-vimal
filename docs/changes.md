@@ -12,6 +12,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+### 2026-12-23 · Phone test round (moto g54): small fixes
+- **Pehle:** daily weight pill "+0.1 lb since Wed" jabki pichla weight 4 Nov ka tha; weekly check-in jaldi (Wed) bhejne par weight Sunday (future date) par save; client Check-ins / history me "1 photos".
+- **Ab:** 6 din se purana weight date ke saath ("since 4 Nov"), kal ka "since yesterday"; weekly ka weight aaj ki date par (kabhi future nahi); "1 photo".
+- **Kyun:** Probid 23 Dec phone test (a)–(b).
+- **Updated:** checkins_daily.dart, checkins_screen.dart, checkins_history.dart, backend checkins/services.py; test test_weekly_sent_early_logs_the_weight_today_not_on_the_due_day.
+
 ### 2026-12-23 · Check-ins: kal / aaj ke alag answers, galat "required" error, steps whole number (D-130)
 - **Pehle:** Aaj ka daily bhejne ke baad kal (strip ya Home se) kholne par kal ke form me aaj ke hi answers bhare aate the, aur Send karne par wahi kal par bhi save ho jaate. Daily me Stepper wale number sawal (weight ke alawa) box me pichla number / min / "0.0" dikhate the jo asli jawab nahi tha, isliye Required hone par har baar "Answer … first". Steps "8500.0" dikhta tha. Builder me sirf "Decimals" switch.
 - **Ab:** Har din apne hi answers: page purana saved copy sirf khule din ke liye leta hai, aur din badle to answers us din se dobara bharta hai; offline wala check-in sirf apne din par. Daily ke number sawal khali box + grey hint + "Same as last time"; sirf type kiya number gina jaata hai. Builder: "Numbers: Whole number · Decimal allowed", Steps hamesha whole. Server whole number ko whole save karta hai, purane 8500.0 → 8500 (migration checkins 0014). Modal ko computer se phone width karne par debug assertion nahi.

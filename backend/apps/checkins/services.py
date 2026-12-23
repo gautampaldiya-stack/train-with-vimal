@@ -472,7 +472,8 @@ def submit(client, form, answers, files=None, *, request_obj=None, submission=No
         cp.height_cm = Decimal(str(metrics["height"]))
         cp.save(update_fields=["height_cm"])
     if "weight" in metrics:
-        WeightLog.objects.update_or_create(client=client, date=submission.date,
+        # a weekly check-in sent early (Wed for Sun) logs the weight on the day it was weighed, never a future day
+        WeightLog.objects.update_or_create(client=client, date=min(submission.date, timezone.localdate()),
                                            defaults={"weight_kg": Decimal(str(metrics["weight"])),
                                                      "source": "checkin"})
         cp = client.client_profile

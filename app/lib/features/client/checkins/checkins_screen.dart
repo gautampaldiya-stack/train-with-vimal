@@ -517,7 +517,7 @@ class _ClientCheckinsScreenState extends State<ClientCheckinsScreen> {
             bg: AppColors.okBg,
             fg: AppColors.okText,
             child: Text(
-              'Week ${w.week} sent · ${[if (s.weight != null) kg(s.weight!), s.photos > 0 ? '${s.photos} photos' : 'no photos'].join(' · ')}',
+              'Week ${w.week} sent · ${[if (s.weight != null) kg(s.weight!), s.photos == 1 ? '1 photo' : s.photos > 0 ? '${s.photos} photos' : 'no photos'].join(' · ')}',
               style: AppText.s(13, W.w7, color: AppColors.okText),
             ),
           ),
@@ -623,7 +623,7 @@ class _ClientCheckinsScreenState extends State<ClientCheckinsScreen> {
 /// "Sun, 4 Oct · 71.6 kg · 3 photos" / "Sun, 20 Sep · not sent"
 String weekLine(CkRow r) {
   if (r.missed) return '${dayShortNoYear(r.date)} · not sent';
-  return [dayShortNoYear(r.date), if (r.weight != null) kg(r.weight!), r.photos > 0 ? '${r.photos} photos' : 'no photos'].join(' · ');
+  return [dayShortNoYear(r.date), if (r.weight != null) kg(r.weight!), r.photos == 1 ? '1 photo' : r.photos > 0 ? '${r.photos} photos' : 'no photos'].join(' · ');
 }
 
 /// "7.5 h sleep · energy Good · “Felt strong today”" / "Not sent · reminder went at 9:00 pm"

@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -351,7 +352,7 @@ class _DailyCheckinState extends State<DailyCheckin> {
       final x = (v as num?)?.toDouble() ?? q.last ?? q.min ?? 0;
       final last = d.lastWeight, when = d.lastWeightDate;
       // the change since the last weigh-in sits in a pill under the number; the top right says Required like every card
-      final diff = q.metric == 'weight' && last != null && when != null ? '${kgChange(x * q.factor - last, zero: '±0.0 ${U.w}')} since ${dayName(when)}' : null;
+      final diff = q.metric == 'weight' && last != null && when != null ? '${kgChange(x * q.factor - last, zero: '±0.0 ${U.w}')} since ${_sinceWhen(when)}' : null;
       return CkQCard(
         flat: kid,
         after: kid ? const [] : _kids(q),
@@ -472,4 +473,12 @@ String dayShortNoYear(DateTime d) =>
     '${const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][d.weekday - 1]}, ${d.day} ${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.month - 1]}';
 
 /// "Thu"
+/// "since Sun" only inside the last 6 days; older weigh-ins read as a date ("since 4 Nov"), so an old
+/// Wednesday never looks like this week's (phone test 23 Dec).
+String _sinceWhen(DateTime d) {
+  final now = DateTime.now(), today = DateTime(now.year, now.month, now.day);
+  final ago = today.difference(DateTime(d.year, d.month, d.day)).inDays;
+  return ago == 1 ? 'yesterday' : (ago >= 2 && ago <= 6 ? dayName(d) : DateFormat('d MMM').format(d));
+}
+
 String dayName(DateTime d) => const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][d.weekday - 1];
