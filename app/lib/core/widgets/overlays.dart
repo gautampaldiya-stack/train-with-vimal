@@ -235,6 +235,7 @@ Future<T?> showAppModal<T>(
   List<Widget> Function(BuildContext)? actions,
   Widget? lead,
   bool center = false,
+  bool footerStretch = false,
 }) {
   if (!OpenGuard.pass()) return Future.value(null);
   // [center]: on the phone too it pops up in the middle of the screen, not as a bottom sheet (Probid 19 Nov: "kabhi
@@ -242,7 +243,7 @@ Future<T?> showAppModal<T>(
   final phoneCenter = center && context.isPhone;
   if (context.isPhone && !center) {
     OpenGuard.same();
-    return showAppSheet<T>(context, title: title, sub: body, builder: content ?? (_) => const SizedBox.shrink(), footer: actions);
+    return showAppSheet<T>(context, title: title, sub: body, builder: content ?? (_) => const SizedBox.shrink(), footer: actions, footerStretch: footerStretch);
   }
   return showGeneralDialog<T>(
     context: context,

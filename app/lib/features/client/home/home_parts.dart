@@ -375,6 +375,7 @@ class _ChBigStepperState extends State<ChBigStepper> {
       _t.text = t == '0' ? '' : t;
     }
     _f.addListener(() {
+      if (widget.fieldOnly && mounted) setState(() {}); // border + ring follow the focus
       if (!_f.hasFocus && _typing) _commit();
     });
   }
@@ -426,26 +427,40 @@ class _ChBigStepperState extends State<ChBigStepper> {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Column(spacing: 4, children: [
-          SizedBox(
-            width: 220,
-            child: TextField(
-              controller: _t,
-              focusNode: _f,
-              textAlign: TextAlign.center,
-              style: style,
-              keyboardType: TextInputType.numberWithOptions(decimal: widget.decimal),
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
-              cursorColor: AppColors.accent,
-              onChanged: (t) => widget.onTyped?.call(widget.parse?.call(t.trim()) ?? 0),
-              decoration: InputDecoration(
-                isDense: true,
-                hintText: widget.typeHint ?? '0',
-                hintStyle: AppText.s(34, W.w8, ls: -0.68, color: AppColors.line2),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                filled: true,
-                fillColor: AppColors.white,
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: AppColors.line2)),
-                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: AppColors.accent, width: 1.5)),
+          // the app's own field look (.inp): white, line border, accent border + soft ring while focused
+          Hover(
+            onTap: _f.requestFocus,
+            builder: (_, h, _) => AnimatedContainer(
+              duration: const Duration(milliseconds: 140),
+              width: 160,
+              height: 44,
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                color: AppColors.white,
+                borderRadius: AppRadius.all(8),
+                border: Border.all(color: _f.hasFocus ? AppColors.accent : (h ? AppColors.lineHover : AppColors.line2)),
+                boxShadow: _f.hasFocus ? [BoxShadow(color: AppColors.accentSoft, spreadRadius: 3)] : null,
+              ),
+              child: TextField(
+                controller: _t,
+                focusNode: _f,
+                textAlign: TextAlign.center,
+                style: AppText.s(20, W.w7),
+                keyboardType: TextInputType.numberWithOptions(decimal: widget.decimal),
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
+                cursorColor: AppColors.accent,
+                onChanged: (t) => widget.onTyped?.call(widget.parse?.call(t.trim()) ?? 0),
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: widget.typeHint ?? '0',
+                  hintStyle: AppText.s(20, W.w7, color: AppColors.muted),
+                  contentPadding: EdgeInsets.zero,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  filled: false,
+                ),
               ),
             ),
           ),

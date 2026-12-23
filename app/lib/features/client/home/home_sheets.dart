@@ -163,11 +163,12 @@ Future<void> showCounterSheet(BuildContext context, HomeController c, HomeHabit 
   final quick = steps ? [1000, 2000, 5000, 10000] : [step, step * 2, step * 4, step * 8];
   final unit = h.unit.isEmpty ? '' : ' ${h.unit}';
   final v = ValueNotifier(h.value);
-  return showAppSheet(
+  // phone: bottom sheet; wider: a centred modal, not a full-width sheet (Probid 23 Dec)
+  return showAppModal(
     context,
     title: steps ? 'Add steps' : 'Add to ${h.name}',
-    sub: 'Goal ${inNum(h.target)}$unit a day',
-    builder: (_) => ValueListenableBuilder(
+    body: 'Goal ${inNum(h.target)}$unit a day',
+    content: (_) => ValueListenableBuilder(
       valueListenable: v,
       builder: (_, n, _) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
         ChBigStepper(
@@ -186,7 +187,7 @@ Future<void> showCounterSheet(BuildContext context, HomeController c, HomeHabit 
       ]),
     ),
     footerStretch: true,
-    footer: (ctx) => [
+    actions: (ctx) => [
       CaButton(steps ? 'Save steps' : 'Save', icon: AppIcons.check, onPressed: () {
         Navigator.of(ctx).pop();
         final before = h.value, n = v.value;
