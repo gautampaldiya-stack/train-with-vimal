@@ -46,6 +46,8 @@ void main() {
     // a goal number without a unit takes the unit of the weight it is compared with (22 Dec type test)
     final g2 = CkQ({'id': 5, 'text': 'Goal weight', 'type': 'number', 'settings': {'compare': {'uid': 'w', 'rule': 'less'}}});
     expect(compareLine(g2, [w, g2], (q) => q.id == 3 ? 70 : 62), '8 kg to lose');
+    // the coach's unit in the question text follows the client's unit (PC test 23 Dec)
+    expect(CkQ({'id': 6, 'text': 'Goal weight (lb)', 'type': 'number', 'settings': {'unit': 'lb'}}).text, 'Goal weight (kg)');
   });
 
   testWidgets('options editor: cards, add, and a warning before removing an answered option', (t) async {

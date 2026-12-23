@@ -815,7 +815,9 @@ class CheckinPastBodyState extends State<CheckinPastBody> {
         qa.add((q.text, q.show(a['value']) ?? '—'));
       }
       final note = '${r.metrics['note'] ?? ''}';
-      if (note.isNotEmpty) qa.add(('Note', note));
+      // not twice when a question tagged Note already holds it (PC test 23 Dec)
+      final noteAsked = ans.any((a) => a['metric'] == 'note') || (f?.questions.any((x) => x.metric == 'note') ?? false);
+      if (note.isNotEmpty && !noteAsked) qa.add(('Note', note));
       if (_detail == null && r.id != null) {
         kids.add(
           Padding(

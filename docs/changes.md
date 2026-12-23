@@ -12,6 +12,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+### 2026-12-23 · PC test round: fixes from the web test (client, trainer, admin)
+- **Pehle:** lb client ke weekly check-in me "Last week, 68.6" chip kg ka number lb box me daalta tha ("−82.7 lb since last week", galat weight save hota); sawal ka "(kg)" lb client ko bhi. Daily bhejne ke baad note do baar. Workout khatam karke page chhodne par debug assertion ("widget tree was locked"). Trainer / admin ko body measurements `{'waist': 78.0}`. Trainer ki daily check-in notification client ki unit (lb) me. "1 photos".
+- **Ab:** chips client ki unit me; sawal ke text ki unit bhi client ki; note ek baar; live workout notifiers agle turn par saaf; "Waist 78 cm · Hips 92 cm"; coach ko hamesha kg / cm; "1 photo".
+- **Kyun:** Probid 23 Dec: "mere PC pe test karo" (web test, phone test baad me).
+- **Updated:** app checkins_model.dart, checkins_weekly.dart, checkins_daily.dart, checkins_screen.dart, train/workout_model.dart; backend checkins/models.py (`measures_text`), review.py, client_forms.py, services.py; tests test_question_types_m76.py, app question_types_test.dart.
+
 ### 2026-12-23 · Rating ka reason, option ka detail sawal, Steps tag (D-128)
 - **Pehle:** Follow-up sawal sirf Yes / No par the, aur client ko alag card me dikhte the. Rating (1–10) par kam number dene par reason nahi maang sakte the. Multiple choice (meditation, sunlight, paani) ke option par detail ("kitne minute", "kitne ml") nahi. Number sawal ke Progress tag me Steps nahi tha, isliye daily ka steps sawal habit se nahi bharta tha.
 - **Ab:** Scale par "Ask why when the rating is low" + cut-off ("below 8"): 7 ya kam par usi sawal ke andar "Why is it below 80%?" khulta hai, required, bina bhare Send nahi. Single / multiple choice par "Ask more when an option is picked": har option ka apna sawal (optional, chahe to Required), tick karte hi usi card me khulta hai. Yes / No ke follow-up bhi ab usi card ke andar. Coach form (step wala) me follow-up usi step par. Number par Steps tag: daily me us din ke Steps habit wale steps bhare aate hain (client badal sakta hai), bhejne par wahi number Steps habit me; habit nahi to check-in me hi rehta hai aur weekly review un jawabon ka average dikhata hai. Weekly Steps sawal me hafte ka average bhara aata hai.

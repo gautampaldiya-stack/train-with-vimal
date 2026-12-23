@@ -553,10 +553,14 @@ def _after_submit(client, sub):
 
             from .serializers import summary_line
 
+            from apps.common import units
+
             p = StaffNotificationPreference.objects.filter(user=trainer).first()
             if p is None or p.new_checkin:
+                with units.viewing(trainer):  # the coach reads kg / cm, not the client's lb (PC test 23 Dec)
+                    line = summary_line(sub)
                 notify(trainer, "checkin_submitted", f"{client.full_name} sent their daily check-in",
-                       summary_line(sub), actor=client, channels=[Channel.IN_APP],
+                       line, actor=client, channels=[Channel.IN_APP],
                        data={"route": f"/checkins/{sub.id}", "submission": str(sub.id)})
         else:
             from apps.notifications.staff import team_alert

@@ -14,6 +14,8 @@ Updated with every push, so anyone (another Claude session, local Claude Code, a
   next (App Group needs the paid Apple account). Not deployed.
 
 ## Done
+- 2026-12-23: PC test round 1 (web, ~47 pages, 3 roles): 6 fixes (lb weekly chip, unit in question text, note twice,
+  workout dispose assertion, measures in words, coach notification in kg). Phone test on the moto g54 still to do.
 - 2026-12-23: D-128 follow-ups: rating reason below a cut-off (required, inline), a question per picked option
   (single / multiple), Yes / No follow-ups inside the card too; Steps tag on number questions (daily filled from and
   saved to the Steps habit, weekly = week's steps a day). Not deployed, no migration.

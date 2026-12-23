@@ -556,8 +556,11 @@ class CkQ {
     if (from == null || to == null || to == from) return j;
     final f = _per(from) / _per(to);
     double? cv(Object? v) => v is num ? ((v * f) * 10).round() / 10 : null;
+    // the coach's "(kg)" in the question text follows the client's unit too ("Body weight (lb)", PC test 23 Dec)
+    final text = '${j['text'] ?? ''}'.replaceAllMapped(RegExp(r'\((kg|kgs|lb|lbs|cm|in|inch|inches)\)', caseSensitive: false), (_) => '($to)');
     return {
       ...j,
+      'text': text,
       'settings': {...st, 'unit': to, '_from': from, if (st['min'] is num) 'min': cv(st['min']), if (st['max'] is num) 'max': cv(st['max'])},
       if (j['last'] is num) 'last': cv(j['last']),
     };

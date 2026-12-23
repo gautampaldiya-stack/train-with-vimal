@@ -184,6 +184,24 @@ MEASURES = [
     ("muscle_mass", "Muscle mass", "kg"),
 ]
 MEASURE_KEYS = [k for k, _, _ in MEASURES]
+
+
+def measures_text(v):
+    """A body measurements answer {waist: 78.0, …} in words: "Waist 78 cm · Hips 92.5 cm" (PC test 23 Dec: the
+    coach saw the raw {'waist': 78.0})."""
+    if not isinstance(v, dict):
+        return str(v)
+    names = {k: (n, u) for k, n, u in MEASURES}
+    out = []
+    for k, x in v.items():
+        n, u = names.get(k, (str(k).replace("_", " ").capitalize(), ""))
+        try:
+            f = float(x)
+            x = f"{f:g}"
+        except (TypeError, ValueError):
+            pass
+        out.append(f"{n} {x}{'' if u == '%' else ' '}{u}".strip())
+    return " · ".join(out)
 # What a client tracks until the coach picks (ClientProfile.measure_keys).
 # body_fat is worked out from these (bodycomp.py), never asked (Probid 30 Nov), so neck is asked by default.
 DEFAULT_MEASURES = ["waist", "neck", "hips", "chest", "bicep_l", "bicep_r"]

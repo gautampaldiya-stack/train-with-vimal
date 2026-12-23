@@ -349,7 +349,12 @@ class _WeeklyCheckinState extends State<WeeklyCheckin> {
         if (isW && !q.quick && !q.asField && (_todayWeight != null || last != null))
           CkTry(
             lead: 'Quick',
-            items: [if (_todayWeight != null) 'This morning, ${_todayWeight!.toStringAsFixed(1)}', if (last != null) 'Last week, ${last.toStringAsFixed(1)}'],
+            // this morning / last week are kept in kg: shown and put in the box in the client's unit (PC test 23 Dec:
+            // a lb client got "68.6" kg in the lb box, "−82.7 lb since last week")
+            items: [
+              if (_todayWeight != null) 'This morning, ${(_todayWeight! / q.factor).toStringAsFixed(1)}',
+              if (last != null) 'Last week, ${(last / q.factor).toStringAsFixed(1)}',
+            ],
             onPick: (t) => _set(q, double.parse(t.split(', ').last)),
           ),
       ];

@@ -293,6 +293,10 @@ def _answer(a):
         return f"{v} of 5"
     if isinstance(v, list):
         return ", ".join(str(x) for x in v)
+    if t == QuestionType.MEASURES or isinstance(v, dict):
+        from .models import measures_text
+
+        return measures_text(v)
     return str(v)
 
 

@@ -461,8 +461,12 @@ class WorkoutController extends SafeNotifier {
       _push();
     }
     if (_syncLater) _sendLocal();
-    if (live.value == this) live.value = null;
-    liveRest.value = null;
+    // dispose can run while the page unmounts (tree locked): the shared notifiers change on the next turn, never
+    // during the build (debug assertion "setState() called when widget tree was locked", PC test 23 Dec)
+    Timer.run(() {
+      if (live.value == this) live.value = null;
+      if (live.value == null) liveRest.value = null;
+    });
     LiveNotice.clear();
     super.dispose();
   }

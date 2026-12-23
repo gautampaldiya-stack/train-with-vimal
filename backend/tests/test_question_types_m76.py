@@ -175,3 +175,10 @@ def test_a_daily_check_in_never_gets_photo_or_measurements(admin):
     Question.objects.create(form=s, text="Waist", type="measures", options=["waist"])
     r = admin.patch(f"/api/v1/forms/{s.id}/", {"type": "daily"}, format="json")
     assert r.status_code == 400 and "Body measurements" in r.content.decode()
+
+
+def test_body_measurements_answer_reads_in_words():
+    """PC test 23 Dec: the coach saw {'waist': 78.0}; now "Waist 78 cm · Body fat 21.5%"."""
+    from apps.checkins.models import measures_text
+
+    assert measures_text({"waist": 78.0, "body_fat": 21.5}) == "Waist 78 cm · Body fat 21.5%"

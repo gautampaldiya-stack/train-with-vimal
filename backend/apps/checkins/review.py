@@ -128,6 +128,10 @@ def _daily_view(sub):
         def show(v):
             if q.type == "scale" and isinstance(v, (int, float)):
                 return f"{one(float(v))} / {(q.settings or {}).get('to', 5)}"
+            if q.type == "measures":
+                from .models import measures_text
+
+                return measures_text(v)
             return str(v)
 
         lv = last.get(key)
@@ -201,6 +205,12 @@ def review_view(sub):
         if q.type == "scale" and isinstance(val, (int, float)) and q.scale_labels:
             labels = q.scale_labels
             val = labels[int(val) - 1] if 1 <= int(val) <= len(labels) else val
+        if q.type == "measures":
+            from .models import measures_text
+
+            val = measures_text(val)
+        elif isinstance(val, list):
+            val = ", ".join(str(x) for x in val)
         short = {"How was your week?": "Week", "Did you follow the meal plan?": "Meal plan"}.get(q.text, q.text)
         rows.append((short, str(val), "", ""))
     one = lambda v: f"{v:.0f}" if v is not None and abs(v - round(v)) < .05 else (f"{v:.1f}" if v is not None else "")
@@ -249,5 +259,5 @@ def line(sub, weight, rows, note):
             bits.append(first[0].lower() + first[1:] if first[:1].isupper() and not first[1:2].isupper() else first)
     n = sub.answers.exclude(photo="").exclude(photo__isnull=True).count()
     if n:
-        bits.append(f"{n} photos")
+        bits.append("1 photo" if n == 1 else f"{n} photos")
     return " · ".join(bits[:3]) or sub.form.name

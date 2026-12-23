@@ -407,7 +407,8 @@ class _DailyCheckinState extends State<DailyCheckin> {
                 ? hrs(row.metrics['sleep_hours'] as num)
                 : q.show(row.answers['${q.id}'] ?? _v[q.id] ?? row.metrics[q.metric], short: true) ?? '—',
           ),
-      if ('${row.metrics['note'] ?? ''}'.isNotEmpty) ('Note', '${row.metrics['note']}'),
+      // the note row only for an older check-in's note: a question tagged Note already shows it (PC test 23 Dec: twice)
+      if ('${row.metrics['note'] ?? ''}'.isNotEmpty && !qs.any((q) => q.metric == 'note')) ('Note', '${row.metrics['note']}'),
     ];
     return CkDone(
       title: 'Sent to $coach',
