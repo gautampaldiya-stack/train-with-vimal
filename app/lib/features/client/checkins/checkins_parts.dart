@@ -21,15 +21,32 @@ import 'checkins_model.dart';
 
 /// `ck-q`: a question card — bold title, grey (or blue once answered) label on the right.
 class CkQCard extends StatelessWidget {
-  const CkQCard({super.key, required this.title, required this.label, this.got = false, this.sub = '', required this.children});
+  const CkQCard({
+    super.key,
+    required this.title,
+    required this.label,
+    this.got = false,
+    this.sub = '',
+    required this.children,
+    this.after = const [],
+    this.flat = false,
+  });
   final String title, label;
 
   /// The admin's description / subtitle of the question (builder → "Description / subtitle").
   final String sub;
   final bool got;
   final List<Widget> children;
+
+  /// Its follow-ups, inside the card under the answer (D-128).
+  final List<Widget> after;
+
+  /// A follow-up itself: no card of its own, it sits in its question's card ([CkFollowUp] look).
+  final bool flat;
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => flat
+      ? CkFollowUp.plain(title: title, sub: sub, label: label, got: got, children: children)
+      : Container(
     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
     decoration: BoxDecoration(
       color: AppColors.white,
@@ -51,7 +68,51 @@ class CkQCard extends StatelessWidget {
         ),
         if (sub.isNotEmpty) Transform.translate(offset: const Offset(0, -6), child: Text(sub, style: AppText.s(12.5, W.w4, color: AppColors.muted, h: 1.4))),
         ...children,
+        ...after,
       ],
+    ),
+  );
+}
+
+/// A follow-up inside its question's card (D-128): "Why is it below 80%?" under a low rating, "How many
+/// minutes?" under a ticked option, a Yes / No's follow-up. No popup and no card of its own: an accent line on
+/// the left, the question, then its answer. It opens with a short fade as soon as the answer asks it.
+class CkFollowUp extends StatelessWidget {
+  CkFollowUp({super.key, required CkQ q, required this.children, this.got = false})
+      : title = q.text,
+        sub = q.help,
+        label = q.required ? 'Required' : 'Optional';
+  const CkFollowUp.plain({super.key, required this.title, this.sub = '', required this.label, this.got = false, required this.children});
+  final String title, sub, label;
+  final bool got;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0, end: 1),
+    duration: const Duration(milliseconds: 220),
+    curve: Curves.easeOutCubic,
+    builder: (_, t, child) => Opacity(opacity: t, child: Transform.translate(offset: Offset(0, (1 - t) * -6), child: child)),
+    child: Container(
+      padding: const EdgeInsets.only(left: 12, top: 2, bottom: 2),
+      decoration: BoxDecoration(border: Border(left: BorderSide(color: AppColors.accent, width: 2))),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            spacing: 8,
+            children: [
+              Expanded(child: Text(title, style: AppText.s(13.5, W.w7, h: 1.3))),
+              Text(label, style: AppText.s(11.5, got ? W.w7 : W.w6, color: label == 'Required' && !got ? AppColors.badText : (got ? AppColors.accentText : AppColors.muted))),
+            ],
+          ),
+          if (sub.isNotEmpty) Text(sub, style: AppText.s(12, W.w4, color: AppColors.muted, h: 1.4)),
+          ...children,
+        ],
+      ),
     ),
   );
 }

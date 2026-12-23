@@ -42,6 +42,18 @@ class _CkNumberAnswerState extends State<CkNumberAnswer> {
     return n == n.roundToDouble() ? '${n.round()}' : '$n';
   }
 
+  /// A value set from outside (a Steps question filled from the habit after the page opened, D-128) shows in the
+  /// box; typing never fights it, as the typed number is the value. Set after the frame: no change during build.
+  @override
+  void didUpdateWidget(covariant CkNumberAnswer old) {
+    super.didUpdateWidget(old);
+    if (_n(widget.value) == _n(_t.text)) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _n(widget.value) == _n(_t.text)) return;
+      _t.text = _text(widget.value);
+    });
+  }
+
   @override
   void dispose() {
     _t.dispose();

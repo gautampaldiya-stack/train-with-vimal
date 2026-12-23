@@ -45,6 +45,8 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
   String get _id => widget.id;
   // follow-ups of a Yes / No show only on Yes
   List<CkQ> get qs => shownQs(_f!.questions, (q) => _v['${q.id}']);
+  /// One step per question; its follow-ups open inside the same step, right under its answer (D-128).
+  List<CkQ> get _tops => topQs(qs);
   String get coach => '${_j?['from'] ?? 'Your coach'}';
   String get name => '${_j?['name'] ?? 'Form'}';
   DateTime? get _due => DateTime.tryParse('${_j?['due_at']}')?.toLocal();
@@ -90,7 +92,7 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
       for (final e in (dr['photos'] as Map? ?? {}).entries) {
         _photos[e.key as String] = (e.value as Map).cast<String, String>();
       }
-      _step = ((dr['step'] as num?)?.toInt() ?? 0).clamp(0, qs.length);
+      _step = ((dr['step'] as num?)?.toInt() ?? 0).clamp(0, _tops.length);
     }
     for (final q in _f!.questions) {
       if (q.type == 'short' || q.type == 'long' || q.type == 'number') _texts[q.id] = TextEditingController(text: '${_v['${q.id}'] ?? ''}');
@@ -139,16 +141,21 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
   bool _badNumber(CkQ q) => q.type == 'number' && _v['${q.id}'] != null && double.tryParse('${_v['${q.id}']}'.replaceAll(',', '.')) == null;
 
   void _next() {
-    if (_step >= qs.length) {
+    if (_step >= _tops.length) {
       _send();
       return;
     }
-    final q = qs[_step];
+    final q = _tops[_step];
     if (q.required && _ans(q) == null) {
       showToast(context, 'Pick an answer to continue', sub: 'This question is required', kind: ToastKind.warn);
       return;
     }
-    if (_badNumber(q)) {
+    final kid = kidsIn(qs, q).where((k) => k.required && _ans(k) == null).firstOrNull;
+    if (kid != null) {
+      showToast(context, 'Answer “${kid.text}” to continue', sub: 'It is required for this answer', kind: ToastKind.warn);
+      return;
+    }
+    if (_badNumber(q) || kidsIn(qs, q).any(_badNumber)) {
       showToast(context, 'Enter a number', sub: 'Only digits, like 72', kind: ToastKind.warn);
       return;
     }
@@ -262,10 +269,10 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
             spacing: 6,
             children: [
               Text(
-                _step < qs.length ? 'Question ${_step + 1} of ${qs.length}' : 'Review · all ${qs.length} questions',
+                _step < _tops.length ? 'Question ${_step + 1} of ${_tops.length}' : 'Review · all ${_tops.length} questions',
                 style: AppText.s(12, W.w7, color: AppColors.muted),
               ),
-              CkBar((_step + 1).clamp(1, qs.length) / qs.length),
+              CkBar((_step + 1).clamp(1, _tops.length) / _tops.length),
             ],
           ),
       ],
@@ -274,8 +281,8 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
   }
 
   Widget _card() {
-    final review = _step >= qs.length;
-    final q = review ? null : qs[_step];
+    final review = _step >= _tops.length;
+    final q = review ? null : _tops[_step];
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
       decoration: BoxDecoration(
@@ -309,7 +316,7 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
                 Text(review ? 'Tap Edit to change one. $coach gets it as soon as you send.' : q!.help, style: AppText.s(12.5, W.w4, color: AppColors.muted)),
             ],
           ),
-          if (review) _review() else ..._answer(q!),
+          if (review) _review() else ...[..._answer(q!), for (final k in kidsIn(qs, q)) CkFollowUp(key: ValueKey(k.id), q: k, got: _ans(k) != null, children: _answer(k))],
         ],
       ),
     );
@@ -478,6 +485,12 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
 
   // ─────────────────────────────── Review, nav, sent
 
+  /// The step a question is on: its own, or the one of the question it follows.
+  int _stepOf(CkQ q) {
+    final t = _tops.indexWhere((x) => identical(x, q));
+    return t >= 0 ? t : _tops.indexWhere((x) => x.uid != null && x.uid == q.followsUid);
+  }
+
   Widget _review() => Column(
     children: [
       for (final (i, q) in qs.indexed)
@@ -494,7 +507,8 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: 1,
                   children: [
-                    Text('${i + 1}. ${q.text}', style: AppText.s(11.5, W.w6, color: AppColors.muted)),
+                    // a follow-up sits under its question, without a number of its own
+                    Text(_tops.any((x) => identical(x, q)) ? '${_stepOf(q) + 1}. ${q.text}' : '↳ ${q.text}', style: AppText.s(11.5, W.w6, color: AppColors.muted)),
                     Builder(
                       builder: (_) {
                         final a = _ans(q);
@@ -511,7 +525,7 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
                   ],
                 ),
               ),
-              SizedBox(height: 30, child: chSmall('Edit', () => _go(i))),
+              SizedBox(height: 30, child: chSmall('Edit', () => _go(_stepOf(q)))),
             ],
           ),
         ),
@@ -519,11 +533,11 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
   );
 
   Widget _nav() {
-    final review = _step >= qs.length;
-    final q = review ? null : qs[_step];
+    final review = _step >= _tops.length;
+    final q = review ? null : _tops[_step];
     final label = review
         ? 'Send to $coach'
-        : _step == qs.length - 1
+        : _step == _tops.length - 1
         ? 'Review'
         : (q != null && !q.required && _ans(q) == null ? 'Skip' : 'Next');
     return Row(

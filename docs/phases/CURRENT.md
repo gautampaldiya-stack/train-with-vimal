@@ -2,7 +2,7 @@
 
 Updated with every push, so anyone (another Claude session, local Claude Code, a developer) can pick up from here.
 
-**Last updated:** 2026-12-22 · branch `working` (D-120 live 2026-12-13; D-121 live 2026-12-14; D-123 + D-124 on working)
+**Last updated:** 2026-12-23 · branch `working` (D-120 live 2026-12-13; D-121 live 2026-12-14; D-123 + D-124 on working)
 
 **Full list of done / remaining work: [../WORK-TRACKER.md](../WORK-TRACKER.md)** (update it with every push).
 
@@ -14,6 +14,9 @@ Updated with every push, so anyone (another Claude session, local Claude Code, a
   next (App Group needs the paid Apple account). Not deployed.
 
 ## Done
+- 2026-12-23: D-128 follow-ups: rating reason below a cut-off (required, inline), a question per picked option
+  (single / multiple), Yes / No follow-ups inside the card too; Steps tag on number questions (daily filled from and
+  saved to the Steps habit, weekly = week's steps a day). Not deployed, no migration.
 - 2026-12-22: D-127 number answers typed (no − / +), "since" pill, daily forms without photo / measurements
   (builder + server), every question type tested on daily, coach form and weekly. Not deployed, no migration.
 - 2026-12-22: D-126 Home Check-ins card shows yesterday's unsent daily check-in (open until tonight) as its own

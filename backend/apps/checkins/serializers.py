@@ -41,17 +41,31 @@ ICON_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9_]{0,39}$")
 
 def _settings(t, s, opts, metric=""):
     """Keeps only what the question's type uses, checked (Question.settings), plus the follow-up keys:
-    `uid` (a Yes / No question others follow, or a number another number is compared with) and `show_if`
-    {"uid", "is": "yes" | "no"} (shown only while that Yes / No question has that answer; Probid 30 Nov, M76)."""
+    `uid` (a question others follow, or a number another number is compared with) and `show_if`, one of
+    {"uid", "is": "yes" | "no"} (a Yes / No answer; Probid 30 Nov, M76), {"uid", "below": n} (a rating under n,
+    e.g. "Why is it below 80%?") and {"uid", "has": option} (that option picked; Probid 23 Dec, D-128)."""
     if not isinstance(s, dict):
         raise serializers.ValidationError({"settings": ["Send the settings as an object."]})
     out = _settings_type(t, s, opts, metric)
     uid = str(s.get("uid") or "").strip()[:40]
-    if uid and t in (QuestionType.YES_NO, QuestionType.NUMBER):
+    if uid and t in (QuestionType.YES_NO, QuestionType.NUMBER, QuestionType.SCALE, QuestionType.SINGLE,
+                     QuestionType.MULTIPLE):
         out["uid"] = uid
     cond = s.get("show_if")
     if isinstance(cond, dict) and str(cond.get("uid") or "").strip():
-        out["show_if"] = {"uid": str(cond["uid"]).strip()[:40], "is": "no" if cond.get("is") == "no" else "yes"}
+        c = {"uid": str(cond["uid"]).strip()[:40]}
+        if cond.get("below") not in (None, ""):
+            try:
+                c["below"] = int(cond["below"])
+            except (TypeError, ValueError):
+                raise serializers.ValidationError({"settings": ["The cut-off is a whole number."]}) from None
+            if not 1 <= c["below"] <= 10:
+                raise serializers.ValidationError({"settings": ["The cut-off goes from 1 to 10."]})
+        elif str(cond.get("has") or "").strip():
+            c["has"] = " ".join(str(cond["has"]).split())[:120]
+        else:
+            c["is"] = "no" if cond.get("is") == "no" else "yes"
+        out["show_if"] = c
     return out
 
 

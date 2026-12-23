@@ -73,7 +73,11 @@ class _DailyCheckinState extends State<DailyCheckin> {
       // The answer as sent; older rows only have the numbers (metrics), so fit those to the question.
       final sent = a['${q.id}'];
       final v = sent ?? m[q.metric];
-      if (q.metric == 'weight') {
+      if (q.isSteps && sent == null) {
+        // that day's steps from the Steps habit; the client can correct it, and sending saves it there too (D-128)
+        final x = d.steps ?? (v is num ? v.toInt() : null);
+        if (x != null) _v[q.id] = x;
+      } else if (q.metric == 'weight') {
         _v[q.id] = (sent is num ? (q.fromServer(sent) as num).toDouble() : null) ?? ((((v is num ? v.toDouble() : null) ?? d.todayWeight ?? d.lastWeight ?? 70.0) / q.factor) * 10).round() / 10;
       } else if (v == null) {
         continue;
@@ -284,7 +288,8 @@ class _DailyCheckinState extends State<DailyCheckin> {
 
   List<Widget> _form() => [
     if (f.description.isNotEmpty) Text(f.description, style: AppText.s(13, W.w5, color: AppColors.text2, h: 1.45)),
-    for (final q in qs) _question(q),
+    // a follow-up sits inside its question's card (D-128)
+    for (final q in topQs(qs)) _question(q),
     // Editing a sent check-in saves the changes; a new one is sent.
     if (_editing && today?.id != null)
       CaButton('Save changes', icon: AppIcons.check, dimmed: _missing.isNotEmpty, loading: _busy, onPressed: _send)
@@ -294,13 +299,18 @@ class _DailyCheckinState extends State<DailyCheckin> {
 
   String _tag(CkQ q) => q.required ? 'Required' : 'Optional';
 
-  Widget _question(CkQ q) {
+  /// The follow-ups shown under [q]'s answer, inside its card.
+  List<Widget> _kids(CkQ q) => [for (final k in kidsIn(qs, q)) KeyedSubtree(key: ValueKey(k.id), child: _question(k, kid: true))];
+
+  Widget _question(CkQ q, {bool kid = false}) {
     final v = _v[q.id];
     final title = q.text;
     if (q.type == 'number' && q.asField) {
       // a plain number box (the coach chose Field): the same box as the other forms, so whole numbers, max digits,
       // the from / up to hint and "5 kg to lose" (compare) work here too (Probid 22 Dec test of every type)
       return CkQCard(
+        flat: kid,
+        after: kid ? const [] : _kids(q),
         title: title,
         sub: q.help,
         label: _tag(q),
@@ -317,6 +327,8 @@ class _DailyCheckinState extends State<DailyCheckin> {
       // the change since the last weigh-in sits in a pill under the number; the top right says Required like every card
       final diff = q.metric == 'weight' && last != null && when != null ? '${kgChange(x * q.factor - last, zero: '±0.0 ${U.w}')} since ${dayName(when)}' : null;
       return CkQCard(
+        flat: kid,
+        after: kid ? const [] : _kids(q),
         title: title,
         sub: q.help,
         label: _tag(q),
@@ -334,12 +346,14 @@ class _DailyCheckinState extends State<DailyCheckin> {
     // question title around (Probid 5 Dec). The pick shows in the options themselves.
     final label = _tag(q);
     if (q.type == 'date' || q.type == 'phone') {
-      return CkQCard(title: title, sub: q.help, label: label, children: [
+      return CkQCard(flat: kid, after: kid ? const [] : _kids(q), title: title, sub: q.help, label: label, children: [
         q.type == 'date' ? CkDate(q: q, value: v, onPick: (d) => _set(q, d)) : CkPhone(q: q, value: v, onChanged: (x) => _set(q, x)),
       ]);
     }
     if (q.isChoice || q.type == 'multiple') {
       return CkQCard(
+        flat: kid,
+        after: kid ? const [] : _kids(q),
         title: title,
         sub: q.help,
         label: label,
@@ -348,6 +362,8 @@ class _DailyCheckinState extends State<DailyCheckin> {
     }
     if (q.type == 'scale') {
       return CkQCard(
+        flat: kid,
+        after: kid ? const [] : _kids(q),
         title: title,
         sub: q.help,
         label: label,
@@ -357,6 +373,8 @@ class _DailyCheckinState extends State<DailyCheckin> {
     final t = _texts[q.id] ??= TextEditingController(text: '${v ?? ''}');
     void changed() => _set(q, t.text.trim().isEmpty ? null : t.text.trim());
     return CkQCard(
+      flat: kid,
+      after: kid ? const [] : _kids(q),
       title: title,
       sub: q.help,
       label: _tag(q),

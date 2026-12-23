@@ -9,6 +9,7 @@ import '../../../core/api/api_error.dart';
 import '../home/home_model.dart' show clock, dayShort, inNum, litres;
 import '../../../app/units.dart';
 import '../../../core/live/fresh.dart';
+import '../../../core/data/follow_up.dart';
 
 /// Check-ins page (`GET me/checkins/?tab=&before=`): the daily and weekly cards, the numbers on top and
 /// past check-ins. Sending, editing and Undo go through the outbox, so they work offline too.
@@ -470,6 +471,8 @@ class CkWeekly {
   bool get late => j['late'] == true;
   DateTime get closes => DateTime.tryParse('${j['closes']}') ?? dueAt;
   double? get lastWeight => _num(j['last_weight']);
+  /// The week's steps a day (Steps habit, else the daily check-ins): a weekly Steps question starts there (D-128).
+  int? get stepsAvg => (j['steps_avg'] as num?)?.toInt();
 
   /// "Sun, 18 Oct, 6:00 pm"
   String get due => '${dayShort(dueAt)}, ${clock(dueAt)}';
@@ -493,21 +496,28 @@ class CkForm {
   CkQ? byMetric(String m) => questions.where((q) => q.metric == m).firstOrNull;
 }
 
-/// The questions the client is asked now: a follow-up (`settings.show_if`) shows only while its Yes / No question
-/// is answered Yes (Probid 30 Nov); [ans] gives the current answer of a question.
+/// The questions the client is asked now: a follow-up (`settings.show_if`) shows only while its question has the
+/// answer it waits for: Yes / No (Probid 30 Nov), a rating under the cut-off or an option picked (D-128);
+/// [ans] gives the current answer of a question.
 List<CkQ> shownQs(List<CkQ> all, Object? Function(CkQ q) ans) {
   final byUid = {for (final q in all) if (q.uid != null) q.uid!: q};
   bool shows(CkQ q, [int depth = 0]) {
     final p = q.followsUid == null ? null : byUid[q.followsUid];
     if (p == null || identical(p, q) || depth > 9) return true;
-    final a = ans(p);
-    final yes = a == true || '$a'.toLowerCase() == 'yes';
-    final no = a == false || '$a'.toLowerCase() == 'no';
-    // a follow-up hangs on Yes, or on No (M76)
-    return shows(p, depth + 1) && (q.followsNo ? no : yes);
+    return shows(p, depth + 1) && followShows(q.showIf!, ans(p));
   }
 
   return [for (final q in all) if (shows(q)) q];
+}
+
+/// The shown follow-ups of [parent] in [shown] (they sit inside its card, right under its answer; D-128).
+List<CkQ> kidsIn(List<CkQ> shown, CkQ parent) =>
+    parent.uid == null ? const [] : [for (final q in shown) if (!identical(q, parent) && q.followsUid == parent.uid) q];
+
+/// [shown] without the follow-ups whose question is shown too: the cards of the page, each holding its own.
+List<CkQ> topQs(List<CkQ> shown) {
+  final uids = {for (final q in shown) if (q.uid != null) q.uid};
+  return [for (final q in shown) if (q.followsUid == null || !uids.contains(q.followsUid)) q];
 }
 
 /// The line under a number compared with another (M76, `settings.compare`): "5 kg to lose" for a goal weight
@@ -583,6 +593,8 @@ class CkQ {
   /// A Yes / No question others follow, and the one this follows (shown only when that is Yes).
   String? get uid => settings['uid'] as String?;
   String? get followsUid => (settings['show_if'] as Map?)?['uid'] as String?;
+  /// When it shows: {"uid", "is"} / {"uid", "below"} / {"uid", "has"} (D-128).
+  Map? get showIf => settings['show_if'] as Map?;
   bool get followsNo => (settings['show_if'] as Map?)?['is'] == 'no';
   /// Number: the unit the coach asks it in ("lb", "in"), else kg / cm by its tag.
   String? get unit => settings['unit'] as String?;
@@ -593,7 +605,9 @@ class CkQ {
   double get factor => _per(unit ?? 'kg');
   double? _sn(String k) => (settings[k] as num?)?.toDouble();
   /// Number: typed in a plain box instead of − / +.
-  bool get asField => settings['input'] == 'field';
+  bool get asField => settings['input'] == 'field' || metric == 'steps';
+  /// A Steps question: whole steps, filled from the Steps habit (D-128).
+  bool get isSteps => metric == 'steps';
   double? get min => _sn('min');
   double? get max => _sn('max');
   double get step => _sn('step') ?? .1;

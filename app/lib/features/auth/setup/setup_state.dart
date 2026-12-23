@@ -1,3 +1,4 @@
+import '../../../core/data/follow_up.dart';
 import '../../../core/data/country_codes.dart' as cc;
 import 'package:twv/core/safe_notifier.dart';
 import 'package:flutter/foundation.dart';
@@ -148,13 +149,13 @@ class SetupState extends SafeNotifier {
   int get filledCount => fields.where((f) => _has(v[f.key])).length + shownExtra.where((q) => _has(extraAnswers[q.id])).length;
   int get totalCount => fields.length + shownExtra.length;
 
-  /// The extra questions asked now: a follow-up only while its Yes / No is answered Yes.
+  /// The extra questions asked now: a follow-up only while its question has the answer it waits for (D-128).
   List<SetupExtra> get shownExtra {
     final byUid = {for (final q in extra) if (q.uid != null) q.uid!: q};
     bool shows(SetupExtra q, [int depth = 0]) {
       final p = q.followsUid == null ? null : byUid[q.followsUid];
       if (p == null || identical(p, q) || depth > 9) return true;
-      return shows(p, depth + 1) && extraAnswers[p.id] == !q.followsNo;
+      return shows(p, depth + 1) && followShows((q.settings['show_if'] as Map?) ?? const {}, extraAnswers[p.id]);
     }
 
     return [for (final q in extra) if (shows(q)) q];

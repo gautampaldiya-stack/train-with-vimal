@@ -78,6 +78,8 @@ class _WeeklyCheckinState extends State<WeeklyCheckin> {
       }
       for (final q in f.questions) {
         if (q.metric == 'weight' && _v['${q.id}'] == null) _v['${q.id}'] = (((_todayWeight ?? w.lastWeight ?? 70.0) / q.factor) * 10).round() / 10;
+        // a Steps question starts from this week's steps a day; the client can still change it (D-128)
+        if (q.isSteps && _v['${q.id}'] == null && w.stepsAvg != null) _v['${q.id}'] = w.stepsAvg;
         if (q.type == 'short' || q.type == 'long') _texts[q.id] = TextEditingController(text: '${_v['${q.id}'] ?? ''}');
       }
     });
@@ -265,7 +267,8 @@ class _WeeklyCheckinState extends State<WeeklyCheckin> {
             : !w.open
             // Only from its due day (E23).
             ? [ckInfo('Your weekly check-in opens ${w.due}. You can fill it that day and the 2 days after.', icon: AppIcons.lock)]
-            : [for (final (i, q) in _shown.indexed) _card(i, q), _sendBtn()],
+            // a follow-up sits inside its question's card (D-128), so only the questions get a card and a number
+            : [for (final (i, q) in topQs(_shown).indexed) _card(i, q), _sendBtn()],
       );
     },
   );
@@ -299,6 +302,7 @@ class _WeeklyCheckinState extends State<WeeklyCheckin> {
           ],
         ),
         ..._answer(q),
+        for (final k in kidsIn(_shown, q)) CkFollowUp(key: ValueKey(k.id), q: k, got: _ans(k) != null, children: _answer(k)),
       ],
     ),
   );

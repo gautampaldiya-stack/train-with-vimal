@@ -161,11 +161,11 @@ def _week_counts(client, monday):
 
 def _habit_day(client, day):
     """Steps and water for one day (the daily check-in takes them from Habits)."""
-    from apps.habits.models import HabitLog
     from apps.nutrition.models import WaterLog
 
-    steps = (HabitLog.objects.filter(client=client, date=day, habit__icon="steps").values_list("value", flat=True)
-             .first())
+    from .services import steps_on
+
+    steps = steps_on(client, day)
     water = WaterLog.objects.filter(client=client, date=day).values_list("ml", flat=True).first()
     return {"steps": steps, "water_ml": water}
 
@@ -328,6 +328,7 @@ def checkins_page(client, tab="weekly", before=None, request=None, day=None):
     from apps.clients.metrics import active_program
 
     from . import schedule
+    from .review import week_steps
     from .services import next_photos_due, photo_week, streak, week_number
 
     today = timezone.localdate()
@@ -386,6 +387,8 @@ def checkins_page(client, tab="weekly", before=None, request=None, day=None):
                    "open": cur["open"], "late": cur["late"], "closes": cur["closes"],
                    "form": form_payload(weekly, coach_first, photos=photo_week(client, cur["due"]), client=client),
                    "photos_due": next_photos_due(client, today),
+                   # a Steps question starts from the week's steps a day (Steps habit, else daily answers; D-128)
+                   "steps_avg": week_steps(client, cur["due"] - timedelta(days=6), cur["due"]),
                    "sent": {**this_week, **full_row(Submission.objects.get(id=this_week["id"]), request)}
                    if this_week else None,
                    "last_weight": float(prev_weekly_w) if prev_weekly_w is not None else None},
