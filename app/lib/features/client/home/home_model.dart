@@ -49,11 +49,19 @@ class HomeController extends SafeNotifier {
       _local = (await SharedPreferences.getInstance()).getStringList(_layoutKey);
     } catch (_) {}
     final c = await Services.cache.read(_cacheKey);
-    if (c is Map && data == null) {
+    // The saved Home is shown at once only when it is today's. A Home saved on another day (app opened the next
+    // morning, slow or failed first load) showed yesterday as "today" (phone test 23 Dec): load fresh instead.
+    if (c is Map && data == null && _isToday(c['date'])) {
       data = _withLayout(Map<String, dynamic>.from(c));
       notifyListeners();
     }
     await load();
+  }
+
+  static bool _isToday(Object? d) {
+    final t = DateTime.tryParse('$d');
+    final n = DateTime.now();
+    return t != null && t.year == n.year && t.month == n.month && t.day == n.day;
   }
 
   bool _again = false;
