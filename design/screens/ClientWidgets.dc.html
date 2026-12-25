@@ -80,7 +80,7 @@ body{margin:0}
 .twg-done .i{width:18px;height:18px}
 /* workout 4x2: details (Probid 25 Dec) */
 .twg-wb{display:flex;gap:14px;height:calc(100% - 26px)}
-.twg-wb .twg-wl{width:132px;flex:none;display:flex;flex-direction:column}
+.twg-wb .twg-wl{width:124px;flex:none;display:flex;flex-direction:column}
 .twg-wb h3{font-size:17px;font-weight:800;margin:0 0 3px;line-height:1.15}
 .twg-wb .twg-meta{font-size:11px;color:var(--muted);line-height:1.45}
 .twg-wb .twg-meta b{color:var(--text2);font-weight:700}
@@ -93,6 +93,11 @@ body{margin:0}
 .twg-e b{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .twg-e span{color:var(--muted);white-space:nowrap;font-size:11px}
 .twg-e.dn b{color:var(--muted)}
+.twg-e i.half{box-shadow:inset 0 0 0 1.5px var(--wa);background:conic-gradient(var(--wa) 0 33%,transparent 0)}
+.twg-e.pt span{color:var(--wa);font-weight:700}
+.twg-e.dn span{color:var(--ok-text)}
+.twg-wp{height:4px;border-radius:2px;background:var(--line);overflow:hidden;margin:6px 0 2px}
+.twg-wp i{display:block;height:100%;background:var(--wa);border-radius:2px}
 .twg-more{font-size:11px;color:var(--muted);padding-left:23px}
 /* food */
 .twg-fd{display:flex;gap:14px}
@@ -173,13 +178,13 @@ body{margin:0}
 <!-- 3 Workout 2x2 -->
 <div class="twg tw2 twg-wk" onClick="{{go.train}}">
 <div class="twg-hd"><svg class="i" viewBox="0 0 24 24"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg><span class="grow">Today’s workout</span></div>
-<h3>Upper A</h3><p>Strength · ~50 min<br>6 exercises · 22 sets</p>
-<button class="twg-btn" onClick="{{go.start}}"><svg class="i" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>Start workout</button>
+<h3>Upper A</h3><p>Strength · ~50 min<br>{{wkb.line}}</p>
+<button class="twg-btn" onClick="{{wkb.go}}"><svg class="i" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>{{wkb.btn}}</button>
 </div>
 <!-- 3b Workout 4x2 (details) -->
 <div class="twg tw4" onClick="{{go.train}}">
 <div class="twg-hd"><svg class="i" viewBox="0 0 24 24"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg><span class="grow">Today’s workout</span><em>{{wkb.badge}}</em></div>
-<div class="twg-wb"><div class="twg-wl"><h3>Upper A</h3><div class="twg-meta">Strength · ~50 min<br><b>{{wkb.line}}</b><br>Last time: Thu · 48 min</div>
+<div class="twg-wb"><div class="twg-wl"><h3>Upper A</h3><div class="twg-meta">Strength · ~50 min<br><b>{{wkb.line}}</b><br>Last time: Thu · 48 min</div><div class="twg-wp" style="display: {{wkb.bar}}"><i style="width: {{wkb.pct}}"></i></div>
 <button class="twg-btn" onClick="{{wkb.go}}"><svg class="i" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>{{wkb.btn}}</button></div>
 <div class="twg-ex"><sc-for list="{{wkb.ex}}" as="e" hint-placeholder-count="4"><div class="twg-e {{e.cls}}"><i class="{{e.on}}"></i><b>{{e.n}}</b><span>{{e.s}}</span></div></sc-for><div class="twg-more">+2 more</div></div></div>
 </div>
@@ -216,7 +221,7 @@ body{margin:0}
 <div class="twg-notes"><h2>What each tap does</h2><ul>
 <li><b>Today</b>: workout row → Train on today · meal row → Food on that meal · water row → Water sheet · check-in row → Check-in · rest of the widget → Home.</li>
 <li><b>Water</b>: <b>Log water</b> (or anywhere on the widget) → the Log water popup: ml / L, − / total / + (one glass a tap), tap the amount to type it, Cancel / Save. Saved offline too (outbox, syncs later). Opens once on a double tap.</li>
-<li><b>Workout</b>: <b>Start workout</b> (or Continue workout) → the logger on today’s workout. Rest of the widget → Train. Two sizes: small 2×2 (name, kind, count, button) and big 4×2 (Probid 25 Dec: more detail): kind · about how long, exercises + sets, last time, and the first 4 exercises with sets × reps; a done exercise gets a green tick and shows in grey, more than 4 = “+N more”. In progress the badge says In progress and the line “2 of 6 exercises done”.</li>
+<li><b>Workout</b>: <b>Start workout</b> (or Continue workout) → the logger on today’s workout. Rest of the widget → Train. Two sizes: small 2×2 (name, kind, count, button) and big 4×2 (Probid 25 Dec: more detail): kind · about how long, exercises + sets, last time, and the first 4 exercises with sets × reps; a done exercise gets a green tick and shows in grey, more than 4 = “+N more”. In progress (Probid 25 Dec: show what is done): badge In progress, “9 of 22 sets done” with a bar, and each exercise shows its sets done: “4/4 sets” green tick and green text, “1/3 sets” part ring and text in the brand colour, button “Continue”, not started = sets × reps.</li>
 <li><b>Dark phone</b> (Probid 25 Dec: too black): widget ground #2C2E35, a soft grey like the phone’s own dark widgets, not black.</li>
 <li><b>Food</b>: <b>Mark as eaten</b> → the app on that meal’s Mark as eaten sheet (with / without photo). Rest of the widget → Food.</li>
 <li>Sizes: Android Today and Food 4×2 (can grow to 4×3, more rows), Water and Workout 2×2. iPhone: medium (Today, Food), small (Water, Workout, Food ring only).</li>
@@ -252,9 +257,11 @@ class Component extends DCLogic {
       themes: [{ label: 'Light phone', cls: '', acc: br[1], logo: 'twv-logo.svg' }, { label: 'Dark phone', cls: 'dk', acc: br[2], logo: 'twv-logo-dark.svg' }],
       water, pop, resetWater: () => this.setState({ ml: 1500, pml: null, wkOn: false }),
       wk: { short: st.wkOn ? '2 of 6 done' : 'Not started' },
-      wkb: { badge: st.wkOn ? 'In progress' : 'Not started', line: st.wkOn ? '2 of 6 exercises done' : '6 exercises · 22 sets', btn: st.wkOn ? 'Continue workout' : 'Start workout',
+      wkb: { badge: st.wkOn ? 'In progress' : 'Not started', line: st.wkOn ? '9 of 22 sets done' : '6 exercises · 22 sets', btn: st.wkOn ? 'Continue' : 'Start workout',
         go: (e) => { stop(e); if (st.wkOn) this.setState({ toast: { t: 'Opens the workout logger', s: 'Upper A · where you left off' } }); else this.setState({ wkOn: true, toast: { t: 'Opens the workout logger', s: 'Upper A · Start sheet (board: now shows In progress)' } }); },
-        ex: [['Bench press', '4 × 8'], ['Lat pulldown', '4 × 10'], ['Shoulder press', '3 × 10'], ['Seated row', '3 × 12']].map(([n, x], i) => { const d = st.wkOn && i < 2; return { n, s: x, on: d ? 'on' : '', cls: d ? 'dn' : '' }; }) },
+        pct: st.wkOn ? '41%' : '0%', bar: st.wkOn ? '' : 'none',
+        ex: [['Bench press', '4 × 8', 4, 4], ['Lat pulldown', '4 × 10', 4, 4], ['Shoulder press', '3 × 10', 1, 3], ['Seated row', '3 × 12', 0, 3]].map(([n, x, dn, all]) => { const d = st.wkOn && dn === all, part = st.wkOn && dn > 0 && dn < all;
+          return { n, s: st.wkOn && dn > 0 ? dn + '/' + all + ' sets' : x, on: d ? 'on' : part ? 'half' : '', cls: d ? 'dn' : part ? 'pt' : '' }; }) },
       mac: [['Protein', '62 g left', 'p', '45%'], ['Carbs', '80 g left', 'c', '52%'], ['Fat', '18 g left', 'f', '60%']].map(([n, v, c, p]) => ({ n, v, c, p })),
       go: {
         home: open('Opens Home', 'Tap on the widget outside a row'), train: open('Opens Train', 'On today'), meal: open('Opens Food', 'On Lunch'),
