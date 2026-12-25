@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Phone home-screen widget (D-125). updatePeriodMillis 30 min (the shortest Android allows): redraws with the
-     right day after midnight; WidgetRefreshWorker fetches new data with the app closed. -->
+     right day after midnight; WidgetRefreshWorker fetches new data with the app closed.
+     Workout: 4×2 by default (exercise list, Probid 25 Dec); shrink it to 2×2 for the small one. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:minWidth="110dp" android:minHeight="110dp" android:targetCellWidth="2" android:targetCellHeight="2"
+    android:minWidth="250dp" android:minHeight="110dp" android:targetCellWidth="4" android:targetCellHeight="2"
     android:minResizeWidth="110dp" android:minResizeHeight="110dp" android:resizeMode="horizontal|vertical"
-    android:updatePeriodMillis="1800000" android:initialLayout="@layout/twv_widget_workout" android:previewLayout="@layout/twv_widget_workout"
+    android:updatePeriodMillis="1800000" android:initialLayout="@layout/twv_widget_workout_big" android:previewLayout="@layout/twv_widget_workout_big"
     android:widgetCategory="home_screen" android:description="@string/twv_w_workout_desc" />

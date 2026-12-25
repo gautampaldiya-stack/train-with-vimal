@@ -13,7 +13,7 @@
 |---|---|---|---|---|
 | 1 | **Today** | 4×2, can grow to 4×3 / iPhone medium + large | Day + date ("Sun 20 Dec"), today's workout (name, "6 exercises", or Done ✓ / Rest day / Missed), next meal not logged yet (name, time, kcal), water (1.5 of 3 L + bar), check-in if due ("Daily check-in · due today") | Each row opens its page: Train on that day, Food, Water sheet, Check-in |
 | 2 | **Water** | 2×2 / iPhone small | Ring with litres of target, **Log water** button (Probid 21 Dec: not +250 ml) | Opens the **Log water popup**, same as the app's sheet: Water · today, Target 3 L · set by your coach, ml / L, − / total / +, "1 L to go · 4 glasses more", Cancel / Save. Android: a small popup over the home screen, the full app does not open. iPhone: widgets cannot show a popup, so it opens the app on that sheet |
-| 3 | **Workout** | 2×2 / iPhone small | Today's workout name + exercises count, or "Rest day" / "Done ✓" / "Your plan starts <date>"; **Start** button | Start opens the logger on today's workout |
+| 3 | **Workout** | 4×2 default, 2×2 when shrunk / iPhone medium + small | Today's workout name, kind · ~min, exercises · sets (in progress: "9 of 22 sets done" + bar), last time, up to 6 exercises with sets × reps or sets done ("4/4 sets" green tick, "1/3 sets" part ring in the brand colour; more = "+N more"); or "Rest day" / "Done ✓" / "Your plan starts <date>"; **Start** / **Continue** button (Probid 25 Dec: more detail) | Start opens the logger on today's workout |
 | 4 | **Food** | 4×2 / iPhone medium (small = only the calories ring) | Today's calories ring (eaten of target, plan food blue, off-plan amber, like the Food page), Protein · Carbs · Fat left, next meal not logged yet (name, time, kcal, foods), **Mark as eaten** button | Mark as eaten opens the app on that meal's "Mark as eaten" sheet (with / without photo); rest of the widget opens Food. No plan: "No current plan" / "Your plan starts from <date>" |
 
 Extra rows when there is no plan: "No current plan" / "Your plan starts from <date>" (same words as Home, D-124).
@@ -81,6 +81,13 @@ All words come from the Home page, nothing new is invented. No "gym" word, no gr
 3. Android widgets + background refresh + water button → APK test on the phone.
 4. iPhone widgets (code done 21 Dec) → Mac test with Probid (needs the paid Apple account for App Groups).
 Docs (tracker AJ 2–3, status.md, CURRENT.md, changes.md, memory) updated with each step.
+
+## 25 Dec changes (Probid, board OK)
+- Workout widget with more detail (row 3 above): Android picks the big or small layout by the widget's width
+  (twv_widget_workout_big.xml / twv_widget_workout.xml, redrawn on resize); iPhone systemMedium shows the list.
+  `me/widget/` workout adds `ex_list` [{name, line, sets, sets_done}], `sets`, `sets_done`, `last` {date, minutes}.
+- Dark phone: widget ground #2C2E35 (was #17181B), lines / sub rows / icon grounds lifted to match (Android
+  values-night/widget_colors.xml, iPhone `twvBg`).
 
 ## Open questions for Probid
 1. ~~Which widgets?~~ Probid 21 Dec: add Food too → 4 widgets.

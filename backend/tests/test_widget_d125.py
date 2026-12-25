@@ -133,3 +133,39 @@ def test_widget_key_stops_for_a_paused_client(client_user):
 
 def test_only_clients_get_a_widget_key(trainer):
     assert trainer.post("/api/v1/me/widget/token/").status_code == 403
+
+
+def test_widget_workout_lists_exercises_sets_done_and_last_time(client_user):
+    """Big Workout widget (Probid 25 Dec): each exercise with its sets done, the day's sets, last time."""
+    from apps.clients.metrics import active_program, program_day_for
+    from apps.training.models import SetLog, WorkoutLog
+
+    riya, today = User.objects.get(email="riya@example.com"), timezone.localdate()
+    pa = active_program(riya, today)
+    pd = None
+    for i in range(7):  # a day of this plan with exercises, today or soon
+        day = today + timedelta(days=i)
+        pd = program_day_for(pa, day)
+        if pd and pd.exercises.exists():
+            break
+    assert pd and pd.exercises.exists()
+    WorkoutLog.objects.filter(client=riya, date=day).delete()
+    wk = next(x for x in _w(client_user)["days"] if date.fromisoformat(x["date"]) == day)["workout"] if day <= today + timedelta(days=1) else None
+    pes = list(pd.exercises.select_related("exercise").order_by("order"))
+    if wk:
+        assert [e["name"] for e in wk["ex_list"]] == [pe.exercise.name for pe in pes]
+        assert wk["sets"] == sum(pe.sets for pe in pes) and wk["sets_done"] == 0
+    if day != today:
+        return  # the rest only makes sense on a workout day today
+    # a finished earlier workout of the same day = last time; today 2 sets of the first exercise done
+    WorkoutLog.objects.create(client=riya, program_day=pd, date=today - timedelta(days=7), status=WorkoutLog.Status.COMPLETED,
+                              duration_seconds=48 * 60, finished_at=timezone.now() - timedelta(days=7))
+    log = WorkoutLog.objects.create(client=riya, program_day=pd, date=today)
+    pe = pes[0]
+    for n in (1, 2):
+        SetLog.objects.create(workout=log, program_exercise=pe, exercise=pe.exercise, set_number=n, reps=8, done=True)
+    SetLog.objects.create(workout=log, program_exercise=pe, exercise=pe.exercise, set_number=3, reps=8, done=False)
+    wk = _w(client_user)["days"][0]["workout"]
+    assert wk["ex_list"][0]["sets_done"] == min(2, pe.sets) and wk["sets_done"] == min(2, pe.sets)
+    assert all(e["sets_done"] == 0 for e in wk["ex_list"][1:])
+    assert wk["last"] == {"date": (today - timedelta(days=7)).isoformat(), "minutes": 48}

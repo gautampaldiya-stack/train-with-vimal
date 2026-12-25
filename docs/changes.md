@@ -12,6 +12,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+### 2026-12-25 · Phone widgets: Workout widget with details, lighter dark widgets (D-125)
+- **Pehle:** Workout widget sirf naam + "Strength · 6 exercises" + Start. Dark phone par widgets bahut kaale (#17181B).
+- **Ab:** Workout widget by default 4×2: naam, type · ~minute, exercises · sets, pichhli baar (din · minute), 6 exercises tak sets × reps; workout chalu ho to "9 of 22 sets done" + bar, har exercise "4/4 sets" hara tick / "1/3 sets" brand colour me, aur zyada exercises = "+N more"; button Continue. Chhota (2×2) karne par purana chhota widget, ab minute aur sets ke saath. iPhone: medium size me yahi list. Dark phone par widget ka rang halka grey (#2C2E35).
+- **Kyun:** Probid 25 Dec: "widget workout ka usme thoda details rakho", "itna dark black color kyu hai", done dikhao, neeche tak 6, baaki + more; board OK.
+- **Updated:** design/screens/ClientWidgets.dc.html; backend activity/widget.py (ex_list, sets, sets_done, last) + test; android layout twv_widget_workout_big.xml (naya), twv_widget_workout.xml, xml/twv_widget_workout_info.xml, values-night/widget_colors.xml, widget_strings.xml, widgets/WorkoutWidget.kt; ios/LiveActivity/TwvWidgets.swift · Decision D-125.
+
 ### 2026-12-23 · Client profile Logs / Forms: naya daily form, early weekly, daily in Forms (D-131)
 - **Pehle:** Logs → Daily check-ins hamesha purane default fields (Sleep, Energy, Mood, Hunger, Steps, Note) dikhata tha, naye form ke answers blank. Logs → Weekly check-ins me aaj (Wed) bheja weekly nahi dikhta tha (wo Sunday due date par save hota hai). Forms tab me daily check-in tha hi nahi.
 - **Ab:** Daily table ke columns = abhi wale daily form ke sawal, unke answers; row kholo to saare answers (follow-ups bhi). Purane form ke din: same sawal / same words wale column me, aur drawer me saare answers. Weekly rows client ke apne due day se (Check-ins page jaisa), early wala turant dikhta hai. Forms me "daily" row (Recurring, Every day), sawal + "Open answers in Logs"; edit nahi (ek hi form sabke liye). Scale "4 of 10" sahi.

@@ -23,10 +23,30 @@ def _workout(client, d):
 
     from .dashboard import home_week
 
+    from apps.training.models import WorkoutLog
+
     pa = active_program(client, d)
     w = next(x for x in home_week(client, d, pa) if x["date"] == d)
     pd = program_day_for(pa, d)
+    # Big Workout widget (Probid 25 Dec): every exercise with its sets done, the day's sets, last time.
+    pes = list(pd.exercises.select_related("exercise").order_by("order")) if pd else []
+    log = (WorkoutLog.objects.filter(client=client, date=d).exclude(status=WorkoutLog.Status.DISCARDED)
+           .prefetch_related("sets").order_by("-started_at").first())
+    done_by = {}
+    for st in (log.sets.all() if log else []):
+        if st.done and st.program_exercise_id:
+            done_by[st.program_exercise_id] = done_by.get(st.program_exercise_id, 0) + 1
+    ex_list = [{"name": pe.exercise.name, "line": f"{pe.sets} × {pe.reps or ''}".strip(), "sets": pe.sets,
+                "sets_done": min(done_by.get(pe.id, 0), pe.sets)} for pe in pes]
+    last = None
+    if pd:
+        lw = (WorkoutLog.objects.filter(client=client, program_day=pd, status=WorkoutLog.Status.COMPLETED, date__lt=d)
+              .order_by("-date", "-finished_at").first())
+        if lw:
+            last = {"date": lw.date, "minutes": round(lw.duration_seconds / 60)}
     return {
+        "ex_list": ex_list, "sets": sum(e["sets"] for e in ex_list), "sets_done": sum(e["sets_done"] for e in ex_list),
+        "last": last,
         "day_id": pd.id if pd else None,  # Start workout → /train/workout?start=<day_id>
         "name": w["name"], "is_rest": w["is_rest"] and not w["rest_work"], "rest_work": w["rest_work"],
         "no_plan": w["no_plan"], "rest_note": w["rest_note"], "kind": w["kind"], "minutes": w["minutes"],

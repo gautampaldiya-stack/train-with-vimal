@@ -1,5 +1,5 @@
 // Widget extension (WorkoutLive) ONLY. iPhone home-screen widgets (D-125, tracker AJ 3, board ClientWidgets):
-// Today (medium / large), Water (small), Workout (small), Food (medium; small = calories ring only).
+// Today (medium / large), Water (small), Workout (small / medium), Food (medium; small = calories ring only).
 // The app writes the data (GET me/widget/: today and tomorrow) into the App Group group.com.trainwithvimal.app
 // (lib/core/home_widgets/home_widgets_io.dart). With the app closed the widget fetches the same data itself with the
 // widget key (`Authorization: Widget <key>`) about every 30 minutes. Same words and colours as the Android widgets.
@@ -146,13 +146,17 @@ let twvOk = Color(red: 0.13, green: 0.77, blue: 0.37)
 let twvAmber = Color(red: 0.96, green: 0.62, blue: 0.04)
 let twvViolet = Color(red: 0.65, green: 0.55, blue: 0.98)
 
+/// Widget ground: white on a light phone, a soft grey on a dark one (Probid 25 Dec: pure black was too dark).
+let twvBg = Color(UIColor { $0.userInterfaceStyle == .dark
+  ? UIColor(red: 0x2C / 255, green: 0x2E / 255, blue: 0x35 / 255, alpha: 1) : .systemBackground })
+
 extension View {
   /// iOS 17 wants the widget's ground as a container background.
   @ViewBuilder func twvGround() -> some View {
     if #available(iOS 17.0, *) {
-      containerBackground(for: .widget) { Color(.systemBackground) }
+      containerBackground(for: .widget) { twvBg }
     } else {
-      padding().background(Color(.systemBackground))
+      padding().background(twvBg)
     }
   }
 }
@@ -394,9 +398,10 @@ struct WaterWidget: Widget {
   }
 }
 
-// MARK: - Workout (small)
+// MARK: - Workout (small; medium = with the exercise list, Probid 25 Dec)
 
 struct WorkoutView: View {
+  @Environment(\.widgetFamily) var family
   let e: TwvEntry
   var body: some View {
     let s = e.snap
@@ -406,12 +411,58 @@ struct WorkoutView: View {
     .twvGround()
   }
 
+  func kindLine(_ wk: [String: Any]) -> String {
+    let m = int(wk["minutes"])
+    return ((wk["kind"] as? String) == "cardio" ? "Cardio" : "Strength") + (m > 0 ? " · ~\(m) min" : "")
+  }
+
+  /// "6 exercises · 22 sets", or "9 of 22 sets done" while in progress.
+  func setsLine(_ wk: [String: Any]) -> String {
+    let n = int(wk["exercises"]), sets = int(wk["sets"])
+    if (wk["in_progress"] as? Bool ?? false) && sets > 0 { return "\(int(wk["sets_done"])) of \(sets) sets done" }
+    return (n == 1 ? "1 exercise" : "\(n) exercises") + (sets > 0 ? " · \(sets) sets" : "")
+  }
+
+  /// "Last time: Thu · 48 min".
+  func lastLine(_ wk: [String: Any]) -> String? {
+    guard let l = obj(wk["last"]), let ds = l["date"] as? String else { return nil }
+    let f = DateFormatter()
+    f.locale = Locale(identifier: "en_US_POSIX")
+    f.dateFormat = "yyyy-MM-dd"
+    guard let d = f.date(from: ds) else { return nil }
+    f.locale = Locale(identifier: "en_US")
+    f.dateFormat = "EEE"
+    let m = int(l["minutes"])
+    return "Last time: " + f.string(from: d) + (m > 0 ? " · \(m) min" : "")
+  }
+
   @ViewBuilder func content(_ s: TwvSnapshot) -> some View {
     let day = s.day(e.date)
     let wk = obj(day?["workout"])
     let rest = wk?["is_rest"] as? Bool ?? false
+    let big = family == .systemMedium
+    let going = wk?["in_progress"] as? Bool ?? false
+    let done = wk?["done"] as? Bool ?? false
+    let plain = wk == nil || rest || (wk?["no_plan"] as? Bool ?? false)
+    let badge = plain || !big ? "" : (done ? "Done ✓" : going ? "In progress" : "Not started")
     VStack(alignment: .leading, spacing: 2) {
-      Header(icon: rest ? "moon" : "dumbbell", title: rest ? "Rest day" : "Today’s workout", accent: s.accent).padding(.bottom, 4)
+      Header(icon: rest ? "moon" : "dumbbell", title: rest ? "Rest day" : "Today’s workout",
+             right: s.updated(e.date) == nil ? badge : "", accent: done ? twvOk : s.accent).padding(.bottom, 4)
+      HStack(alignment: .top, spacing: 12) {
+        left(s, day, wk, rest, big)
+        if big, !plain, let wk = wk, let ex = wk["ex_list"] as? [[String: Any]], !ex.isEmpty {
+          Rectangle().fill(Color(.systemGray4)).frame(width: 1)
+          ExerciseList(ex: ex, done: done, accent: s.accent).frame(maxWidth: .infinity)
+        }
+      }
+      if let u = s.updated(e.date) { Text(u).font(.system(size: 9, weight: .semibold)).foregroundStyle(.secondary) }
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .widgetURL(twvLink(big ? "/train" : startRoute(wk)))
+  }
+
+  @ViewBuilder func left(_ s: TwvSnapshot, _ day: [String: Any]?, _ wk: [String: Any]?, _ rest: Bool, _ big: Bool) -> some View {
+    VStack(alignment: .leading, spacing: 2) {
       if let wk = wk {
         if wk["no_plan"] as? Bool ?? false {
           let (t, _) = noPlan(obj(day?["package_starts"]))
@@ -427,23 +478,25 @@ struct WorkoutView: View {
           Spacer(minLength: 0)
           Label("Done", systemImage: "checkmark.circle").font(.system(size: 12, weight: .bold)).foregroundStyle(twvOk)
         } else {
-          let n = int(wk["exercises"])
           let going = wk["in_progress"] as? Bool ?? false
-          Text((wk["name"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "Workout").font(.system(size: 17, weight: .heavy)).lineLimit(2)
-          Text("\((wk["kind"] as? String) == "cardio" ? "Cardio" : "Strength") · \(n == 1 ? "1 exercise" : "\(n) exercises")")
-            .font(.system(size: 11.5)).foregroundStyle(.secondary).lineLimit(1)
+          let sets = int(wk["sets"])
+          Text((wk["name"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "Workout").font(.system(size: 17, weight: .heavy)).lineLimit(big ? 1 : 2)
+          Text(kindLine(wk)).font(.system(size: 11.5)).foregroundStyle(.secondary).lineLimit(1)
+          Text(setsLine(wk)).font(.system(size: 11.5, weight: big ? .bold : .regular))
+            .foregroundStyle(big ? Color.primary.opacity(0.85) : Color.secondary).lineLimit(1)
+          if big, let l = lastLine(wk) { Text(l).font(.system(size: 11.5)).foregroundStyle(.secondary).lineLimit(1) }
+          if big && going && sets > 0 { Bar(frac: Double(int(wk["sets_done"])) / Double(sets), color: s.accent).padding(.top, 4) }
           Spacer(minLength: 0)
-          Label(going ? "Continue workout" : "Start workout", systemImage: "play.fill")
+          let btn = Label(going ? (big ? "Continue" : "Continue workout") : "Start workout", systemImage: "play.fill")
             .font(.system(size: 12, weight: .bold)).foregroundStyle(.white).frame(maxWidth: .infinity).padding(.vertical, 7)
             .background(Capsule().fill(s.accent))
+          if big { Link(destination: twvLink(startRoute(wk))) { btn } } else { btn }
         }
       } else {
         Text("Open the app").font(.system(size: 15, weight: .heavy))
       }
-      if let u = s.updated(e.date) { Text(u).font(.system(size: 9, weight: .semibold)).foregroundStyle(.secondary) }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    .widgetURL(twvLink(startRoute(wk)))
   }
 
   /// Small widgets have one tap: Start workout (logger) when there is one to start, else Train.
@@ -455,12 +508,68 @@ struct WorkoutView: View {
   }
 }
 
+/// Up to 6 exercises filling the widget to the bottom; more = "+N more" on the last row. A done exercise: green
+/// tick and "4/4 sets"; part done: part ring and "1/3 sets" in the brand colour; not started: sets × reps.
+struct ExerciseList: View {
+  let ex: [[String: Any]]
+  let done: Bool
+  let accent: Color
+  var body: some View {
+    let rows = ex.count > 6 ? 5 : ex.count
+    VStack(alignment: .leading, spacing: 0) {
+      ForEach(0..<rows, id: \.self) { i in
+        let e = ex[i]
+        let sets = int(e["sets"])
+        let got = done ? sets : int(e["sets_done"])
+        let full = sets > 0 && got >= sets
+        let part = got > 0 && got < sets
+        let col: Color = full ? twvOk : part ? accent : .secondary
+        HStack(spacing: 7) {
+          ZStack {
+            if full {
+              Circle().fill(twvOk)
+              Image(systemName: "checkmark").font(.system(size: 8, weight: .heavy)).foregroundStyle(.white)
+            } else {
+              Circle().stroke(part ? accent : Color(.systemGray4), lineWidth: 1.5)
+              if part { PieSlice(frac: Double(got) / Double(sets)).fill(accent).padding(3) }
+            }
+          }
+          .frame(width: 16, height: 16)
+          Text(e["name"] as? String ?? "").font(.system(size: 11.5, weight: .semibold))
+            .foregroundStyle(full ? twvOk : part ? accent : Color.primary.opacity(0.85)).lineLimit(1)
+          Spacer(minLength: 4)
+          Text(got > 0 && !done ? "\(got)/\(sets) sets" : (e["line"] as? String ?? ""))
+            .font(.system(size: 11, weight: part ? .bold : .regular)).foregroundStyle(col).lineLimit(1)
+        }
+        .frame(maxHeight: .infinity)
+      }
+      if ex.count > 6 {
+        Text("+\(ex.count - 5) more").font(.system(size: 11)).foregroundStyle(.secondary).padding(.leading, 23)
+          .frame(maxHeight: .infinity)
+      }
+    }
+  }
+}
+
+struct PieSlice: Shape {
+  var frac: Double
+  func path(in r: CGRect) -> Path {
+    var p = Path()
+    let c = CGPoint(x: r.midX, y: r.midY)
+    p.move(to: c)
+    p.addArc(center: c, radius: min(r.width, r.height) / 2, startAngle: .degrees(-90),
+             endAngle: .degrees(-90 + 360 * min(1, max(0, frac))), clockwise: false)
+    p.closeSubpath()
+    return p
+  }
+}
+
 struct WorkoutWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: "TwvWorkout", provider: TwvProvider()) { WorkoutView(e: $0) }
       .configurationDisplayName("Workout")
-      .description("Today's workout and Start workout")
-      .supportedFamilies([.systemSmall])
+      .description("Today's workout: exercises, sets done and Start workout")
+      .supportedFamilies([.systemSmall, .systemMedium])
   }
 }
 
