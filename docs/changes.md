@@ -12,6 +12,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+### 2026-12-26 · Library video cover frames — CI fix
+- **Pehle:** subah ke fix (missing video file = no frames) ke baad upload kiye video ke cover frames nahi bante the jab storage disk par nahi (in-memory / tests): CI ka `test_cover_frames_grabbed_from_an_uploaded_video` fail, develop deploy ruka.
+- **Ab:** "file gone" sirf tab jab file khul hi na paaye; doosre storage me temporary copy se frames bante hain.
+- **Kyun:** develop deploy (26 Dec) ka Backend tests job fail hua.
+- **Updated:** backend training/frames.py
+
 ### 2026-12-26 · Train Remaining — Start as today se din chuno (D-132)
 - **Pehle:** Remaining me sirf "Start as today": missed workout jo us din kiya par log nahi kiya, usi din (ya kisi aur din) log nahi ho sakta tha.
 - **Ab:** "Start as ▾" dropdown: Start now, as today · Log for <us din> (khaali missed din) · Done on another day: is hafte ke aaj se pehle ke khaali din ("Log on Thursday · Counts for Wednesday"). Log workout page me "Wednesday's workout, done on Thursday". Thursday par save, Wednesday ke liye ginta (`for_date`). Ek din ek workout. Done card par "1 sets" → "1 set".
