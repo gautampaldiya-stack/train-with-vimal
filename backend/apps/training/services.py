@@ -532,6 +532,16 @@ def worked_on(client, day):
                                      part_of=None).exists()
 
 
+def free_past_days(client, today=None):
+    """Days of this week before today with no workout finished on them (one workout a day): where a remaining
+    workout can be logged afterwards (Probid 26 Dec)."""
+    today = today or timezone.localdate()
+    lo, _ = catch_up_window(today)
+    busy = set(WorkoutLog.objects.filter(client=client, status=WorkoutLog.Status.COMPLETED, part_of=None,
+                                         date__range=(lo, today)).values_list("date", flat=True))
+    return [lo + timedelta(days=i) for i in range((today - lo).days) if lo + timedelta(days=i) not in busy]
+
+
 def left_exercises(wl):
     """Planned exercises of a finished workout that have no ticked set yet, in it or in its later parts (Probid 23
     Dec 2026: "Remaining" on the day card and in Edit workout). An exercise skipped and replaced is not left."""
@@ -1108,16 +1118,17 @@ def remove_workout(wl, *, actor):
 
 
 @transaction.atomic
-def log_past_workout(user, *, day, program_day, name, started_at, finished_at, sets, skipped=None):
+def log_past_workout(user, *, day, program_day, name, started_at, finished_at, sets, skipped=None, for_date=None):
     """A workout missed yesterday, logged afterwards (Probid 17 Nov, tracker H51a): the client fills the sets
-    and the start / end time, and it is saved finished, as if done then."""
+    and the start / end time, and it is saved finished, as if done then. [for_date]: another day's workout of this
+    week done on [day] (Probid 26 Dec, Remaining → "Log on Thursday"); it counts for that day, like a catch-up."""
     _check_times(started_at, finished_at, day=day)
     if WorkoutLog.objects.filter(client=user, date=day, status=WorkoutLog.Status.COMPLETED,
-                                 program_day=program_day).exists():
+                                 program_day=program_day, for_date=for_date).exists():
         raise ValidationError({"date": ["This workout is already logged for that day. Edit it instead."]})
-    pa, _, _, _ = today_plan(user, day)
+    pa, _, _, _ = today_plan(user, for_date or day)
     wl = WorkoutLog.objects.create(
-        client=user, assignment=pa, program_day=program_day, date=day, started_at=started_at,
+        client=user, assignment=pa, program_day=program_day, date=day, for_date=for_date, started_at=started_at,
         name=(name or (program_day.title if program_day else "Workout"))[:80],
         status=WorkoutLog.Status.COMPLETED, finished_at=finished_at,
         sets_planned=sum(e.sets for e in program_day.exercises.all()) if program_day else 0)
@@ -1132,7 +1143,8 @@ def log_past_workout(user, *, day, program_day, name, started_at, finished_at, s
     wl.sets_planned = max(wl.sets_planned, wl.sets.filter(is_warmup=False).count())
     wl.save()
     activity_log("logged a past workout", "workout", actor=user, target=wl, target_label=wl.name, client=user,
-                 meta={"date": day.isoformat(), "sets_done": wl.sets_done})
+                 meta={"date": day.isoformat(), "sets_done": wl.sets_done,
+                       **({"for_date": for_date.isoformat()} if for_date else {})})
     trainer = getattr(getattr(user, "client_profile", None), "trainer", None)
     if trainer:
         from apps.notifications.realtime import send_to_user

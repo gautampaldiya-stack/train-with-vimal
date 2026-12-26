@@ -999,7 +999,7 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
               bg: AppColors.okBg,
               fg: AppColors.okText,
               title: 'Done${d.doneOn != null ? ' on ${DateFormat('EEE d MMM').format(d.doneOn!)}' : ''}',
-              sub: '${((c!['duration_seconds'] as num? ?? 0) / 60).round()} min · ${c['sets_done'] ?? 0} sets')
+              sub: '${((c!['duration_seconds'] as num? ?? 0) / 60).round()} min · ${c['sets_done'] ?? 0} ${c['sets_done'] == 1 ? 'set' : 'sets'}')
           : d.isPast
               ? CardLine(
                   icon: AppIcons.alert,

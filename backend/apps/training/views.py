@@ -790,7 +790,10 @@ class MyRemainingView(APIView):
     def get(self, request):
         items, busy = services.remaining_workouts(request.user)
         live = WorkoutLog.objects.filter(client=request.user, status="in_progress").exists()
-        return Response({"items": items, "today_done": busy, "in_progress": live})
+        # days before today of this week with no workout finished on them: a remaining workout can be logged on
+        # one of them afterwards (Probid 26 Dec: done that day, not logged)
+        return Response({"items": items, "today_done": busy, "in_progress": live,
+                         "log_days": services.free_past_days(request.user)})
 
 
 class MyTrainView(APIView):
@@ -1190,16 +1193,41 @@ class MyWorkoutViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewset
         s.is_valid(raise_exception=True)
         d = dict(s.validated_data)
         day = d.pop("date")
+        for_date = d.pop("for_date", None)
+        if for_date == day:
+            for_date = None
+        today = timezone.localdate()
         # a missed day of this week (on a Monday last Sunday too), Probid 5 Dec; today goes through the logger
-        if not services.edit_window_start() <= day < timezone.localdate():
+        if not services.edit_window_start() <= day < today:
             raise serializers.ValidationError({"date": ["Only a missed day of this week can be logged afterwards."]})
-        pa, _, _, _ = services.today_plan(request.user, day)
+        if for_date is not None:
+            # another day's workout logged on this day (Probid 26 Dec: "Wednesday's workout, done on Thursday"):
+            # both days in THIS week (Monday to Sunday), like Remaining; nothing from or to last week
+            lo, hi = services.catch_up_window(today)
+            if not lo <= day:
+                raise serializers.ValidationError({"date": ["Pick a day of this week."]})
+            if not lo <= for_date <= hi:
+                raise serializers.ValidationError({"for_date": ["Only a workout of this week can be logged."]})
+        plan_day = for_date or day
+        pa, _, _, _ = services.today_plan(request.user, plan_day)
         pd = None
         if d.get("program_day"):
             pd = get_object_or_404(ProgramDay, id=d["program_day"],
                                    week__program__in=[pa.effective_program] if pa else [])
         d.pop("program_day", None)
-        wl = services.log_past_workout(request.user, day=day, program_day=pd, name=d.pop("name", ""), **d)
+        if for_date is not None:
+            from apps.clients.metrics import active_program, program_day_for
+
+            own = program_day_for(active_program(request.user, for_date), for_date)
+            if pd is None or own is None or own.id != pd.id:
+                raise serializers.ValidationError({"program_day": ["That is not the workout of that day."]})
+        if pd is not None and plan_day in services.done_days(request.user, plan_day, plan_day):
+            raise serializers.ValidationError({"date": ["This workout is already done. Edit it instead."]})
+        # one workout a day (Probid 9 Dec), for a day logged afterwards too
+        if services.worked_on(request.user, day):
+            raise serializers.ValidationError({"date": ["A workout is already logged on that day. One workout a day."]})
+        wl = services.log_past_workout(request.user, day=day, program_day=pd, name=d.pop("name", ""),
+                                       for_date=for_date, **d)
         return Response(WorkoutLogSerializer(self.get_queryset().get(id=wl.id), context={"request": request}).data,
                         status=201)
 

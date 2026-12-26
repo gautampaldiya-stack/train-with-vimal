@@ -986,6 +986,9 @@ Remaining me ye **abhi code me nahi** hai (`bpm`, `Circuit`, `Swap days`, `Send 
 14. ✅ Finish page simple (Probid 26 Dec): chhota tick, ek card me numbers + best sets, ek card me effort + note, chhote gol quick notes.
 15. ✅ Logger se "STRENGTH · 1 exercise  ⠿ Reorder" line hati (Probid 26 Dec): exercise naam par long press ya ⋯ → Reorder exercises.
 
+### AM. Remaining se din chuno (Probid 26 Dec, voice note, D-132)
+1. ✅ Remaining me "Start as ▾" dropdown: Start now, as today · Log for <us din> (kiya par log nahi kiya) · Done on another day (is hafte ka aaj se pehle ka khaali din, jaise Thursday; Wednesday ke liye ginta). Ek din ek workout.
+
 ## Rollback ka asar
 28 Oct ko `working` ko `develop` (`4ccacdd`) par wapas kiya gaya. D-61 … D-79 ka kaam (logger D-75, rest D-79, activity detail D-69, invite links D-70, meal-plan totals D-71, form config D-68, Progress weeks D-74, dark theme D-78, ...) sirf `/mnt/project-files/backup-oct28/working-before-rollback-d059df1.bundle` me hai. Jo items upar ⬜ hain par pehle bane the, unhe bundle se wapas laya ja sakta hai (Probid ki haan par).
 

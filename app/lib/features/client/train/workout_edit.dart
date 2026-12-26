@@ -36,9 +36,12 @@ Future<bool> showEditWorkout(BuildContext context, String workoutId, {VoidCallba
 
 /// Yesterday's workout, missed on the day, logged afterwards (H51a): the same page, with the plan's exercises and
 /// empty sets. The client types and ticks what was done, and sets the start / end time.
-Future<bool> showLogPastWorkout(BuildContext context, TrainData d) async {
+///
+/// [on]: the day it was really done when that is not its own day (Probid 26 Dec, Remaining → "Log on Thursday":
+/// Wednesday's workout done on Thursday). It is saved on [on] and counts for its own day (`for_date`).
+Future<bool> showLogPastWorkout(BuildContext context, TrainData d, {DateTime? on}) async {
   final r = await Navigator.of(context, rootNavigator: true).push<bool>(
-    MaterialPageRoute(builder: (_) => _EditPage(past: d)),
+    MaterialPageRoute(builder: (_) => _EditPage(past: d, on: on)),
   );
   return r == true;
 }
@@ -107,9 +110,12 @@ String _num(dynamic v) {
 }
 
 class _EditPage extends StatefulWidget {
-  const _EditPage({this.id, this.past});
+  const _EditPage({this.id, this.past, this.on});
   final String? id;
   final TrainData? past;
+
+  /// A past workout logged on another day than its own (see [showLogPastWorkout]).
+  final DateTime? on;
   @override
   State<_EditPage> createState() => _EditPageState();
 }
@@ -128,6 +134,10 @@ class _EditPageState extends State<_EditPage> {
 
   bool get _past => widget.past != null;
   bool get _ready => _past || _w != null;
+
+  /// The day a past workout is saved on: its own day, or the day it was really done ([_EditPage.on]).
+  DateTime get _logDay => widget.on ?? widget.past!.date;
+  bool get _otherDay => _past && widget.on != null && !DateUtils.isSameDay(widget.on, widget.past!.date);
 
   /// The tick or PREVIOUS that shakes (nothing to fill), and a counter so each refused tap shakes again.
   (String, int)? _shake;
@@ -163,7 +173,7 @@ class _EditPageState extends State<_EditPage> {
   String _key() => 'e${DateTime.now().microsecondsSinceEpoch}-${_keyN++}';
 
   void _fromPlan(TrainData d) {
-    final day = d.date;
+    final day = _logDay;
     // a usual evening time; the client changes it
     _start = DateTime(day.year, day.month, day.day, 18);
     _end = _start.add(Duration(minutes: d.minutes > 0 ? d.minutes : 45));
@@ -440,7 +450,9 @@ class _EditPageState extends State<_EditPage> {
       final ok = await confirmAction(
         context,
         title: _past ? 'Log this workout?' : 'Save changes?',
-        body: _past ? '${sets.length} ${sets.length == 1 ? 'set' : 'sets'} will be saved to ${DateFormat('EEEE, d MMM').format(widget.past!.date)}.' : 'The workout is updated with what you changed here.',
+        body: _past
+            ? '${sets.length} ${sets.length == 1 ? 'set' : 'sets'} will be saved to ${DateFormat('EEEE, d MMM').format(_logDay)}${_otherDay ? ', as ${DateFormat('EEEE').format(widget.past!.date)}’s workout' : ''}.'
+            : 'The workout is updated with what you changed here.',
         confirm: _past ? 'Log workout' : 'Save',
         cancel: 'Go back',
         icon: AppIcons.check,
@@ -463,7 +475,8 @@ class _EditPageState extends State<_EditPage> {
         final d = widget.past!;
         await Services.api.post('me/workouts/past/', {
           ...body,
-          'date': DateFormat('yyyy-MM-dd').format(d.date),
+          'date': DateFormat('yyyy-MM-dd').format(_logDay),
+          if (_otherDay) 'for_date': DateFormat('yyyy-MM-dd').format(d.date),
           'program_day': d.dayId,
           'name': d.dayName,
         });
@@ -684,6 +697,14 @@ class _EditPageState extends State<_EditPage> {
             ),
           ),
         ),
+        if (_otherDay)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: Text(
+              '${DateFormat('EEEE').format(widget.past!.date)}’s workout, done on ${DateFormat('EEEE').format(_logDay)}',
+              style: AppText.s(12.5, W.w6, color: AppColors.accentText),
+            ),
+          ),
         if (_w?['part_of'] is Map)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),

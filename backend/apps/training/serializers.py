@@ -766,6 +766,8 @@ class PastWorkoutSerializer(EditWorkoutSerializer):
     date = serializers.DateField()
     program_day = serializers.IntegerField(required=False, allow_null=True)
     name = serializers.CharField(max_length=80, required=False, allow_blank=True)
+    # the planned day whose workout this is, when logged on another day (Probid 26 Dec)
+    for_date = serializers.DateField(required=False, allow_null=True)
 
 
 class FeedbackSerializer(serializers.Serializer):

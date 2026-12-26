@@ -4,6 +4,7 @@ One file per decision. Add a new file for every new decision (next number), and 
 
 | # | Decision | Date |
 |---|---|---|
+| [D-132](0132-remaining-pick-day.md) | Remaining → Start as today opens a dropdown: start now on today, log it for its own day, or log it on another day of this week before today (counts for its own day, `for_date`); one workout a day | 2026-12-26 |
 | [D-131](0131-logs-live-daily-form-forms-tab.md) | Client profile Logs: daily table columns = live daily form questions (+ all answers in drawer), weekly rows by own due date (early ones show), Forms tab lists the daily check-in | 2026-12-23 |
 | [D-130](0130-checkin-day-answers-whole-numbers.md) | Daily check-in: each day keeps its own answers (no saved copy of today on yesterday), daily numbers count only when typed (no false "Answer … first"), Whole number / Decimal allowed per Number question, Steps always whole | 2026-12-23 |
 | [D-129](0129-remaining-exercises-later.md) | Remaining exercises of a finished workout: "Remaining" + Log now on the day card and in Edit workout, logged later as their own log (`part_of`); ? opens the exercise page; Start sheet from Remaining shows the day's own workout | 2026-12-23 |

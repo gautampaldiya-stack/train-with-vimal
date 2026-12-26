@@ -2,7 +2,7 @@
 
 Updated with every push, so anyone (another Claude session, local Claude Code, a developer) can pick up from here.
 
-**Last updated:** 2026-12-23 · branch `working` (D-120 live 2026-12-13; D-121 live 2026-12-14; D-123 + D-124 on working)
+**Last updated:** 2026-12-26 · branch `working` (D-120 live 2026-12-13; D-121 live 2026-12-14; D-123 + D-124 on working)
 
 **Full list of done / remaining work: [../WORK-TRACKER.md](../WORK-TRACKER.md)** (update it with every push).
 
@@ -14,6 +14,9 @@ Updated with every push, so anyone (another Claude session, local Claude Code, a
   next (App Group needs the paid Apple account). Not deployed.
 
 ## Done
+- 2026-12-26: D-132 Remaining → Start as ▾ dropdown: start now, log for its own day, or log on another free
+  day of this week before today (counts for its own day, `for_date`). Board ClientTrainRemaining. Checked on Probid's
+  real-week scenario + moto g54 phone (local backend). Deployed with develop on 26 Dec (Probid), no migration.
 - 2026-12-26: D-129 phone test fixes (moto g54, local backend): Log now restart, part not counted, today's card during
   another day's workout, Home Check-ins card stays when sent, Check-ins reload debounce, Workout / Food widget layout +
   tap, Dead Bug BW rounding + no half-filled placeholder, simpler finish page, logger group / Reorder line removed.

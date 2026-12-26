@@ -12,6 +12,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+### 2026-12-26 · Train Remaining — Start as today se din chuno (D-132)
+- **Pehle:** Remaining me sirf "Start as today": missed workout jo us din kiya par log nahi kiya, usi din (ya kisi aur din) log nahi ho sakta tha.
+- **Ab:** "Start as ▾" dropdown: Start now, as today · Log for <us din> (khaali missed din) · Done on another day: is hafte ke aaj se pehle ke khaali din ("Log on Thursday · Counts for Wednesday"). Log workout page me "Wednesday's workout, done on Thursday". Thursday par save, Wednesday ke liye ginta (`for_date`). Ek din ek workout. Done card par "1 sets" → "1 set".
+- **Kyun:** Probid 26 Dec voice note.
+- **Updated:** backend training/views.py, services.py, serializers.py + tests/test_remaining_pick_day_dec26.py; app train_remaining.dart, workout_edit.dart; board ClientTrainRemaining; docs api-endpoints, status, CURRENT, WORK-TRACKER, memory · Decision D-132
+
 ### 2026-12-26 · Train phone test fixes: Log now restart, part count, Check-ins card, widgets, Dead Bug, simpler finish page (D-129)
 - **Pehle:** Log now wala hissa chalte waqt app restart = logger me aaj ka poora plan. Finish par "13th workout" me wo hissa bhi gina. Aaj ka card "Continue workout · 0 of 4" dikhata jab doosre din ka workout chal raha ho. Home Check-ins card aaj ka bhejte hi gayab; Check-ins page ek send par 5–6 baar reload. Workout / Food widget "Can't load widget"; band app me widget tap Home kholta. Dead Bug finish "BW+121.25" (logger 121.3); purana adha set (55 kg, reps khaali) grey +LB ban kar "Complete unfinished sets" se har set me save. Finish page bhaari (4 card); logger me har group ke upar "STRENGTH · 1 exercise  ⠿ Reorder".
 - **Ab:** restart par bhi apne bache exercises (revive `workout=<id>` + `loadNow()`). Hissa gina nahi jaata (`me/workouts?whole=1`), finish "Remaining exercises of Tue, 22 Dec done". Card par Continue nahi, Start today band. Check-ins card din bhar rehta, sirf kal wala jaata; reload debounce 400 ms. Widget `<View>` → `<FrameLayout>`, tap ke baad route post-frame. BW line logger jaisi rounding; +LB placeholder sirf reps wale pichhle set se. Finish page: chhota tick, ek card (numbers + best sets), ek card (effort + note), gol quick notes, volume fit hota hai. Group line hati: long press naam / ⋯ Reorder exercises.
