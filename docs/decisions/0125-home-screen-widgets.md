@@ -92,6 +92,10 @@ Docs (tracker AJ 2–3, status.md, CURRENT.md, changes.md, memory) updated with 
 - 26 Dec: on a rest day the big Workout widget shows "Next: <name> · <day>" and that workout's exercises
   (`next` in `me/widget/`), so the space is not empty.
 
+- 26 Dec (phone test, Tara): a tall narrow Workout widget got the wide layout and every line was cut. Android 12+ now
+  gets one layout per size (RemoteViews size map): 2×2 small, 2×3 / 2×4 tall (details, list below, 4 or 6 rows),
+  4×2+ wide (list beside). Older Android picks from the widget size.
+
 ## Open questions for Probid
 1. ~~Which widgets?~~ Probid 21 Dec: add Food too → 4 widgets.
 2. ~~Water button~~ Probid 21 Dec: Log water popup instead of +250 ml. Board OK 21 Dec.

@@ -9,7 +9,9 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import android.os.Build
 import android.os.Bundle
+import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
 import com.trainwithvimal.app.R
@@ -20,7 +22,7 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * Workout widget (D-125). 4×2 by default (Probid 25 Dec): name, kind · about how long, sets done, last time, a bar
+ * Workout widget (D-125). Layouts: small 2×2, tall 2×3+ (list below), wide 4×2 (list beside). 4×2 by default (Probid 25 Dec): name, kind · about how long, sets done, last time, a bar
  * while in progress and up to 6 exercises with their sets done; shrunk to 2×2 it is the small one (name, two lines,
  * Start / Continue). Start workout opens the logger on today's workout, the rest of the widget opens Train.
  */
@@ -28,23 +30,42 @@ class WorkoutWidget : HomeWidgetProvider() {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray, widgetData: SharedPreferences) {
         WidgetRefreshWorker.keepScheduled(context)
         val d = WidgetData(context)
-        for (id in appWidgetIds) appWidgetManager.updateAppWidget(id, build(context, d, big(appWidgetManager, id)))
+        for (id in appWidgetIds) appWidgetManager.updateAppWidget(id, views(context, d, appWidgetManager, id))
     }
 
-    /** The user resized the widget: small ↔ big layout. */
+    /** The user resized the widget: pick the layout again. */
     override fun onAppWidgetOptionsChanged(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int, newOptions: Bundle) {
-        appWidgetManager.updateAppWidget(appWidgetId, build(context, WidgetData(context), big(appWidgetManager, appWidgetId)))
+        appWidgetManager.updateAppWidget(appWidgetId, views(context, WidgetData(context), appWidgetManager, appWidgetId))
+    }
+
+    /**
+     * Android 12+: one RemoteViews per size and the launcher picks the one that fits (phone test 26 Dec: a tall
+     * narrow widget got the wide layout and every line was cut). Small 2×2; tall 2×3 / 2×4 = details with the
+     * exercise list below; wide 4×2 and more = list beside. Older Android: chosen from the widget's size.
+     */
+    private fun views(ctx: Context, d: WidgetData, m: AppWidgetManager, id: Int): RemoteViews {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            return RemoteViews(mapOf(
+                SizeF(110f, 110f) to build(ctx, d, R.layout.twv_widget_workout, 0),
+                SizeF(110f, 250f) to build(ctx, d, R.layout.twv_widget_workout_tall, 4),
+                SizeF(110f, 330f) to build(ctx, d, R.layout.twv_widget_workout_tall, 6),
+                SizeF(250f, 110f) to build(ctx, d, R.layout.twv_widget_workout_big, 6),
+            ))
+        }
+        val o = m.getAppWidgetOptions(id)
+        val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
+        val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
+        return when {
+            w == 0 || w >= 250 -> build(ctx, d, R.layout.twv_widget_workout_big, 6)  // new widget: its default 4×2
+            h >= 330 -> build(ctx, d, R.layout.twv_widget_workout_tall, 6)
+            h >= 250 -> build(ctx, d, R.layout.twv_widget_workout_tall, 4)
+            else -> build(ctx, d, R.layout.twv_widget_workout, 0)
+        }
     }
 
     override fun onDisabled(context: Context) {
         super.onDisabled(context)
         WidgetRefreshWorker.stopIfNoWidgets(context)
-    }
-
-    /** 4 cells wide (about 250 dp or more) = the big layout. A new widget with no size yet is big (its default). */
-    private fun big(m: AppWidgetManager, id: Int): Boolean {
-        val w = m.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
-        return w == 0 || w >= 230
     }
 
     private val rowIds = listOf(
@@ -56,8 +77,10 @@ class WorkoutWidget : HomeWidgetProvider() {
         intArrayOf(R.id.wk_e6, R.id.wk_e6_ic, R.id.wk_e6_n, R.id.wk_e6_s),
     )
 
-    private fun build(ctx: Context, d: WidgetData, big: Boolean): RemoteViews {
-        val rv = RemoteViews(ctx.packageName, if (big) R.layout.twv_widget_workout_big else R.layout.twv_widget_workout)
+    /** [maxRows] = exercise rows that fit (0 = small layout, no list). */
+    private fun build(ctx: Context, d: WidgetData, layout: Int, maxRows: Int): RemoteViews {
+        val big = layout != R.layout.twv_widget_workout
+        val rv = RemoteViews(ctx.packageName, layout)
         val accent = d.accent()
         rv.setInt(R.id.wk_hd_ic, "setColorFilter", d.color(R.color.twv_w_text2))
         if (!d.signedIn) {
@@ -144,7 +167,7 @@ class WorkoutWidget : HomeWidgetProvider() {
                 }
             }
         }
-        if (big) exercises(ctx, rv, d, wk, src, list, badge, accent)
+        if (big) exercises(ctx, rv, d, wk, src, list, badge, accent, maxRows)
         return rv
     }
 
@@ -169,7 +192,7 @@ class WorkoutWidget : HomeWidgetProvider() {
 
     /** Big layout: the exercise column (up to 6 rows; more = "+N more" on the last row) and the header badge. */
     private fun exercises(ctx: Context, rv: RemoteViews, d: WidgetData, wk: JSONObject?, ex: org.json.JSONArray?, show: Boolean,
-                          badge: Pair<String, Int>?, accent: Int) {
+                          badge: Pair<String, Int>?, accent: Int, maxRows: Int) {
         val on = show && ex != null && ex.length() > 0
         rv.setViewVisibility(R.id.wk_ex, if (on) View.VISIBLE else View.GONE)
         rv.setViewVisibility(R.id.wk_div, if (on) View.VISIBLE else View.GONE)
@@ -182,7 +205,7 @@ class WorkoutWidget : HomeWidgetProvider() {
         }
         if (!on) return
         val total = ex!!.length()
-        val rows = if (total > 6) 5 else total
+        val rows = if (total > maxRows) maxRows - 1 else total
         val done = wk!!.optBoolean("done")
         val text2 = d.color(R.color.twv_w_text2)
         val muted = d.color(R.color.twv_w_muted)
@@ -207,10 +230,10 @@ class WorkoutWidget : HomeWidgetProvider() {
                     rv.setTextColor(st, c)
                     rv.setTextColor(nm, if (full) ok else if (part) accent else text2)
                 }
-                i == 5 && total > 6 -> {
+                i == maxRows - 1 && total > maxRows -> {
                     rv.setViewVisibility(row, View.VISIBLE)
                     rv.setViewVisibility(ic, View.INVISIBLE)
-                    rv.setTextViewText(nm, "+${total - 5} more")
+                    rv.setTextViewText(nm, "+${total - rows} more")
                     rv.setTextColor(nm, muted)
                     rv.setTextViewText(st, "")
                 }
