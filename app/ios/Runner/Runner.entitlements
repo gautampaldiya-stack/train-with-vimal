@@ -7,5 +7,10 @@
 <dict>
 	<key>aps-environment</key>
 	<string>development</string>
+	<!-- D-125 home-screen widgets: the app and the WorkoutLive extension share data through this App Group. -->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.trainwithvimal.app</string>
+	</array>
 </dict>
 </plist>

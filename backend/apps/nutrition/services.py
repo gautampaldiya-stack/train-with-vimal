@@ -640,6 +640,32 @@ def _active_plan(client, day):
             .select_related("plan", "custom_plan").order_by("-start_date").first())
 
 
+def pick_plan_on(rows, day):
+    """Of [rows] (meal plan assignments), the one the client had ON [day]: started by then and not ended before it.
+    The newest start wins (a plan replaced from a day ends that day, the new one starts that day)."""
+    best = None
+    for a in rows:
+        if a.status == "up_next" or a.start_date > day or (a.end_date is not None and a.end_date < day):
+            continue
+        if best is None or (a.start_date, a.created_at) > (best.start_date, best.created_at):
+            best = a
+    return best
+
+
+def plans_between(client, lo, hi):
+    """Every meal plan assignment (running or ended) that covers a day from [lo] to [hi]."""
+    from django.db.models import Q
+
+    return list(MealPlanAssignment.objects.filter(client=client, status__in=("active", "ended"), start_date__lte=hi)
+                .filter(Q(end_date__isnull=True) | Q(end_date__gte=lo)).select_related("plan", "custom_plan"))
+
+
+def plan_on(client, day):
+    """The meal plan the client followed on [day], also one that has ended since (Food history, Probid 19 Dec:
+    a past day shows the meals of the plan she had then, not of today's plan or none)."""
+    return pick_plan_on(plans_between(client, day, day), day)
+
+
 def _shown(t, whole=False):
     """Totals as shown: kcal whole (a float like before unless [whole]), grams 1 decimal."""
     k = show_kcal(t["kcal"])
@@ -761,6 +787,12 @@ def pill_for(meal, state, day, now):
     return "next"
 
 
+def _plan_starts(client, today):
+    from apps.activity.dashboard import plan_starts
+
+    return plan_starts(client, today, "meal")
+
+
 def day_view(client, day, request=None):
     """Food tab: ring, plan meals with pills, food log, water, week bars."""
     def url(f):
@@ -768,7 +800,8 @@ def day_view(client, day, request=None):
 
     today = timezone.localdate()
     now = timezone.localtime()
-    mp = _active_plan(client, day)
+    # a past day: the plan she had that day, also one that ended since (Food history)
+    mp = _active_plan(client, day) if day >= today else plan_on(client, day)
     plan = mp.followed if mp else None
     states = {s.meal_id: s for s in MealDayState.objects.filter(client=client, date=day).select_related("option")
               .prefetch_related("more_photos")}
@@ -868,6 +901,8 @@ def day_view(client, day, request=None):
     return {
         "date": day, "today": day == today, "can_log": day == today,
         "coach": coach.first_name if coach else "",
+        # no meal plan yet but one is assigned for later: "Your plan starts Mon 21 Dec" (AK 7)
+        "plan_starts": None if plan else _plan_starts(client, today),
         "plan": {"id": plan.id, "name": plan.name, "kcal": target,
                  "protein": goal["protein"] if goal else plan.protein_g, "carbs": goal["carbs"] if goal else plan.carbs_g,
                  "fat": goal["fat"] if goal else plan.fat_g, "fibre": plan.fibre_g, "water_ml": plan.water_ml,

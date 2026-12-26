@@ -13,7 +13,7 @@ import '../../../core/widgets/skeleton.dart';
 import '../../../core/widgets/hover.dart';
 import '../../../core/widgets/overlays.dart';
 import '../../../core/widgets/responsive.dart';
-import '../home/home_model.dart' show inNum, mealTime;
+import '../home/home_model.dart' show dayShort, inNum, mealTime;
 import '../home/home_parts.dart';
 import '../train/train_history.dart' show histTile;
 import '../train/train_parts.dart' show TwoTabs;
@@ -27,13 +27,16 @@ import '../../../core/widgets/tooltip.dart';
 /// water, then My plan (the meals to eat) or the Food log of the picked day. On a wide web page the tabs stay
 /// put and only the meal cards scroll.
 class ClientFoodScreen extends StatefulWidget {
-  const ClientFoodScreen({super.key, this.meal, this.water = false});
+  const ClientFoodScreen({super.key, this.meal, this.water = false, this.eat = false});
 
   /// `/food?meal=<id>` (Home → Ate it): open today's plan scrolled to this meal (C17).
   final int? meal;
 
   /// `/food?water=1` (the water reminder): open today's water sheet once the day is loaded.
   final bool water;
+
+  /// `/food?meal=<id>&eat=1` (the Food widget's Mark as eaten, D-125): also open that meal's Mark as eaten choice.
+  final bool eat;
   @override
   State<ClientFoodScreen> createState() => _ClientFoodScreenState();
 }
@@ -80,6 +83,12 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
       Future.delayed(const Duration(milliseconds: 1800), () {
         if (mounted) setState(() => _flash = null);
       });
+      final m = c.data?.meals.where((x) => x.id == widget.meal).firstOrNull;
+      if (widget.eat && m != null && m.open && c.data!.isToday) {
+        Future.delayed(const Duration(milliseconds: 380), () {
+          if (mounted && ctx.mounted) _eatMenu(ctx, m);
+        });
+      }
     });
   }
 
@@ -694,7 +703,13 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
       return [
         ChCard(children: [
           // No Log food here (Probid 2026-11-04): meals come from the plan, so there is nothing to log into yet.
-          ChHead(lead: const ChIcon(AppIcons.food, tone: ChTone.green), title: 'No meal plan yet', sub: 'Your coach adds your meal plan. Logging opens once it is ready.'),
+          ChHead(
+            lead: const ChIcon(AppIcons.food, tone: ChTone.green),
+            title: d.planStarts == null ? 'No meal plan yet' : 'Your plan starts from ${dayShort(d.planStarts!.starts)}',
+            sub: d.planStarts == null
+                ? 'Your coach adds your meal plan. Logging opens once it is ready.'
+                : 'Your meals show here from that day.',
+          ),
         ]),
       ];
     }

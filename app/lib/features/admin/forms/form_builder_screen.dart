@@ -131,7 +131,7 @@ class _FormBuilderScreenState extends State<FormBuilderScreen> {
   void _change(VoidCallback edit, {String? toast, String? sub, VoidCallback? undo}) {
     setState(() {
       edit();
-      qs = groupFollowUps(qs); // follow-ups stay right under their Yes / No question
+      qs = groupFollowUps(qs); // follow-ups stay right under their question
     });
     _save();
     if (toast != null) showToast(context, toast, sub: sub, action: undo == null ? null : 'Undo', onAction: undo);
@@ -268,7 +268,7 @@ class _FormBuilderScreenState extends State<FormBuilderScreen> {
             Text('${f['name']}', style: AppText.h1.copyWith(fontSize: size)),
             formBadge(f),
           ]),
-          CutText('${kindLabel('${f['type']}')} · ${questionsLabel(qs.length)} · $how',
+          CutText('${kindLabel('${f['type']}')} · ${questionsLabel(_tops.length)} · $how',
               maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.sub.copyWith(fontSize: phone ? 12 : 13)),
         ]),
       ),
@@ -297,7 +297,7 @@ class _FormBuilderScreenState extends State<FormBuilderScreen> {
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 2, children: [
           Padding(padding: const EdgeInsets.fromLTRB(6, 2, 6, 6), child: Text('ADD QUESTION', style: AppText.s(11.5, W.w7, color: AppColors.muted, ls: .6))),
-          for (final (k, l) in qTypes)
+          for (final (k, l) in qTypesFor('${f['type']}'))
             Hover(
               onTap: () => _add(k),
               builder: (_, h, _) => Container(
@@ -318,7 +318,7 @@ class _FormBuilderScreenState extends State<FormBuilderScreen> {
   Future<void> _addAny({required bool palette}) async {
     if (palette) return _add('short');
     String? type;
-    await showActionSheet(context, title: 'Add question', [for (final (k, l) in qTypes) MenuEntry(l, lead: QTypeIcon(k), onTap: () => type = k)]);
+    await showActionSheet(context, title: 'Add question', [for (final (k, l) in qTypesFor('${f['type']}')) MenuEntry(l, lead: QTypeIcon(k), onTap: () => type = k)]);
     if (type != null && mounted) _add(type!);
   }
 
@@ -326,6 +326,7 @@ class _FormBuilderScreenState extends State<FormBuilderScreen> {
     final q = await showQuestionEditor(context,
         q: FmQ.blank(type),
         isNew: true,
+        kind: '${f['type']}',
         used: {for (final x in qs) x.metric},
         numbers: [for (final (k, x) in qs.indexed) if (x.type == 'number') (k, x)]);
     if (q == null || !mounted) return;
@@ -344,10 +345,14 @@ class _FormBuilderScreenState extends State<FormBuilderScreen> {
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           buildDefaultDragHandles: false,
-          itemCount: qs.length,
+          // one card per question; its follow-ups move with it, inside its card (D-128)
+          itemCount: _tops.length,
           proxyDecorator: (child, _, _) => Material(color: Colors.transparent, child: child),
-          onReorderItem: (a, b) => _change(() => qs.insert(b, qs.removeAt(a))),
-          itemBuilder: (_, i) => Padding(key: qs[i].key, padding: const EdgeInsets.only(bottom: 10), child: _card(i)),
+          onReorderItem: (a, b) => _change(() => _moveTop(a, b)),
+          itemBuilder: (_, i) {
+            final q = _tops[i];
+            return Padding(key: q.key, padding: const EdgeInsets.only(bottom: 10), child: _card(qs.indexOf(q), drag: i));
+          },
         ),
         _addButton(palette),
       ]);
@@ -370,80 +375,166 @@ class _FormBuilderScreenState extends State<FormBuilderScreen> {
         ),
       );
 
-  /// `.fm-q`: drag handle, number, question, type · options · help, Required / Optional, ⋯.
-  Widget _card(int i) {
+  /// The questions without their follow-ups: one numbered card each (a follow-up is not a question of its own; it
+  /// sits in its question's card, D-128 / Probid 23 Dec).
+  List<FmQ> get _tops => [for (final q in qs) if (_followOf(q) == null) q];
+
+  /// The question's number on the list (follow-ups have none).
+  int _no(FmQ q) => _tops.indexOf(q) + 1;
+
+  /// Questions whose follow-ups are open (by `uid`, which stays when a question is edited).
+  final _openKids = <String>{};
+
+  /// Moves question [a] to [b] among the questions; follow-ups go with their question.
+  void _moveTop(int a, int b) {
+    final t = _tops;
+    t.insert(b, t.removeAt(a));
+    qs = [for (final x in t) ...[x, ...kidsOf(qs, x)]];
+  }
+
+  /// `.fm-q`: drag handle, number, question, type · options · help, Required / Optional, ⋯; a question with
+  /// follow-ups gets a "2 follow-ups" row that opens them in the card, like an accordion.
+  Widget _card(int i, {required int drag}) {
     final q = qs[i];
     final phone = context.isPhone;
-    final follow = followLine(q, qs);
-    final meta = [qTypeLabel(q.type), if (follow.isNotEmpty) follow, if (q.settings['unit'] != null) 'In ${q.settings['unit']}', if (q.metric.isNotEmpty) 'Tag: ${tagLabel(q.metric)}', if (q.optionsLine.isNotEmpty) q.optionsLine, if (q.help.isNotEmpty) q.help].join(' · ');
-    final kid = _followOf(q) != null;
+    final meta = [qTypeLabel(q.type), if (q.settings['unit'] != null) 'In ${q.settings['unit']}', if (q.metric.isNotEmpty) 'Tag: ${tagLabel(q.metric)}', if (q.optionsLine.isNotEmpty) q.optionsLine, if (q.help.isNotEmpty) q.help].join(' · ');
+    final kids = followParents.contains(q.type) ? kidsOf(qs, q) : const <FmQ>[];
+    final uid = '${q.settings['uid']}';
+    final open = kids.isNotEmpty && _openKids.contains(uid);
+    final inset = phone ? 58.0 : 62.0; // lines up with the question text
     return Hover(
       onTap: () => _edit(i),
       builder: (_, h, _) => Container(
-        margin: EdgeInsets.only(left: kid ? (phone ? 18 : 34) : 0),
         padding: phone ? const EdgeInsets.fromLTRB(4, 10, 6, 10) : const EdgeInsets.fromLTRB(6, 9, 8, 9),
         decoration: BoxDecoration(
           color: AppColors.card,
           borderRadius: AppRadius.all(AppRadius.card),
           border: Border.all(color: h ? AppColors.line2 : AppColors.line),
         ),
-        child: Row(spacing: phone ? 8 : 10, children: [
-          ReorderableDragStartListener(
-            index: i,
-            child: AppTooltip(
-              message: 'Drag to reorder',
-              child: MouseRegion(cursor: SystemMouseCursors.grab, child: Padding(padding: EdgeInsets.all(2), child: AppIcon(AppIcons.dragDots, size: 16, color: AppColors.fmDrag))),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(spacing: phone ? 8 : 10, children: [
+            ReorderableDragStartListener(
+              index: drag,
+              child: AppTooltip(
+                message: 'Drag to reorder',
+                child: MouseRegion(cursor: SystemMouseCursors.grab, child: Padding(padding: EdgeInsets.all(2), child: AppIcon(AppIcons.dragDots, size: 16, color: AppColors.fmDrag))),
+              ),
             ),
-          ),
-          Container(
-            width: 22,
-            height: 22,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: AppColors.infoBg, borderRadius: AppRadius.all(6)),
-            child: Text('${i + 1}', style: AppText.s(11.5, W.w8, color: AppColors.infoText)),
-          ),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
-              fmCut(q.text, AppText.s(13.5, W.w7, h: 1.35)),
-              Row(spacing: 4, children: [
-                QTypeIcon(q.type, small: true),
-                Expanded(child: fmCut(meta, AppText.s(12, W.w6, color: AppColors.muted))),
+            Container(
+              width: 22,
+              height: 22,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: AppColors.infoBg, borderRadius: AppRadius.all(6)),
+              child: Text('${_no(q)}', style: AppText.s(11.5, W.w8, color: AppColors.infoText)),
+            ),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
+                fmCut(q.text, AppText.s(13.5, W.w7, h: 1.35)),
+                Row(spacing: 4, children: [
+                  QTypeIcon(q.type, small: true),
+                  Expanded(child: fmCut(meta, AppText.s(12, W.w6, color: AppColors.muted))),
+                ]),
               ]),
-            ]),
+            ),
+            Text(q.required ? 'Required' : 'Optional', style: AppText.s(11.5, W.w7, color: q.required ? AppColors.badText : AppColors.muted)),
+            Builder(builder: (b) => AppIconButton(AppIcons.dots, tooltip: 'Question options', small: true, ghost: true, onPressed: () => _qMenu(b, i))),
+          ]),
+          if (kids.isNotEmpty)
+            Padding(
+              padding: EdgeInsets.only(left: inset - 2, top: 4),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Hover(
+                  onTap: () => setState(() => open ? _openKids.remove(uid) : _openKids.add(uid)),
+                  builder: (_, hh, _) => Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 2),
+                    child: Row(mainAxisSize: MainAxisSize.min, spacing: 4, children: [
+                      Text('${kids.length} follow-up${kids.length == 1 ? '' : 's'}',
+                          style: AppText.s(12.5, W.w7, color: hh ? AppColors.accent : AppColors.accentText)),
+                      AppIcon(open ? AppIcons.chevronUpAlt : AppIcons.chevronDown, size: 14, color: AppColors.accentText),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: open
+                ? Container(
+                    margin: EdgeInsets.only(left: inset - 8, top: 4),
+                    padding: const EdgeInsets.only(top: 4),
+                    decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [for (final k in kids) _kidRow(k)]),
+                  )
+                : const SizedBox(width: double.infinity),
           ),
-          Text(q.required ? 'Required' : 'Optional', style: AppText.s(11.5, W.w7, color: q.required ? AppColors.badText : AppColors.muted)),
-          Builder(builder: (b) => AppIconButton(AppIcons.dots, tooltip: 'Question options', small: true, ghost: true, onPressed: () => _qMenu(b, i))),
         ]),
       ),
     );
   }
 
-  void _qMenu(BuildContext anchor, int i) => showAppMenu(anchor, width: 220, [
-        MenuEntry.header('Question ${i + 1}'),
+  /// A follow-up inside its question's card: type icon, the question, when it shows, Required / Optional, ⋯.
+  Widget _kidRow(FmQ k) => Hover(
+        onTap: () => _edit(qs.indexOf(k)),
+        builder: (_, h, _) => Container(
+          padding: const EdgeInsets.fromLTRB(8, 7, 0, 7),
+          decoration: BoxDecoration(color: h ? AppColors.hover : null, borderRadius: AppRadius.all(8)),
+          child: Row(spacing: 8, children: [
+            QTypeIcon(k.type, small: true),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
+                fmCut(k.text, AppText.s(13, W.w7, h: 1.35)),
+                Text('Shows when ${_followOf(k)}', maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.s(11.5, W.w6, color: AppColors.accentText, h: 1.35)),
+              ]),
+            ),
+            Text(k.required ? 'Required' : 'Optional', style: AppText.s(11, W.w7, color: k.required ? AppColors.badText : AppColors.muted)),
+            Builder(
+              builder: (b) => AppIconButton(AppIcons.dots, tooltip: 'Follow-up options', small: true, ghost: true, onPressed: () => showAppMenu(b, width: 200, [
+                    MenuEntry('Edit follow-up', icon: AppIcons.edit, onTap: () => _edit(qs.indexOf(k))),
+                    MenuEntry('Delete follow-up', icon: AppIcons.trash, danger: true, onTap: () {
+                      final before = [...qs];
+                      _change(() => qs.remove(k), toast: 'Follow-up deleted', sub: k.text, undo: () => _change(() => qs = before));
+                    }),
+                  ])),
+            ),
+          ]),
+        ),
+      );
+
+  void _qMenu(BuildContext anchor, int i) {
+    final q = qs[i], t = _tops, k = t.indexOf(q), n = k + 1;
+    showAppMenu(anchor, width: 220, [
+        MenuEntry.header('Question $n'),
         MenuEntry('Edit question', icon: AppIcons.edit, onTap: () => _edit(i)),
         MenuEntry('Duplicate', icon: AppIcons.copy, onTap: () async {
-          if (!await confirmDuplicate(context, 'question ${i + 1}', body: 'A copy is added under it. You can still undo before saving.') || !mounted) return;
-          _change(() => qs.insert(i + 1, qs[i].copy(asNew: true)), toast: 'Question duplicated');
+          if (!await confirmDuplicate(context, 'question $n', body: 'A copy is added under it. You can still undo before saving.') || !mounted) return;
+          // under the question and its follow-ups; the copy holds none
+          _change(() => qs.insert(qs.indexOf(q) + 1 + kidsOf(qs, q).length, q.copy(asNew: true)), toast: 'Question duplicated');
         }),
-        if (i > 0) MenuEntry('Move up', icon: AppIcons.chevronUpAlt, onTap: () => _change(() => qs.insert(i - 1, qs.removeAt(i)))),
-        if (i < qs.length - 1) MenuEntry('Move down', icon: AppIcons.chevronDown, onTap: () => _change(() => qs.insert(i + 1, qs.removeAt(i)))),
+        if (k > 0) MenuEntry('Move up', icon: AppIcons.chevronUpAlt, onTap: () => _change(() => _moveTop(k, k - 1))),
+        if (k < t.length - 1) MenuEntry('Move down', icon: AppIcons.chevronDown, onTap: () => _change(() => _moveTop(k, k + 1))),
         const MenuEntry.separator(),
         MenuEntry('Delete question', icon: AppIcons.trash, danger: true, onTap: () => _remove(i)),
       ]);
+  }
 
   Future<void> _edit(int i) async {
     final q = await showQuestionEditor(context,
         q: qs[i],
         isNew: false,
-        index: i,
-        total: qs.length,
+        kind: '${f['type']}',
+        index: _followOf(qs[i]) == null ? _no(qs[i]) - 1 : i,
+        total: _tops.length,
         used: {for (final (k, x) in qs.indexed) if (k != i) x.metric},
         numbers: [for (final (k, x) in qs.indexed) if (k != i && x.type == 'number') (k, x)],
-        kids: qs[i].type == 'yes_no' ? kidsOf(qs, qs[i]) : const [],
+        kids: followParents.contains(qs[i].type) ? kidsOf(qs, qs[i]) : const [],
         followOf: _followOf(qs[i]),
         answered: qs[i].id == null ? null : (f['answered'] as Map?)?['${qs[i].id}'] as Map?);
     if (q == null || !mounted) return;
     final old = qs[i];
+    if ((q.kids ?? const []).isNotEmpty) _openKids.add('${q.settings['uid']}'); // show what was just set
     _change(() {
       final kids = q.kids;
       if (kids != null) {
@@ -455,18 +546,21 @@ class _FormBuilderScreenState extends State<FormBuilderScreen> {
     }, toast: 'Question saved');
   }
 
-  /// "yes" / "no" when the question is a follow-up of a Yes / No question of this form.
+  /// When a follow-up of this form shows, in words ("the answer is Yes", "the rating is below 8", "Meditation is
+  /// picked"); null for a question that follows none.
   String? _followOf(FmQ q) {
     final c = q.settings['show_if'] as Map?;
-    if (c == null || !qs.any((x) => x.type == 'yes_no' && x.settings['uid'] == c['uid'])) return null;
-    return c['is'] == 'no' ? 'no' : 'yes';
+    if (c == null || !qs.any((x) => followParents.contains(x.type) && x.settings['uid'] == c['uid'])) return null;
+    if (c['below'] != null) return 'the rating is below ${c['below']}';
+    if (c['has'] != null) return '${c['has']} is picked';
+    return 'the answer is ${c['is'] == 'no' ? 'No' : 'Yes'}';
   }
 
-  /// Deleting a Yes / No question deletes its follow-ups too (Undo brings all back).
+  /// Deleting a question deletes its follow-ups too (Undo brings all back).
   void _remove(int i) {
     final before = [...qs];
     final q = qs[i];
-    final kids = q.type == 'yes_no' ? kidsOf(qs, q).toSet() : <FmQ>{};
+    final kids = followParents.contains(q.type) ? kidsOf(qs, q).toSet() : <FmQ>{};
     _change(() => qs.removeWhere((x) => x == q || kids.contains(x)),
         toast: 'Question deleted', sub: kids.isEmpty ? q.text : '${q.text} and ${kids.length} follow-up${kids.length == 1 ? '' : 's'}', undo: () => _change(() => qs = before));
   }
@@ -632,7 +726,7 @@ class _FormBuilderScreenState extends State<FormBuilderScreen> {
     if (qs.isEmpty) return showToast(context, 'Add a question first', sub: 'An empty form cannot be published', kind: ToastKind.err);
     final ok = await confirmAction(context,
         title: 'Publish this form?',
-        body: 'The next check-in goes out with ${questionsLabel(qs.length)}. Answers already sent stay as they are.',
+        body: 'The next check-in goes out with ${questionsLabel(_tops.length)}. Answers already sent stay as they are.',
         confirm: 'Publish',
         icon: AppIcons.send);
     if (!ok || !mounted) return;

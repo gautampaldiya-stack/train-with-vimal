@@ -121,11 +121,19 @@ def _source(item):
     if url.startswith("http"):
         yield url
         return
+    if path:  # local storage but the file is gone (deleted / not copied): no frames, never a 500
+        yield None
+        return
     with tempfile.NamedTemporaryFile(suffix=os.path.splitext(item.file.name)[1]) as tmp:
-        with item.file.open("rb") as fh:
-            shutil.copyfileobj(fh, tmp)
-        tmp.flush()
-        yield tmp.name
+        try:
+            with item.file.open("rb") as fh:
+                shutil.copyfileobj(fh, tmp)
+        except (FileNotFoundError, OSError):
+            ok = False
+        else:
+            ok = True
+            tmp.flush()
+        yield tmp.name if ok else None
 
 
 def youtube_frames(vid):

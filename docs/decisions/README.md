@@ -4,6 +4,14 @@ One file per decision. Add a new file for every new decision (next number), and 
 
 | # | Decision | Date |
 |---|---|---|
+| [D-132](0132-remaining-pick-day.md) | Remaining → Start as today opens a dropdown: start now on today, log it for its own day, or log it on another day of this week before today (counts for its own day, `for_date`); one workout a day | 2026-12-26 |
+| [D-131](0131-logs-live-daily-form-forms-tab.md) | Client profile Logs: daily table columns = live daily form questions (+ all answers in drawer), weekly rows by own due date (early ones show), Forms tab lists the daily check-in | 2026-12-23 |
+| [D-130](0130-checkin-day-answers-whole-numbers.md) | Daily check-in: each day keeps its own answers (no saved copy of today on yesterday), daily numbers count only when typed (no false "Answer … first"), Whole number / Decimal allowed per Number question, Steps always whole | 2026-12-23 |
+| [D-129](0129-remaining-exercises-later.md) | Remaining exercises of a finished workout: "Remaining" + Log now on the day card and in Edit workout, logged later as their own log (`part_of`); ? opens the exercise page; Start sheet from Remaining shows the day's own workout | 2026-12-23 |
+| [D-128](0128-follow-ups-rating-reason-option-detail-steps.md) | Follow-ups: reason under a rating below a cut-off, a question per picked option, inline in the card; Steps tag fills from and saves to the Steps habit | 2026-12-23 |
+| [D-127](0127-number-answer-and-type-test.md) | Number answers are typed (no − / +), daily forms can't hold photo / body measurements, fixes from the every-type test | 2026-12-22 |
+| [D-126](0126-home-yesterday-checkin.md) | Home Check-ins card shows yesterday's unsent daily check-in (open until tonight) as its own Fill now row | 2026-12-22 |
+| [D-125](0125-home-screen-widgets.md) | Phone home-screen widgets (client: Today, Water + Log water popup, Workout, Food); widget key; Android built, iPhone next | 2026-12-21 |
 | [D-111](0111-store-readiness.md) | Store readiness: no gallery permission (photo picker), release keystore, public Delete your account page, trainer can ask to delete, iPhone back swipe, text size cap, haptics | 2026-12-06 |
 | [D-01](0001-flutter-for-android-ios-and-web.md) | Flutter for Android, iOS and web | 2026-10-14 |
 | [D-02](0002-django-drf-postgresql-celery-redis-channels.md) | Django + DRF + PostgreSQL + Celery/Redis + Channels | 2026-10-14 |
@@ -86,6 +94,7 @@ One file per decision. Add a new file for every new decision (next number), and 
 | [D-121](0121-automation-time-resend.md) | Scheduled automations (Every day / week / On a date): moving the time sends again the same day, a late poll in the hour still sends, once | 2026-12-14 |
 | [D-122](0122-ci-yml-pr-deploys.md) | One ci.yml; backend / frontend checks + deploys; deploy through a working → develop PR with a merge commit | 2026-12-15 |
 | [D-123](0123-ios-live-activity.md) | iPhone workout Live Activity (lock screen + Dynamic Island): same text and buttons as the Android ongoing notification, clocks on the phone (no push), widget extension WorkoutLive made once in Xcode | 2026-12-18 |
+| [D-124](0124-my-package-pages.md) | My package page (current / upcoming / past, workout + meal plan week by week with changes and Done / Missed), upcoming plans always shown, exercise page + what was done, Home "Your plan starts", food history by the day's plan, check-ins only while a plan runs | 2026-12-19 |
 | [D-120](0120-settings-wording-activity-log.md) | Settings: Your appearance next to Default theme, TWV logo, Business profile, small Regional card, Roles buttons top right; no "gym" wording anywhere; no grey text boxes; Activity log full width, pager, no Export, rows and drawer in plain words (before → now, workout sets / time / volume) | 2026-12-13 |
 | [D-119](0119-branding-sync-automation-recipients.md) | Branding Apply reaches every open app at once (realtime + resume), Default theme for everyone who never picked one; automation time to the minute (5-min poll), saved message in a new automation, one text for every channel, trainers as recipients (schedule triggers), {{gym_name}} = gym name | 2026-12-12 |
 | [D-118](0118-coach-swap-later-weeks-toggles.md) | Coach swaps two days of this or a later week (8 weeks) with a before / after preview; toggles ask to confirm, new clients start with check-ins off; water target in ml or L; Import list shows the client's own plans; This week loading | 2026-12-11 |

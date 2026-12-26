@@ -49,11 +49,19 @@ class HomeController extends SafeNotifier {
       _local = (await SharedPreferences.getInstance()).getStringList(_layoutKey);
     } catch (_) {}
     final c = await Services.cache.read(_cacheKey);
-    if (c is Map && data == null) {
+    // The saved Home is shown at once only when it is today's. A Home saved on another day (app opened the next
+    // morning, slow or failed first load) showed yesterday as "today" (phone test 23 Dec): load fresh instead.
+    if (c is Map && data == null && _isToday(c['date'])) {
       data = _withLayout(Map<String, dynamic>.from(c));
       notifyListeners();
     }
     await load();
+  }
+
+  static bool _isToday(Object? d) {
+    final t = DateTime.tryParse('$d');
+    final n = DateTime.now();
+    return t != null && t.year == n.year && t.month == n.month && t.day == n.day;
   }
 
   bool _again = false;
@@ -427,19 +435,28 @@ extension HomeExtras on HomeData {
     final c = checkin;
     if (c == null) return false;
     final w = c.weekly;
-    return (c.onboarding != null && c.onboarding!['complete'] != true) || (c.form.isNotEmpty && !c.sent) || (w != null && w['open'] == true && w['started'] != false && w['sent'] != true);
+    return (c.onboarding != null && c.onboarding!['complete'] != true) || (c.form.isNotEmpty && !c.sent) || c.pendingYesterday != null || (w != null && w['open'] == true && w['started'] != false && w['sent'] != true);
   }
 
   /// The cards shown: the client's layout, with Check-ins put back on top while one is pending, even if it was
   /// removed in Edit home (Probid 2026-11-04: a check-in that is due always shows on Home).
-  List<String> get shownLayout => layout.contains('checkin') || !checkinPending ? layout : ['checkin', ...layout];
+  /// Once today's daily is sent the card stays for the day with its "Sent" row; only Yesterday's row goes
+  /// (Probid 25 Dec: "filled sent hai to vahi rehna chahiye, bas yesterday ka chala jae").
+  List<String> get shownLayout => layout.contains('checkin') || !(checkinPending || checkinSentToday) ? layout : ['checkin', ...layout];
+
+  /// Today's daily check-in is already sent.
+  bool get checkinSentToday {
+    final c = checkin;
+    return c != null && c.form.isNotEmpty && c.sent;
+  }
 
   /// Workout day id of today (Start workout opens the logger with it).
   int? get dayId => ((json['workout'] as Map?)?['day'] as Map?)?['id'] as int?;
 
   /// Today's daily check-in: (form id, sent, sent at, questions); null when the coach has no daily form.
   /// [yesterday]: yesterday's is still open and not sent (it can be sent until the end of the next day).
-  ({String form, bool sent, DateTime? at, int questions, String due, bool yesterday, Map<String, dynamic>? onboarding, Map<String, dynamic>? weekly})? get checkin {
+  /// [pendingYesterday]: yesterday's daily, not sent and still open until tonight: its own row on Home (Probid 22 Dec).
+  ({String form, bool sent, DateTime? at, int questions, String due, bool yesterday, DateTime? pendingYesterday, Map<String, dynamic>? onboarding, Map<String, dynamic>? weekly})? get checkin {
     final c = json['checkin_today'] as Map?;
     if (c == null) return null;
     return (
@@ -451,6 +468,7 @@ extension HomeExtras on HomeData {
       questions: _n(c['questions']).toInt(),
       due: '${c['due'] ?? ''}',
       yesterday: c['is_yesterday'] == true,
+      pendingYesterday: c['form'] == null ? null : DateTime.tryParse('${(c['yesterday'] as Map?)?['date']}'),
     );
   }
 

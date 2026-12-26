@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../core/api/api_client.dart';
 import '../core/api/api_error.dart';
 import '../core/api/token_store.dart';
+import '../core/home_widgets/home_widgets.dart';
 import '../core/live/fresh.dart';
 import '../core/offline/cache.dart';
 import '../core/offline/outbox.dart';
@@ -110,6 +111,7 @@ class Session extends ChangeNotifier {
       await Services.cache.write('me', me!.json);
       if (had) {
         _syncRealtime();
+        _syncWidgets();
         notifyListeners();
       }
     } on ApiError catch (e) {
@@ -173,6 +175,7 @@ class Session extends ChangeNotifier {
   void _afterSignIn() {
     Services.outbox.start();
     _syncRealtime();
+    _syncWidgets();
     // Vimal changed this trainer's access: menus and buttons follow at once, no reload.
     _accessSub ??= Services.realtime.events.listen((e) {
       // this client's data changed on another device / by the coach: pages load again (Probid 7 Dec 2026)
@@ -181,6 +184,16 @@ class Session extends ChangeNotifier {
         refreshMe().catchError((_) {});
       }
     });
+  }
+
+  /// Phone home-screen widgets (D-125): only for an approved client; anyone else sees "Sign in to see your day".
+  void _syncWidgets() {
+    final m = me;
+    if (m != null && m.role == Role.client && !m.pending && Services.tokens.access != null) {
+      unawaited(HomeWidgets.start(Services.api, userId: m.id, keep: Services.tokens.remember));
+    } else {
+      unawaited(HomeWidgets.clear());
+    }
   }
 
   String? _pushFor; // the account this device's push token was saved for
@@ -222,6 +235,9 @@ class Session extends ChangeNotifier {
         await Services.api.post('auth/logout/', {'refresh': Services.tokens.refresh}).timeout(const Duration(seconds: 5));
       } catch (_) {}
     }
+    try {
+      await HomeWidgets.clear().timeout(const Duration(seconds: 3));
+    } catch (_) {}
     for (final f in onSignOut) {
       try {
         await f();

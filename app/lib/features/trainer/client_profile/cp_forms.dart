@@ -216,7 +216,7 @@ class _CpFormsTabState extends State<CpFormsTab> {
   /// (key, name) of what she gets now, for the editor's "Instead of".
   List<(String, String)> get _sending => [
         for (final r in rows)
-          if (['waiting', 'recurring', 'scheduled'].contains(r['status'])) ('${r['key']}', '${r['name']}'),
+          if (r['kind'] != 'daily' && ['waiting', 'recurring', 'scheduled'].contains(r['status'])) ('${r['key']}', '${r['name']}'),
       ];
 
   // ─────────────────────────────── Build
@@ -414,7 +414,8 @@ class _CpFormsTabState extends State<CpFormsTab> {
     final phone = context.isPhone;
     final qs = (d['questions'] as List? ?? const []);
     final edit = actions.contains('edit') ? AppButton('Edit for $first', icon: AppIcons.edit, onPressed: () => _edit(dup: false)) : null;
-    final more = Builder(
+    final hasMore = actions.any((a) => const {'duplicate', 'send_now', 'reset', 'start', 'stop'}.contains(a));
+    final more = !hasMore ? null : Builder(
       builder: (b) => AppIconButton(AppIcons.dots, tooltip: 'More actions', fill: true, onPressed: () => showAppMenu(b, [
             if (actions.contains('duplicate')) MenuEntry('Duplicate and edit', icon: AppIcons.copy, onTap: () => _edit(dup: true)),
             if (actions.contains('send_now')) MenuEntry('Send now', icon: AppIcons.send, onTap: () => _act('send_now')),
@@ -433,12 +434,12 @@ class _CpFormsTabState extends State<CpFormsTab> {
       child: phone
           ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
               Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [title, Text('${d['cap']}', style: AppText.cap)]),
-              Row(spacing: 8, children: [if (edit != null) Expanded(child: edit), more]),
+              if (edit != null || more != null) Row(spacing: 8, children: [if (edit != null) Expanded(child: edit), ?more]),
             ])
           : Row(spacing: 12, children: [
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [title, Text('${d['cap']}', style: AppText.cap)])),
               ?edit,
-              more,
+              ?more,
             ]),
     );
     return AppCard(
@@ -452,10 +453,10 @@ class _CpFormsTabState extends State<CpFormsTab> {
               AppButton('Remind again', icon: AppIcons.bell, size: BtnSize.sm, onPressed: () => _act('remind')),
             ]),
           ),
-        if (d['kind'] == 'weekly')
+        if (d['kind'] == 'weekly' || d['kind'] == 'daily')
           Padding(
             padding: EdgeInsets.fromLTRB(phone ? 16 : 20, 0, phone ? 16 : 20, 4),
-            child: Align(alignment: Alignment.centerLeft, child: CpLink('Open answers in Logs', onTap: () => c.setTab('logs', log: 'weekly'))),
+            child: Align(alignment: Alignment.centerLeft, child: CpLink('Open answers in Logs', onTap: () => c.setTab('logs', log: '${d['kind']}'))),
           ),
         Padding(
           padding: EdgeInsets.fromLTRB(phone ? 16 : 20, 0, phone ? 16 : 20, 10),

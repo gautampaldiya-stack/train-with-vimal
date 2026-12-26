@@ -9,33 +9,41 @@ import '../../../core/api/api_error.dart';
 import '../home/home_model.dart' show clock, dayShort, inNum, litres;
 import '../../../app/units.dart';
 import '../../../core/live/fresh.dart';
+import '../../../core/data/follow_up.dart';
 
 /// Check-ins page (`GET me/checkins/?tab=&before=`): the daily and weekly cards, the numbers on top and
 /// past check-ins. Sending, editing and Undo go through the outbox, so they work offline too.
 class CheckinsController extends SafeNotifier {
   CheckinsController() {
     // saved anywhere (another page, another device, the coach), or the app back in front: load again (Probid 7 Dec 2026)
-    _fresh = Fresh.on(load);
+    _fresh = Fresh.on(_soon);
     _sent = () {
       if (Services.outbox.pending.value == 0 && _dirty) {
         _dirty = false;
-        load();
+        _soon();
       }
     };
     Services.outbox.pending.addListener(_sent);
     _draftBus.addListener(_draftChanged);
     _formDraftBus.addListener(_formDraftChanged);
-    // Something sent from another page (a check-in, a workout, a meal): show it here too.
-    _results = Services.outbox.results.listen((r) {
-      if (r.error == null && data != null) load();
-    });
+    // Something sent from another page (a check-in, a workout, a meal) pings Fresh (every write that went
+    // through does), so no outbox listener of its own: that was one more reload per send.
   }
+
+  /// One send pinged the page 5-6 times (outbox answer, "saved" ping, outbox empty, server event) and each one
+  /// reloaded it: the page flickered (phone test 25 Dec). Pings now wait for a quiet moment and load once.
+  Timer? _later;
+  void _soon() {
+    _later?.cancel();
+    _later = Timer(const Duration(milliseconds: 400), load);
+  }
+
+  bool _busy = false, _again = false;
 
   late final StreamSubscription<String> _fresh;
 
   static const _cacheKey = 'me/checkins';
   late final VoidCallback _sent;
-  late final StreamSubscription _results;
   bool _dirty = false;
 
   String tab = 'weekly';
@@ -66,6 +74,12 @@ class CheckinsController extends SafeNotifier {
 
   /// Saved in the outbox, waiting for the network (shown as sent). Shared by every check-ins page.
   static CkRow? queuedDaily, queuedWeekly;
+
+  /// The daily check-in waiting offline, only on the day it is for (another day never shows it as sent).
+  static CkRow? queuedDailyOn(DateTime day) {
+    final q = queuedDaily;
+    return q != null && q.date.year == day.year && q.date.month == day.month && q.date.day == day.day ? q : null;
+  }
 
   /// This week's draft, shared by every check-ins page (a reload or another page never drops it).
   static Map<String, dynamic>? _draft;
@@ -104,16 +118,18 @@ class CheckinsController extends SafeNotifier {
     _fresh.cancel();
     Services.outbox.pending.removeListener(_sent);
     _plan?.cancel();
-    _results.cancel();
+    _later?.cancel();
     _draftBus.removeListener(_draftChanged);
     _formDraftBus.removeListener(_formDraftChanged);
     super.dispose();
   }
 
   Future<void> start() async {
-    _plan ??= Services.realtime.events.where((e) => e.event == 'plan_updated').listen((_) => load());
+    _plan ??= Services.realtime.events.where((e) => e.event == 'plan_updated').listen((_) => _soon());
     final c = await Services.cache.read(_cacheKey);
-    if (c is Map && data == null) {
+    // the saved page is the open day's (today, or yesterday while unsent): never draw it for a day picked on the
+    // strip, or that day's page showed the open day's answers and sent them again (Probid 23 Dec)
+    if (c is Map && data == null && pickedDay == null) {
       _take(c.cast<String, dynamic>());
       await _readDraft();
       await _readFormDrafts();
@@ -146,13 +162,22 @@ class CheckinsController extends SafeNotifier {
   }
 
   Future<void> load() async {
-    final t = tab;
+    if (isDisposed) return;
+    if (_busy) {
+      _again = true; // asked again while loading: once more after this one, never keep the older answer
+      return;
+    }
+    _busy = true;
+    final t = tab, day = pickedDay;
     try {
       final j = await Services.api.get<Map<String, dynamic>>('me/checkins/', query: {
         'tab': t,
-        if (pickedDay != null) 'day': DateFormat('yyyy-MM-dd').format(pickedDay!),
+        if (day != null) 'day': DateFormat('yyyy-MM-dd').format(day),
       });
-      if (t != tab) return;
+      if (t != tab || day != pickedDay) {
+        _again = true; // another tab or day was picked meanwhile: load that one, never draw this answer
+        return;
+      }
       if (t == 'weekly' && pickedDay == null) unawaited(Services.cache.write(_cacheKey, j));
       _take(j);
       await _readDraft();
@@ -162,6 +187,12 @@ class CheckinsController extends SafeNotifier {
       error = null;
     } on ApiError catch (e) {
       error = e;
+    } finally {
+      _busy = false;
+      if (_again) {
+        _again = false;
+        unawaited(load());
+      }
     }
     switchingDay = false;
     notifyListeners();
@@ -470,6 +501,8 @@ class CkWeekly {
   bool get late => j['late'] == true;
   DateTime get closes => DateTime.tryParse('${j['closes']}') ?? dueAt;
   double? get lastWeight => _num(j['last_weight']);
+  /// The week's steps a day (Steps habit, else the daily check-ins): a weekly Steps question starts there (D-128).
+  int? get stepsAvg => (j['steps_avg'] as num?)?.toInt();
 
   /// "Sun, 18 Oct, 6:00 pm"
   String get due => '${dayShort(dueAt)}, ${clock(dueAt)}';
@@ -493,21 +526,28 @@ class CkForm {
   CkQ? byMetric(String m) => questions.where((q) => q.metric == m).firstOrNull;
 }
 
-/// The questions the client is asked now: a follow-up (`settings.show_if`) shows only while its Yes / No question
-/// is answered Yes (Probid 30 Nov); [ans] gives the current answer of a question.
+/// The questions the client is asked now: a follow-up (`settings.show_if`) shows only while its question has the
+/// answer it waits for: Yes / No (Probid 30 Nov), a rating under the cut-off or an option picked (D-128);
+/// [ans] gives the current answer of a question.
 List<CkQ> shownQs(List<CkQ> all, Object? Function(CkQ q) ans) {
   final byUid = {for (final q in all) if (q.uid != null) q.uid!: q};
   bool shows(CkQ q, [int depth = 0]) {
     final p = q.followsUid == null ? null : byUid[q.followsUid];
     if (p == null || identical(p, q) || depth > 9) return true;
-    final a = ans(p);
-    final yes = a == true || '$a'.toLowerCase() == 'yes';
-    final no = a == false || '$a'.toLowerCase() == 'no';
-    // a follow-up hangs on Yes, or on No (M76)
-    return shows(p, depth + 1) && (q.followsNo ? no : yes);
+    return shows(p, depth + 1) && followShows(q.showIf!, ans(p));
   }
 
   return [for (final q in all) if (shows(q)) q];
+}
+
+/// The shown follow-ups of [parent] in [shown] (they sit inside its card, right under its answer; D-128).
+List<CkQ> kidsIn(List<CkQ> shown, CkQ parent) =>
+    parent.uid == null ? const [] : [for (final q in shown) if (!identical(q, parent) && q.followsUid == parent.uid) q];
+
+/// [shown] without the follow-ups whose question is shown too: the cards of the page, each holding its own.
+List<CkQ> topQs(List<CkQ> shown) {
+  final uids = {for (final q in shown) if (q.uid != null) q.uid};
+  return [for (final q in shown) if (q.followsUid == null || !uids.contains(q.followsUid)) q];
 }
 
 /// The line under a number compared with another (M76, `settings.compare`): "5 kg to lose" for a goal weight
@@ -521,9 +561,11 @@ String? compareLine(CkQ q, List<CkQ> all, Object? Function(CkQ q) ans) {
   final d = a * q.factor - b * other.factor;
   final x = ((d.abs() / q.factor) * 10).round() / 10;
   final xs = x == x.roundToDouble() ? '${x.toInt()}' : '$x';
-  final u = q.unitLabel == null ? '' : ' ${q.unitLabel}';
+  // Goal weight often has no unit of its own: it takes the unit of the number it is compared with ("8 kg to lose")
+  final unit = q.unitLabel ?? other.unitLabel;
+  final u = unit == null ? '' : ' $unit';
   if (x == 0) return 'Same as ${other.text.toLowerCase()}';
-  final weight = q.metric == 'weight' || q.unitLabel == 'kg' || q.unitLabel == 'lb';
+  final weight = q.metric == 'weight' || other.metric == 'weight' || unit == 'kg' || unit == 'lb';
   if (weight) return d < 0 ? '$xs$u to lose' : '$xs$u to gain';
   return '$xs$u ${d < 0 ? 'less' : 'more'} than ${other.text.toLowerCase()}';
 }
@@ -544,8 +586,11 @@ class CkQ {
     if (from == null || to == null || to == from) return j;
     final f = _per(from) / _per(to);
     double? cv(Object? v) => v is num ? ((v * f) * 10).round() / 10 : null;
+    // the coach's "(kg)" in the question text follows the client's unit too ("Body weight (lb)", PC test 23 Dec)
+    final text = '${j['text'] ?? ''}'.replaceAllMapped(RegExp(r'\((kg|kgs|lb|lbs|cm|in|inch|inches)\)', caseSensitive: false), (_) => '($to)');
     return {
       ...j,
+      'text': text,
       'settings': {...st, 'unit': to, '_from': from, if (st['min'] is num) 'min': cv(st['min']), if (st['max'] is num) 'max': cv(st['max'])},
       if (j['last'] is num) 'last': cv(j['last']),
     };
@@ -581,6 +626,8 @@ class CkQ {
   /// A Yes / No question others follow, and the one this follows (shown only when that is Yes).
   String? get uid => settings['uid'] as String?;
   String? get followsUid => (settings['show_if'] as Map?)?['uid'] as String?;
+  /// When it shows: {"uid", "is"} / {"uid", "below"} / {"uid", "has"} (D-128).
+  Map? get showIf => settings['show_if'] as Map?;
   bool get followsNo => (settings['show_if'] as Map?)?['is'] == 'no';
   /// Number: the unit the coach asks it in ("lb", "in"), else kg / cm by its tag.
   String? get unit => settings['unit'] as String?;
@@ -591,7 +638,9 @@ class CkQ {
   double get factor => _per(unit ?? 'kg');
   double? _sn(String k) => (settings[k] as num?)?.toDouble();
   /// Number: typed in a plain box instead of − / +.
-  bool get asField => settings['input'] == 'field';
+  bool get asField => settings['input'] == 'field' || metric == 'steps';
+  /// A Steps question: whole steps, filled from the Steps habit (D-128).
+  bool get isSteps => metric == 'steps';
   double? get min => _sn('min');
   double? get max => _sn('max');
   double get step => _sn('step') ?? .1;
@@ -630,7 +679,8 @@ class CkQ {
   int? get minPicks => (settings['min_picks'] as num?)?.toInt();
 
   /// Number: whole numbers only, the most digits a field takes, and the number it is compared with.
-  bool get decimals => settings['decimals'] != false;
+  /// Whole number or decimal, set per question in the builder; Steps are always whole (Probid 23 Dec).
+  bool get decimals => settings['decimals'] != false && !isSteps;
   int? get digits => (settings['digits'] as num?)?.toInt();
   String? get compareUid => (settings['compare'] as Map?)?['uid'] as String?;
   String get compareRule => '${(settings['compare'] as Map?)?['rule'] ?? 'any'}';
@@ -706,6 +756,8 @@ class CkQ {
     if (type == 'date') return CkQ.dateText(v);
     if (type == 'yes_no' && v is bool) return v ? 'Yes' : 'No';
     if (v is List) return v.join(', ');
+    // a number never shows a stray ".0" (steps came back as 8500.0); a whole-number question shows no decimals
+    if (type == 'number' && v is num && (!decimals || v == v.roundToDouble())) return '${v.round()}';
     return '$v';
   }
 }

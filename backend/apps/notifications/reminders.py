@@ -411,6 +411,9 @@ def roll_plans():
     from apps.packages.services import roll as roll_packages
 
     roll_packages()  # tracker N: start-day work, Completed, alerts 15 / 10 / 5 days before the end (D-97)
+    from apps.packages.detail import record_meal_weeks
+
+    record_meal_weeks()  # My package: each running meal plan as its week begins (Probid 19 Dec)
     return r
 
 

@@ -245,11 +245,15 @@ class _CpLogsTabState extends State<CpLogsTab> {
       final (l, t) = _wStatus['${r['status']}'] ?? ('${r['status']}', Tone.neutral);
       final b = _withEdited(AppBadge(l, tone: t), r);
       // another day's workout done on this date (D-114): "For Thu"
-      final f = r['for_date'] == null ? null : DateTime.tryParse('${r['for_date']}');
-      if (f == null) return b;
+      var f = r['for_date'] == null ? null : DateTime.tryParse('${r['for_date']}');
+      if (f != null && '${r['for_date']}' == '${r['date']}') f = null;
+      // the remaining exercises of an earlier workout, logged later as their own log (Probid 23 Dec)
+      final part = r['part_of'] != null;
+      if (f == null && !part) return b;
       return Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
         b,
-        AppBadge('For ${DateFormat('EEE').format(f)}', tone: Tone.info),
+        if (part) const AppBadge('Remaining exercises', tone: Tone.warn),
+        if (f != null) AppBadge('For ${DateFormat('EEE').format(f)}', tone: Tone.info),
       ]);
     }
 
@@ -343,28 +347,42 @@ class _CpLogsTabState extends State<CpLogsTab> {
 
   // ─────────────────────────────── Daily check-ins
 
+  /// Columns = the questions of the daily form clients fill now (server `columns`), so a coach who replaced the
+  /// default form sees his own questions here, not the old Sleep / Energy / Mood (Probid 23 Dec).
   Widget _daily(bool phone) {
-    String v(Object? x) => x == null || '$x'.isEmpty ? '—' : '$x';
-    String sleep(Map r) => r['sleep'] == null ? '—' : '${cpOne(r['sleep'] as num)} h';
-    String steps(Map r) => r['steps'] == null ? '—' : cpNum(r['steps'] as num);
-    Widget note(Map r) => r['id'] == null
+    final cols = [for (final x in (data?['columns'] as List? ?? const [])) x as Map];
+    String cell(Map r, Map col) {
+      final v = ((r['cells'] as Map?) ?? const {})['${col['key']}'];
+      return v == null || '$v'.isEmpty ? '—' : '$v';
+    }
+
+    Widget sent(Map r) => r['id'] == null
         ? const AppBadge('Not sent', tone: Tone.bad)
-        : CutText('${r['note']}'.isEmpty ? '—' : '${r['note']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12.5, W.w5, color: AppColors.muted));
+        : AppBadge(r['reviewed'] == true ? 'Replied' : 'Sent', tone: r['reviewed'] == true ? Tone.ok : Tone.info);
     if (phone) {
       return CpPhoneRows(
         titles: [for (final r in rows) cpDay(r['date'])],
-        labels: const ['Sleep', 'Energy', 'Mood', 'Hunger', 'Steps', 'Note'],
+        labels: [for (final x in cols) '${x['label']}', 'Status'],
         values: [
-          for (final r in rows) [cpPv(sleep(r)), cpPv(v(r['energy'])), cpPv(v(r['mood'])), cpPv(v(r['hunger'])), cpPv(steps(r)), Align(alignment: Alignment.centerLeft, child: note(r))],
+          for (final r in rows) [for (final x in cols) cpPv(cell(r, x)), Align(alignment: Alignment.centerLeft, child: sent(r))],
         ],
         onTap: _open,
       );
     }
     return CpTable(
-      cols: const [CpCol('Date', 120), CpCol('Sleep', 70, right: true), CpCol('Energy', 90), CpCol('Mood', 90), CpCol('Hunger', 90), CpCol('Steps', 80, right: true), CpCol('Note', 180, grow: 3)],
+      cols: [
+        const CpCol('Date', 120),
+        for (final x in cols) CpCol('${x['label']}', x['type'] == 'long' || x['type'] == 'multiple' ? 170 : 120, grow: x['type'] == 'long' ? 3 : 1.5),
+        const CpCol('Status', 90),
+      ],
       onTap: _open,
       rows: [
-        for (final r in rows) [cpCell(cpDay(r['date'])), cpCell(sleep(r)), cpCell(v(r['energy'])), cpCell(v(r['mood'])), cpCell(v(r['hunger'])), cpCell(steps(r)), note(r)],
+        for (final r in rows)
+          [
+            cpCell(cpDay(r['date'])),
+            for (final x in cols) CutText(cell(r, x), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13.5, W.w5)),
+            sent(r),
+          ],
       ],
     );
   }

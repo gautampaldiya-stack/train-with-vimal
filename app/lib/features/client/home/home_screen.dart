@@ -601,8 +601,8 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
           fg: AppColors.amberText,
           child: Text(
             _edit!.contains('checkin')
-                ? 'Check-ins is a default card. Even if you remove it, it comes back on top while a check-in is due, and hides again once you fill it.'
-                : 'Check-ins is a default card. It comes back on top while a check-in is due, and hides again once you fill it.',
+                ? 'Check-ins is a default card. Even if you remove it, it comes back on top while a check-in is due, and stays for the day once you send it.'
+                : 'Check-ins is a default card. It comes back on top while a check-in is due, and stays for the day once you send it.',
             style: AppText.s(12.5, W.w6, color: AppColors.amberText),
           ),
         ),
@@ -630,9 +630,19 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
         onTap: () => context.go('/setup'),
       ));
     }
+    // Yesterday's daily still open until tonight and not sent: its own row above today's (Probid 22 Dec).
+    final py = ci.pendingYesterday;
+    if (ci.form.isNotEmpty && py != null) {
+      rows.add(_ciRow(
+        title: 'Yesterday\'s check-in',
+        sub: 'Open until tonight · ${ci.questions} question${ci.questions == 1 ? '' : 's'}',
+        action: 'Fill now',
+        onTap: () => context.go('/checkins/daily?from=home&day=${DateFormat('yyyy-MM-dd').format(py)}'),
+      ));
+    }
     if (ci.form.isNotEmpty) {
       rows.add(ci.sent
-          ? _ciRow(title: 'Daily check-in', sub: 'Sent${ci.at == null ? '' : ' · ${clock(ci.at!)}'}', done: true, onTap: () => context.go('/checkins'))
+          ? _ciRow(title: 'Daily check-in', sub: 'Sent${ci.at == null ? '' : ' · ${clock(ci.at!)}'}', done: true, onTap: () => context.go('/checkins?from=home'))
           : _ciRow(
               title: ci.yesterday ? 'Yesterday\'s check-in' : 'Daily check-in',
               sub: ci.yesterday ? 'Still open until tonight · ${ci.questions} questions' : '${ci.questions} question${ci.questions == 1 ? '' : 's'} · today',
@@ -645,7 +655,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
       final open = wk['open'] == true, sent = wk['sent'] == true;
       final dayTxt = DateFormat('EEE, d MMM').format(due);
       rows.add(sent
-          ? _ciRow(title: 'Weekly check-in', sub: 'Sent · due $dayTxt', done: true, onTap: () => context.go('/checkins'))
+          ? _ciRow(title: 'Weekly check-in', sub: 'Sent · due $dayTxt', done: true, onTap: () => context.go('/checkins?from=home'))
           : open
           ? _ciRow(
               title: 'Weekly check-in',
@@ -654,12 +664,12 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
               onTap: () => context.go('/checkins/weekly'),
             )
           // Not its day: the next due date instead of the button.
-          : _ciRow(title: 'Weekly check-in', sub: 'Next due $dayTxt', onTap: () => context.go('/checkins')));
+          : _ciRow(title: 'Weekly check-in', sub: 'Next due $dayTxt', onTap: () => context.go('/checkins?from=home')));
     }
     // Header like every Home card: icon, title and a line on what is left (Probid 2026-11-04).
     final c0 = d.checkin!;
     final w0 = c0.weekly;
-    final left = (c0.onboarding != null && c0.onboarding!['complete'] != true ? 1 : 0) + (c0.form.isNotEmpty && !c0.sent ? 1 : 0) +
+    final left = (c0.onboarding != null && c0.onboarding!['complete'] != true ? 1 : 0) + (c0.form.isNotEmpty && !c0.sent ? 1 : 0) + (c0.form.isNotEmpty && c0.pendingYesterday != null ? 1 : 0) +
         (w0 != null && w0['open'] == true && w0['started'] != false && w0['sent'] != true ? 1 : 0);
     return ChCard(gap: 0, children: [
       Padding(
@@ -671,7 +681,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
         ),
       ),
       // removed in Edit home but shown because one is due: say why it is here
-      if (!d.layout.contains('checkin'))
+      if (!d.layout.contains('checkin') && d.checkinPending)
         Padding(
           padding: const EdgeInsets.only(bottom: 6),
           child: Text('Default card · shows while a check-in is due', style: AppText.s(12, W.w5, color: AppColors.muted)),
@@ -1111,7 +1121,12 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
           Expanded(child: Text(label.toUpperCase(), style: AppText.s(11.5, W.w8, color: AppColors.text2, ls: .575))),
           if (!day.noPlan) Text(dayShort(day.date), style: AppText.s(12.5, W.w7, color: AppColors.muted)), // no date with no plan (Probid 10 Dec)
         ]),
-        Text(day.noPlan ? 'Plan not assigned yet' : (day.rest ? 'Rest and recover' : day.name), style: AppText.s(22, W.w8, ls: -0.22)),
+        Text(
+            day.noPlan
+                // a plan is assigned but starts later: say when, never "not assigned" (Probid 19 Dec)
+                ? (d.packageStarts == null ? 'No current plan' : 'Your plan starts from ${dayShort(d.packageStarts!.starts)}')
+                : (day.rest ? 'Rest and recover' : day.name),
+            style: AppText.s(22, W.w8, ls: -0.22)),
         Wrap(spacing: 6, runSpacing: 6, children: [
           for (final t in tags)
             Container(
@@ -1199,29 +1214,14 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
       ));
     }
     if (day.noPlan) {
-      // when the plan starts, said nicely: a round calendar, the day in bold, the package under it; no grey box
-      final ps = d.packageStarts;
-      body.add(Padding(
-        padding: const EdgeInsets.only(top: 12, bottom: 2),
-        child: Row(spacing: 12, children: [
-          Container(
-            width: 40,
-            height: 40,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: AppColors.accentSoft, shape: BoxShape.circle),
-            child: AppIcon(AppIcons.calendarAlt, size: 19, color: AppColors.accentText),
-          ),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
-              Text(ps == null ? 'Your plan is on its way' : 'Starts ${dayShort(ps.starts)}', style: AppText.s(15, W.w7)),
-              Text(
-                ps == null ? '${d.coachFirst} has not assigned your workout plan yet. It shows up here as soon as it is ready.' : 'Your plan begins with ${ps.name}.',
-                style: AppText.s(13, W.w5, color: AppColors.muted, h: 1.4),
-              ),
-            ]),
-          ),
-        ]),
-      ));
+      // Probid 19 Dec: no extra words (no package name, no "Assigned by"); the title says when, the button opens
+      // My package. With nothing assigned the title alone ("No current plan").
+      if (d.packageStarts != null) {
+        body.add(Padding(
+          padding: const EdgeInsets.only(top: 12, bottom: 2),
+          child: CaButton('My package', kind: CaBtnKind.out, expand: true, icon: AppIcons.archive, onPressed: () => context.go('/package')),
+        ));
+      }
     } else if (day.rest) {
       body.add(Padding(
         padding: const EdgeInsets.only(top: 10),
@@ -1297,7 +1297,9 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
       ChHead(
         lead: const ChIcon(AppIcons.food, tone: ChTone.green),
         title: 'Food',
-        sub: hasPlan ? '${inNum(t[0])} kcal plan${d.goal.isEmpty ? '' : ' · ${d.goal}'}' : 'No meal plan yet',
+        sub: hasPlan
+            ? '${inNum(t[0])} kcal plan${d.goal.isEmpty ? '' : ' · ${d.goal}'}'
+            : (d.packageStarts == null ? 'No meal plan yet' : 'Your plan starts from ${dayShort(d.packageStarts!.starts)}'),
         action: chSm('See all', () => context.go('/food')),
       ),
       Row(spacing: 16, children: [
@@ -1568,7 +1570,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
           final q = u['questions'] ?? 0, p = u['photos'] ?? 0;
           (icon, tone) = (AppIcons.clipboard, ChTone.amber);
           sub = '${dayShort(date)} · $q ${q == 1 ? 'question' : 'questions'}${p == 0 ? '' : ' and $p ${p == 1 ? 'photo' : 'photos'}'}';
-          tap = () => context.go('/checkins');
+          tap = () => context.go('/checkins?from=home');
         default:
           (icon, tone) = (AppIcons.flag, ChTone.gray);
           sub = '${dayShort(date)} · ${d.coachFirst} will set your next plan';

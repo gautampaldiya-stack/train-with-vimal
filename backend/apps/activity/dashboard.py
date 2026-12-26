@@ -294,7 +294,7 @@ def home_week(client, today, pa):
 
     monday = today - timedelta(days=today.weekday())
     logs = {}
-    for w in (WorkoutLog.objects.filter(client=client, date__range=(monday, monday + timedelta(days=6)))
+    for w in (WorkoutLog.objects.filter(client=client, part_of=None, date__range=(monday, monday + timedelta(days=6)))
               .exclude(status="discarded").prefetch_related("sets").order_by("date", "-started_at")):
         logs.setdefault(w.date, w)
     out = []
@@ -359,11 +359,20 @@ def checkin_today(client, today):
             return None
         return {"form": None, "status": "none", "onboarding": onboarding, "weekly": weekly}
 
-    day = today  # Home shows only today's daily (Probid 2026-11-04); yesterday is on the Check-ins strip
+    from apps.checkins.client_page import _start
+
+    day = today  # the main daily row is today's (Probid 2026-11-04)
     sub = Submission.objects.filter(client=client, form_type="daily", date=day).order_by("-created_at").first()
+    questions = Question.objects.filter(form=form, is_removed=False).count()
+    # Yesterday's daily is still open until tonight: while it is not sent, Home shows it as its own row with
+    # Fill now (Probid 22 Dec). Never before the client's start day (same rule as the Check-ins strip).
+    y = today - timedelta(days=1)
+    pending_y = None
+    if y >= _start(client) and not Submission.objects.filter(client=client, form_type="daily", date=y).exists():
+        pending_y = {"date": y, "questions": questions}
     return {"form": form.id, "status": "sent" if sub else "pending", "sent_at": sub.created_at if sub else None,
             "date": day, "is_yesterday": day < today, "onboarding": onboarding, "weekly": weekly,
-            "questions": Question.objects.filter(form=form, is_removed=False).count(), "due": "9:00 pm"}
+            "yesterday": pending_y, "questions": questions, "due": "9:00 pm"}
 
 
 def adherence_week(client, today):
@@ -425,13 +434,39 @@ def progress_summary(client):
 
 
 def _package_starts(client, today):
-    """No package runs yet but one is waiting: Home's "Your plan starts on …" note (D-97)."""
+    """No plan runs today but one is waiting: Home's "Your plan starts on …" (D-97). Also when a package is still
+    on but its workout plan has ended (Probid 19 Dec: never "Plan not assigned yet" when a plan is assigned)."""
+    from apps.clients.metrics import active_program
     from apps.packages.services import current_package, next_package
+    from apps.training.models import AssignmentStatus, ProgramAssignment
 
-    if current_package(client, today):
+    if current_package(client, today) and active_program(client, today):
         return None
     p = next_package(client, today)
-    return {"name": p.name, "start_date": p.start_date, "weeks": p.weeks} if p else None
+    if p:
+        return {"name": p.name, "start_date": p.start_date, "weeks": p.weeks}
+    a = (ProgramAssignment.objects.filter(client=client, status=AssignmentStatus.UP_NEXT, start_date__gt=today)
+         .select_related("program").order_by("start_date").first())
+    return {"name": a.program.name, "start_date": a.start_date, "weeks": a.program.weeks} if a else None
+
+
+def plan_starts(client, today, kind):
+    """Train / Food with no plan today (Probid 19 Dec, AK 7): the next package, else the next up-next workout
+    ([kind] "workout") or meal plan ("meal") → {name, start_date, weeks}; None when nothing is waiting."""
+    from apps.nutrition.models import MealPlanAssignment
+    from apps.packages.services import next_package
+    from apps.training.models import AssignmentStatus, ProgramAssignment
+
+    p = next_package(client, today)
+    if p:
+        return {"name": p.name, "start_date": p.start_date, "weeks": p.weeks}
+    if kind == "workout":
+        a = (ProgramAssignment.objects.filter(client=client, status=AssignmentStatus.UP_NEXT, start_date__gt=today)
+             .select_related("program").order_by("start_date").first())
+        return {"name": a.program.name, "start_date": a.start_date, "weeks": a.program.weeks} if a else None
+    m = (MealPlanAssignment.objects.filter(client=client, status="up_next", start_date__gt=today)
+         .select_related("plan").order_by("start_date").first())
+    return {"name": m.plan.name, "start_date": m.start_date, "weeks": None} if m else None
 
 
 class HomeLayoutView(APIView):

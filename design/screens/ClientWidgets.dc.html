@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phone widgets</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="twv.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:twght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.twgb{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100%;padding:28px 32px 40px;box-sizing:border-box}
+.twgb h1{font-size:22px;font-weight:800;margin:0}
+.twgb .twg-sub{font-size:13px;color:var(--muted);margin:4px 0 0;max-width:820px;line-height:1.5}
+.twg-bar{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin:16px 0 22px}
+.twg-bar > span{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.twg-sw{display:flex;gap:8px}
+.twg-sw button{width:26px;height:26px;border-radius:50%;border:2px solid var(--panel);box-shadow:0 0 0 1px var(--line2);cursor:pointer;padding:0}
+.twg-sw button.on{box-shadow:0 0 0 2px var(--text)}
+.twg-row{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.twg-col > h2{font-size:13px;font-weight:700;margin:0 0 10px;color:var(--text2)}
+/* phone home screen */
+.twg-ph{width:360px;border-radius:28px;padding:18px 16px 22px;box-sizing:border-box;background:linear-gradient(160deg,#C9D6F2 0%,#E9D9EF 55%,#F6E3D4 100%);display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.twg-ph.dk .twg-clock{color:#fff}
+.twg-ph.dk{background:linear-gradient(160deg,#1B2236 0%,#2A1F33 55%,#2E2520 100%)}
+.twg-ph .twg-clock{grid-column:1/-1;font-size:44px;font-weight:300;color:#1F2A44;text-shadow:0 1px 4px rgba(0,0,0,.18);line-height:1;padding:4px 4px 2px}
+.twg-ph .twg-clock small{display:block;font-size:13px;font-weight:600;margin-top:6px}
+/* widget base: theme tokens only, accent = brand colour */
+.twg{--wa:var(--accent);background:var(--panel);color:var(--text);border-radius:22px;padding:14px;box-sizing:border-box;box-shadow:0 1px 2px rgba(23,23,23,.06),0 6px 18px rgba(23,23,23,.08);position:relative;overflow:hidden;cursor:pointer;text-align:left;border:0;font:inherit}
+.twg.tw4{grid-column:1/-1;height:180px}
+.twg.tw2{height:156px}
+.dk .twg,.twg.dk{--panel:#2C2E35;--text:#F2F2F3;--text2:#D6D6DB;--muted:#A7A8B0;--line:#3D3F47;--sub:#363840;--ok-text:#9DEFC7;--warn-text:#F3AC8C;box-shadow:none}
+.twg-hd{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:8px}
+.twg-hd img{width:18px;height:18px;border-radius:5px}
+.twg-hd .grow{flex:1}
+.twg-hd em{font-style:normal;color:var(--wa);font-weight:800}
+.twg .i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* Today */
+.twg-rows{display:flex;flex-direction:column;gap:2px}
+.twg-r{display:flex;align-items:center;gap:8px;border-radius:10px;padding:3px 4px;margin:0 -4px;font-size:12px;line-height:1.25}
+.twg-r:hover{background:var(--sub)}
+.twg-r .twg-ic{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;flex:none}
+.twg-r .twg-ic .i{width:13px;height:13px}
+.twg-r b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.twg-r span{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.twg-r .grow{flex:1;min-width:0;display:flex;gap:6px;align-items:baseline}
+.twg-r em{font-style:normal;font-weight:700;font-size:11px;white-space:nowrap}
+.twg-r em.ok{color:var(--ok-text)} .twg-r em.due{color:var(--warn-text)}
+.twg-mb{width:54px;height:5px;border-radius:3px;background:var(--line);overflow:hidden;flex:none}
+.twg-mb i{display:block;height:100%;background:var(--wa);border-radius:3px}
+.ic-b{background:color-mix(in srgb,var(--wa) 14%,transparent);color:var(--wa)}
+.ic-g{background:var(--ok-bg);color:var(--ok-text)} .dk .ic-g{background:#21402E}
+.ic-a{background:var(--warn-bg);color:var(--warn-text)} .dk .ic-a{background:#47331F}
+.ic-w{background:#E2EDFD;color:#1E40AF} .dk .ic-w{background:#25345A;color:#9DBCFB}
+/* ring */
+.twg-ring{position:relative;flex:none}
+.twg-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.twg-ring circle{fill:none;stroke-width:8;stroke-linecap:round}
+.twg-ring .tr{stroke:var(--line)}
+.twg-ring .fg{stroke:var(--wa);transition:stroke-dasharray .4s}
+.twg-ring .fo{stroke:#F59E0B}
+.twg-ring .fg.ok{stroke:var(--ok-solid,#22C55E)}
+.twg-ring > div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.twg-ring b{font-size:17px;font-weight:800}
+.twg-ring span{font-size:10px;color:var(--muted)}
+/* water */
+.twg-wat{display:flex;flex-direction:column;align-items:center;gap:8px}
+.twg-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:30px;padding:0 12px;border-radius:15px;border:0;background:var(--wa);color:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.twg-btn.out{background:transparent;color:var(--wa);box-shadow:inset 0 0 0 1.5px var(--wa)}
+.twg-btn .i{width:14px;height:14px}
+/* workout */
+.twg-wk h3{font-size:18px;font-weight:800;margin:2px 0 2px;line-height:1.15}
+.twg-wk p{font-size:11.5px;color:var(--muted);margin:0 0 10px}
+.twg-wk .twg-btn{position:absolute;left:14px;right:14px;bottom:14px}
+.twg-done{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--ok-text);position:absolute;left:14px;bottom:18px}
+.twg-done .i{width:18px;height:18px}
+/* workout 4x2: details (Probid 25 Dec) */
+.twg-wb{display:flex;gap:14px;height:calc(100% - 26px)}
+.twg-wb .twg-wl{width:124px;flex:none;display:flex;flex-direction:column}
+.twg-wb h3{font-size:17px;font-weight:800;margin:0 0 3px;line-height:1.15}
+.twg-wb .twg-meta{font-size:11px;color:var(--muted);line-height:1.45}
+.twg-wb .twg-meta b{color:var(--text2);font-weight:700}
+.twg-wb .twg-btn{margin-top:auto}
+.twg-ex{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:2px;border-left:1px solid var(--line);padding-left:12px}
+.twg-e{display:flex;align-items:center;gap:7px;font-size:11.5px;line-height:1.25}
+.twg-e i{width:16px;height:16px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1.5px var(--line);display:grid;place-items:center}
+.twg-e i.on{background:var(--ok-solid,#22C55E);box-shadow:none}
+.twg-e i.on::after{content:'';width:6px;height:3px;border:solid #fff;border-width:0 0 1.6px 1.6px;transform:rotate(-45deg) translate(1px,-1px)}
+.twg-e b{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.twg-e span{color:var(--muted);white-space:nowrap;font-size:11px}
+.twg-e.dn b{color:var(--muted)}
+.twg-e i.half{box-shadow:inset 0 0 0 1.5px var(--wa);background:conic-gradient(var(--wa) 0 33%,transparent 0)}
+.twg-e.pt span{color:var(--wa);font-weight:700}
+.twg-e.dn span{color:var(--ok-text)}
+.twg-wp{height:4px;border-radius:2px;background:var(--line);overflow:hidden;margin:6px 0 2px}
+.twg-wp i{display:block;height:100%;background:var(--wa);border-radius:2px}
+.twg-more{font-size:11px;color:var(--muted);padding-left:23px}
+/* food */
+.twg-fd{display:flex;gap:14px}
+.twg-mac{flex:1;display:flex;flex-direction:column;gap:4px;justify-content:center}
+.twg-m{font-size:11px}
+.twg-m > div:first-child{display:flex;justify-content:space-between;margin-bottom:3px}
+.twg-m span{color:var(--muted)} .twg-m b{font-weight:700}
+.twg-m .twg-mb{width:100%;height:4px}
+.twg-m .twg-mb i.p{background:var(--wa)} .twg-m .twg-mb i.c{background:#F59E0B} .twg-m .twg-mb i.f{background:#A78BFA}
+.twg-next{display:flex;align-items:center;gap:8px;margin-top:6px;padding-top:6px;border-top:1px solid var(--line);font-size:12px}
+.twg-next .grow{flex:1;min-width:0}
+.twg-next b{display:block;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.twg-next span{color:var(--muted);font-size:11px}
+.twg-upd{position:absolute;right:14px;top:14px;font-size:10px;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:4px}
+.twg-upd .i{width:12px;height:12px}
+/* states */
+.twg-st{display:grid;grid-template-columns:repeat(auto-fill,minmax(172px,1fr));gap:16px;max-width:760px}
+.twg-st > div > p{font-size:11.5px;color:var(--muted);margin:6px 2px 0;line-height:1.4}
+.twg-st .twg{width:100%}
+.twg-st .twg4{grid-column:span 2}
+.twg-st .twg4 .twg{height:180px}
+.twg-st .twg2 .twg{height:156px}
+.twg-empty{display:flex;flex-direction:column;justify-content:center;height:calc(100% - 26px);gap:4px}
+.twg-empty b{font-size:14px;font-weight:800}
+.twg-empty span{font-size:11.5px;color:var(--muted)}
+.twg-empty .twg-btn{align-self:flex-start;margin-top:6px}
+.twg-signin{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:8px;text-align:center}
+.twg-signin img{width:40px;height:40px;border-radius:10px}
+.twg-signin b{font-size:13px}
+.twg-pop{width:360px;height:560px;border-radius:28px;position:relative;overflow:hidden;background:linear-gradient(160deg,#C9D6F2 0%,#E9D9EF 55%,#F6E3D4 100%)}
+.twg-pop .twg-dim{position:absolute;inset:0;background:rgba(15,16,18,.45)}
+.twg-pop .twg-shot{position:absolute;left:16px;right:16px;top:20px;opacity:.9}
+.twg-sh{position:absolute;left:0;right:0;bottom:0;background:var(--panel);border-radius:20px 20px 0 0;padding:10px 18px 18px;box-shadow:0 -8px 24px rgba(0,0,0,.15);--wa:var(--accent)}
+.twg-sh .twg-grab{display:block;width:36px;height:4px;border-radius:2px;background:var(--line2);margin:0 auto 10px}
+.twg-sh h3{margin:0;font-size:17px;font-weight:800}
+.twg-sh .twg-shs{font-size:12px;color:var(--muted);margin:2px 0 12px}
+.twg-seg{display:flex;gap:4px;background:var(--sub);border-radius:8px;padding:3px;width:max-content;margin:0 auto 14px}
+.twg-seg button{border:0;background:transparent;font:inherit;font-size:12px;font-weight:700;padding:5px 14px;border-radius:6px;color:var(--muted);cursor:pointer}
+.twg-seg button.on{background:var(--panel);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.twg-big{display:flex;align-items:center;justify-content:center;gap:22px}
+.twg-big button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line2);background:var(--panel);display:grid;place-items:center;cursor:pointer;color:var(--text)}
+.twg-big b{font-size:34px;font-weight:800;min-width:110px;text-align:center}
+.twg-sh .twg-line{text-align:center;font-size:13px;font-weight:700;margin:10px 0 2px}
+.twg-sh .twg-hint{text-align:center;font-size:12px;color:var(--muted);margin:0 0 16px}
+.twg-sf{display:flex;gap:10px}
+.twg-sf button{flex:1;height:42px;border-radius:8px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;border:1px solid var(--line2);background:var(--panel);color:var(--text)}
+.twg-sf button.pri{background:var(--wa);border-color:var(--wa);color:#fff}
+.twg-notes{margin-top:28px;max-width:1100px;font-size:12.5px;line-height:1.6;color:var(--text2)}
+.twg-notes h2{font-size:14px;margin:0 0 6px;color:var(--text)}
+.twg-notes ul{margin:0;padding-left:18px}
+</style>
+</helmet>
+<div class="twgb">
+<h1>Phone widgets · client</h1>
+<p class="twg-sub">Home-screen widgets for Android and iPhone (D-125). Four widgets: Today, Water, Workout, Food. Same words as Home. Colours are the theme colours plus the brand colour from Settings → Branding; light or dark follows the phone. Tap a widget part to see what it opens.</p>
+<div class="twg-bar"><span>Brand colour</span><div class="twg-sw"><sc-for list="{{brands}}" as="b" hint-placeholder-count="3"><button class="{{b.cls}}" style="background: {{b.c}}" aria-label="{{b.n}}" onClick="{{b.pick}}"></button></sc-for></div><span>Water today: {{water.now}}</span><button class="ca-btn out sm" onClick="{{resetWater}}">Reset demo</button></div>
+<div class="twg-row">
+<sc-for list="{{themes}}" as="th" hint-placeholder-count="2">
+<div class="twg-col"><h2>{{th.label}}</h2>
+<div class="twg-ph {{th.cls}}" style="--accent: {{th.acc}}">
+<div class="twg-clock">9:41<small>Sun, 20 Dec</small></div>
+<!-- 1 Today 4x2 -->
+<div class="twg tw4" onClick="{{go.home}}">
+<div class="twg-hd"><img src="{{th.logo}}" alt=""><span class="grow">Today</span><em>Sun, 20 Dec</em></div>
+<div class="twg-rows">
+<div class="twg-r" onClick="{{go.train}}"><span class="twg-ic ic-b"><svg class="i" viewBox="0 0 24 24"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg></span><div class="grow"><b>Upper A</b><span>6 exercises</span></div><em>{{wk.short}}</em></div>
+<div class="twg-r" onClick="{{go.meal}}"><span class="twg-ic ic-g"><svg class="i" viewBox="0 0 24 24"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10"/><path d="M17 21V3c-2 0-3.5 2.5-3.5 6s1.5 4 3.5 4"/></svg></span><div class="grow"><b>Lunch</b><span>Up next · 1:30 pm</span></div><em>520 kcal</em></div>
+<div class="twg-r" onClick="{{go.water}}"><span class="twg-ic ic-w"><svg class="i" viewBox="0 0 24 24"><path d="M12 3.5s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg></span><div class="grow"><b>Water</b><span>{{water.line}}</span></div><div class="twg-mb"><i style="width: {{water.pct}}"></i></div></div>
+<div class="twg-r" onClick="{{go.checkin}}"><span class="twg-ic ic-a"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4M8.5 10h7M8.5 14h7M8.5 18h4"/></svg></span><div class="grow"><b>Daily check-in</b><span>4 questions</span></div><em class="due">Due today</em></div>
+</div>
+</div>
+<!-- 2 Water 2x2 -->
+<div class="twg tw2" onClick="{{go.water}}">
+<div class="twg-hd"><svg class="i" viewBox="0 0 24 24"><path d="M12 3.5s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg><span class="grow">Water</span></div>
+<div class="twg-wat"><div class="twg-ring" style="width: 68px; height: 68px"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" class="tr"/><circle cx="40" cy="40" r="34" class="fg {{water.ok}}" style="stroke-dasharray: {{water.dash}}"/></svg><div><b>{{water.now}}</b><span>of 3 L</span></div></div>
+<button class="twg-btn" onClick="{{water.log}}"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Log water</button></div>
+</div>
+<!-- 3 Workout 2x2 -->
+<div class="twg tw2 twg-wk" onClick="{{go.train}}">
+<div class="twg-hd"><svg class="i" viewBox="0 0 24 24"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg><span class="grow">Today’s workout</span></div>
+<h3>Upper A</h3><p>Strength · ~50 min<br>{{wkb.line}}</p>
+<button class="twg-btn" onClick="{{wkb.go}}"><svg class="i" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>{{wkb.btn}}</button>
+</div>
+<!-- 3b Workout 4x2 (details) -->
+<div class="twg tw4" onClick="{{go.train}}">
+<div class="twg-hd"><svg class="i" viewBox="0 0 24 24"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg><span class="grow">Today’s workout</span><em>{{wkb.badge}}</em></div>
+<div class="twg-wb"><div class="twg-wl"><h3>Upper A</h3><div class="twg-meta">Strength · ~50 min<br><b>{{wkb.line}}</b><br>Last time: Thu · 48 min</div><div class="twg-wp" style="display: {{wkb.bar}}"><i style="width: {{wkb.pct}}"></i></div>
+<button class="twg-btn" onClick="{{wkb.go}}"><svg class="i" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>{{wkb.btn}}</button></div>
+<div class="twg-ex"><sc-for list="{{wkb.ex}}" as="e" hint-placeholder-count="4"><div class="twg-e {{e.cls}}"><i class="{{e.on}}"></i><b>{{e.n}}</b><span>{{e.s}}</span></div></sc-for></div></div>
+</div>
+<!-- 4 Food 4x2 -->
+<div class="twg tw4" onClick="{{go.food}}">
+<div class="twg-hd"><svg class="i" viewBox="0 0 24 24"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10"/><path d="M17 21V3c-2 0-3.5 2.5-3.5 6s1.5 4 3.5 4"/></svg><span class="grow">Food</span><em>1,650 kcal plan</em></div>
+<div class="twg-fd"><div class="twg-ring" style="width: 60px; height: 60px"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" class="tr"/><circle cx="40" cy="40" r="34" class="fg" style="stroke-dasharray: 107 214"/><circle cx="40" cy="40" r="34" class="fo" style="stroke-dasharray: 0 107 13 214"/></svg><div><b>720</b><span>kcal left</span></div></div>
+<div class="twg-mac"><sc-for list="{{mac}}" as="m" hint-placeholder-count="3"><div class="twg-m"><div><span>{{m.n}}</span><b>{{m.v}}</b></div><div class="twg-mb"><i class="{{m.c}}" style="width: {{m.p}}"></i></div></div></sc-for></div></div>
+<div class="twg-next" onClick="{{go.meal}}"><div class="grow"><b>Up next · Lunch · 1:30 pm</b><span>Dal, rice, salad · 520 kcal</span></div><button class="twg-btn out" onClick="{{go.eat}}"><svg class="i" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Mark as eaten</button></div>
+</div>
+</div>
+</div>
+</sc-for>
+<div class="twg-col"><h2>Log water popup (opens from the Water widget)</h2>
+<div class="twg-pop" style="--accent: {{acc}}"><div class="twg-dim"></div>
+<div class="twg-sh"><i class="twg-grab"></i><h3>Water · today</h3><p class="twg-shs">Target 3 L · set by your coach</p>
+<div class="twg-seg"><button class="{{pop.mlCls}}" onClick="{{pop.toMl}}">ml</button><button class="{{pop.lCls}}" onClick="{{pop.toL}}">L</button></div>
+<div class="twg-big"><button aria-label="Less" onClick="{{pop.minus}}"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><b>{{pop.val}}</b><button aria-label="More" onClick="{{pop.plus}}"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+<p class="twg-line">{{pop.line}}</p><p class="twg-hint">{{pop.hint}}</p>
+<div class="twg-sf"><button onClick="{{pop.cancel}}">Cancel</button><button class="pri" onClick="{{pop.save}}">Save</button></div></div></div>
+<p class="twg-sub" style="max-width: 360px">Same as the app’s Log water sheet. Android: opens as a small popup over the home screen, the full app does not open. iPhone: widgets cannot show a popup, so the tap opens the app on this sheet. Save works offline too (outbox, syncs later); the widget shows the new total at once.</p>
+</div>
+<div class="twg-col"><h2>Other states (light; dark is the same with dark colours)</h2>
+<div class="twg-st">
+<div class="twg4"><div class="twg" onClick="{{go.package}}" style="--accent: {{acc}}"><div class="twg-hd"><img src="twv-logo.svg" alt=""><span class="grow">Today</span><em>Sun, 20 Dec</em></div><div class="twg-empty"><b>Your plan starts from Mon, 21 Dec</b><span>Your workouts and meals show here from Monday.</span><button class="twg-btn out" onClick="{{go.package}}">My package</button></div></div><p>No plan yet (Today, Workout and Food show the same line). With nothing assigned: “No current plan”.</p></div>
+<div class="twg2"><div class="twg" onClick="{{go.login}}" style="--accent: {{acc}}"><div class="twg-signin"><img src="twv-logo.svg" alt=""><b>Sign in to see your day</b><span class="twg-btn">Open app</span></div></div><p>Signed out, staff account, or “Keep me logged in” off.</p></div>
+<div class="twg2"><div class="twg twg-wk" onClick="{{go.train}}" style="--accent: {{acc}}"><div class="twg-hd"><svg class="i" viewBox="0 0 24 24"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg><span class="grow">Today’s workout</span></div><h3>Upper A</h3><p>52 min · 6 of 6 exercises</p><div class="twg-done"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>Done</div></div><p>Workout done today.</p></div>
+<div class="twg2"><div class="twg twg-wk" onClick="{{go.train}}" style="--accent: {{acc}}"><div class="twg-hd"><svg class="i" viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></svg><span class="grow">Rest day</span></div><h3>Rest and recover</h3><p>Next: Lower A · Mon</p></div><p>Rest day. A started workout shows “Continue workout”.</p></div>
+<div class="twg2"><div class="twg" onClick="{{go.water}}" style="--accent: {{acc}}"><div class="twg-hd"><svg class="i" viewBox="0 0 24 24"><path d="M12 3.5s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg><span class="grow">Water</span></div><div class="twg-wat"><div class="twg-ring" style="width: 68px; height: 68px"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" class="tr"/><circle cx="40" cy="40" r="34" class="fg ok" style="stroke-dasharray: 214 214"/></svg><div><b>3 L</b><span>of 3 L</span></div></div><span class="twg-btn">Goal reached</span></div></div><p>Water goal reached (ring green). No water habit: “Water not assigned”.</p></div>
+<div class="twg4"><div class="twg" onClick="{{go.food}}" style="--accent: {{acc}}"><div class="twg-hd"><svg class="i" viewBox="0 0 24 24"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10"/><path d="M17 21V3c-2 0-3.5 2.5-3.5 6s1.5 4 3.5 4"/></svg><span class="grow">Food</span></div><span class="twg-upd"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Updated 10:42</span><div class="twg-fd"><div class="twg-ring" style="width: 60px; height: 60px"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" class="tr"/><circle cx="40" cy="40" r="34" class="fg" style="stroke-dasharray: 200 214"/></svg><div><b>80</b><span>kcal left</span></div></div><div class="twg-mac"><div class="twg-m"><div><span>Protein</span><b>4 g left</b></div><div class="twg-mb"><i class="p" style="width: 96%"></i></div></div><div class="twg-m"><div><span>Carbs</span><b>10 g left</b></div><div class="twg-mb"><i class="c" style="width: 94%"></i></div></div><div class="twg-m"><div><span>Fat</span><b>2 g left</b></div><div class="twg-mb"><i class="f" style="width: 97%"></i></div></div></div></div><div class="twg-next"><svg class="i" viewBox="0 0 24 24" style="color: var(--ok-text)"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg><div class="grow"><b>All meals logged for today</b></div></div></div><p>All meals logged. “Updated 10:42” shows when the data is over 1 hour old (phone offline).</p></div>
+</div>
+</div>
+</div>
+<div class="twg-notes"><h2>What each tap does</h2><ul>
+<li><b>Today</b>: workout row → Train on today · meal row → Food on that meal · water row → Water sheet · check-in row → Check-in · rest of the widget → Home.</li>
+<li><b>Water</b>: <b>Log water</b> (or anywhere on the widget) → the Log water popup: ml / L, − / total / + (one glass a tap), tap the amount to type it, Cancel / Save. Saved offline too (outbox, syncs later). Opens once on a double tap.</li>
+<li><b>Workout</b>: <b>Start workout</b> (or Continue workout) → the logger on today’s workout. Rest of the widget → Train. Two sizes: small 2×2 (name, kind, count, button) and big 4×2 (Probid 25 Dec: more detail): kind · about how long, exercises + sets, last time, and the exercises with sets × reps, the list filling the widget to the bottom (Probid 25 Dec): 6 fit in 4×2; a done exercise gets a green tick and shows in grey, more than fit = the last row “+N more”; when the widget is made taller more rows show. In progress (Probid 25 Dec: show what is done): badge In progress, “9 of 22 sets done” with a bar, and each exercise shows its sets done: “4/4 sets” green tick and green text, “1/3 sets” part ring and text in the brand colour, button “Continue”, not started = sets × reps.</li>
+<li><b>Dark phone</b> (Probid 25 Dec: too black): widget ground #2C2E35, a soft grey like the phone’s own dark widgets, not black.</li>
+<li><b>Food</b>: <b>Mark as eaten</b> → the app on that meal’s Mark as eaten sheet (with / without photo). Rest of the widget → Food.</li>
+<li>Sizes: Android Today and Food 4×2 (can grow to 4×3, more rows), Water and Workout 2×2. iPhone: medium (Today, Food), small (Water, Workout, Food ring only).</li>
+</ul></div>
+</div>
+<sc-if value="{{hasToast}}" hint-placeholder-val="{{false}}"><div class="ca-toast info" style="position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%)"><span class="ca-ti"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/></svg></span><div><b>{{toast.t}}</b><sc-if value="{{toast.s}}" hint-placeholder-val="{{true}}"><span>{{toast.s}}</span></sc-if></div><button class="ca-tx" aria-label="Dismiss" onClick="{{toast.close}}"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></sc-if>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1680,"height":1500}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { ml: 1500, brand: 0 }; }
+  renderVals() {
+    const st = this.state;
+    if (st.toast && this._tk !== st.toast) { this._tk = st.toast; clearTimeout(this._tt); this._tt = setTimeout(() => this.setState({ toast: null }), 4000); }
+    const stop = (e) => { if (e && e.stopPropagation) e.stopPropagation(); };
+    const open = (t, s) => (e) => { stop(e); this.setState({ toast: { t, s } }); };
+    const B = [['Blue', '#2563EB', '#3B76F0'], ['Pink', '#DB2777', '#EC4899'], ['Green', '#16A34A', '#22C55E']];
+    const br = B[st.brand];
+    const ml = st.ml, L = (v) => (v / 1000).toFixed(v % 1000 ? (v % 100 ? 2 : 1) : 0).replace(/\.?0+$/, '') + ' L';
+    const pct = Math.min(1, ml / 3000);
+    const water = { now: L(ml), line: L(ml) + ' of 3 L', pct: Math.round(pct * 100) + '%', dash: Math.round(pct * 214) + ' 214', ok: ml >= 3000 ? 'ok' : '',
+      log: (e) => { stop(e); this.setState({ pml: ml, toast: { t: 'Log water popup opens', s: 'See the popup on the right' } }); } };
+    const pml = st.pml == null ? ml : st.pml, inL = !!st.inL, left = Math.max(0, 3000 - pml), gl = (n) => n + (n === 1 ? ' glass' : ' glasses');
+    const pop = { val: inL ? L(pml) : pml.toLocaleString('en-IN') + ' ml', mlCls: inL ? '' : 'on', lCls: inL ? 'on' : '',
+      toMl: () => this.setState({ inL: false }), toL: () => this.setState({ inL: true }),
+      line: pml >= 3000 ? 'Goal complete · ' + gl(Math.round(pml / 250)) : L(left) + ' to go · ' + gl(Math.ceil(left / 250)) + ' more',
+      hint: inL ? 'One glass = 0.25 L. Tap the amount to type it.' : 'One glass = 250 ml. Tap the amount to type it.',
+      minus: () => this.setState({ pml: Math.max(0, pml - 250) }), plus: () => this.setState({ pml: pml + 250 }),
+      cancel: () => this.setState({ pml: null }),
+      save: () => this.setState({ ml: pml, pml: null, toast: pml >= 3000 && ml < 3000 ? { t: 'Water goal complete!', s: L(pml) + ' today' } : { t: L(pml) + ' logged today', s: pml >= 3000 ? 'Goal complete' : L(3000 - pml) + ' to go' } }) };
+    return {
+      brands: B.map((b, i) => ({ n: b[0], c: b[1], cls: i === st.brand ? 'on' : '', pick: () => this.setState({ brand: i }) })),
+      acc: br[1],
+      themes: [{ label: 'Light phone', cls: '', acc: br[1], logo: 'twv-logo.svg' }, { label: 'Dark phone', cls: 'dk', acc: br[2], logo: 'twv-logo-dark.svg' }],
+      water, pop, resetWater: () => this.setState({ ml: 1500, pml: null, wkOn: false }),
+      wk: { short: st.wkOn ? '2 of 6 done' : 'Not started' },
+      wkb: { badge: st.wkOn ? 'In progress' : 'Not started', line: st.wkOn ? '9 of 22 sets done' : '6 exercises · 22 sets', btn: st.wkOn ? 'Continue' : 'Start workout',
+        go: (e) => { stop(e); if (st.wkOn) this.setState({ toast: { t: 'Opens the workout logger', s: 'Upper A · where you left off' } }); else this.setState({ wkOn: true, toast: { t: 'Opens the workout logger', s: 'Upper A · Start sheet (board: now shows In progress)' } }); },
+        pct: st.wkOn ? '41%' : '0%', bar: st.wkOn ? '' : 'none',
+        ex: [['Bench press', '4 × 8', 4, 4], ['Lat pulldown', '4 × 10', 4, 4], ['Shoulder press', '3 × 10', 1, 3], ['Seated row', '3 × 12', 0, 3], ['Biceps curl', '3 × 12', 0, 3], ['Triceps pushdown', '3 × 12', 0, 3]].map(([n, x, dn, all]) => { const d = st.wkOn && dn === all, part = st.wkOn && dn > 0 && dn < all;
+          return { n, s: st.wkOn && dn > 0 ? dn + '/' + all + ' sets' : x, on: d ? 'on' : part ? 'half' : '', cls: d ? 'dn' : part ? 'pt' : '' }; }) },
+      mac: [['Protein', '62 g left', 'p', '45%'], ['Carbs', '80 g left', 'c', '52%'], ['Fat', '18 g left', 'f', '60%']].map(([n, v, c, p]) => ({ n, v, c, p })),
+      go: {
+        home: open('Opens Home', 'Tap on the widget outside a row'), train: open('Opens Train', 'On today'), meal: open('Opens Food', 'On Lunch'),
+        water: open('Opens the Log water popup', 'Water · today'), checkin: open('Opens Daily check-in', 'Today'), start: open('Opens the workout logger', 'Upper A · Start sheet'),
+        food: open('Opens Food', 'Today'), eat: open('Opens Mark as eaten', 'Lunch · with or without a photo'), package: open('Opens My package', ''), login: open('Opens the app', 'Sign in page')
+      },
+      hasToast: !!st.toast, toast: st.toast ? { t: st.toast.t, s: st.toast.s || '', close: () => this.setState({ toast: null }) } : {},
+    };
+  }
+}
+</script>
+</body>
+</html>

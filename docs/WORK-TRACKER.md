@@ -1,6 +1,6 @@
 # Work tracker — kitna hua, kitna baki
 
-Probid ki poori list ek jagah. **Last updated: 2026-12-05** · branch `working`.
+Probid ki poori list ek jagah. **Last updated: 2026-12-19** · branch `working`.
 Isko har kaam ke saath update karo: kaam khatam hone par item **Remaining se Completed me** le jao
 (ya uska mark ✅ karo) aur `changes.md` / `phases/CURRENT.md` me bhi likho.
 
@@ -261,6 +261,17 @@ E47. ✅ Backend tests sab green: test DB har run par naya (`--create-db`; puran
 E48. ✅ Bug: app kholne me bahut time. Root cause: pehli screen se pehle app server se `auth/me/` ka jawab wait karta tha (12–30 s timeout), server slow ho to splash par atka. Ab login wala client phone me saved profile se turant khulta hai, server ka jawab peeche se update karta hai; sirf 401/403 par logout (pehle server error par bhi token mit jaata tha).
 E49. ✅ Bug: onboarding par phone ka back = app band. Root cause: /setup, /setup/checklist, /setup/done app shell ke bahar hain, isliye back ka rule wahan nahi lagta tha. Ab un pages par PopScope: back = pichhla step; pehle step par "Finish setup later?" sheet (X of Y, Continue / Save, do it later); pending client /pending. Test: app/test/back_setup_test.dart.
 E50. ✅ Check-ins page daily card: week strip ke neeche sawalon wali auto line ("N questions… takes about") hata di; form ka Description, warna "A quick look at how today went."
+E54. ✅ Rating ke saath reason (Probid 23 Dec, D-128): Scale par cut-off ("below 8") + "Why is it below 80%?" usi sawal ke neeche inline, required, bina bhare submit nahi. Builder me rating type, cut-off aur follow-up text.
+E55. ✅ Live Activities option ke saath detail (Probid 23 Dec, D-128): single / multiple choice ke har option ka apna sawal (Meditation → minutes / timing, Paani → ml), tick par usi card me khulta hai; builder me option ke hisaab se on/off, optional (Required chahe to).
+E56. ✅ Steps tag (Probid 23 Dec, D-128): Number sawal par Steps tag; daily me Steps habit wale steps bhare aate hain, client sudhaar sakta hai, bhejne par habit me bhi wahi number. Habit na ho to weekly review jawabon ka average. Weekly Steps sawal = hafte ka average.
+E57. ✅ Builder list (Probid 23 Dec, D-128): follow-up alag question nahi gina jaata; question card me "N follow-ups" accordion, andar har follow-up "Shows when …" ke saath.
+E58. ✅ Steps par + / − nahi (Probid 23 Dec): Add steps sheet (Home + Habits) me sirf number box; +1,000 chips bhi Steps par nahi; builder me Steps tag par "Stepper − / +" option nahi dikhta.
+E60. ✅ Add steps box (Probid 23 Dec): chhota box (160×44), digits normal 20 size, app jaisa focus (accent border + soft ring), bade screen par beech me modal (phone par sheet).
+E61. ✅ Home purane din ka (Probid 23 Dec, phone test): saved Home sirf aaj ka ho to turant dikhe; kisi aur din ka ho to loading, fresh load (pehle 23 Dec ko "Tue, 22 Dec" dikha).
+E59. ✅ Check-ins (Probid 23 Dec, D-130): kal ke daily me aaj ke answers nahi; daily number sawal par galat "Answer … first" nahi; builder me Whole number / Decimal allowed, Steps hamesha whole (8500.0 → 8500).
+E61. ✅ Client profile Logs / Forms (Probid 23 Dec, D-131): Daily check-ins me naye daily form ke sawal + answers (purane Sleep/Energy/Mood nahi); Weekly me early bheja weekly turant; Forms tab me daily check-in row.
+E53. ✅ Weight / number card naya (Probid 22 Dec, D-127): − / + nahi, bada typed number + unit, "since" pill; khali number me grey hint + "Same as last time". Har question type ka form bana ke daily, coach form aur weekly par bhar ke test; mile hue 5 bug theek (daily me photo / measurements chupke se gayab, coach form weight par atakna, daily field number, whole number me decimal, compare me kg).
+E52. ✅ Home Check-ins card par kal ka daily bhi (Probid 22 Dec, D-126): kal ka daily nahi bheja aur abhi khula hai (aaj raat tak) to alag row "Yesterday's check-in · Open until tonight · N questions" + Fill now, aaj wali row ke upar. Tap = kal ka form (`/checkins/daily?day=`). Bhejne par row hat jaati hai; client ke start din se pehle kabhi nahi. Card bhi wapas upar aata hai (Edit home me hataya ho tab bhi). Test: test_home_shows_yesterdays_unsent_daily_as_its_own_row.
 E51. ✅ Admin/trainer client Logs (Daily, Weekly, Habits, Supplements) aur client ka Check-ins strip: din sirf client active hone se. Sign-up = approve ka din (plan start baad me ho to wo); team ka banaya client = start date / joining. Habit / supplement sirf assign hone ke din se (back-dated start nahi).
 
 ### F. Workout Logger (Strong app design aur layout)
@@ -934,8 +945,49 @@ Remaining me ye **abhi code me nahi** hai (`bpm`, `Circuit`, `Swap days`, `Send 
 
 ### AJ. iOS Live Activity + home-screen widgets (Probid 18 Dec)
 1. ⬜ *(18 Dec: code bana, D-123; Mac par Xcode se WorkoutLive target jodna + iPhone test baaki)* iOS Live Activity: workout chalte waqt lock screen + Dynamic Island par clock, exercise, set line, rest countdown; "Complete set" button; tap = logger; Finish / Cancel par hat jaaye. Android ongoing notification (F34) jaisa hi. Mac + Xcode chahiye.
-2. ⬜ Android home-screen widget (Probid 18 Dec: "widgets wala ok"). Kya dikhe: abhi tay nahi.
-3. ⬜ Apple (iPhone) home-screen widget. Kya dikhe: abhi tay nahi.
+2. ⬜ *(21 Dec: Android ke 4 widgets bane — Today, Water + Log water popup, Workout, Food; board OK; backend `me/widget/` + widget key; phone test baaki)* Android home-screen widget (Probid 18 Dec: "widgets wala ok"; 20 Dec "widgets banane hai"; 21 Dec Food add, +250 ml ki jagah popup, popup me keyboard se type).
+3. ⬜ *(21 Dec: iPhone ke 4 widgets ka code bana — TwvWidgets.swift, App Group, twvwidget link; Mac par Xcode steps D-125 me; paid Apple account chahiye App Group ke liye; test baaki)* Apple (iPhone) home-screen widget.
+4. ✅ *(25 Dec, code bana; phone test baaki)* Workout widget me zyada detail (exercises + sets, kitne sets hue, pichhli baar, 6 tak, baaki "+N more") aur dark phone par widget ka rang halka (Probid 25 Dec, board OK).
+
+### AK. Food history + My Package (Probid 19 Dec, video + list)
+1. ✅ Food history din ka page: "Other food" me meal ke apne foods dobara nahi aate. Meal card me us meal ka sab kuch (plan ke foods asli portion ke saath, swap "in place of", meal me add kiya extra / off-plan). Other food = sirf Other time wale ya jo kisi meal ke naam me nahi.
+2. ✅ Food history list: jis din plan tha par log nahi kiya wo din bhi dikhta hai, sirf "Nothing logged" (koi count, kcal, bar nahi). Kcal / protein sirf jis din khana log hua. Khatam ho chuke plan ke din bhi (us din ka plan, us weekday ke meals, us plan ka target). Plan khatam hone ke baad ke khali din nahi dikhte.
+3. ✅ Home: plan assign hai par baad me start hoga to "Plan not assigned yet" nahi, "Your plan starts <date>" (workout card + Food card). Package chal raha ho par workout plan khatam ho gaya ho tab bhi agla start dikhe.
+4. ✅ My Package naya page (More → My package, /package): Current / Upcoming / Past (Show more); package tap = detail (Workout, Meal plan, Supplements, Habits, plan changes); Workout = week chips, har din ke exercises, Done / Missed, us week me kya badla (pichhle week se); Meal = meals + portion + kcal, coach ne us week kya badla. Probid ka OK 19 Dec (D-124).
+5. ✅ Admin / coach: client profile → Package me current, past aur upcoming package ke "Week by week" (drawer me wahi page jo client dekhta hai).
+6. ✅ Upcoming package ka workout + meal plan client start se pehle dekh sakta hai (log nahi). Probid: koi switch nahi, hamesha dikhe (pehle bana "Show to client before start" switch hata diya).
+7. ✅ Train / Food page par bhi "Your plan starts <date>" + "<package> is assigned. Your workouts / meals show here from <day>."
+8. ✅ Probid: plan / package complete, expire ya end, kuch bhi ho, My package → Past me hamesha dikhta hai (plans week by week ke saath).
+9. ✅ Probid (19 Dec): package / plan khatam, stop ya expire ho to daily / weekly check-in band. Ab check-in sirf jab plan chal raha ho; coach ne switch ON kiya ho tab bhi. "What <client> sees" me likha hai kab start hoga ("Starts with her plan on Mon 8 Feb").
+10. ✅ Sawal ka jawab: naya package hamesha Monday se start hota hai (D-101), 21 Dec (Monday) wala tab se Train / Food me.
+11. ✅ Package workout: har exercise tap = exercise page (About / History / Charts / Records); done din par "What you did" (har exercise ke sets, kg × reps).
+12. ✅ Week chips: kata hua chip nahi; pichhla week poora dikhta hai, tap kiya chip beech me aata hai.
+13. ✅ Admin client profile → Package: Up next / Past packages ke cards ache (icon, plans) + ek "View package" button → drawer: Workout · Meal plan · Check-ins (us package ke weekly / daily check-ins, tap = jawab).
+14. ✅ Home no plan: "No current plan" (kuch assign nahi) ya "Your plan starts from <date>" + My package button; package naam / "Assigned by" nahi. Train / Food bhi "Your plan starts from".
+15. ✅ Food history: upar calories / protein bina card / box ke.
+16. ✅ Package workout: accordion smooth, title ke neeche sirf "3 months (13 weeks)", "Same as week" / "No change" lines nahi, rest day note saaf ("On this rest day"), done din par har exercise ke neeche kiye sets (ek list), neeche ek "Full workout · 55 min · 16 sets" line; plan me nahi tha to "Added".
+17. ✅ Probid 20 Dec: done din ki exercise list congested thi: ab har exercise number + naam + plan line + note alag line, sets alag green chips me, beech me line. Phir Probid: "itna bada nahi" → size thoda kam (beech ka). 21 Dec: open din lamba ho raha tha → har exercise EK line: naam + "4 sets · best 20 kg × 10" (done) / plan line; saare sets exercise page ya "Full workout" me. Khule din par hover grey nahi.
+18. ✅ Probid 21 Dec: food history me bina log wale din ke andar bhi koi count nahi (water "0 L of 3 L" bhi nahi).
+
+### AL. Train: bache exercises baad me (Probid 23 Dec, voice note, D-129)
+1. ✅ Edit workout me na kiye exercises nahi dikhte the: ab "REMAINING · n EXERCISES" label line (sirf jab bache hon) + Log now; baad me logged hisse "LOGGED LATER" me Edit ke saath.
+2. ✅ Din ke card par na kiye exercises bhi dikhte the: ab kiye hue par ✓, bache hue "REMAINING" line ke neeche Log now ke saath; baad me kiye to "Done Wed".
+3. ✅ Card ki exercise row ke aakhir me ? icon, tap = exercise detail page.
+4. ✅ Remaining me Tuesday ka "Start as today" Monday ka workout dikhata tha: ab us din ka apna workout.
+5. ✅ Bache exercises baad me edit ho sakein (apna Edit page).
+6. ✅ Bache exercises ka log alag: jis din kiye usi date par apna log (sirf wahi exercises), pehla log waisa hi; History me "Remaining" tag, coach ko "Remaining exercises" badge. "Ek din ek workout" me nahi ginta, sirf isi hafte tak (Probid OK).
+7. ✅ App restart ke baad Log now wala hissa poora aaj ka plan dikhata tha: ab apne hi bache exercises (24–25 Dec, phone test).
+8. ✅ "13th workout" me baad wala hissa gina jaata tha: ab nahi; finish par "Remaining exercises of <din> done".
+9. ✅ Doosre din ka workout chalte waqt aaj ka card "Continue workout · 0 of 4" dikhata tha: ab nahi, Start today band.
+10. ✅ Home Check-ins card aaj ka daily bhejne ke baad gayab ho jaata tha: ab din bhar rehta hai, sirf kal wala jaata hai (Probid 25 Dec).
+11. ✅ Check-ins page ek send par 5–6 baar reload hota tha: ab ek saath (debounce).
+12. ✅ Widgets: Workout / Food widget "Can't load widget" (<View>), band app me widget tap Home kholta tha: dono theek.
+13. ✅ Dead Bug: finish page "BW+121.25", logger "BW+121.3": ab dono same; purana adha bhara set (55 kg, reps khaali) +LB box me grey value ban kar har set me save hota tha: ab sirf reps wale set se.
+14. ✅ Finish page simple (Probid 26 Dec): chhota tick, ek card me numbers + best sets, ek card me effort + note, chhote gol quick notes.
+15. ✅ Logger se "STRENGTH · 1 exercise  ⠿ Reorder" line hati (Probid 26 Dec): exercise naam par long press ya ⋯ → Reorder exercises.
+
+### AM. Remaining se din chuno (Probid 26 Dec, voice note, D-132)
+1. ✅ Remaining me "Start as ▾" dropdown: Start now, as today · Log for <us din> (kiya par log nahi kiya) · Done on another day (is hafte ka aaj se pehle ka khaali din, jaise Thursday; Wednesday ke liye ginta). Ek din ek workout.
 
 ## Rollback ka asar
 28 Oct ko `working` ko `develop` (`4ccacdd`) par wapas kiya gaya. D-61 … D-79 ka kaam (logger D-75, rest D-79, activity detail D-69, invite links D-70, meal-plan totals D-71, form config D-68, Progress weeks D-74, dark theme D-78, ...) sirf `/mnt/project-files/backup-oct28/working-before-rollback-d059df1.bundle` me hai. Jo items upar ⬜ hain par pehle bane the, unhe bundle se wapas laya ja sakta hai (Probid ki haan par).

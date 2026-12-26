@@ -33,6 +33,7 @@ import '../features/auth/verify_email_screen.dart';
 import '../features/auth/setup/checklist_screen.dart';
 import '../features/auth/setup/done_screen.dart';
 import '../features/auth/setup/setup_screen.dart';
+import '../features/client/package/package_pages.dart';
 import '../features/client/checkins/checkins_form.dart';
 import '../features/client/checkins/checkins_history.dart';
 import '../features/client/checkins/checkins_screen.dart';
@@ -111,7 +112,7 @@ final Map<String, Widget Function(GoRouterState)> screens = {
   '/home': (_) => const ClientHomeScreen(),
   '/habits': (_) => const ClientHabitsScreen(),
   '/food': (st) => ClientFoodScreen(key: ValueKey(st.uri.toString()), meal: int.tryParse(st.uri.queryParameters['meal'] ?? ''),
-      water: st.uri.queryParameters['water'] == '1'),
+      water: st.uri.queryParameters['water'] == '1', eat: st.uri.queryParameters['eat'] == '1'),
   '/food/:id': (st) => switch (st.pathParameters['id']) {
         'log' => FoodLogScreen(key: ValueKey(st.uri.toString()), meal: st.uri.queryParameters['meal'], at: st.uri.queryParameters['at'], date: st.uri.queryParameters['date'],
             replace: int.tryParse(st.uri.queryParameters['replace'] ?? ''), replaceName: st.uri.queryParameters['rname']),
@@ -121,7 +122,7 @@ final Map<String, Widget Function(GoRouterState)> screens = {
         _ => const ClientFoodScreen(),
       },
   '/food/history/:sub': (st) => FoodDayHistoryScreen(key: ValueKey(st.uri.toString()), date: st.pathParameters['sub']!, from: st.uri.queryParameters['from']),
-  '/checkins': (_) => const ClientCheckinsScreen(),
+  '/checkins': (st) => ClientCheckinsScreen(from: st.uri.queryParameters['from']),
   // one past check-in as a page, like a workout in Workout history (Probid 5 Dec: no sheet)
   '/checkins/history/:sub': (st) => CheckinDetailScreen(
         key: ValueKey(st.uri.toString()),
@@ -135,6 +136,7 @@ final Map<String, Widget Function(GoRouterState)> screens = {
         id: st.pathParameters['id'],
         edit: st.uri.queryParameters['edit'] == '1',
         from: st.uri.queryParameters['from'],
+        day: DateTime.tryParse(st.uri.queryParameters['day'] ?? ''),
       ),
   '/progress': (_) => const ClientProgressScreen(),
   '/progress/:id': (st) {
@@ -164,12 +166,17 @@ final Map<String, Widget Function(GoRouterState)> screens = {
         key: ValueKey(st.uri.toString()),
         start: int.tryParse(st.uri.queryParameters['start'] ?? ''),
         forDate: DateTime.tryParse(st.uri.queryParameters['for'] ?? ''),
+        part: st.uri.queryParameters['part'],
         reopen: st.uri.queryParameters['reopen'],
         review: st.uri.queryParameters['review'],
         then: st.uri.queryParameters['then'],
       ),
   '/library': (_) => const ClientLibraryScreen(),
   '/library/:id': (st) => ClientLibraryScreen(key: ValueKey(st.uri.toString()), id: st.pathParameters['id']),
+  // My package: its own pages (Probid 19 Dec): current / upcoming / past, a package, its plans week by week
+  '/package': (_) => const MyPackageScreen(),
+  '/package/:id': (st) => PackageDetailScreen(key: ValueKey(st.uri.toString()), id: st.pathParameters['id']!),
+  '/package/:id/:sub': (st) => PackagePlanScreen(key: ValueKey(st.uri.toString()), id: st.pathParameters['id']!, kind: st.pathParameters['sub']!),
   '/more': (_) => const ClientMoreScreen(),
   '/more/:id': (st) => st.pathParameters['id'] == 'about'
       ? const ClientAboutScreen()
@@ -423,7 +430,9 @@ bool _phoneWide() {
 
 Widget _screen(String key, GoRouterState st) {
   final map = switch (Services.session.me?.role) { Role.trainer => trainerScreens, Role.admin => adminScreens, _ => screens };
-  return map[key]?.call(st) ?? _Holding(key);
+  // three-part paths with a changing middle part (`/package/<id>/workout`) are registered as `/<section>/:id/:sub`
+  final any = st.pathParameters['sub'] != null ? map['/${st.pathParameters['section']}/:id/:sub'] : null;
+  return map[key]?.call(st) ?? any?.call(st) ?? _Holding(key);
 }
 
 class _Holding extends StatelessWidget {

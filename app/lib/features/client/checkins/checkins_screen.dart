@@ -22,9 +22,12 @@ import '../../../core/widgets/tooltip.dart';
 /// Check-ins (boards `ClientCheckin` phone and `ClientCheckinWeb`). `/checkins` is the list,
 /// `/checkins/daily` and `/checkins/weekly` the two forms, `/checkins/<id>` opens a past check-in.
 class ClientCheckinsScreen extends StatefulWidget {
-  const ClientCheckinsScreen({super.key, this.id, this.edit = false, this.from});
+  const ClientCheckinsScreen({super.key, this.id, this.edit = false, this.from, this.day});
   final String? id;
   final bool edit;
+
+  /// `?day=yyyy-MM-dd`: open the daily check-in of that day (Home's "Yesterday's check-in" row, Probid 22 Dec).
+  final DateTime? day;
 
   /// `?from=home`: opened from the Home card, so back goes to Home.
   final String? from;
@@ -42,6 +45,8 @@ class _ClientCheckinsScreenState extends State<ClientCheckinsScreen> {
     super.initState();
     // From Home: the open day (today, or yesterday while unsent), not a day picked earlier on the strip.
     if (widget.from == 'home') CheckinsController.pickedDay = null;
+    final d = widget.day, t = DateTime.now();
+    if (d != null && !DateUtils.isSameDay(d, t)) CheckinsController.pickedDay = DateTime(d.year, d.month, d.day);
     c.start().then((_) => _openFromLink());
   }
 
@@ -101,11 +106,14 @@ class _ClientCheckinsScreenState extends State<ClientCheckinsScreen> {
 
   // ─────────────────────────────── Layouts
 
+  /// Opened from the Home card (`?from=home`): back goes to Home, not More (phone test 23 Dec).
+  bool get _home => widget.from == 'home';
+
   Widget _phone(CheckinsData d) => CaPinned(
     head: CaTopBar(
       title: 'Check-ins',
-      backTip: 'Back to More',
-      onBack: () => context.go('/more'),
+      backTip: _home ? 'Back to Home' : 'Back to More',
+      onBack: () => context.go(_home ? '/home' : '/more'),
       // Past check-ins are their own page now (Probid 19 Nov)
       actions: [CaBarText('History', icon: AppIcons.clock, onTap: () => context.go('/checkins/history'))],
     ),
@@ -201,7 +209,7 @@ class _ClientCheckinsScreenState extends State<ClientCheckinsScreen> {
     return Row(
       spacing: 10,
       children: [
-        CaBackBtn(tooltip: 'Back to More', onTap: () => context.go('/more')),
+        CaBackBtn(tooltip: _home ? 'Back to Home' : 'Back to More', onTap: () => context.go(_home ? '/home' : '/more')),
         Expanded(child: title),
       ],
     );
@@ -286,7 +294,7 @@ class _ClientCheckinsScreenState extends State<ClientCheckinsScreen> {
     final day = DateTime(dd.date.year, dd.date.month, dd.date.day);
     final isToday = day == realToday;
     // Picked an older day on the strip: only its own sent row (the queued one is today's or yesterday's).
-    final s = dd.sent ?? (dd.editable ? CheckinsController.queuedDaily : null);
+    final s = dd.sent ?? (dd.editable ? CheckinsController.queuedDailyOn(dd.date) : null);
     final name = isToday ? 'Today' : (dd.isYesterday ? 'Yesterday' : dayShortNoYear(day));
     String line() {
       final m = s!.metrics;
@@ -512,7 +520,7 @@ class _ClientCheckinsScreenState extends State<ClientCheckinsScreen> {
             bg: AppColors.okBg,
             fg: AppColors.okText,
             child: Text(
-              'Week ${w.week} sent · ${[if (s.weight != null) kg(s.weight!), s.photos > 0 ? '${s.photos} photos' : 'no photos'].join(' · ')}',
+              'Week ${w.week} sent · ${[if (s.weight != null) kg(s.weight!), s.photos == 1 ? '1 photo' : s.photos > 0 ? '${s.photos} photos' : 'no photos'].join(' · ')}',
               style: AppText.s(13, W.w7, color: AppColors.okText),
             ),
           ),
@@ -618,7 +626,7 @@ class _ClientCheckinsScreenState extends State<ClientCheckinsScreen> {
 /// "Sun, 4 Oct · 71.6 kg · 3 photos" / "Sun, 20 Sep · not sent"
 String weekLine(CkRow r) {
   if (r.missed) return '${dayShortNoYear(r.date)} · not sent';
-  return [dayShortNoYear(r.date), if (r.weight != null) kg(r.weight!), r.photos > 0 ? '${r.photos} photos' : 'no photos'].join(' · ');
+  return [dayShortNoYear(r.date), if (r.weight != null) kg(r.weight!), r.photos == 1 ? '1 photo' : r.photos > 0 ? '${r.photos} photos' : 'no photos'].join(' · ');
 }
 
 /// "7.5 h sleep · energy Good · “Felt strong today”" / "Not sent · reminder went at 9:00 pm"
@@ -810,7 +818,9 @@ class CheckinPastBodyState extends State<CheckinPastBody> {
         qa.add((q.text, q.show(a['value']) ?? '—'));
       }
       final note = '${r.metrics['note'] ?? ''}';
-      if (note.isNotEmpty) qa.add(('Note', note));
+      // not twice when a question tagged Note already holds it (PC test 23 Dec)
+      final noteAsked = ans.any((a) => a['metric'] == 'note') || (f?.questions.any((x) => x.metric == 'note') ?? false);
+      if (note.isNotEmpty && !noteAsked) qa.add(('Note', note));
       if (_detail == null && r.id != null) {
         kids.add(
           Padding(

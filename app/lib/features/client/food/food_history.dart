@@ -30,6 +30,8 @@ class _Day {
   int get logged => _n(e['logged']);
   int get planned => _n(e['planned']);
   int get foods => _n(e['foods']);
+  /// The kcal target of the plan she had that day (an ended plan too); null = the page's.
+  int? get target => (e['kcal_target'] as num?)?.toInt();
   bool get today => e['partial'] == true;
   bool get empty => foods == 0 && logged == 0;
 }
@@ -182,7 +184,7 @@ class _FoodHistoryScreenState extends State<FoodHistoryScreen> {
         if (_avgProtein != null)
           HistStat(AppIcons.bolt, AppColors.accentSoft, AppColors.accent, '$_avgProtein', 'Protein a day', unit: 'g',
               of: _ptarget == null ? 'average' : 'avg · target ${_ptarget}g', progress: _ptarget == null ? null : _avgProtein! / _ptarget!),
-      ]);
+      ], plain: true);
 
   Widget _card(_Day d) {
     final allLogged = d.planned > 0 && d.logged >= d.planned;
@@ -226,7 +228,7 @@ class _FoodHistoryScreenState extends State<FoodHistoryScreen> {
               AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.chevron),
             ]),
             if (!d.empty) ...[
-              foodKcalBar(d.kcal, _target),
+              foodKcalBar(d.kcal, d.target ?? _target),
               foodMacros(d.protein, d.carbs, d.fat),
             ],
           ]),
@@ -301,11 +303,25 @@ class _FoodDayHistoryScreenState extends State<FoodDayHistoryScreen> {
     );
   }
 
+  /// What she logged in meal [m]: its plan foods as logged (the real portions, swaps) and the foods she added to it,
+  /// the same split as the Food page (Probid 19 Dec: "other food" must not list a meal's own foods again).
+  static List<FEntry> _inMeal(FoodDay d, FMeal m) =>
+      d.log.where((e) => !e.otherTime && (e.meal == m.id ? true : e.meal == null && e.mealName == m.name)).toList();
+
   List<Widget> _body(FoodDay d) {
     final e = d.eaten, t = d.target;
-    final other = d.log.where((x) => !x.fromPlan).toList();
+    final inMeals = {for (final m in d.meals) ..._inMeal(d, m).map((x) => x.id)};
+    // Other food = eaten at another time, or under a name that is none of the day's meals (no plan that day)
+    final other = d.log.where((x) => !inMeals.contains(x.id)).toList();
+    // nothing eaten that day: no calories or macros at all, only the meals that were not logged (Probid 19 Dec)
+    final none = d.log.isEmpty && !d.meals.any((m) => m.logged || m.anyEaten);
     return [
-      HistStats([
+      if (none && d.meals.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: Text('Nothing was logged this day.', style: AppText.s(14, W.w6, color: AppColors.text2)),
+        ),
+      if (!none) HistStats([
         for (final (i, l, ic, bg, fg, u) in [
           (0, 'Calories', AppIcons.flame, AppColors.warmBg, AppColors.warm, ''),
           (1, 'Protein', AppIcons.bolt, AppColors.accentSoft, AppColors.accent, 'g'),
@@ -315,16 +331,16 @@ class _FoodDayHistoryScreenState extends State<FoodDayHistoryScreen> {
           HistStat(ic, bg, fg, i == 0 ? inNum(e[i]) : '${e[i].round()}', l, unit: u,
               of: t[i] > 0 ? 'of ${i == 0 ? inNum(t[i]) : '${t[i].round()} g'}' : null, progress: t[i] > 0 ? e[i] / t[i] : null),
       ]),
-      const SizedBox(height: 18),
+      if (!none) const SizedBox(height: 18),
       if (d.meals.isNotEmpty) ...[
-        _head('Meals', '${d.meals.where((m) => m.logged).length} of ${d.meals.length} logged'),
+        _head('Meals', none ? null : '${d.meals.where((m) => m.logged).length} of ${d.meals.length} logged'),
         for (final m in d.meals) Padding(padding: const EdgeInsets.only(bottom: 10), child: _meal(d, m)),
       ],
       if (other.isNotEmpty) ...[
         const SizedBox(height: 8),
         _head('Other food', '${other.length} ${other.length == 1 ? 'food' : 'foods'} · not from your plan'),
         _card(AppIcons.plus, AppColors.amberBg, AppColors.amberText, 'Other food', '${inNum(other.fold<int>(0, (a, x) => a + x.kcal))} kcal', [
-          for (final x in other) _food(x.name, '${x.amount} · ${x.mealName}', x.kcal),
+          for (final x in other) _food(x.name, '${x.amount} · ${x.otherTime ? fdClock(x.time) : x.mealName}${_tag(x)}', x.kcal),
         ]),
       ],
       if (d.meals.isEmpty && other.isEmpty)
@@ -332,7 +348,8 @@ class _FoodDayHistoryScreenState extends State<FoodDayHistoryScreen> {
           padding: EdgeInsets.only(top: 12),
           child: CaEmpty(icon: AppIcons.food, title: 'Nothing logged this day', sub: 'Meals and foods you log show here.'),
         ),
-      if (d.waterAssigned) ...[
+      // a day with nothing logged shows no numbers at all, water included (Probid 21 Dec)
+      if (d.waterAssigned && !(none && d.waterMl == 0)) ...[
         const SizedBox(height: 8),
         _head('Water', null),
         _water(d),
@@ -354,11 +371,23 @@ class _FoodDayHistoryScreenState extends State<FoodDayHistoryScreen> {
         : m.skipped
             ? (AppIcons.close, AppColors.amberBg, AppColors.amberText, 'Skipped')
             : (AppIcons.missed, AppColors.sub, AppColors.muted, 'Not logged');
-    final ate = m.eatenItems;
+    final rows = _inMeal(d, m);
+    // logged before foods had log rows: the foods marked eaten
+    final ate = rows.isEmpty ? m.eatenItems : const <FItem>[];
+    final kcal = rows.isNotEmpty ? rows.fold<double>(0, (a, x) => a + x.at(x.quantity)[0]).round() : (ate.isEmpty ? null : m.eaten[0].round());
     return _card(icon, bg, fg, m.name, mealTime(m.timeRaw), [
+      for (final x in rows) _food(x.name, '${x.amount}${_tag(x)}', x.kcal),
       for (final i in ate) _food(i.name, i.amount, i.kcal),
-      if (ate.isEmpty) Text(m.skipped ? 'Skipped this meal' : 'Nothing logged', style: AppText.s(13, W.w5, color: AppColors.muted)),
-    ], pill: (pill, bg, fg), kcal: m.logged ? m.eaten[0].round() : null);
+      if (rows.isEmpty && ate.isEmpty) Text(m.skipped ? 'Skipped this meal' : 'Nothing logged', style: AppText.s(13, W.w5, color: AppColors.muted)),
+    ], pill: (pill, bg, fg), kcal: kcal);
+  }
+
+  /// "· in place of rice", "· off-plan (party)", "· extra" after the amount.
+  static String _tag(FEntry x) {
+    if (x.swappedFrom.isNotEmpty) return ' · in place of ${x.swappedFrom.toLowerCase()}';
+    if (x.source == 'off_plan') return ' · off-plan${x.reason.isEmpty ? '' : ' (${x.reason.toLowerCase()})'}';
+    if (!x.fromPlan) return ' · extra';
+    return '';
   }
 
   Widget _card(AppIconData icon, Color bg, Color fg, String title, String sub, List<Widget> rows, {(String, Color, Color)? pill, int? kcal}) => Container(

@@ -249,7 +249,8 @@ def _chg(v):
 def history(client, *, rng="week", kind=None, offset=0, limit=7):
     from apps.clients.metrics import active_meal_plan, active_program, adherence, program_day_for
     from apps.common.calc import nutrition_totals, show_kcal
-    from apps.nutrition.models import FoodLogEntry, Meal, MealDayState
+    from apps.nutrition.models import FoodLogEntry, MealDayState, meals_on
+    from apps.nutrition.services import pick_plan_on, plans_between
     from apps.training.models import ProgramExercise, WorkoutLog
 
     today = timezone.localdate()
@@ -265,7 +266,19 @@ def history(client, *, rng="week", kind=None, offset=0, limit=7):
     for w in (WorkoutLog.objects.filter(client=client, status="completed", date__range=(start, today))
               .prefetch_related("sets__exercise").order_by("started_at")):
         workouts[w.date].append(w)
-    meals = list(Meal.objects.filter(plan=mp.plan).order_by("time", "order")) if mp else []
+    # Each day shows the meals of the plan she had THAT day (also one that has ended since), on that weekday
+    # (Probid 19 Dec: a day with no food logged still shows, as "Nothing logged", only while a plan ran).
+    meal_plans = plans_between(client, start, today)
+    day_meals_cache = {}
+
+    def day_meals(d):
+        a = pick_plan_on(meal_plans, d)
+        if a is None:
+            return None, []
+        key = (a.followed.id, d.weekday())
+        if key not in day_meals_cache:
+            day_meals_cache[key] = list(meals_on(a.followed, d.weekday()).order_by("time", "order"))
+        return a, day_meals_cache[key]
     states = defaultdict(dict)
     for s in MealDayState.objects.filter(client=client, date__range=(start, today), status="logged"):
         states[s.date][s.meal_id] = s
@@ -285,8 +298,11 @@ def history(client, *, rng="week", kind=None, offset=0, limit=7):
         u = m_names.get(k, ("", "cm"))[1]
         return f"{v:g}%" if u == "%" else f"{v:g} {u}"
 
-    target = (mp.plan.kcal_target if mp else None) or None
-    protein_target = (mp.plan.protein_g if mp else None) or None
+    target = (mp.followed.kcal_target if mp else None) or None
+    protein_target = (mp.followed.protein_g if mp else None) or None
+    if mp is None and meal_plans:  # between plans (one ended, the next not started): the last plan's targets
+        last = max(meal_plans, key=lambda x: (x.start_date, x.created_at))
+        target, protein_target = last.followed.kcal_target or None, last.followed.protein_g or None
 
     def clock(t):
         return dfmt(t, "%-I:%M %p").lower()
@@ -318,9 +334,10 @@ def history(client, *, rng="week", kind=None, offset=0, limit=7):
                 es.append({"type": "workout", "title": pd.title, "sub": "Missed · not logged",
                            "badge": "Missed", "badge_color": "amber", "missed": True,
                            "detail": [["Planned", f"{pd.exercises.count()} exercises"]]})
-        logged = states.get(d, {})
+        dmp, meals = day_meals(d)
+        logged = {k: v for k, v in states.get(d, {}).items() if any(m.id == k for m in meals)}
         rows = food.get(d, [])
-        if meals and (d >= mp.start_date) or rows:
+        if meals or rows:
             tot = nutrition_totals(rows)
             kc, pr = show_kcal(tot["kcal"]), round(tot["protein"])
             det = []
@@ -333,9 +350,13 @@ def history(client, *, rng="week", kind=None, offset=0, limit=7):
                 det.append([f"{e.meal_name} · {clock(timezone.localtime(e.logged_at))}", e.name])
             title = f"Meals · {len(logged)} of {len(meals)} logged" if meals else f"Food · {len(rows)} logged"
             if logged or rows or d < today:
-                es.append({"type": "meal", "title": title, "kcal": kc if rows else 0, "protein": pr if rows else 0,
+                # nothing eaten = no numbers at all (no "0 of 3", no 0 kcal): only that the day was not logged
+                es.append({"type": "meal", "title": title if rows or logged else "Meals · not logged",
+                           "kcal": kc if rows else 0, "protein": pr if rows else 0,
                            "carbs": round(tot["carbs"]) if rows else 0, "fat": round(tot["fat"]) if rows else 0,
                            "logged": len(logged), "planned": len(meals), "foods": len(rows),
+                           "kcal_target": ((dmp.followed.kcal_target or None) if dmp else None),
+                           "not_logged": not rows and not logged,
                            "sub": f"{kc:,} kcal · {pr} g protein" if rows else "Nothing logged",
                            "detail": det, "partial": d == today})
                 if rows and d < today:

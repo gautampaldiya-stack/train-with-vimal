@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/icons/app_icons.dart';
 import '../../../core/theme/theme.dart';
@@ -16,8 +17,11 @@ import '../../../app/units.dart';
 /// Field. Quick pick chips around her last answer when the coach turned them on. [under] goes under the stepper
 /// (e.g. the weekly "−0.4 kg since last week").
 class CkNumberAnswer extends StatefulWidget {
-  const CkNumberAnswer({super.key, required this.q, required this.value, required this.onChanged, this.under, this.compare});
+  const CkNumberAnswer({super.key, required this.q, required this.value, required this.onChanged, this.under, this.compare, this.note});
   final CkQ q;
+
+  /// Small pill under the number, e.g. "+0.5 kg since last week" (same look as the daily weight).
+  final String? note;
   final Object? value;
   final ValueChanged<double?> onChanged;
   final Widget? under;
@@ -36,6 +40,18 @@ class _CkNumberAnswerState extends State<CkNumberAnswer> {
     final n = _n(v);
     if (n == null) return '';
     return n == n.roundToDouble() ? '${n.round()}' : '$n';
+  }
+
+  /// A value set from outside (a Steps question filled from the habit after the page opened, D-128) shows in the
+  /// box; typing never fights it, as the typed number is the value. Set after the frame: no change during build.
+  @override
+  void didUpdateWidget(covariant CkNumberAnswer old) {
+    super.didUpdateWidget(old);
+    if (_n(widget.value) == _n(_t.text)) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _n(widget.value) == _n(_t.text)) return;
+      _t.text = _text(widget.value);
+    });
   }
 
   @override
@@ -77,6 +93,12 @@ class _CkNumberAnswerState extends State<CkNumberAnswer> {
               controller: _t,
               hint: range.isEmpty ? 'Type a number' : 'Type a number, $range',
               keyboard: TextInputType.numberWithOptions(decimal: q.decimals),
+              // whole numbers: digits only; max digits: no more can be typed (found in the 22 Dec type test,
+              // "12.5" could be typed and failed only on Send)
+              formatters: [
+                if (!q.decimals) FilteringTextInputFormatter.digitsOnly,
+                if (q.digits != null) LengthLimitingTextInputFormatter(q.digits!),
+              ],
               onChanged: () => widget.onChanged(_n(_t.text)),
             ),
           ),
@@ -86,19 +108,24 @@ class _CkNumberAnswerState extends State<CkNumberAnswer> {
         ?_quick(v),
       ]);
     }
-    final x = v ?? q.last ?? q.min ?? 0;
-    double fit(double n) => n.clamp(q.min ?? -1e9, q.max ?? 1e9).toDouble();
+    // No − / + any more (Probid 22 Dec), so nothing is filled in for her: an empty box (grey hint = her last
+    // number) until she types, and a "Same as last time" chip. A shown default that was not an answer kept Next
+    // greyed out with "30.0 kg" on screen (found while testing every question type).
+    final l = q.last;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
       CkStepper(
-        value: v == null && q.last == null && q.min == null ? '0' : _f(x),
+        value: v == null ? '' : _f(v),
+        hint: l != null ? _f(l) : (q.decimals ? '0.0' : '0'),
         suffix: q.unitLabel,
-        onMinus: () => widget.onChanged(fit(((x - q.step) * 100).round() / 100)),
-        onPlus: () => widget.onChanged(fit(((x + q.step) * 100).round() / 100)),
+        decimal: q.decimals,
         onType: (n) => widget.onChanged(n),
+        note: widget.note,
         under: widget.under,
       ),
       if (compare != null) Center(child: compare),
-      ?_quick(v ?? x),
+      if (v == null && l != null && !q.quick)
+        Center(child: CkTry(items: ['Same as last time, ${_f(l)}'], onPick: (_) => widget.onChanged(l))),
+      ?_quick(v ?? l),
     ]);
   }
 }

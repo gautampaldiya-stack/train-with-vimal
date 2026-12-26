@@ -17,6 +17,11 @@ WRITE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 
 def _user_id(request):
     header = request.headers.get("Authorization", "")
+    if header.startswith("Widget "):  # phone widget's Log water popup (D-125)
+        from apps.accounts.authentication import widget_user
+
+        user, _ = widget_user(header[7:].strip())
+        return user.id if user else None
     if not header.startswith("Bearer "):
         return None
     try:

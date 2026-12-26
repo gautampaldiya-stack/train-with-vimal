@@ -72,4 +72,6 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    // phone home-screen widgets (D-125): data refresh with the app closed, Log water popup sync
+    implementation("androidx.work:work-runtime-ktx:2.11.2")
 }

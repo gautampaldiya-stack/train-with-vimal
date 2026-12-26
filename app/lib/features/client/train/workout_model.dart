@@ -203,6 +203,10 @@ class WorkoutController extends SafeNotifier {
   /// D-113 (Vimal 9 Dec): a catch-up = the planned workout of an earlier day of this week, done today. It counts for
   /// [forDate]; [date] stays the real day it was done.
   DateTime? forDate;
+
+  /// The rest of an earlier workout, done later (Probid 23 Dec): that workout's id. It never counts as a workout of
+  /// its own, so the finish page says "remaining exercises done", not "your 13th workout" (Probid 25 Dec).
+  String? partOf;
   DateTime startedAt = DateTime.now();
   DateTime? pausedAt;
   List<List<WSet>> sets = [];
@@ -461,8 +465,12 @@ class WorkoutController extends SafeNotifier {
       _push();
     }
     if (_syncLater) _sendLocal();
-    if (live.value == this) live.value = null;
-    liveRest.value = null;
+    // dispose can run while the page unmounts (tree locked): the shared notifiers change on the next turn, never
+    // during the build (debug assertion "setState() called when widget tree was locked", PC test 23 Dec)
+    Timer.run(() {
+      if (live.value == this) live.value = null;
+      if (live.value == null) liveRest.value = null;
+    });
     LiveNotice.clear();
     super.dispose();
   }
@@ -495,7 +503,14 @@ class WorkoutController extends SafeNotifier {
     final t = TrainController();
     try {
       await t.start();
-      final d = t.data;
+      var d = t.data;
+      // a running catch-up or the rest of a workout: its own exercises, not today's plan (as WorkoutScreen._boot)
+      final lv = d?.live;
+      if (lv != null && (lv.forDate != null || lv.partOf != null)) {
+        t.workout = lv.id;
+        await t.loadNow();
+        d = t.data;
+      }
       if (d == null || current != null) return;
       // No workout on this phone and none on the server: nothing to bring back. (A workout started on another
       // device comes back from the server even without the phone's copy.)
@@ -512,7 +527,7 @@ class WorkoutController extends SafeNotifier {
   }
 
   /// [start] = program day to start; [reopen] = finished workout to log more sets on.
-  Future<void> open({int? start, String? reopen, String? review, DateTime? forDate}) async {
+  Future<void> open({int? start, String? reopen, String? review, DateTime? forDate, String? part}) async {
     _hook();
     this.forDate = forDate;
     if (review != null) return _openReview(review);
@@ -540,6 +555,9 @@ class WorkoutController extends SafeNotifier {
         }
       } else if (snap is Map && snap['local'] == true && snap['finished'] != true) {
         _fromLocal(snap.cast<String, dynamic>()); // started offline earlier
+      } else if (part != null) {
+        // the rest of a finished workout (Probid 23 Dec): needs the server, it knows what is left
+        _fromServer(await Services.api.post<Map<String, dynamic>>('me/workouts/', {'part_of': part}));
       } else if (start != null || plan.dayId != null) {
         await _start(start ?? plan.dayId!);
       } else {
@@ -825,6 +843,7 @@ class WorkoutController extends SafeNotifier {
     name = '${j['name'] ?? plan.dayName}';
     date = DateTime.tryParse('${j['date']}') ?? plan.date;
     forDate = j['for_date'] == null ? null : DateTime.tryParse('${j['for_date']}');
+    partOf = switch (j['part_of']) { Map p => '${p['id']}', String p when p.isNotEmpty => p, _ => null };
     startedAt = DateTime.tryParse('${j['started_at']}')?.toLocal() ?? DateTime.now();
     pausedAt = j['paused_at'] == null ? null : DateTime.tryParse('${j['paused_at']}')?.toLocal();
     reopened = j['reopened_at'] != null;
@@ -862,6 +881,7 @@ class WorkoutController extends SafeNotifier {
     name = '${j['name'] ?? plan.dayName}';
     date = DateTime.tryParse('${j['date']}') ?? plan.date;
     forDate = j['for_date'] == null ? null : DateTime.tryParse('${j['for_date']}');
+    partOf = switch (j['part_of']) { Map p => '${p['id']}', String p when p.isNotEmpty => p, _ => null };
     startedAt = DateTime.tryParse('${j['started_at']}')?.toLocal() ?? DateTime.now();
     pausedAt = j['paused_at'] == null ? null : DateTime.tryParse('${j['paused_at']}')?.toLocal();
     final raw = (j['sets'] as List? ?? const []);
@@ -906,6 +926,7 @@ class WorkoutController extends SafeNotifier {
         'name': name,
         'date': DateFormat('yyyy-MM-dd').format(date),
         if (forDate != null) 'for_date': DateFormat('yyyy-MM-dd').format(forDate!),
+        'part_of': ?partOf,
         'started_at': startedAt.toUtc().toIso8601String(),
         'paused_at': pausedAt?.toUtc().toIso8601String(),
         'rest_used': restUsed,
@@ -1188,6 +1209,9 @@ class WorkoutController extends SafeNotifier {
           final t = _firstInt(x.reps, max: true);
           return t > 0 ? t.toDouble() : last;
         }
+        // last time's added load only from a real set (with reps): a half-filled old set (55 kg, no reps) became the
+        // grey "+121.3 lb" and "Complete unfinished sets" saved it on every set (phone test 25 Dec)
+        if ((s.bw || x.bodyweight) && _prevVal(x, prevOf(i, k), 1) == null) return null;
         return last ?? (s.bw ? null : _wu(x.targetKg));
       case ExKind.time:
         final t = _firstInt(x.reps);
@@ -1288,12 +1312,15 @@ class WorkoutController extends SafeNotifier {
     return '${v.round()}';
   }
 
+  String _bwLine(TrainEx x, double add) => add == 0 ? 'BW' : (add > 0 ? 'BW+${fmt(x, 0, add)}' : 'BW−${fmt(x, 0, -add)}');
+
   /// "60 kg × 5", "BW × 10", "45 s", "20 min · 130 bpm" for set [k] as it would be saved.
   String setLine(int i, int k) {
     final x = ex[i], s = sets[i][k];
     String t(int j) => fmt(x, j, shownVal(i, k, j));
     return switch (x.kind) {
-      ExKind.weight => '${s.bw || x.bodyweight ? bwText(shownVal(i, k, 0)) : '${t(0)} ${U.w}'} × ${t(1)}',
+      // the added load rounded like the logger's box (finish page said BW+121.25, the logger BW+121.3: 25 Dec)
+      ExKind.weight => '${s.bw || x.bodyweight ? _bwLine(x, shownVal(i, k, 0)) : '${t(0)} ${U.w}'} × ${t(1)}',
       ExKind.time => '${t(0)} s',
       ExKind.cardio => '${t(0)} min${value(x, s, 1) != null ? ' · ${t(1)} bpm' : ''}',
     };
@@ -1422,7 +1449,9 @@ class WorkoutController extends SafeNotifier {
           kind: ToastKind.ok);
     } else if (on && x.inCircuit) {
       // in a circuit the next exercise follows; no "done" toast per exercise
-    } else if (on && all && !quiet) {
+    } else if (on && all && !quiet && !restOpen) {
+      // with the rest timer open its Next card already says what follows; a toast there covered Skip / Edit
+      // (phone test 23 Dec)
       final next = sets.indexWhere((xs) => xs.any((y) => !y.done));
       toast?.call('${x.name} done', sub: next >= 0 ? 'Next: ${ex[next].name}' : 'Last one. Finish when you are ready', kind: ToastKind.ok);
     }
@@ -1911,9 +1940,10 @@ class WorkoutController extends SafeNotifier {
 
   /// "That's workout 12!": how many workouts the client has finished (this one included).
   Future<void> _count() async {
+    if (partOf != null) return; // the rest of an earlier workout is not a workout of its own
     try {
       await drain();
-      final j = await Services.api.get<Map<String, dynamic>>('me/workouts/', query: {'page_size': 1});
+      final j = await Services.api.get<Map<String, dynamic>>('me/workouts/', query: {'page_size': 1, 'whole': '1'});
       final n = (j['count'] as num?)?.toInt();
       if (n != null && n > 0) {
         workoutNumber = local ? n + 1 : n;

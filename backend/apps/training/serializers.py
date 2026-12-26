@@ -520,9 +520,39 @@ class WorkoutLogSerializer(serializers.ModelSerializer):
         fields = ["for_date", "id", "assignment", "program_day", "name", "date", "status", "started_at", "finished_at",
                   "duration_seconds", "time_breakdown", "effort", "note", "sets_done", "sets_planned", "auto_saved",
                   "paused_at", "reopened_at", "segments", "sets", "form_videos", "edits", "body_kg", "skipped",
-                  "extra_exercises", "circuits", "order"]
-        read_only_fields = ["for_date", "status", "finished_at", "sets_done", "sets_planned", "auto_saved", "assignment",
+                  "extra_exercises", "circuits", "order", "part_of", "remaining", "parts"]
+        read_only_fields = ["for_date", "part_of", "status", "finished_at", "sets_done", "sets_planned", "auto_saved", "assignment",
                             "started_at", "paused_at", "reopened_at", "segments", "skipped", "order"]
+
+    part_of = serializers.SerializerMethodField()
+    remaining = serializers.SerializerMethodField()
+    parts = serializers.SerializerMethodField()
+
+    def get_part_of(self, obj):
+        """The rest of an earlier workout, done later (Probid 23 Dec): which one and when it was done."""
+        p = obj.part_of
+        return {"id": str(p.id), "name": p.name, "date": p.date, "for_date": p.for_date} if p else None
+
+    def get_remaining(self, obj):
+        """Edit workout → "Remaining" (Probid 23 Dec): planned exercises not logged yet, and if they can be logged
+        now (this week, nothing running)."""
+        from . import services
+
+        rows = services.left_exercises(obj)
+        return {"exercises": [{"program_exercise": e.id, "exercise": str(e.exercise_id), "name": e.exercise.name,
+                               "sets": e.sets} for e in rows],
+                "can_log": services.can_log_left(obj) if rows else False}
+
+    def get_parts(self, obj):
+        """The rest of this workout logged later, each its own log: when, and how many exercises."""
+        if obj.part_of_id:
+            return []
+        # each exercise with its sets and best set, like a History card (Probid 23 Dec: "pura show karo")
+        return [{"id": str(w.id), "date": w.date, "sets_done": w.sets_done,
+                 "exercises": len({s.exercise_id for s in w.sets.all() if s.done}),
+                 "summary": WorkoutRowSerializer(w, context=self.context).data["summary"]}
+                for w in obj.parts.filter(status="completed").prefetch_related("sets__exercise")
+                .order_by("date", "started_at")]
 
     def get_circuits(self, obj):
         """Tracker P: the day's circuits round by round (done, time), for history and the coach."""
@@ -577,7 +607,7 @@ class WorkoutRowSerializer(serializers.ModelSerializer):
         model = WorkoutLog
         fields = ["for_date", "id", "name", "date", "status", "duration_seconds", "effort", "sets_done", "sets_planned",
                   "started_at", "finished_at", "note", "program_day", "exercises", "has_pr", "edited", "prs",
-                  "volume", "summary"]
+                  "volume", "summary", "part_of"]
 
     edited = serializers.SerializerMethodField()
     prs = serializers.SerializerMethodField()
@@ -736,6 +766,8 @@ class PastWorkoutSerializer(EditWorkoutSerializer):
     date = serializers.DateField()
     program_day = serializers.IntegerField(required=False, allow_null=True)
     name = serializers.CharField(max_length=80, required=False, allow_blank=True)
+    # the planned day whose workout this is, when logged on another day (Probid 26 Dec)
+    for_date = serializers.DateField(required=False, allow_null=True)
 
 
 class FeedbackSerializer(serializers.Serializer):

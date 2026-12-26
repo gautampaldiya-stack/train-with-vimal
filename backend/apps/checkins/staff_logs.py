@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from .defaults import SCALE_ENERGY, SCALE_HUNGER
 from .client_page import answer_photos
-from .models import DEFAULT_MEASURES, MEASURES, PhotoSet, Submission
+from .models import DEFAULT_MEASURES, MEASURES, PhotoSet, QuestionType, Submission
 
 
 def _label(v, labels):
@@ -26,6 +26,56 @@ def _long_answer(sub):
     return (sub.metrics or {}).get("note") or ""
 
 
+def answer_text(a):
+    """One answer as the coach reads it in Logs: "Yes", "4 / 5", "Water, Meditation", "9000"."""
+    from .client_forms import _answer
+
+    return _answer(a)
+
+
+def _norm(t):
+    return " ".join(str(t or "").lower().replace("?", " ").split())
+
+
+def daily_columns():
+    """The Daily check-ins table's columns: the questions of the daily form clients fill now (library.live_form),
+    in its order. Follow-ups (show_if), photos and body measurements are left out; the drawer shows every answer.
+    Before 23 Dec the table always showed the first default form's Sleep / Energy / Mood / Hunger / Steps, so a
+    coach who replaced that form saw the old fields with blanks (Probid 23 Dec)."""
+    from .library import live_form
+
+    form = live_form("daily")
+    if form is None:
+        return []
+    qs = sorted((q for q in form.questions.all() if not q.is_removed
+                 and q.type not in (QuestionType.PHOTO, QuestionType.MEASURES)
+                 and not (q.settings or {}).get("show_if")), key=lambda q: (q.order, q.id))
+    return [{"key": str(q.id), "label": q.text, "type": q.type, "metric": q.metric or "", "norm": _norm(q.text)}
+            for q in qs]
+
+
+def _cells(sub, cols):
+    """{column key: answer text} for one submission. An answer of an older daily form fills the column with the
+    same question, the same words, or the same progress tag (weight, sleep, steps…)."""
+    answers = [a for a in sub.answers.all() if not a.photo and a.value not in (None, "", [])]
+    by_id = {a.question_id: a for a in answers}
+    by_text = {_norm(a.question.text): a for a in answers}
+    by_metric = {a.question.metric: a for a in answers if a.question.metric}
+    out = {}
+    for c in cols:
+        a = by_id.get(int(c["key"])) or by_text.get(c["norm"]) or (by_metric.get(c["metric"]) if c["metric"] else None)
+        if a is not None:
+            out[c["key"]] = answer_text(a)
+    return out
+
+
+def _all_answers(sub):
+    """Every answer of the check-in, follow-ups included, in the form's order (the drawer's list)."""
+    return [{"q": a.question.text, "a": answer_text(a)}
+            for a in sorted(sub.answers.all(), key=lambda a: (a.question.order, a.question_id))
+            if not a.photo and a.value not in (None, "", []) and a.question.type != QuestionType.MEASURES]
+
+
 def daily_rows(client, start, end, params, request=None):
     from apps.clients.logs import days_desc, page_of
     from apps.habits.models import HabitLog
@@ -39,6 +89,7 @@ def daily_rows(client, start, end, params, request=None):
     steps = dict(HabitLog.objects.filter(client=client, date__range=(start, end), habit__name__icontains="steps",
                                          value__gt=0).values_list("date", "value"))
     water = dict(WaterLog.objects.filter(client=client, date__range=(start, end), ml__gt=0).values_list("date", "ml"))
+    cols = daily_columns()
     rows = []
     for d in days_desc(start, end, client):
         s = subs.get(d)
@@ -55,37 +106,43 @@ def daily_rows(client, start, end, params, request=None):
             "weight": float(m["weight"]) if isinstance(m.get("weight"), (int, float)) else None,
             "note": _long_answer(s) if s else "",
             "reviewed": bool(s and s.reviewed_at), "reply": s.reply if s else "",
+            "cells": _cells(s, cols) if s else {}, "answers": _all_answers(s) if s else [],
         })
     week = [today - timedelta(days=i) for i in range(7)]
     sent = Submission.objects.filter(client=client, form_type="daily", date__in=week).values("date").distinct().count()
     out = page_of(rows, params)
     out["week"] = {"sent": sent, "days": 7}
+    out["columns"] = [{"key": c["key"], "label": c["label"], "type": c["type"]} for c in cols]
     return out
 
 
 def weekly_rows(client, start, end, params, request=None):
+    """One row per weekly due date of the range, newest first: the check-in sent for it, or Missed once its window
+    closed. Keyed by the client's own due day (schedule), like the client's Check-ins page. A check-in is stored on
+    its due date, so one sent early for this week's coming due day (e.g. on Wednesday for Sunday) has a date after
+    today; the table used to stop at today and Sunday, so it never showed (Probid 23 Dec)."""
     from apps.clients.logs import client_start, page_of
 
+    from . import schedule
     from .services import week_number
 
     today = timezone.localdate()
     begin = max(start, client_start(client))
-    subs = list(Submission.objects.filter(client=client, form_type="weekly", date__range=(begin, end + timedelta(days=1)))
+    wd, _t = schedule.slot(client)
+    last = schedule.due_for(client, min(end, today), wd)  # the due date open now (or the next one)
+    subs = list(Submission.objects.filter(client=client, form_type="weekly",
+                                          date__range=(begin - timedelta(days=schedule.OPEN_DAYS), last))
                 .select_related("reviewed_by").prefetch_related("answers__question").order_by("-created_at"))
-
-    def sunday(d):
-        return d + timedelta(days=(6 - d.weekday()) % 7)
-
     sets = {p.submission_id: p for p in PhotoSet.objects.filter(client=client, submission__in=subs)
             .prefetch_related("photos")}
-    by_week = {}
+    by_due = {}
     for s in subs:
-        by_week.setdefault(sunday(s.date if s.date.weekday() != 0 else s.date - timedelta(days=1)), s)
+        by_due.setdefault(schedule.due_for(client, s.date, wd), s)  # the newest one sent for that due date
     rows = []
-    d = sunday(min(end, today))
-    first = sunday(begin)
+    d = last
+    first = schedule.due_on_or_after(client, begin, wd)
     while d >= first:
-        s = by_week.get(d)
+        s = by_due.get(d)
         if s is not None:
             m = s.metrics or {}
             photos = answer_photos(s, request)
@@ -101,7 +158,7 @@ def weekly_rows(client, start, end, params, request=None):
                 "photo_count": len(photos), "photos": photos, "note": _long_answer(s), "reply": s.reply,
                 "reviewer": s.reviewed_by.full_name if s.reviewed_by else None,
             })
-        elif d < today and d >= client_start(client) + timedelta(days=6):
+        elif d + timedelta(days=schedule.OPEN_DAYS) < today and d >= client_start(client) + timedelta(days=6):
             rows.append({"id": None, "week": week_number(client, d), "date": d, "status": "missed"})
         d -= timedelta(days=7)
     return page_of(rows, params)

@@ -417,3 +417,65 @@ def test_check_ins_and_home_open_on_today_even_with_yesterday_unsent(client_user
     assert _page(client_user, day=str(today))["daily"]["date"] == str(today)
     home = client_user.get("/api/v1/me/home/").json()["checkin_today"]
     assert home["date"] == str(today) and home["is_yesterday"] is False
+
+
+def test_home_shows_yesterdays_unsent_daily_as_its_own_row(client_user):
+    """Probid 22 Dec: yesterday's daily is open until tonight, so while it is not sent Home shows it (Fill now);
+    once sent, or before the client's start day, the row goes away."""
+    from apps.accounts.models import User
+    from apps.checkins.client_page import client_daily_form
+
+    today = timezone.localdate()
+    y = today - timedelta(days=1)
+    riya = User.objects.get(email="riya@example.com")
+    ClientProfile.objects.filter(user=riya).update(start_date=today - timedelta(days=30))
+    Submission.objects.filter(client=riya, form_type="daily", date=y).delete()
+    home = client_user.get("/api/v1/me/home/").json()["checkin_today"]
+    assert home["date"] == str(today)  # the main row stays today's
+    assert home["yesterday"] == {"date": str(y), "questions": home["questions"]}
+
+    # sent → gone
+    Submission.objects.create(client=riya, form=client_daily_form(riya), form_type="daily", date=y)
+    assert client_user.get("/api/v1/me/home/").json()["checkin_today"]["yesterday"] is None
+
+
+def test_home_yesterday_row_not_before_the_client_start(client_user):
+    from unittest import mock
+
+    from apps.accounts.models import User
+
+    today = timezone.localdate()
+    riya = User.objects.get(email="riya@example.com")
+    Submission.objects.filter(client=riya, form_type="daily", date=today - timedelta(days=1)).delete()
+    with mock.patch("apps.checkins.client_page._start", return_value=today):
+        assert client_user.get("/api/v1/me/home/").json()["checkin_today"]["yesterday"] is None
+
+
+def test_weekly_sent_early_logs_the_weight_today_not_on_the_due_day(client_user):
+    """Phone test 23 Dec: a weekly sent on Wed for Sun put the weight on Sunday (a future day)."""
+    from apps.accounts.models import User
+    from apps.checkins import schedule
+    from apps.checkins.models import FormSchedule
+    from apps.checkins.models import WeightLog
+
+    riya = User.objects.get(email="riya@example.com")
+    today = timezone.localdate()
+    weekly = Form.objects.filter(type="weekly").first()
+    FormSchedule.objects.create(client=riya, form=weekly, repeat="week", weekday=(today.weekday() + 3) % 7, time="09:00")
+    assert schedule.current(riya, today)["due"] == today + timedelta(days=3)
+    d = client_user.get("/api/v1/me/checkins/").json()["weekly"]
+    answers = {}
+    for q in d["form"]["questions"]:
+        if q["metric"] == "weight":
+            answers[str(q["id"])] = 66.0
+        elif q["type"] == "scale":
+            answers[str(q["id"])] = 3
+        elif q["options"]:
+            answers[str(q["id"])] = q["options"][0]
+    if not any(q["metric"] == "weight" for q in d["form"]["questions"]):
+        pytest.skip("the default weekly form has no weight question")
+    r = client_user.post("/api/v1/me/submissions/", {"form": d["form"]["id"], "answers": answers}, format="json")
+    assert r.status_code == 201, r.content
+    assert r.json()["date"] == (today + timedelta(days=3)).isoformat()
+    w = WeightLog.objects.filter(client=riya, source="checkin").order_by("-date").first()
+    assert w.date == today and float(w.weight_kg) == 66.0

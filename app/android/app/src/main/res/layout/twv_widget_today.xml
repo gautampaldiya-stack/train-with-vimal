@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Phone home-screen widget (D-125, board ClientWidgets). Drawn by widgets/TodayWidget.kt. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/today_root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/twv_w_bg" android:padding="14dp">
+    <LinearLayout android:id="@+id/today_main" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="6dp">
+        <ImageView android:id="@+id/today_hd_ic" android:layout_width="16dp" android:layout_height="16dp" android:src="@mipmap/ic_launcher" android:contentDescription="@null" />
+        <TextView android:id="@+id/today_hd_title" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:text="Today" android:textSize="11sp" android:textStyle="bold" android:textColor="@color/twv_w_text2" android:maxLines="1" android:ellipsize="end" />
+        <TextView android:id="@+id/today_hd_right" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="11sp" android:textStyle="bold" android:textColor="@color/twv_w_accent" android:maxLines="1" />
+        <TextView android:id="@+id/today_upd" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:textSize="10sp" android:textStyle="bold" android:textColor="@color/twv_w_muted" android:maxLines="1" android:visibility="gone" />
+    </LinearLayout>
+        <LinearLayout android:id="@+id/today_rows" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical">
+        <LinearLayout android:id="@+id/today_wk" android:layout_width="match_parent" android:layout_height="30dp" android:orientation="horizontal" android:gravity="center_vertical">
+        <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+            <ImageView android:id="@+id/today_wk_icbg" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/twv_w_ic_bg" android:contentDescription="@null" />
+            <ImageView android:id="@+id/today_wk_ic" android:layout_width="13dp" android:layout_height="13dp" android:layout_gravity="center" android:src="@drawable/twv_w_ic_dumbbell" android:contentDescription="@null" />
+        </FrameLayout>
+        <TextView android:id="@+id/today_wk_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:textSize="12sp" android:textStyle="bold" android:textColor="@color/twv_w_text" android:maxLines="1" android:ellipsize="end" />
+        <TextView android:id="@+id/today_wk_sub" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:textSize="12sp" android:textColor="@color/twv_w_muted" android:maxLines="1" android:ellipsize="end" />
+        <TextView android:id="@+id/today_wk_em" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:textSize="11sp" android:textStyle="bold" android:textColor="@color/twv_w_text" android:maxLines="1" />
+        <ImageView android:id="@+id/today_wk_bar" android:layout_width="54dp" android:layout_height="5dp" android:layout_marginStart="6dp" android:visibility="gone" android:contentDescription="@null" />
+    </LinearLayout>
+        <LinearLayout android:id="@+id/today_meal" android:layout_width="match_parent" android:layout_height="30dp" android:orientation="horizontal" android:gravity="center_vertical">
+        <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+            <ImageView android:id="@+id/today_meal_icbg" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/twv_w_ic_bg" android:contentDescription="@null" />
+            <ImageView android:id="@+id/today_meal_ic" android:layout_width="13dp" android:layout_height="13dp" android:layout_gravity="center" android:src="@drawable/twv_w_ic_fork" android:contentDescription="@null" />
+        </FrameLayout>
+        <TextView android:id="@+id/today_meal_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:textSize="12sp" android:textStyle="bold" android:textColor="@color/twv_w_text" android:maxLines="1" android:ellipsize="end" />
+        <TextView android:id="@+id/today_meal_sub" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:textSize="12sp" android:textColor="@color/twv_w_muted" android:maxLines="1" android:ellipsize="end" />
+        <TextView android:id="@+id/today_meal_em" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:textSize="11sp" android:textStyle="bold" android:textColor="@color/twv_w_text" android:maxLines="1" />
+        <ImageView android:id="@+id/today_meal_bar" android:layout_width="54dp" android:layout_height="5dp" android:layout_marginStart="6dp" android:visibility="gone" android:contentDescription="@null" />
+    </LinearLayout>
+        <LinearLayout android:id="@+id/today_water" android:layout_width="match_parent" android:layout_height="30dp" android:orientation="horizontal" android:gravity="center_vertical">
+        <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+            <ImageView android:id="@+id/today_water_icbg" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/twv_w_ic_bg" android:contentDescription="@null" />
+            <ImageView android:id="@+id/today_water_ic" android:layout_width="13dp" android:layout_height="13dp" android:layout_gravity="center" android:src="@drawable/twv_w_ic_drop" android:contentDescription="@null" />
+        </FrameLayout>
+        <TextView android:id="@+id/today_water_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:textSize="12sp" android:textStyle="bold" android:textColor="@color/twv_w_text" android:maxLines="1" android:ellipsize="end" />
+        <TextView android:id="@+id/today_water_sub" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:textSize="12sp" android:textColor="@color/twv_w_muted" android:maxLines="1" android:ellipsize="end" />
+        <TextView android:id="@+id/today_water_em" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:textSize="11sp" android:textStyle="bold" android:textColor="@color/twv_w_text" android:maxLines="1" />
+        <ImageView android:id="@+id/today_water_bar" android:layout_width="54dp" android:layout_height="5dp" android:layout_marginStart="6dp" android:visibility="gone" android:contentDescription="@null" />
+    </LinearLayout>
+        <LinearLayout android:id="@+id/today_ci" android:layout_width="match_parent" android:layout_height="30dp" android:orientation="horizontal" android:gravity="center_vertical">
+        <FrameLayout android:layout_width="22dp" android:layout_height="22dp">
+            <ImageView android:id="@+id/today_ci_icbg" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/twv_w_ic_bg" android:contentDescription="@null" />
+            <ImageView android:id="@+id/today_ci_ic" android:layout_width="13dp" android:layout_height="13dp" android:layout_gravity="center" android:src="@drawable/twv_w_ic_form" android:contentDescription="@null" />
+        </FrameLayout>
+        <TextView android:id="@+id/today_ci_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:textSize="12sp" android:textStyle="bold" android:textColor="@color/twv_w_text" android:maxLines="1" android:ellipsize="end" />
+        <TextView android:id="@+id/today_ci_sub" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:textSize="12sp" android:textColor="@color/twv_w_muted" android:maxLines="1" android:ellipsize="end" />
+        <TextView android:id="@+id/today_ci_em" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:textSize="11sp" android:textStyle="bold" android:textColor="@color/twv_w_text" android:maxLines="1" />
+        <ImageView android:id="@+id/today_ci_bar" android:layout_width="54dp" android:layout_height="5dp" android:layout_marginStart="6dp" android:visibility="gone" android:contentDescription="@null" />
+    </LinearLayout>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/today_empty" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical" android:gravity="center_vertical" android:visibility="gone">
+        <TextView android:id="@+id/today_empty_t" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="14sp" android:textStyle="bold" android:textColor="@color/twv_w_text" android:maxLines="2" android:ellipsize="end" />
+        <TextView android:id="@+id/today_empty_s" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:textSize="11.5sp" android:textColor="@color/twv_w_muted" android:maxLines="2" android:ellipsize="end" />
+        <FrameLayout android:id="@+id/today_empty_btn" android:layout_width="wrap_content" android:layout_height="32dp" android:layout_marginTop="8dp">
+        <ImageView android:id="@+id/today_empty_btn_bg" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/twv_w_pill_out" android:scaleType="fitXY" android:contentDescription="@null" />
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_gravity="center" android:orientation="horizontal" android:gravity="center_vertical" android:paddingStart="12dp" android:paddingEnd="12dp">
+            <ImageView android:id="@+id/today_empty_btn_ic" android:layout_width="14dp" android:layout_height="14dp" android:src="@drawable/twv_w_ic_form" android:contentDescription="@null" />
+            <TextView android:id="@+id/today_empty_btn_tx" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="5dp" android:text="My package" android:textSize="12sp" android:textStyle="bold" android:textColor="#FFFFFF" android:maxLines="1" />
+        </LinearLayout>
+    </FrameLayout>
+    </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/today_signin" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:visibility="gone">
+        <ImageView android:layout_width="36dp" android:layout_height="36dp" android:src="@mipmap/ic_launcher" android:contentDescription="@null" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="Sign in to see your day" android:textSize="13sp" android:textStyle="bold" android:textColor="@color/twv_w_text" android:gravity="center" />
+        <FrameLayout android:id="@+id/today_signin_btn" android:layout_width="wrap_content" android:layout_height="32dp" android:layout_marginTop="8dp">
+        <ImageView android:id="@+id/today_signin_btn_bg" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/twv_w_pill" android:scaleType="fitXY" android:contentDescription="@null" />
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_gravity="center" android:orientation="horizontal" android:gravity="center_vertical" android:paddingStart="12dp" android:paddingEnd="12dp">
+            <ImageView android:id="@+id/today_signin_btn_ic" android:layout_width="14dp" android:layout_height="14dp" android:src="@drawable/twv_w_ic_play" android:contentDescription="@null" />
+            <TextView android:id="@+id/today_signin_btn_tx" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="5dp" android:text="Open app" android:textSize="12sp" android:textStyle="bold" android:textColor="#FFFFFF" android:maxLines="1" />
+        </LinearLayout>
+    </FrameLayout>
+    </LinearLayout>
+</FrameLayout>

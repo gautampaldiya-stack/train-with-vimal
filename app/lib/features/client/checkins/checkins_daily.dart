@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -9,6 +10,7 @@ import '../../../core/widgets/overlays.dart';
 import '../../../core/widgets/responsive.dart';
 import '../../../core/api/api_error.dart';
 import '../home/home_model.dart' show clock;
+import 'checkins_answers.dart';
 import 'checkins_model.dart';
 import 'checkins_parts.dart';
 import '../../../app/units.dart';
@@ -30,7 +32,11 @@ class _DailyCheckinState extends State<DailyCheckin> {
   CheckinsController get c => widget.c;
   final _v = <int, Object?>{};
   final _texts = <int, TextEditingController>{};
-  bool _editing = false, _filled = false, _busy = false;
+  bool _editing = false, _busy = false;
+
+  /// The day (and sent check-in) the answers on the page were filled from. Another day, or the fresh page after
+  /// the saved one, fills them again: one day's answers never show on, or get sent for, another day (Probid 23 Dec).
+  String? _filledFor;
   CkRow? _sent; // sent from this page (shown even before the reload)
 
   @override
@@ -58,13 +64,34 @@ class _DailyCheckinState extends State<DailyCheckin> {
   ];
   // follow-ups of a Yes / No show only on Yes
   List<CkQ> get qs => shownQs(_all, (q) => _v[q.id]);
-  CkRow? get today => _sent ?? d.sent ?? CheckinsController.queuedDaily;
+  CkRow? get today {
+    final s = _sent;
+    if (s != null && DateUtils.isSameDay(s.date, d.date)) return s;
+    return d.sent ?? CheckinsController.queuedDailyOn(d.date);
+  }
   String get coach => c.data!.coachFirst;
 
   /// Fills the answers once: today's check-in when editing, else the weight to start from.
   void _fill() {
-    if (_filled || c.data == null || d.form == null) return;
-    _filled = true;
+    if (c.data == null || d.form == null) return;
+    final key = '${d.date.year}-${d.date.month}-${d.date.day}|${today?.id ?? ''}';
+    if (key == _filledFor) return;
+    final otherDay = _filledFor != null && !_filledFor!.startsWith(key.split('|').first);
+    // the same day with answers being typed keeps them; another day always starts from that day's own answers
+    if (_filledFor != null && !otherDay && _dirty) return;
+    if (_filledFor != null) {
+      _v.clear();
+      _dirty = false;
+      final old = [..._texts.values];
+      _texts.clear();
+      // their fields still hold them until this frame is built
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        for (final t in old) {
+          t.dispose();
+        }
+      });
+    }
+    _filledFor = key;
     if (!_editing) _readDraft();
     final m = today?.metrics ?? const {};
     final a = today?.answers ?? const {};
@@ -72,7 +99,11 @@ class _DailyCheckinState extends State<DailyCheckin> {
       // The answer as sent; older rows only have the numbers (metrics), so fit those to the question.
       final sent = a['${q.id}'];
       final v = sent ?? m[q.metric];
-      if (q.metric == 'weight') {
+      if (q.isSteps && sent == null) {
+        // that day's steps from the Steps habit; the client can correct it, and sending saves it there too (D-128)
+        final x = d.steps ?? (v is num ? v.toInt() : null);
+        if (x != null) _v[q.id] = x;
+      } else if (q.metric == 'weight') {
         _v[q.id] = (sent is num ? (q.fromServer(sent) as num).toDouble() : null) ?? ((((v is num ? v.toDouble() : null) ?? d.todayWeight ?? d.lastWeight ?? 70.0) / q.factor) * 10).round() / 10;
       } else if (v == null) {
         continue;
@@ -121,8 +152,9 @@ class _DailyCheckinState extends State<DailyCheckin> {
   /// A draft saved by "Save and continue later" comes back the next time the page opens (today only).
   Future<void> _readDraft() async {
     if (today != null) return;
-    final dr = await c.readDailyDraft(d.date);
-    if (dr == null || !mounted) return;
+    final day = d.date;
+    final dr = await c.readDailyDraft(day);
+    if (dr == null || !mounted || !DateUtils.isSameDay(day, d.date)) return;
     setState(() {
       for (final MapEntry(:key, :value) in ((dr['answers'] as Map?) ?? const {}).entries) {
         final id = int.tryParse('$key');
@@ -149,7 +181,7 @@ class _DailyCheckinState extends State<DailyCheckin> {
     } else if (!keep) {
       await c.saveDailyDraft(d.date, null);
       if (_editing) {
-        _filled = false;
+        _filledFor = ''; // filled again from the sent answers, typed boxes too
         _v.clear();
       }
     }
@@ -283,7 +315,8 @@ class _DailyCheckinState extends State<DailyCheckin> {
 
   List<Widget> _form() => [
     if (f.description.isNotEmpty) Text(f.description, style: AppText.s(13, W.w5, color: AppColors.text2, h: 1.45)),
-    for (final q in qs) _question(q),
+    // a follow-up sits inside its question's card (D-128)
+    for (final q in topQs(qs)) _question(q),
     // Editing a sent check-in saves the changes; a new one is sent.
     if (_editing && today?.id != null)
       CaButton('Save changes', icon: AppIcons.check, dimmed: _missing.isNotEmpty, loading: _busy, onPressed: _send)
@@ -293,43 +326,44 @@ class _DailyCheckinState extends State<DailyCheckin> {
 
   String _tag(CkQ q) => q.required ? 'Required' : 'Optional';
 
-  Widget _question(CkQ q) {
+  /// The follow-ups shown under [q]'s answer, inside its card.
+  List<Widget> _kids(CkQ q) => [for (final k in kidsIn(qs, q)) KeyedSubtree(key: ValueKey(k.id), child: _question(k, kid: true))];
+
+  Widget _question(CkQ q, {bool kid = false}) {
     final v = _v[q.id];
     final title = q.text;
-    if (q.type == 'number' && q.asField) {
-      // a plain number box (the coach chose Field)
-      final t = _texts[q.id] ??= TextEditingController(text: v == null ? '' : (v as num).toDouble().toStringAsFixed(1));
+    if (q.type == 'number' && (q.asField || q.metric != 'weight')) {
+      // a plain number box (the coach chose Field): the same box as the other forms, so whole numbers, max digits,
+      // the from / up to hint and "5 kg to lose" (compare) work here too (Probid 22 Dec test of every type)
       return CkQCard(
+        flat: kid,
+        after: kid ? const [] : _kids(q),
         title: title,
         sub: q.help,
         label: _tag(q),
         got: v != null,
         children: [
-          CkInput(
-            controller: t,
-            hint: 'Type a number',
-            keyboard: const TextInputType.numberWithOptions(decimal: true),
-            onChanged: () => _set(q, double.tryParse(t.text.trim().replaceAll(',', '.'))),
-          ),
+          CkNumberAnswer(q: q, value: v, onChanged: (n) => _set(q, n), compare: compareLine(q, f.questions, (x) => _v[x.id])),
         ],
       );
     }
     if (q.type == 'number') {
       // − / + starts from her last weight (weight) or the coach's minimum, never below it (E30 submit error).
       final x = (v as num?)?.toDouble() ?? q.last ?? q.min ?? 0;
-      double fit(double n) => n.clamp(q.min ?? -1e9, q.max ?? 1e9).toDouble();
       final last = d.lastWeight, when = d.lastWeightDate;
-      final diff = q.metric == 'weight' && last != null && when != null ? '${kgChange(x * q.factor - last, zero: '±0.0 ${U.w}')} since ${dayName(when)}' : _tag(q);
+      // the change since the last weigh-in sits in a pill under the number; the top right says Required like every card
+      final diff = q.metric == 'weight' && last != null && when != null ? '${kgChange(x * q.factor - last, zero: '±0.0 ${U.w}')} since ${_sinceWhen(when)}' : null;
       return CkQCard(
+        flat: kid,
+        after: kid ? const [] : _kids(q),
         title: title,
         sub: q.help,
-        label: diff,
+        label: _tag(q),
         children: [
           CkStepper(
             value: x.toStringAsFixed(1),
             suffix: q.unitLabel,
-            onMinus: () => _set(q, fit(((x - q.step) * 100).round() / 100)),
-            onPlus: () => _set(q, fit(((x + q.step) * 100).round() / 100)),
+            note: diff,
             onType: (n) => _set(q, n),
           ),
         ],
@@ -339,12 +373,14 @@ class _DailyCheckinState extends State<DailyCheckin> {
     // question title around (Probid 5 Dec). The pick shows in the options themselves.
     final label = _tag(q);
     if (q.type == 'date' || q.type == 'phone') {
-      return CkQCard(title: title, sub: q.help, label: label, children: [
+      return CkQCard(flat: kid, after: kid ? const [] : _kids(q), title: title, sub: q.help, label: label, children: [
         q.type == 'date' ? CkDate(q: q, value: v, onPick: (d) => _set(q, d)) : CkPhone(q: q, value: v, onChanged: (x) => _set(q, x)),
       ]);
     }
     if (q.isChoice || q.type == 'multiple') {
       return CkQCard(
+        flat: kid,
+        after: kid ? const [] : _kids(q),
         title: title,
         sub: q.help,
         label: label,
@@ -353,6 +389,8 @@ class _DailyCheckinState extends State<DailyCheckin> {
     }
     if (q.type == 'scale') {
       return CkQCard(
+        flat: kid,
+        after: kid ? const [] : _kids(q),
         title: title,
         sub: q.help,
         label: label,
@@ -362,6 +400,8 @@ class _DailyCheckinState extends State<DailyCheckin> {
     final t = _texts[q.id] ??= TextEditingController(text: '${v ?? ''}');
     void changed() => _set(q, t.text.trim().isEmpty ? null : t.text.trim());
     return CkQCard(
+      flat: kid,
+      after: kid ? const [] : _kids(q),
       title: title,
       sub: q.help,
       label: _tag(q),
@@ -394,7 +434,8 @@ class _DailyCheckinState extends State<DailyCheckin> {
                 ? hrs(row.metrics['sleep_hours'] as num)
                 : q.show(row.answers['${q.id}'] ?? _v[q.id] ?? row.metrics[q.metric], short: true) ?? '—',
           ),
-      if ('${row.metrics['note'] ?? ''}'.isNotEmpty) ('Note', '${row.metrics['note']}'),
+      // the note row only for an older check-in's note: a question tagged Note already shows it (PC test 23 Dec: twice)
+      if ('${row.metrics['note'] ?? ''}'.isNotEmpty && !qs.any((q) => q.metric == 'note')) ('Note', '${row.metrics['note']}'),
     ];
     return CkDone(
       title: 'Sent to $coach',
@@ -432,4 +473,12 @@ String dayShortNoYear(DateTime d) =>
     '${const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][d.weekday - 1]}, ${d.day} ${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.month - 1]}';
 
 /// "Thu"
+/// "since Sun" only inside the last 6 days; older weigh-ins read as a date ("since 4 Nov"), so an old
+/// Wednesday never looks like this week's (phone test 23 Dec).
+String _sinceWhen(DateTime d) {
+  final now = DateTime.now(), today = DateTime(now.year, now.month, now.day);
+  final ago = today.difference(DateTime(d.year, d.month, d.day)).inDays;
+  return ago == 1 ? 'yesterday' : (ago >= 2 && ago <= 6 ? dayName(d) : DateFormat('d MMM').format(d));
+}
+
 String dayName(DateTime d) => const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][d.weekday - 1];

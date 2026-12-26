@@ -60,6 +60,20 @@ One row per logged-in device ("Where you are logged in").
 | `last_active_at` | DateTimeField |  |
 | `revoked_at` | DateTimeField | optional; indexed |
 
+
+### WidgetToken
+Phone home-screen widget key (D-125): one per login session, only its SHA-256 kept; dies with the session.
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | UUIDField |  |
+| `created_at` | DateTimeField | indexed |
+| `updated_at` | DateTimeField |  |
+| `user` | ForeignKey | → User; indexed |
+| `session` | OneToOneField | → UserSession |
+| `token_hash` | CharField | unique |
+| `last_used_at` | DateTimeField | optional |
+
 ### OneTimeToken
 Email verification, password reset and coach-made login links.
 
@@ -1176,6 +1190,20 @@ Constraints: uniq_water_day
 
 ## packages
 
+### MealPlanWeek
+
+What a meal plan assignment looked like each week (D-124), so My package can show what the coach changed that week.
+
+| Field | Type | Notes |
+|---|---|---|
+| `assignment` | ForeignKey | → MealPlanAssignment (`weeks`) |
+| `week` | PositiveSmallIntegerField | week of the assignment (1 = its first 7 days); unique with assignment |
+| `before` | JSONField | the plan at the start of that week; null if first seen after a change |
+| `data` | JSONField | the plan now / at the end of that week (meals, times, options, foods, amounts, kcal) |
+| `updated_at` | DateTimeField | |
+
+Written by the nightly `roll_plans` and after every meal plan save (reflect flush).
+
 ### ClientPackage
 
 One package for one client (D-97): the plans it bundles, its length, dates and payment record.
@@ -1455,6 +1483,7 @@ One workout the client did (or is doing) — the logger screen.
 | `name` | CharField |  |
 | `date` | DateField | indexed; the day it was really done |
 | `for_date` | DateField | optional; indexed. D-113 catch-up: the earlier planned day of this week this workout covers (counts done there) |
+| `part_of` | FK WorkoutLog, null (`parts`) | D-129: the remaining exercises of that finished workout, logged later on their own day (`for_date` = its planned day); not a workout of the day it was done on |
 | `status` | CharField | choices: in_progress, completed, discarded; indexed |
 | `started_at` | DateTimeField |  |
 | `finished_at` | DateTimeField | optional |

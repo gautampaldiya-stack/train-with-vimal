@@ -1,7 +1,7 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/icons/app_icons.dart';
 import '../../../core/icons/option_icons.dart';
@@ -21,15 +21,32 @@ import 'checkins_model.dart';
 
 /// `ck-q`: a question card — bold title, grey (or blue once answered) label on the right.
 class CkQCard extends StatelessWidget {
-  const CkQCard({super.key, required this.title, required this.label, this.got = false, this.sub = '', required this.children});
+  const CkQCard({
+    super.key,
+    required this.title,
+    required this.label,
+    this.got = false,
+    this.sub = '',
+    required this.children,
+    this.after = const [],
+    this.flat = false,
+  });
   final String title, label;
 
   /// The admin's description / subtitle of the question (builder → "Description / subtitle").
   final String sub;
   final bool got;
   final List<Widget> children;
+
+  /// Its follow-ups, inside the card under the answer (D-128).
+  final List<Widget> after;
+
+  /// A follow-up itself: no card of its own, it sits in its question's card ([CkFollowUp] look).
+  final bool flat;
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => flat
+      ? CkFollowUp.plain(title: title, sub: sub, label: label, got: got, children: children)
+      : Container(
     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
     decoration: BoxDecoration(
       color: AppColors.white,
@@ -51,7 +68,51 @@ class CkQCard extends StatelessWidget {
         ),
         if (sub.isNotEmpty) Transform.translate(offset: const Offset(0, -6), child: Text(sub, style: AppText.s(12.5, W.w4, color: AppColors.muted, h: 1.4))),
         ...children,
+        ...after,
       ],
+    ),
+  );
+}
+
+/// A follow-up inside its question's card (D-128): "Why is it below 80%?" under a low rating, "How many
+/// minutes?" under a ticked option, a Yes / No's follow-up. No popup and no card of its own: an accent line on
+/// the left, the question, then its answer. It opens with a short fade as soon as the answer asks it.
+class CkFollowUp extends StatelessWidget {
+  CkFollowUp({super.key, required CkQ q, required this.children, this.got = false})
+      : title = q.text,
+        sub = q.help,
+        label = q.required ? 'Required' : 'Optional';
+  const CkFollowUp.plain({super.key, required this.title, this.sub = '', required this.label, this.got = false, required this.children});
+  final String title, sub, label;
+  final bool got;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0, end: 1),
+    duration: const Duration(milliseconds: 220),
+    curve: Curves.easeOutCubic,
+    builder: (_, t, child) => Opacity(opacity: t, child: Transform.translate(offset: Offset(0, (1 - t) * -6), child: child)),
+    child: Container(
+      padding: const EdgeInsets.only(left: 12, top: 2, bottom: 2),
+      decoration: BoxDecoration(border: Border(left: BorderSide(color: AppColors.accent, width: 2))),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            spacing: 8,
+            children: [
+              Expanded(child: Text(title, style: AppText.s(13.5, W.w7, h: 1.3))),
+              Text(label, style: AppText.s(11.5, got ? W.w7 : W.w6, color: label == 'Required' && !got ? AppColors.badText : (got ? AppColors.accentText : AppColors.muted))),
+            ],
+          ),
+          if (sub.isNotEmpty) Text(sub, style: AppText.s(12, W.w4, color: AppColors.muted, h: 1.4)),
+          ...children,
+        ],
+      ),
     ),
   );
 }
@@ -247,13 +308,18 @@ class CkChoiceGrid extends StatelessWidget {
   }
 }
 
-/// `fd-step lg` inside `ck-num`: round − / + and the big value.
-/// − value + for a number question. With [onType] the middle is a box she can type in (Probid 2026-10-31):
+/// A number question's big value (no − / +, Probid 22 Dec). With [onType] she types it (Probid 2026-10-31):
 /// [value] is the plain number, [suffix] ("kg") sits beside it.
 class CkStepper extends StatefulWidget {
-  const CkStepper({super.key, required this.value, required this.onMinus, required this.onPlus, this.under, this.onType, this.suffix});
+  const CkStepper({super.key, required this.value, this.under, this.onType, this.suffix, this.note, this.hint, this.decimal = true});
   final String value;
-  final VoidCallback onMinus, onPlus;
+
+  /// False: a whole-number question, only digits can be typed (Probid 23 Dec).
+  final bool decimal;
+
+  /// Grey text while [value] is empty.
+  final String? hint;
+  final String? note;
   final Widget? under;
   final ValueChanged<double?>? onType;
   final String? suffix;
@@ -279,69 +345,76 @@ class _CkStepperState extends State<CkStepper> {
     super.dispose();
   }
 
-  void _step(VoidCallback f) {
-    _f.unfocus();
-    f();
-  }
-
+  /// Big typed number with the unit beside it and a thin accent line under it (Probid 22 Dec: "ache se acha",
+  /// no − / + buttons). Tap the number to type. [note]: a small pill under it, e.g. "−0.1 kg since Sun".
   @override
   Widget build(BuildContext context) => Column(
-    spacing: 4,
+    spacing: 10,
     children: [
-      Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        spacing: 4,
-        children: [
-          _round(AppIcons.minus, 'Less', () => _step(widget.onMinus)),
-          SizedBox(
-            width: 132,
-            child: widget.onType == null
-                ? Text(widget.suffix == null ? widget.value : '${widget.value} ${widget.suffix}', textAlign: TextAlign.center, style: AppText.s(22, W.w8, tabular: true))
-                : Container(
-                    height: 46,
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.line2)),
-                    child: Row(spacing: 4, children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _t,
-                          focusNode: _f,
-                          textAlign: TextAlign.center,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          style: AppText.s(22, W.w8, tabular: true),
-                          decoration: const InputDecoration(isDense: true, border: InputBorder.none, contentPadding: EdgeInsets.zero),
-                          onChanged: (t) => widget.onType!(double.tryParse(t.trim().replaceAll(',', '.'))),
-                        ),
-                      ),
-                      if (widget.suffix != null) Text(widget.suffix!, style: AppText.s(13, W.w7, color: AppColors.muted)),
-                    ]),
-                  ),
-          ),
-          _round(AppIcons.plus, 'More', () => _step(widget.onPlus)),
-        ],
-      ),
+      // no grey box behind the number (Probid 13 Dec: no text in grey boxes)
+      // no − / + buttons: the number is typed (Probid 22 Dec: "yee to rakho hi mat")
+      Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Center(child: _number())),
+      if (widget.note != null)
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(color: AppColors.accentSoft, borderRadius: BorderRadius.circular(99)),
+          child: Row(mainAxisSize: MainAxisSize.min, spacing: 5, children: [
+            AppIcon(AppIcons.scale, size: 13, color: AppColors.accentText),
+            Text(widget.note!, style: AppText.s(12, W.w7, color: AppColors.accentText, tabular: true)),
+          ]),
+        ),
       ?widget.under,
     ],
   );
 
-  Widget _round(AppIconData icon, String label, VoidCallback onTap) => Semantics(
-    label: label,
-    button: true,
-    child: Hover(
-      onTap: onTap,
-      builder: (_, h, _) => Container(
-        width: 42,
-        height: 42,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: h ? AppColors.outlineHover : AppColors.white,
-          shape: BoxShape.circle,
-          border: Border.all(color: AppColors.line),
+  Widget _number() {
+    final big = AppText.s(32, W.w8, tabular: true);
+    final unit = widget.suffix == null ? null : Text(widget.suffix!, style: AppText.s(14, W.w7, color: AppColors.muted));
+    if (widget.onType == null) {
+      return Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, spacing: 5, children: [
+        Text(widget.value, style: big),
+        ?unit,
+      ]);
+    }
+    // the box is as wide as the number, so the unit sits right next to it
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 170),
+      child: Column(mainAxisSize: MainAxisSize.min, spacing: 2, children: [
+        Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, spacing: 5, children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 48, maxWidth: 120),
+            child: IntrinsicWidth(child: TextField(
+              controller: _t,
+              focusNode: _f,
+              textAlign: TextAlign.center,
+              keyboardType: TextInputType.numberWithOptions(decimal: widget.decimal),
+              inputFormatters: [if (!widget.decimal) FilteringTextInputFormatter.digitsOnly],
+              style: big,
+              decoration: InputDecoration(
+                isDense: true,
+                border: InputBorder.none,
+                contentPadding: EdgeInsets.zero,
+                hintText: widget.hint,
+                hintStyle: AppText.s(32, W.w8, color: AppColors.muted.withValues(alpha: .4), tabular: true),
+              ),
+              onChanged: (t) => widget.onType!(double.tryParse(t.trim().replaceAll(',', '.'))),
+            )),
+          ),
+          ?unit,
+        ]),
+        // thin line under the number: says "tap to type" without a box
+        ListenableBuilder(
+          listenable: _f,
+          builder: (_, _) => AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            height: 2,
+            width: _f.hasFocus ? 110 : 64,
+            decoration: BoxDecoration(color: _f.hasFocus ? AppColors.accent : AppColors.line2, borderRadius: BorderRadius.circular(2)),
+          ),
         ),
-        child: AppIcon(icon, size: 19, color: AppColors.text2),
-      ),
-    ),
-  );
+      ]),
+    );
+  }
 }
 
 /// `fl-try`: small round suggestion chips, with an optional grey lead word.
@@ -376,7 +449,10 @@ class CkTry extends StatelessWidget {
 
 /// `fl-in ck-in`: the note / answer box (taller with [area]).
 class CkInput extends StatelessWidget {
-  const CkInput({super.key, required this.controller, required this.hint, this.area = false, this.onChanged, this.keyboard, this.autofocus = false});
+  const CkInput({super.key, required this.controller, required this.hint, this.area = false, this.onChanged, this.keyboard, this.autofocus = false, this.formatters});
+
+  /// What can be typed (a whole-number question takes digits only, up to its max digits).
+  final List<TextInputFormatter>? formatters;
   final TextEditingController controller;
   final String hint;
   final bool area;
@@ -407,6 +483,7 @@ class CkInput extends StatelessWidget {
               controller: controller,
               autofocus: autofocus,
               keyboardType: keyboard,
+              inputFormatters: formatters,
               minLines: area ? 3 : 1,
               maxLines: area ? 6 : (keyboard != null ? 1 : 3),
               maxLength: area ? 3000 : 200,
@@ -769,12 +846,12 @@ class _CkChoiceState extends State<CkChoice> {
             onChanged: () => widget.onChanged(_multi ? [..._sel.where((x) => !_isOther(x)), _mine] : _mine),
           )
         : null;
-    final limit = _multi && (q.maxPicks != null || (q.minPicks ?? 0) > 1)
-        ? Text(
-            q.maxPicks != null && q.minPicks != null
-                ? 'Pick ${q.minPicks} to ${q.maxPicks}'
-                : (q.maxPicks != null ? 'Pick up to ${q.maxPicks}' : 'Pick at least ${q.minPicks}'),
-            style: AppText.descSm)
+    final limitText = q.maxPicks != null && q.minPicks != null
+        ? 'Pick ${q.minPicks} to ${q.maxPicks}'
+        : (q.maxPicks != null ? 'Pick up to ${q.maxPicks}' : 'Pick at least ${q.minPicks}');
+    // not twice: when the coach's description already says it, the app's own line is left out (Probid 22 Dec)
+    final limit = _multi && (q.maxPicks != null || (q.minPicks ?? 0) > 1) && !q.help.toLowerCase().contains(limitText.toLowerCase())
+        ? Text(limitText, style: AppText.descSm)
         : null;
     // Plain options (no subtitle, icon or hint): a neat grid of pills like sleep hours, never a long list
     // (`ck-sl`, Probid 5 Dec). Other is one more pill; its text box opens under the grid.

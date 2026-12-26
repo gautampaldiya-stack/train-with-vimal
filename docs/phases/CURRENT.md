@@ -2,11 +2,49 @@
 
 Updated with every push, so anyone (another Claude session, local Claude Code, a developer) can pick up from here.
 
-**Last updated:** 2026-12-18 · branch `working` (D-120 live 2026-12-13; D-121 live 2026-12-14; D-123 on working)
+**Last updated:** 2026-12-26 · branch `working` (D-120 live 2026-12-13; D-121 live 2026-12-14; D-123 + D-124 on working)
 
 **Full list of done / remaining work: [../WORK-TRACKER.md](../WORK-TRACKER.md)** (update it with every push).
 
+## Waiting
+- 2026-12-21: D-125 phone home-screen widgets. Board `ClientWidgets` OK. Built: backend `me/widget/` + widget key
+  + `me/widget/water/` (migration accounts 0005, runs at api start), app `lib/core/home_widgets/`, Android Today /
+  Water (Log water popup) / Workout / Food. **Next:** Probid tests on the moto g54 (APK pointing at LIVE needs the
+  backend deployed first, or a local backend). iPhone widgets coded (TwvWidgets.swift), Mac + Xcode test with Probid
+  next (App Group needs the paid Apple account). Not deployed.
+
 ## Done
+- 2026-12-26: D-132 Remaining → Start as ▾ dropdown: start now, log for its own day, or log on another free
+  day of this week before today (counts for its own day, `for_date`). Board ClientTrainRemaining. Checked on Probid's
+  real-week scenario + moto g54 phone (local backend). Deployed with develop on 26 Dec (Probid), no migration.
+- 2026-12-26: D-129 phone test fixes (moto g54, local backend): Log now restart, part not counted, today's card during
+  another day's workout, Home Check-ins card stays when sent, Check-ins reload debounce, Workout / Food widget layout +
+  tap, Dead Bug BW rounding + no half-filled placeholder, simpler finish page, logger group / Reorder line removed.
+  Not deployed (with D-129: migration training 0020).
+- 2026-12-23: D-131 client profile Logs: daily table shows the live daily form's questions + answers (not old
+  Sleep / Energy / Mood), weekly sent early shows at once, Forms tab lists the daily check-in. Not deployed, no migration.
+- 2026-12-23: D-130 check-ins: each day keeps its own answers (yesterday no longer shows / sends today's), daily
+  numbers count only when typed (false "Answer … first" gone), Whole number / Decimal allowed per Number question,
+  Steps always whole. **Deploy runs migration** checkins 0014 (data only). Not deployed.
+- 2026-12-23: D-129 Train: remaining exercises of a finished workout ("REMAINING" + Log now on the day card and in
+  Edit workout), logged later as their own log (`part_of`), ? icon on card rows, Start sheet from Remaining shows the
+  day's own workout, running catch-up / part reopens with its own exercises. **Deploy needs migration** training 0020
+  (runs at api start). Not deployed.
+- 2026-12-23: PC test round 1 (web, ~47 pages, 3 roles): 6 fixes (lb weekly chip, unit in question text, note twice,
+  workout dispose assertion, measures in words, coach notification in kg). Phone test on the moto g54 still to do.
+- 2026-12-23: D-128 follow-ups: rating reason below a cut-off (required, inline), a question per picked option
+  (single / multiple), Yes / No follow-ups inside the card too; Steps tag on number questions (daily filled from and
+  saved to the Steps habit, weekly = week's steps a day). Not deployed, no migration.
+- 2026-12-22: D-127 number answers typed (no − / +), "since" pill, daily forms without photo / measurements
+  (builder + server), every question type tested on daily, coach form and weekly. Not deployed, no migration.
+- 2026-12-22: D-126 Home Check-ins card shows yesterday's unsent daily check-in (open until tonight) as its own
+  Fill now row above today's; tap opens yesterday's form. Not deployed, no migration.
+- 2026-12-19: D-124 client My package page (`/package`: Current / Upcoming / Past → package → workout and meal plan
+  week by week: changes from the week before, Done / Missed with sets, meals logged), upcoming package plans always shown, exercise tap =
+  exercise page, "What you did" sets, Train / Food "Your plan starts", staff "Week by week" drawer (current card, scheduled / running builder, past package), Home "Your
+  plan starts …", food history by the plan of that day ("Nothing logged" days without numbers, Other food fixed),
+  daily / weekly check-ins only while a plan runs. **Deploy needs migration** nutrition 0013 (runs
+  on its own at api start). Not deployed. Every past package stays visible (AK 8). Open: phone test.
 - 2026-12-18: D-123 iPhone workout Live Activity (lock screen + Dynamic Island, same text / buttons as the
   Android ongoing notification, no push). Code + Flutter tests done in the cloud; **next:** Probid adds the
   WorkoutLive widget target on his Mac (D-123 steps) and tests on his iPhone with a free Apple ID. Tracker AJ 2–3:

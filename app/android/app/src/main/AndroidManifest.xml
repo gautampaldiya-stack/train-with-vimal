@@ -62,6 +62,41 @@
         </service>
         <!-- "Rest is over" at the rest's end time, with the app in the background (tracker G48) -->
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+        <!-- Phone home-screen widgets (D-125, board ClientWidgets): Today, Water, Workout, Food, and the Log water popup
+             that opens over the home screen without the app. -->
+        <receiver android:name=".widgets.TodayWidget" android:exported="false" android:label="Today">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/twv_widget_today_info" />
+        </receiver>
+        <receiver android:name=".widgets.WaterWidget" android:exported="false" android:label="Water">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/twv_widget_water_info" />
+        </receiver>
+        <receiver android:name=".widgets.WorkoutWidget" android:exported="false" android:label="Workout">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/twv_widget_workout_info" />
+        </receiver>
+        <receiver android:name=".widgets.FoodWidget" android:exported="false" android:label="Food">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/twv_widget_food_info" />
+        </receiver>
+        <activity
+            android:name=".widgets.WaterPopupActivity"
+            android:exported="false"
+            android:theme="@style/TwvWaterPopup"
+            android:taskAffinity="com.trainwithvimal.app.water"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

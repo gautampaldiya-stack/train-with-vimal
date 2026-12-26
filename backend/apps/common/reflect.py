@@ -78,6 +78,14 @@ def _flush():
         _send(p["clients"], actor)
     except Exception:  # best effort: the next load shows it anyway
         log.exception("reflect flush failed")
+    if p["meal_plans"]:
+        # My package: the plan after the coach's change, for this week's "what changed" (Probid 19 Dec)
+        try:
+            from apps.packages.detail import record_meal_weeks
+
+            record_meal_weeks(set(p["meal_plans"]))
+        except Exception:
+            log.exception("reflect: meal plan week")
 
 
 def _resolve(p):

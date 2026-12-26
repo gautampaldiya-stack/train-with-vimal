@@ -235,6 +235,7 @@ Future<T?> showAppModal<T>(
   List<Widget> Function(BuildContext)? actions,
   Widget? lead,
   bool center = false,
+  bool footerStretch = false,
 }) {
   if (!OpenGuard.pass()) return Future.value(null);
   // [center]: on the phone too it pops up in the middle of the screen, not as a bottom sheet (Probid 19 Nov: "kabhi
@@ -242,7 +243,7 @@ Future<T?> showAppModal<T>(
   final phoneCenter = center && context.isPhone;
   if (context.isPhone && !center) {
     OpenGuard.same();
-    return showAppSheet<T>(context, title: title, sub: body, builder: content ?? (_) => const SizedBox.shrink(), footer: actions);
+    return showAppSheet<T>(context, title: title, sub: body, builder: content ?? (_) => const SizedBox.shrink(), footer: actions, footerStretch: footerStretch);
   }
   return showGeneralDialog<T>(
     context: context,
@@ -279,7 +280,12 @@ Future<T?> showAppModal<T>(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
                 child: phoneCenter
                     ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: actions(ctx))
-                    : Row(spacing: 8, children: [if (lead != null) Expanded(child: lead) else const Spacer(), ...actions(ctx)]),
+                    : Row(spacing: 8, children: [
+                        if (lead != null) Expanded(child: lead) else const Spacer(),
+                        // a phone-style row of actions (the window was made narrow while it was open) takes the
+                        // free width, instead of an Expanded in an unbounded Row (debug assertion, 23 Dec)
+                        for (final a in actions(ctx)) a is Row ? Expanded(flex: 3, child: a) : a,
+                      ]),
               ),
           ]),
         ),

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Train · Remaining workouts</title>
+<link rel="stylesheet" href="twv.css">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+/* Remaining workouts (D-114) + "Start as today" day dropdown (D-132, Probid 26 Dec 2026) */
+body{margin:0;background:#F4F4F1}
+.rw{font-family:'Plus Jakarta Sans',system-ui,sans-serif;width:390px;min-height:844px;background:var(--bg,#FAFAF8);position:relative;padding:12px 16px 24px;box-sizing:border-box}
+.rw-top{display:flex;align-items:center;gap:10px;margin:6px 0 16px}
+.rw-top h1{font-size:22px;margin:0;font-weight:700}
+.rw-top span{display:block;color:var(--muted);font-size:13px;font-weight:500}
+.rw-card{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;position:relative}
+.rw-ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--amber-bg,#FFF4E0);color:var(--amber-text,#8A5A00)}
+.rw-ic.blue{background:var(--tn-blue-bg,#EAF1FF);color:var(--accent)}
+.rw-g{flex:1;min-width:0}
+.rw-g em{font-style:normal;display:block;font-size:11px;font-weight:800;letter-spacing:.5px;color:var(--amber-text,#8A5A00)}
+.rw-g em.m{color:var(--muted)}
+.rw-g b{display:block;font-size:16px;font-weight:700}
+.rw-g small{display:block;font-size:12.5px;color:var(--muted);font-weight:500}
+.ca-btn.sm{height:34px;padding:0 12px;font-size:13px}
+.rw .menu{position:absolute;right:14px;top:58px;width:260px;z-index:5}
+.mi.two{height:auto;padding:7px 10px;align-items:center}
+.mi.two .t{display:flex;flex-direction:column;flex:1;min-width:0}
+.mi.two .t small{font-size:11.5px;color:var(--muted);font-weight:500}
+.note{width:390px;font:500 12.5px/1.5 'Plus Jakarta Sans',system-ui;color:var(--muted);padding:12px 16px;box-sizing:border-box}
+</style>
+</head>
+<body>
+<div class="rw">
+  <div class="rw-top"><button class="ca-btn out sm" aria-label="Back" style="width:34px;padding:0">‹</button><div><h1>Remaining workouts</h1><span>3 left this week</span></div></div>
+
+  <div class="rw-card">
+    <span class="rw-ic"><svg class="i" viewBox="0 0 24 24"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg></span>
+    <div class="rw-g"><em>TUESDAY · MISSED</em><b>Lower A</b><small>5 exercises · 15 sets</small></div>
+    <button class="ca-btn pri sm">Start as<svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+  </div>
+
+  <div class="rw-card">
+    <span class="rw-ic"><svg class="i" viewBox="0 0 24 24"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg></span>
+    <div class="rw-g"><em>WEDNESDAY · MISSED</em><b>Upper B</b><small>6 exercises · 18 sets</small></div>
+    <button class="ca-btn pri sm">Start as<svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+    <!-- the dropdown under Start as today -->
+    <div class="menu">
+      <div class="mi two"><svg class="i" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg><span class="t">Start now, as today<small>Log it live, on Sat 26 Dec</small></span></div>
+      <div class="mi two"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span class="t">Log for Wednesday<small>Done on Wednesday, not logged</small></span></div>
+      <div class="msep"></div>
+      <div class="mhead">Done on another day</div>
+      <div class="mi two"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span class="t">Log on Thursday<small>Counts for Wednesday</small></span><span class="end">24 Dec</span></div>
+      <div class="mi two"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span class="t">Log on Friday<small>Counts for Wednesday</small></span><span class="end">25 Dec</span></div>
+    </div>
+  </div>
+
+  <div class="rw-card">
+    <span class="rw-ic blue"><svg class="i" viewBox="0 0 24 24"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg></span>
+    <div class="rw-g"><em class="m">SUNDAY</em><b>Lower B</b><small>5 exercises · 14 sets</small></div>
+    <button class="ca-btn pri sm">Start as<svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+  </div>
+</div>
+<div class="note">
+<b>Rules (Probid 26 Dec, D-132).</b> Start as ▾ (was Start as today) opens this dropdown (a small menu on phone and web, not a sheet).
+Start now = the live logger on today (disabled with a toast when today's workout is done or one is running).
+Log for &lt;its day&gt; = only for a missed day with no workout on it; opens Log workout with the plan.
+Done on another day = each day of THIS week before today with no workout on it (one workout a day); it is saved on
+that day and counts for its own day ("Wednesday's workout, done on Thursday" on the Log workout page).
+Days of last week and later days are never listed. With nothing to pick the button is disabled and a tap explains why.
+</div>
+</body>
+</html>

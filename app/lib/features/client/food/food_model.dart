@@ -361,6 +361,13 @@ class FoodDay {
   String get coach => '${j['coach'] ?? ''}'.isEmpty ? 'your coach' : '${j['coach']}';
   Map<String, dynamic>? get plan => j['plan'] as Map<String, dynamic>?;
   bool get hasPlan => plan != null;
+
+  /// No plan yet but one is assigned for later (AK 7): "Your plan starts Mon, 21 Dec".
+  ({String name, DateTime starts})? get planStarts {
+    final p = (j['plan_starts'] as Map?);
+    final d = p == null ? null : DateTime.tryParse('${p['start_date']}');
+    return d == null ? null : (name: '${p!['name']}', starts: d);
+  }
   bool get allowSwaps => plan?['allow_swaps'] == true;
 
   /// Target: kcal, protein, carbs, fat.

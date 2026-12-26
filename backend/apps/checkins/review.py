@@ -39,12 +39,20 @@ def _water(client, a, b):
     return v / 1000 if v else None
 
 
-def _steps(client, a, b):
+def week_steps(client, a, b):
+    """Steps a day over a..b: the Steps habit's days, else the daily check-ins' Steps answers (D-128)."""
+    from django.db.models import Q
+
     from apps.habits.models import HabitLog
 
-    v = (HabitLog.objects.filter(client=client, date__range=(a, b), habit__name__icontains="steps", value__gt=0)
-         .aggregate(x=Avg("value"))["x"])
-    return v
+    v = (HabitLog.objects.filter(client=client, date__range=(a, b), value__gt=0)
+         .filter(Q(habit__icon="steps") | Q(habit__name__icontains="steps")).aggregate(x=Avg("value"))["x"])
+    if v is None:
+        v = _daily_avg(client, a, b, "steps")
+    return round(v) if v is not None else None
+
+
+_steps = week_steps
 
 
 def _cmp(now, last, fmt):
@@ -71,10 +79,10 @@ def _daily_view(sub):
     """A daily check-in: that day's sleep, energy, workout and steps on top; the other answers with the previous
     daily check-in's answer beside them; water and planned meals for that day."""
     from apps.clients.metrics import active_meal_plan, active_program, meals_per_day, program_day_for
-    from apps.habits.models import HabitLog
     from apps.nutrition.models import MealDayState, WaterLog
 
     from .models import Submission
+    from .services import steps_on
 
     c, d = sub.client, sub.date
     m = sub.metrics or {}
@@ -93,8 +101,11 @@ def _daily_view(sub):
         workout = "Rest day"
     else:
         workout = "Not done" if d < timezone.localdate() else "Planned"
-    steps = HabitLog.objects.filter(client=c, date=d, habit__name__icontains="steps").values_list("value", flat=True).first()
-    psteps = HabitLog.objects.filter(client=c, date=d - timedelta(days=1), habit__name__icontains="steps").values_list("value", flat=True).first()
+    def _int(v):
+        return int(v) if v is not None else None
+
+    steps = steps_on(c, d) or _int(_n(m.get("steps")))
+    psteps = steps_on(c, d - timedelta(days=1)) or _int(_n(pm.get("steps")))
     sl, en = _n(m.get("sleep_hours")), _n(m.get("energy"))
     kpis = [
         ("Sleep", f"{one(sl)} h" if sl is not None else "—", _trend(sl, _n(pm.get("sleep_hours")))),
@@ -117,7 +128,13 @@ def _daily_view(sub):
         def show(v):
             if q.type == "scale" and isinstance(v, (int, float)):
                 return f"{one(float(v))} / {(q.settings or {}).get('to', 5)}"
-            return str(v)
+            if q.type == "measures":
+                from .models import measures_text
+
+                return measures_text(v)
+            from .services import number_text
+
+            return number_text(v)
 
         lv = last.get(key)
         trend = ""
@@ -190,6 +207,12 @@ def review_view(sub):
         if q.type == "scale" and isinstance(val, (int, float)) and q.scale_labels:
             labels = q.scale_labels
             val = labels[int(val) - 1] if 1 <= int(val) <= len(labels) else val
+        if q.type == "measures":
+            from .models import measures_text
+
+            val = measures_text(val)
+        elif isinstance(val, list):
+            val = ", ".join(str(x) for x in val)
         short = {"How was your week?": "Week", "Did you follow the meal plan?": "Meal plan"}.get(q.text, q.text)
         rows.append((short, str(val), "", ""))
     one = lambda v: f"{v:.0f}" if v is not None and abs(v - round(v)) < .05 else (f"{v:.1f}" if v is not None else "")
@@ -238,5 +261,5 @@ def line(sub, weight, rows, note):
             bits.append(first[0].lower() + first[1:] if first[:1].isupper() and not first[1:2].isupper() else first)
     n = sub.answers.exclude(photo="").exclude(photo__isnull=True).count()
     if n:
-        bits.append(f"{n} photos")
+        bits.append("1 photo" if n == 1 else f"{n} photos")
     return " · ".join(bits[:3]) or sub.form.name

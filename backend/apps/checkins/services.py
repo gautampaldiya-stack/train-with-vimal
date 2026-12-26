@@ -47,10 +47,28 @@ def is_no(v):
     return v is False or str(v).strip().lower() in ("no", "false", "0")
 
 
+def follow_matches(cond, v):
+    """True when answer `v` of the question a follow-up hangs on opens it (`settings.show_if`): Yes / No
+    ({"is"}), a rating under the cut-off ({"below": n}; "Other: …" or no answer = closed) or an option picked
+    ({"has": option}, single or multiple choice; D-128)."""
+    if "below" in cond:
+        if isinstance(v, bool) or v in (None, ""):
+            return False
+        try:
+            return float(v) < float(cond["below"])
+        except (TypeError, ValueError):
+            return False
+    if "has" in cond:
+        picked = v if isinstance(v, list) else [v]
+        return cond["has"] in [str(x).strip() for x in picked if x is not None]
+    want = is_no if cond.get("is") == "no" else is_yes
+    return want(v)
+
+
 def visible_questions(questions, raw):
-    """Ids of the questions the client is asked. A follow-up (`settings.show_if = {"uid": …, "is": "yes" | "no"}`)
-    shows only while the Yes / No question with that `settings.uid` has that answer (Yes by default; No too since
-    M76); a follow-up of a hidden one stays hidden.
+    """Ids of the questions the client is asked. A follow-up (`settings.show_if = {"uid": …, …}`) shows only
+    while the question with that `settings.uid` has the answer it waits for (`follow_matches`: Yes / No, a rating
+    under a cut-off, an option picked); a follow-up of a hidden one stays hidden.
     `raw(q)` gives the answer sent for q."""
     by_uid = {(q.settings or {}).get("uid"): q for q in questions if (q.settings or {}).get("uid")}
     memo = {}
@@ -62,12 +80,21 @@ def visible_questions(questions, raw):
         parent = by_uid.get(cond.get("uid")) if isinstance(cond, dict) else None
         ok = True
         if parent is not None and parent.id != q.id and depth < 10:
-            want = is_no if cond.get("is") == "no" else is_yes
-            ok = shows(parent, depth + 1) and want(raw(parent))
+            ok = shows(parent, depth + 1) and follow_matches(cond, raw(parent))
         memo[q.id] = ok
         return ok
 
     return {q.id for q in questions if shows(q)}
+
+
+def is_whole(q):
+    """A Number question that takes whole numbers only: the builder's "Whole number", and Steps always."""
+    return q.type == QuestionType.NUMBER and ((q.settings or {}).get("decimals") is False or q.metric == "steps")
+
+
+def number_text(v):
+    """An answer as text without a stray ".0" (8500.0 → "8500")."""
+    return str(int(v)) if isinstance(v, float) and v.is_integer() else str(v)
 
 
 def _clean_value(q, v):
@@ -93,6 +120,8 @@ def _clean_value(q, v):
             raise ValidationError({str(q.id): [f"Enter your weight in {unit or 'kg'}."]})
         if q.metric == "height" and not 100 <= m <= 250:
             raise ValidationError({str(q.id): [f"Enter your height in {unit or 'cm'}."]})
+        if q.metric == "steps" and (n != n.to_integral_value() or not 0 <= n <= 200000):
+            raise ValidationError({str(q.id): ["Enter your steps as a whole number."]})
         if q.metric in MEASURE_KEYS and not ((3 <= m <= 70) if q.metric == "body_fat" else (10 <= m <= 300)):
             raise ValidationError({str(q.id): ["Check this number."]})
         lo, hi = (q.settings or {}).get("min"), (q.settings or {}).get("max")
@@ -100,11 +129,12 @@ def _clean_value(q, v):
             raise ValidationError({str(q.id): [f"Enter a number from {lo:g} to {hi:g}." if lo is not None and hi is not None
                                                else (f"Enter {lo:g} or more." if lo is not None else f"Enter {hi:g} or less.")]})
         st = q.settings or {}
-        if st.get("decimals") is False and n != n.to_integral_value():
+        if is_whole(q) and n != n.to_integral_value():
             raise ValidationError({str(q.id): ["Enter a whole number."]})
         if st.get("digits") and len(str(abs(n)).replace(".", "").lstrip("0") or "0") > st["digits"]:
             raise ValidationError({str(q.id): [f"Up to {st['digits']} digits."]})
-        return float(n)
+        # a whole-number question keeps a whole number: steps were stored as 8500.0 and showed so (Probid 23 Dec)
+        return int(n) if is_whole(q) else float(n)
     if t == QuestionType.DATE:
         return _clean_date(q, v)
     if t == QuestionType.PHONE:
@@ -394,6 +424,8 @@ def submit(client, form, answers, files=None, *, request_obj=None, submission=No
         raise ValidationError(errs)
     if note:
         metrics["note"] = note[:200]
+    if isinstance(metrics.get("steps"), float):
+        metrics["steps"] = int(metrics["steps"])
     today = day or timezone.localdate()
     is_new = submission is None
     if is_new:
@@ -440,12 +472,15 @@ def submit(client, form, answers, files=None, *, request_obj=None, submission=No
         cp.height_cm = Decimal(str(metrics["height"]))
         cp.save(update_fields=["height_cm"])
     if "weight" in metrics:
-        WeightLog.objects.update_or_create(client=client, date=submission.date,
+        # a weekly check-in sent early (Wed for Sun) logs the weight on the day it was weighed, never a future day
+        WeightLog.objects.update_or_create(client=client, date=min(submission.date, timezone.localdate()),
                                            defaults={"weight_kg": Decimal(str(metrics["weight"])),
                                                      "source": "checkin"})
         cp = client.client_profile
         cp.current_weight_kg = Decimal(str(metrics["weight"]))
         cp.save(update_fields=["current_weight_kg"])
+    if form.type == FormType.DAILY and metrics.get("steps") is not None:
+        save_steps(client, submission.date, metrics["steps"])
     if request_obj and not request_obj.filled_at:
         request_obj.filled_at = timezone.now()
         request_obj.save(update_fields=["filled_at"])
@@ -454,6 +489,44 @@ def submit(client, form, answers, files=None, *, request_obj=None, submission=No
     if is_new:
         _after_submit(client, submission)
     return submission
+
+
+def steps_habit(client):
+    """The client's Steps habit (an active counter with the steps icon, or "steps" in its name), else None."""
+    from django.db.models import Q
+
+    from apps.habits.models import HabitAssignment
+
+    a = (HabitAssignment.objects.filter(client=client, active=True, habit__deleted_at__isnull=True,
+                                          habit__kind="counter")
+         .filter(Q(habit__icon="steps") | Q(habit__name__icontains="steps")).select_related("habit")
+         .order_by("-habit__icon").first())  # the steps icon first
+    return a
+
+
+def steps_on(client, day):
+    """That day's steps from the Steps habit (what the client logged in Habits), else None."""
+    from django.db.models import Q
+
+    from apps.habits.models import HabitLog
+
+    return (HabitLog.objects.filter(client=client, date=day).filter(Q(habit__icon="steps") | Q(habit__name__icontains="steps"))
+            .order_by("-habit__icon").values_list("value", flat=True).first())
+
+
+def save_steps(client, day, steps):
+    """A daily check-in's Steps answer goes to the Steps habit too, so Habits, Today and the check-in show one
+    number (Probid 23 Dec, D-128). No Steps habit = the answer stays only in the check-in."""
+    from apps.habits.models import HabitLog
+
+    a = steps_habit(client)
+    if a is None:
+        return
+    h = a.eff
+    log, _ = HabitLog.objects.get_or_create(habit=a.habit, client=client, date=day)
+    log.value = int(steps)
+    log.done = bool(h.target) and log.value >= h.target
+    log.save()
 
 
 def _after_submit(client, sub):
@@ -492,10 +565,14 @@ def _after_submit(client, sub):
 
             from .serializers import summary_line
 
+            from apps.common import units
+
             p = StaffNotificationPreference.objects.filter(user=trainer).first()
             if p is None or p.new_checkin:
+                with units.viewing(trainer):  # the coach reads kg / cm, not the client's lb (PC test 23 Dec)
+                    line = summary_line(sub)
                 notify(trainer, "checkin_submitted", f"{client.full_name} sent their daily check-in",
-                       summary_line(sub), actor=client, channels=[Channel.IN_APP],
+                       line, actor=client, channels=[Channel.IN_APP],
                        data={"route": f"/checkins/{sub.id}", "submission": str(sub.id)})
         else:
             from apps.notifications.staff import team_alert

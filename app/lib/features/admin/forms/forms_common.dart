@@ -16,9 +16,9 @@ import '../../../core/widgets/select.dart';
 import '../../../core/widgets/tabs.dart';
 import '../../../core/widgets/tooltip.dart';
 import '../../trainer/client_profile/cp_content_drawers.dart' show DrSwitch, drField;
-import '../../client/checkins/checkins_model.dart' show CkQ, shownQs, compareLine;
+import '../../client/checkins/checkins_model.dart' show CkQ, shownQs, compareLine, kidsIn, topQs;
 import '../../client/checkins/checkins_answers.dart';
-import '../../client/checkins/checkins_parts.dart' show CkChoice, CkDate, CkPhone, CkScaleAnswer, DashedBox;
+import '../../client/checkins/checkins_parts.dart' show CkChoice, CkDate, CkFollowUp, CkPhone, CkScaleAnswer, DashedBox;
 import 'options_editor.dart';
 import '../../../core/data/country_codes.dart';
 import '../../../core/widgets/country_picker.dart';
@@ -66,6 +66,11 @@ const qTypes = [
   ('phone', 'Phone number'),
 ];
 const choiceTypes = {'single', 'multiple', 'dropdown'};
+
+/// The answer types a form of [kind] can ask: a daily check-in never asks photos or body measurements, they
+/// belong to the weekly one (Probid 22 Dec; the server says the same).
+List<(String, String)> qTypesFor(String? kind) =>
+    kind == 'daily' ? [for (final t in qTypes) if (t.$1 != 'photo' && t.$1 != 'measures') t] : qTypes;
 
 String qTypeLabel(String t) => qTypes.firstWhere((x) => x.$1 == t, orElse: () => qTypes.first).$2;
 
@@ -150,7 +155,12 @@ class FmQ {
   bool get keyed => profileKey.isNotEmpty;
   bool get choice => choiceTypes.contains(type);
 
-  FmQ copy({bool asNew = false}) => FmQ({...toJson(), if (asNew) 'id': null, if (asNew) 'profile_key': ''});
+  /// A duplicate (asNew) is a new question: no id, no profile field and no `uid`, so it holds no follow-ups.
+  FmQ copy({bool asNew = false}) {
+    final c = FmQ({...toJson(), if (asNew) 'id': null, if (asNew) 'profile_key': ''});
+    if (asNew) c.settings.remove('uid');
+    return c;
+  }
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -382,7 +392,7 @@ class _PreviewState extends State<_Preview> {
     return Padding(
       padding: const EdgeInsets.only(top: 14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
-        for (final q in shown) _q(q),
+        for (final (i, q) in topQs(shown).indexed) _q(q, n: i + 1, kids: kidsIn(shown, q)),
         if (widget.qs.isEmpty)
           Container(
             padding: const EdgeInsets.all(18),
@@ -437,7 +447,8 @@ class _PreviewState extends State<_Preview> {
     ];
   }
 
-  Widget _q(CkQ q) {
+  /// A question card, its shown follow-ups inside it under the answer (D-128); [n] = its number.
+  Widget _q(CkQ q, {int n = 0, List<CkQ>? kids}) {
     final v = ans[q.id];
     final answer = <Widget>[
       if (q.type == 'scale') CkScaleAnswer(q: q, value: v, onChanged: (n) => _set(q, n), lg: true),
@@ -454,7 +465,7 @@ class _PreviewState extends State<_Preview> {
       if (q.type == 'measures') CkMeasuresAnswer(q: q, value: v, onChanged: (m) => _set(q, m)),
       if (q.type == 'photo') ..._photoSlots(q),
     ];
-    final n = cks.indexOf(q) + 1;
+    if (kids == null) return CkFollowUp(key: ValueKey(q.id), q: q, children: answer);
     // the client's question card (checkins_form): number and text, Optional tag, help line, then the answer
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
@@ -473,6 +484,7 @@ class _PreviewState extends State<_Preview> {
           if (q.help.isNotEmpty) Text(q.help, style: AppText.s(12.5, W.w4, color: AppColors.muted)),
         ]),
         ...answer,
+        for (final k in kids) _q(k),
       ]),
     );
   }
@@ -491,6 +503,8 @@ List<(String, String)> questionTags(String type) => switch (type) {
           ('waist', 'Waist (cm)'), ('hips', 'Hips (cm)'), ('chest', 'Chest (cm)'), ('abdomen', 'Abdomen (cm)'), ('neck', 'Neck (cm)'),
           ('bicep_l', 'Left bicep (cm)'), ('bicep_r', 'Right bicep (cm)'), ('thigh_l', 'Left thigh (cm)'), ('thigh_r', 'Right thigh (cm)'),
           ('calf_l', 'Left calf (cm)'), ('calf_r', 'Right calf (cm)'), ('sleep_hours', 'Sleep (hours)'),
+          // filled from the Steps habit and saved there too (D-128)
+          ('steps', 'Steps'),
         ],
       'scale' => const [('energy', 'Energy'), ('mood', 'Mood'), ('hunger', 'Hunger'), ('soreness', 'Soreness'), ('sleep_hours', 'Sleep')],
       _ => const [],
@@ -527,51 +541,79 @@ List<String> numberUnits(FmQ q) {
   return const [];
 }
 
-/// "Shows if question 3 is Yes" on a follow-up's card; [all] = the form's questions.
-String followLine(FmQ q, List<FmQ> all) {
-  final uid = (q.settings['show_if'] as Map?)?['uid'];
-  if (uid == null) return '';
-  final i = all.indexWhere((x) => x.settings['uid'] == uid);
-  final no = (q.settings['show_if'] as Map?)?['is'] == 'no';
-  return i < 0 ? '' : 'If ${i + 1} is ${no ? 'No' : 'Yes'}';
+/// Questions others can hang follow-ups on: Yes / No (on Yes or No), a rating (below a cut-off) and single /
+/// multiple choice (an option picked; D-128).
+const followParents = {'yes_no', 'scale', 'single', 'multiple'};
+
+/// When a follow-up shows, in words: "is Yes", "is below 8", "has Meditation" ([cond] = its `show_if`).
+String followWhen(Map cond) {
+  if (cond['below'] != null) return 'is below ${cond['below']}';
+  if (cond['has'] != null) return 'has ${cond['has']}';
+  return 'is ${cond['is'] == 'no' ? 'No' : 'Yes'}';
 }
+
+/// When a follow-up shows, in plain words on its card (Probid 23 Dec): "Shows when question 3 is Yes",
+/// "Shows when question 7 is below 8", "Shows when Meditation is picked in question 9"; [all] = the form's questions.
+String followLine(FmQ q, List<FmQ> all) {
+  final c = q.settings['show_if'] as Map?;
+  if (c?['uid'] == null) return '';
+  final i = all.indexWhere((x) => x.settings['uid'] == c!['uid'] && followParents.contains(x.type));
+  if (i < 0) return '';
+  if (c!['has'] != null) return 'Shows when ${c['has']} is picked in question ${i + 1}';
+  return 'Shows when question ${i + 1} ${followWhen(c)}';
+}
+
+/// "Why is it below 80%?": the reason question a rating starts with, from its cut-off and top number.
+String reasonText(int below, int to) => 'Why is it below ${(below * 100 / to).round()}%?';
 
 /// Measurements a "Body measurements" question can ask: body sizes only. Body fat is worked out, never asked
 /// (Probid 30 Nov), and muscle mass comes from a scale reading.
 List<(String, String)> get askedMeasures => [for (final m in measureKeys) if (m.$1 != 'body_fat' && m.$1 != 'muscle_mass') m];
 
-/// The follow-ups of a Yes / No question: the questions that show only on its Yes or No.
+/// The follow-ups of a question: the ones that show only on its Yes / No, a low rating or a picked option.
 List<FmQ> kidsOf(List<FmQ> all, FmQ parent) {
   final uid = parent.settings['uid'];
   if (uid == null) return const [];
   return [for (final x in all) if ((x.settings['show_if'] as Map?)?['uid'] == uid) x];
 }
 
-/// Puts every follow-up right under its Yes / No question (Yes ones first), keeping the rest in order; a follow-up
-/// whose question is gone becomes a normal question.
+/// Puts every follow-up right under its question (Yes ones before No ones, a choice's in option order), keeping
+/// the rest in order; a follow-up whose question is gone becomes a normal question.
 List<FmQ> groupFollowUps(List<FmQ> qs) {
-  final parents = {for (final q in qs) if (q.type == 'yes_no' && q.settings['uid'] != null) '${q.settings['uid']}'};
+  final parents = {for (final q in qs) if (followParents.contains(q.type) && q.settings['uid'] != null) '${q.settings['uid']}'};
   bool isKid(FmQ q) => parents.contains('${(q.settings['show_if'] as Map?)?['uid']}');
   final out = <FmQ>[];
   for (final q in qs) {
     if (isKid(q)) continue;
-    if (q.settings['show_if'] != null) q.settings.remove('show_if'); // its Yes / No question was deleted
+    if (q.settings['show_if'] != null) q.settings.remove('show_if'); // its question was deleted
     out.add(q);
-    if (q.type == 'yes_no') {
+    if (followParents.contains(q.type)) {
       final kids = kidsOf(qs, q);
-      out
-        ..addAll(kids.where((k) => (k.settings['show_if'] as Map)['is'] != 'no'))
-        ..addAll(kids.where((k) => (k.settings['show_if'] as Map)['is'] == 'no'));
+      int rank(FmQ k) {
+        final c = k.settings['show_if'] as Map;
+        if (c['has'] != null) return q.options.indexOf('${c['has']}');
+        return c['is'] == 'no' ? 1 : 0;
+      }
+
+      final ks = [...kids.indexed]..sort((a, b) => rank(a.$2) != rank(b.$2) ? rank(a.$2).compareTo(rank(b.$2)) : a.$1.compareTo(b.$1));
+      out.addAll(ks.map((e) => e.$2));
     }
   }
   return out;
 }
 
+/// A follow-up on Yes or No (not a rating's reason or an option's detail).
+bool _isYesNoKid(FmQ k) {
+  final c = k.settings['show_if'] as Map?;
+  return c != null && c['below'] == null && c['has'] == null;
+}
+
 String _newUid() => 'q${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}';
 
-/// The question editor (Probid 30 Nov redesign): compact settings per type in grey panels; a Yes / No question
-/// holds its own follow-ups ("If Yes, ask" / "If No, ask"), returned in [FmQ.kids]; [followOf] = this is one of
-/// those follow-ups ("yes" / "no"), so it cannot be a Yes / No itself.
+/// The question editor (Probid 30 Nov redesign): compact settings per type in grey panels. A question holds its
+/// own follow-ups, returned in [FmQ.kids]: a Yes / No "If Yes, ask" / "If No, ask", a rating "Ask why when the
+/// rating is low" (below a cut-off) and a single / multiple choice a question per option (D-128). [followOf] = this
+/// is one of those follow-ups, in words ("the answer is Yes"), so it holds none of its own and is never a Yes / No.
 Future<FmQ?> showQuestionEditor(BuildContext context,
     {required FmQ q,
     required bool isNew,
@@ -582,6 +624,7 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
     List<(int, FmQ)> numbers = const [],
     List<FmQ> kids = const [],
     String? followOf,
+    String? kind,
     Map? answered}) {
   final w = q.copy();
   final text = TextEditingController(text: w.text);
@@ -614,14 +657,21 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
   final help = TextEditingController(text: w.help);
   final tips = TextEditingController(text: w.suggestions.join('\n'));
   // the follow-ups this Yes / No question holds, edited here and saved with it
-  final yes = [for (final k in kids) if ((k.settings['show_if'] as Map?)?['is'] != 'no') k];
-  final no = [for (final k in kids) if ((k.settings['show_if'] as Map?)?['is'] == 'no') k];
+  final yes = [for (final k in kids) if ((k.settings['show_if'] as Map?)?['is'] != 'no' && _isYesNoKid(k)) k];
+  final no = [for (final k in kids) if ((k.settings['show_if'] as Map?)?['is'] == 'no' && _isYesNoKid(k)) k];
+  // a rating's reason: asked while the answer is below the cut-off
+  final low = [for (final k in kids) if ((k.settings['show_if'] as Map?)?['below'] != null) k];
+  int? below = low.isEmpty ? null : ((low.first.settings['show_if'] as Map)['below'] as num).toInt();
+  // a choice's detail questions, per option (the option's value when the editor opened)
+  final optKids = <OptDraft, List<FmQ>>{
+    for (final r in optRows) r: [for (final k in kids) if ((k.settings['show_if'] as Map?)?['has'] == r.orig && r.orig.isNotEmpty) k],
+  };
   String? textErr, optErr, typeErr;
   void Function() saveNow = () {};
   return showAppModal<FmQ>(
     context,
     title: followOf != null ? (isNew ? 'New follow-up' : 'Edit follow-up') : (isNew ? 'New question' : 'Edit question'),
-    body: followOf != null ? 'Shown only when the answer is ${followOf == 'no' ? 'No' : 'Yes'}' : (isNew ? 'Placed at the end of the form' : 'Question ${index + 1} of $total'),
+    body: followOf != null ? 'Shown only when $followOf' : (isNew ? 'Placed at the end of the form' : 'Question ${index + 1} of $total'),
     icon: AppIcons.clipboard,
     width: 680,
     actions: (ctx) {
@@ -678,7 +728,7 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
                   'quick': w.settings['quick'] == true,
                   'quick_step': num(qStep),
                   if (units.length > 1 && w.settings['unit'] == units[1]) 'unit': units[1],
-                  'decimals': w.settings['decimals'] != false,
+                  'decimals': w.metric != 'steps' && w.settings['decimals'] != false,
                   if (w.settings['input'] == 'field' && whole(digits) != null) 'digits': whole(digits),
                   if (w.settings['compare'] != null) 'compare': w.settings['compare'],
                 },
@@ -704,7 +754,7 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
               'measures' => {'required': [for (final k in (w.settings['required'] as List?) ?? const []) if (w.options.contains(k)) k]},
               _ => <String, dynamic>{},
             },
-            if ((w.type == 'yes_no' || w.type == 'number') && w.settings['uid'] != null) 'uid': w.settings['uid'],
+            if ((followParents.contains(w.type) || w.type == 'number') && w.settings['uid'] != null) 'uid': w.settings['uid'],
             if (w.settings['show_if'] != null) 'show_if': w.settings['show_if'],
           };
           if (!w.choice && w.type != 'scale') w.other = false;
@@ -712,50 +762,127 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
               ? [for (final l in tips.text.split('\n')) if (l.trim().isNotEmpty) l.trim()].take(8).toList()
               : [];
           if (w.type != 'photo') w.allowSkip = true;
-          if (w.type == 'yes_no' && (yes.isNotEmpty || no.isNotEmpty)) {
+          // its follow-ups as they now are, each with the answer that opens it
+          final out = <(FmQ, Map<String, dynamic>)>[
+            if (w.type == 'yes_no') ...[for (final k in yes) (k, {'is': 'yes'}), for (final k in no) (k, {'is': 'no'})],
+            if (w.type == 'scale' && below != null) for (final k in low) (k, {'below': below}),
+            if (w.type == 'single' || w.type == 'multiple')
+              for (final (i, r) in kept.indexed)
+                for (final k in optKids[r] ?? const <FmQ>[]) (k, {'has': list[i]}),
+          ];
+          if (followOf == null && out.isNotEmpty) {
             w.settings['uid'] ??= _newUid();
             final uid = w.settings['uid'];
-            w.kids = [
-              for (final k in yes) k..settings['show_if'] = {'uid': uid, 'is': 'yes'},
-              for (final k in no) k..settings['show_if'] = {'uid': uid, 'is': 'no'},
-            ];
+            w.kids = [for (final (k, c) in out) k..settings['show_if'] = {'uid': uid, ...c}];
           } else {
-            w.kids = w.type == 'yes_no' ? [] : (kids.isEmpty ? null : []); // a Yes / No turned into another type drops its follow-ups
+            // a question turned into a type without follow-ups (or with none left) drops them
+            w.kids = followParents.contains(w.type) || kids.isNotEmpty ? [] : null;
           }
           Navigator.of(ctx).pop(w);
         }
 
         saveNow = save;
 
-        // Follow-ups of a Yes / No: a short list per answer, each opens its own editor.
-        Widget branch(String ans, List<FmQ> list) => _Panel(
-              title: ans == 'yes' ? 'If Yes, ask' : 'If No, ask',
-              children: [
-                for (final (i, k) in list.indexed)
-                  _KidRow(
-                    k,
-                    onEdit: () async {
-                      final got = await showQuestionEditor(ctx, q: k, isNew: false, followOf: ans, index: i, total: list.length, used: used);
-                      if (got != null) set(() => list[i] = got);
-                    },
-                    onRemove: () => set(() => list.removeAt(i)),
-                  ),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: AppButton('Add question', icon: AppIcons.plus, size: BtnSize.sm, onPressed: () async {
-                    final got = await showQuestionEditor(ctx, q: FmQ.blank('short'), isNew: true, followOf: ans, used: used);
-                    if (got != null) set(() => list.add(got));
-                  }),
+        // A follow-up row: opens its own editor; [when] says when it shows ("the answer is Yes").
+        List<Widget> kidRows(String when, List<FmQ> list) => [
+              for (final (i, k) in list.indexed)
+                _KidRow(
+                  k,
+                  onEdit: () async {
+                    final got = await showQuestionEditor(ctx, q: k, isNew: false, followOf: when, kind: kind, index: i, total: list.length, used: used);
+                    if (got != null) set(() => list[i] = got);
+                  },
+                  onRemove: () => set(() => list.removeAt(i)),
                 ),
-              ],
-            );
+            ];
+        Future<void> addKid(String when, List<FmQ> list, FmQ blank) async {
+          final got = await showQuestionEditor(ctx, q: blank, isNew: true, followOf: when, kind: kind, used: used);
+          if (got != null) set(() => list.add(got));
+        }
+
+        Widget addBtn(VoidCallback onTap, {String label = 'Add question'}) =>
+            Align(alignment: Alignment.centerLeft, child: AppButton(label, icon: AppIcons.plus, size: BtnSize.sm, onPressed: onTap));
+
+        // Follow-ups of a Yes / No: a short list per answer.
+        Widget branch(String ans, List<FmQ> list) {
+          final when = 'the answer is ${ans == 'yes' ? 'Yes' : 'No'}';
+          return _Panel(title: ans == 'yes' ? 'If Yes, ask' : 'If No, ask', children: [
+            ...kidRows(when, list),
+            addBtn(() => addKid(when, list, FmQ.blank('short'))),
+          ]);
+        }
+
+        // A rating's reason (D-128): cut-off + the question(s) asked below it; the reason starts required.
+        int from() => (w.settings['from'] ?? 1) as int;
+        int to() => (w.settings['to'] ?? 5) as int;
+        void setBelow(int? n, {int? oldTo}) {
+          final was = below;
+          below = n;
+          if (n == null || was == null) return;
+          for (final k in low) {
+            if (k.text == reasonText(was, oldTo ?? to())) k.text = reasonText(n, to()); // the words follow the cut-off
+          }
+        }
+
+        Widget reasonPanel() {
+          final when = 'the rating is below $below';
+          return _Panel(children: [
+            DrSwitch(
+              title: 'Ask why when the rating is low',
+              sub: 'A question opens right under the rating. The client fills it before sending.',
+              value: below != null,
+              onChanged: (v) => set(() {
+                if (!v) return setBelow(null);
+                below = (to() * .8).round().clamp(from() + 1, to());
+                if (low.isEmpty) low.add(FmQ.blank('short')..text = reasonText(below!, to()));
+              }),
+            ),
+            if (below != null) ...[
+              Wrap(spacing: 10, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                Text('Ask when the answer is below', style: AppText.s(13, W.w6)),
+                SizedBox(
+                  width: 96,
+                  child: AppSelect('$below', entries: [
+                    for (var n = from() + 1; n <= to(); n++) MenuEntry('$n', selected: n == below, onTap: () => set(() => setBelow(n))),
+                  ]),
+                ),
+              ]),
+              ...kidRows(when, low),
+              addBtn(() => addKid(when, low, FmQ.blank('short'))),
+            ],
+          ]);
+        }
+
+        // A choice's detail questions (D-128): one list per option, e.g. Meditation → How many minutes?
+        String optName(OptDraft r) => r.title.text.trim();
+        Widget detailPanel() {
+          final named = [for (final r in optRows) if (optName(r).isNotEmpty && !r.none) r];
+          final withKids = [for (final r in optRows) if ((optKids[r] ?? const []).isNotEmpty) r];
+          return _Panel(title: 'Ask more when an option is picked', children: [
+            for (final r in withKids)
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
+                Text('If ${optName(r).isEmpty ? 'this option' : optName(r)} is picked', style: AppText.s(12, W.w7, color: AppColors.muted)),
+                ...kidRows('${optName(r)} is picked', optKids[r]!),
+              ]),
+            if (withKids.isEmpty)
+              Text('E.g. Meditation → How many minutes? The question opens under the option once the client picks it.', style: AppText.descSm),
+            if (named.isNotEmpty)
+              Builder(
+                builder: (b) => addBtn(() => showAppMenu(b, width: 240, sheetOnPhone: false, alignRight: false, [
+                      MenuEntry.header('Ask when this is picked'),
+                      for (final r in named)
+                        MenuEntry(optName(r), onTap: () => addKid('${optName(r)} is picked', optKids.putIfAbsent(r, () => []), FmQ.blank('short')..required = false)),
+                    ])),
+              ),
+          ]);
+        }
 
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [
           _req('Question', AppTextField(controller: text, placeholder: 'Enter the question', error: textErr, autofocus: isNew)),
           drField(
             'Answer type',
             Wrap(spacing: 6, runSpacing: 6, children: [
-              for (final (k, l) in qTypes)
+              for (final (k, l) in qTypesFor(kind))
                 if ((!locked || k == w.type) && !(followOf != null && k == 'yes_no'))
                   _TypeChip(k, l, on: w.type == k, onTap: locked ? null : () => set(() {
                         w.type = k;
@@ -784,12 +911,19 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
                   Text('Optional. Pick at least 2 = the client must tick 2 or more. Pick up to 3 = no more than 3. Empty = any number.',
                       style: AppText.descSm),
               ]),
+            if (followOf == null && (w.type == 'single' || w.type == 'multiple')) detailPanel(),
           ],
           // ── number
           if (w.type == 'number')
             _Panel(children: [
               Wrap(spacing: 16, runSpacing: 12, crossAxisAlignment: WrapCrossAlignment.end, children: [
-                _seg('Input', [('stepper', 'Stepper − / +'), ('field', 'Type it')], w.settings['input'] == 'field' ? 'field' : 'stepper', (v) => set(() => w.settings['input'] = v)),
+                // Steps: typed only, no − / + (Probid 23 Dec)
+                if (w.metric != 'steps')
+                  _seg('Input', [('stepper', 'Stepper − / +'), ('field', 'Type it')], w.settings['input'] == 'field' ? 'field' : 'stepper', (v) => set(() => w.settings['input'] = v)),
+                // whole number or decimal, set per question (Probid 23 Dec); Steps are always whole
+                if (w.metric != 'steps')
+                  _seg('Numbers', const [('whole', 'Whole number'), ('decimal', 'Decimal allowed')], w.settings['decimals'] == false ? 'whole' : 'decimal',
+                      (v) => set(() => w.settings['decimals'] = v == 'decimal')),
                 if (numberUnits(w).length > 1)
                   _seg('Unit', [for (final u in numberUnits(w)) (u, u)], w.settings['unit'] == numberUnits(w)[1] ? numberUnits(w)[1] : numberUnits(w)[0],
                       (v) => set(() => v == numberUnits(w)[0] ? w.settings.remove('unit') : w.settings['unit'] = v)),
@@ -797,10 +931,9 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
               Row(spacing: 8, children: [
                 Expanded(child: drField('Min', AppTextField(controller: nMin, placeholder: 'None', keyboard: const TextInputType.numberWithOptions(decimal: true, signed: true)))),
                 Expanded(child: drField('Max', AppTextField(controller: nMax, placeholder: 'None', keyboard: const TextInputType.numberWithOptions(decimal: true, signed: true)))),
-                Expanded(child: drField('Step', AppTextField(controller: nStep, placeholder: '0.1', keyboard: const TextInputType.numberWithOptions(decimal: true)))),
+                Expanded(child: drField('Step', AppTextField(controller: nStep, placeholder: w.settings['decimals'] == false || w.metric == 'steps' ? '1' : '0.1', keyboard: const TextInputType.numberWithOptions(decimal: true)))),
                 if (w.settings['input'] == 'field') Expanded(child: drField('Max digits', AppTextField(controller: digits, placeholder: 'Any', keyboard: TextInputType.number))),
               ]),
-              DrSwitch(title: 'Decimals', sub: 'Off = whole numbers only, e.g. days or steps', value: w.settings['decimals'] != false, onChanged: (v) => set(() => w.settings['decimals'] = v)),
               DrSwitch(title: 'Quick pick', sub: 'Chips around the client\'s last answer, e.g. 72.0 · 72.2 · 72.4', value: w.settings['quick'] == true, onChanged: (v) => set(() => w.settings['quick'] = v)),
               if (w.settings['quick'] == true)
                 drField('Quick pick step', AppTextField(controller: qStep, placeholder: 'Same as Step', keyboard: const TextInputType.numberWithOptions(decimal: true))),
@@ -835,8 +968,10 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
             _Panel(children: [
               _seg('Scale', const [('1-5', '1 – 5'), ('1-10', '1 – 10'), ('0-10', '0 – 10')], '${w.settings['from'] ?? 1}-${w.settings['to'] ?? 5}', (v) => set(() {
                     final p = v.split('-');
+                    final oldTo = to();
                     w.settings['from'] = int.parse(p[0]);
                     w.settings['to'] = int.parse(p[1]);
+                    if (below != null) setBelow((below! * to() / oldTo).round().clamp(from() + 1, to()), oldTo: oldTo);
                   })),
               if ((w.settings['to'] ?? 5) == 5)
                 drField(
@@ -852,6 +987,7 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
                 ]),
               DrSwitch(title: 'Add an "Other" option', sub: 'None of the numbers fits: the client writes their own answer', value: w.other, onChanged: (v) => set(() => w.other = v)),
             ]),
+            if (followOf == null) reasonPanel(),
           ],
           if (questionTags(w.type).isNotEmpty && !(w.type == 'scale' && (w.settings['to'] ?? 5) != 5))
             drField(
@@ -859,14 +995,18 @@ Future<FmQ?> showQuestionEditor(BuildContext context,
               Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
                 AppSelect(tagLabel(w.metric), entries: [
                   for (final (k, l) in [('', 'None'), ...questionTags(w.type)])
-                    if (k.isEmpty || !used.contains(k)) MenuEntry(l, selected: w.metric == k, onTap: () => set(() => w.metric = k)),
+                    if (k.isEmpty || !used.contains(k))
+                      MenuEntry(l, selected: w.metric == k, onTap: () => set(() {
+                            w.metric = k;
+                            if (k == 'steps') w.settings..['input'] = 'field'..['decimals'] = false; // steps are typed, whole
+                          })),
                 ]),
-                Text(w.type == 'scale' ? 'Leave None for your own scale. A tag saves the answer as Energy, Mood… for Progress and Home.' : 'The answer is saved there too: Weight → weigh-ins, Height → profile, body sizes → measurements.',
+                Text(w.type == 'scale' ? 'Leave None for your own scale. A tag saves the answer as Energy, Mood… for Progress and Home.' : (w.metric == 'steps' ? 'Whole steps, filled from the client\'s Steps habit and saved there too. Weekly: the week\'s steps a day.' : 'The answer is saved there too: Weight → weigh-ins, Height → profile, body sizes → measurements.'),
                     style: AppText.s(12, W.w5, color: AppColors.muted)),
               ]),
             ),
           // ── yes / no: its follow-ups live inside it
-          if (w.type == 'yes_no') ...[
+          if (w.type == 'yes_no' && followOf == null) ...[
             branch('yes', yes),
             branch('no', no),
           ],

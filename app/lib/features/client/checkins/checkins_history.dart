@@ -168,7 +168,7 @@ class _CheckinHistoryScreenState extends State<CheckinHistoryScreen> {
       if (!r.missed && weekly) ...[
         if (r.weight != null) HistPill(AppIcons.scale, kg(r.weight!), bg: AppColors.accentSoft, fg: AppColors.accentText),
         if (r.change != null) HistPill(AppIcons.trendUp, kgChange(r.change!), bg: AppColors.skySoft, fg: AppColors.skyMid),
-        HistPill(AppIcons.photo, r.photos > 0 ? '${r.photos} photos' : 'No photos', bg: AppColors.purpleBg, fg: AppColors.purpleText),
+        HistPill(AppIcons.photo, r.photos == 1 ? '1 photo' : r.photos > 0 ? '${r.photos} photos' : 'No photos', bg: AppColors.purpleBg, fg: AppColors.purpleText),
       ],
       if (!r.missed && !weekly) ...[
         if (m['sleep_hours'] is num) HistPill(AppIcons.moon, '${hrs(m['sleep_hours'] as num)} sleep', bg: AppColors.purpleBg, fg: AppColors.purpleText),

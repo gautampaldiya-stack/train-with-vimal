@@ -147,9 +147,29 @@ def write_questions(form, items):
         Question.objects.filter(id__in=answered).update(is_removed=True, order=999)
 
 
+# The daily check-in never asks these (the client's daily page leaves them out): photos and body measurements
+# belong to the weekly check-in (Probid 22 Dec: a daily form with them looked fine in the builder, but the
+# client never saw those questions).
+NOT_DAILY = {"photo": "Photo upload", "measures": "Body measurements"}
+
+
+def check_daily_types(form_type, items):
+    """Raise when a daily form would get a photo or body measurements question. `items`: dicts or Questions."""
+    if form_type != "daily":
+        return
+    for q in items:
+        t = q.get("type") if isinstance(q, dict) else q.type
+        if t in NOT_DAILY:
+            from rest_framework import serializers
+
+            raise serializers.ValidationError(
+                {"questions": [f"A daily check-in can't ask {NOT_DAILY[t]}. Add it to the weekly check-in instead."]})
+
+
 def save_builder(form, items):
     """The builder's autosave: a published form keeps the change as a draft; a draft form saves it."""
     items = _keep_keyed(form, items)
+    check_daily_types(form.type, items)
     if form.status == Form.Status.PUBLISHED:
         form.draft_questions = items
         form.save(update_fields=["draft_questions", "updated_at"])

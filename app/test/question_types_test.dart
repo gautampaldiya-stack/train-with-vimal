@@ -41,7 +41,13 @@ void main() {
     expect(shownQs([yn, why], (q) => q.id == 1 ? false : null).length, 2);
     final w = CkQ({'id': 3, 'text': 'Weight', 'type': 'number', 'metric': 'weight', 'settings': {'uid': 'w'}});
     final g = CkQ({'id': 4, 'text': 'Goal weight', 'type': 'number', 'settings': {'unit': 'lb', 'compare': {'uid': 'w', 'rule': 'less'}}});
-    expect(compareLine(g, [w, g], (q) => q.id == 3 ? 80 : 165.3), '11.1 lb to lose');
+    // asked in the client's own unit (kg here, D-105), so the coach's lb goal is shown and typed in kg
+    expect(compareLine(g, [w, g], (q) => q.id == 3 ? 80 : 75), '5 kg to lose');
+    // a goal number without a unit takes the unit of the weight it is compared with (22 Dec type test)
+    final g2 = CkQ({'id': 5, 'text': 'Goal weight', 'type': 'number', 'settings': {'compare': {'uid': 'w', 'rule': 'less'}}});
+    expect(compareLine(g2, [w, g2], (q) => q.id == 3 ? 70 : 62), '8 kg to lose');
+    // the coach's unit in the question text follows the client's unit (PC test 23 Dec)
+    expect(CkQ({'id': 6, 'text': 'Goal weight (lb)', 'type': 'number', 'settings': {'unit': 'lb'}}).text, 'Goal weight (kg)');
   });
 
   testWidgets('options editor: cards, add, and a warning before removing an answered option', (t) async {
