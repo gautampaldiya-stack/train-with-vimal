@@ -169,3 +169,24 @@ def test_widget_workout_lists_exercises_sets_done_and_last_time(client_user):
     assert wk["ex_list"][0]["sets_done"] == min(2, pe.sets) and wk["sets_done"] == min(2, pe.sets)
     assert all(e["sets_done"] == 0 for e in wk["ex_list"][1:])
     assert wk["last"] == {"date": (today - timedelta(days=7)).isoformat(), "minutes": 48}
+
+
+def test_widget_rest_day_shows_the_next_workout(client_user):
+    """Rest day (Probid 26 Dec): the big Workout widget shows the next planned workout and its exercises."""
+    from apps.activity.widget import _workout
+    from apps.clients.metrics import active_program, program_day_for
+
+    riya, today = User.objects.get(email="riya@example.com"), timezone.localdate()
+    pa = active_program(riya, today)
+    rest = next((today + timedelta(days=i) for i in range(14)
+                 if not ((pd := program_day_for(pa, today + timedelta(days=i))) and pd.exercises.exists())), None)
+    if rest is None:
+        return  # this demo plan has no rest day in two weeks
+    nd = next(rest + timedelta(days=i) for i in range(1, 8)
+              if (pd := program_day_for(pa, rest + timedelta(days=i))) and pd.exercises.exists())
+    w = _workout(riya, rest)
+    assert w["ex_list"] == [] and w["next"]["date"] == nd
+    npd = program_day_for(pa, nd)
+    assert [e["name"] for e in w["next"]["ex_list"]] == [pe.exercise.name for pe in npd.exercises.order_by("order")]
+    # a workout day has no "next"
+    assert _workout(riya, nd)["next"] is None

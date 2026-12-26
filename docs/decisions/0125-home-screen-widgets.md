@@ -89,6 +89,9 @@ Docs (tracker AJ 2–3, status.md, CURRENT.md, changes.md, memory) updated with 
 - Dark phone: widget ground #2C2E35 (was #17181B), lines / sub rows / icon grounds lifted to match (Android
   values-night/widget_colors.xml, iPhone `twvBg`).
 
+- 26 Dec: on a rest day the big Workout widget shows "Next: <name> · <day>" and that workout's exercises
+  (`next` in `me/widget/`), so the space is not empty.
+
 ## Open questions for Probid
 1. ~~Which widgets?~~ Probid 21 Dec: add Food too → 4 widgets.
 2. ~~Water button~~ Probid 21 Dec: Log water popup instead of +250 ml. Board OK 21 Dec.
