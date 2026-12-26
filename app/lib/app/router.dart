@@ -166,6 +166,7 @@ final Map<String, Widget Function(GoRouterState)> screens = {
         key: ValueKey(st.uri.toString()),
         start: int.tryParse(st.uri.queryParameters['start'] ?? ''),
         forDate: DateTime.tryParse(st.uri.queryParameters['for'] ?? ''),
+        part: st.uri.queryParameters['part'],
         reopen: st.uri.queryParameters['reopen'],
         review: st.uri.queryParameters['review'],
         then: st.uri.queryParameters['then'],

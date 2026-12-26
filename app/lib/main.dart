@@ -18,7 +18,12 @@ Future<void> main() async {
   await _portraitOnPhones();
   Services.push.onOpen = (route) => appRouter.go(route); // tapped push → its page
   LiveNotice.onRoute = (route) => route.startsWith('/') ? appRouter.go(route) : null; // push shown while open
-  HomeWidgets.onOpen = (route) => appRouter.go(route); // tapped home-screen widget → its page (D-125)
+  // tapped home-screen widget → its page (D-125). After the next frame: a tap that started the app came before the
+  // router's first page and was lost (the app opened on Home, phone test 25 Dec).
+  HomeWidgets.onOpen = (route) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => appRouter.go(route));
+    WidgetsBinding.instance.scheduleFrame();
+  };
   await HomeWidgets.init();
   await Services.session.restore();
   await AppTheme.instance.init(); // light / dark and the brand colour before the first frame (D-107)

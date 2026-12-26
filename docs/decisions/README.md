@@ -6,6 +6,7 @@ One file per decision. Add a new file for every new decision (next number), and 
 |---|---|---|
 | [D-131](0131-logs-live-daily-form-forms-tab.md) | Client profile Logs: daily table columns = live daily form questions (+ all answers in drawer), weekly rows by own due date (early ones show), Forms tab lists the daily check-in | 2026-12-23 |
 | [D-130](0130-checkin-day-answers-whole-numbers.md) | Daily check-in: each day keeps its own answers (no saved copy of today on yesterday), daily numbers count only when typed (no false "Answer … first"), Whole number / Decimal allowed per Number question, Steps always whole | 2026-12-23 |
+| [D-129](0129-remaining-exercises-later.md) | Remaining exercises of a finished workout: "Remaining" + Log now on the day card and in Edit workout, logged later as their own log (`part_of`); ? opens the exercise page; Start sheet from Remaining shows the day's own workout | 2026-12-23 |
 | [D-128](0128-follow-ups-rating-reason-option-detail-steps.md) | Follow-ups: reason under a rating below a cut-off, a question per picked option, inline in the card; Steps tag fills from and saves to the Steps habit | 2026-12-23 |
 | [D-127](0127-number-answer-and-type-test.md) | Number answers are typed (no − / +), daily forms can't hold photo / body measurements, fixes from the every-type test | 2026-12-22 |
 | [D-126](0126-home-yesterday-checkin.md) | Home Check-ins card shows yesterday's unsent daily check-in (open until tonight) as its own Fill now row | 2026-12-22 |

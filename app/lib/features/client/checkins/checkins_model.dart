@@ -16,27 +16,34 @@ import '../../../core/data/follow_up.dart';
 class CheckinsController extends SafeNotifier {
   CheckinsController() {
     // saved anywhere (another page, another device, the coach), or the app back in front: load again (Probid 7 Dec 2026)
-    _fresh = Fresh.on(load);
+    _fresh = Fresh.on(_soon);
     _sent = () {
       if (Services.outbox.pending.value == 0 && _dirty) {
         _dirty = false;
-        load();
+        _soon();
       }
     };
     Services.outbox.pending.addListener(_sent);
     _draftBus.addListener(_draftChanged);
     _formDraftBus.addListener(_formDraftChanged);
-    // Something sent from another page (a check-in, a workout, a meal): show it here too.
-    _results = Services.outbox.results.listen((r) {
-      if (r.error == null && data != null) load();
-    });
+    // Something sent from another page (a check-in, a workout, a meal) pings Fresh (every write that went
+    // through does), so no outbox listener of its own: that was one more reload per send.
   }
+
+  /// One send pinged the page 5-6 times (outbox answer, "saved" ping, outbox empty, server event) and each one
+  /// reloaded it: the page flickered (phone test 25 Dec). Pings now wait for a quiet moment and load once.
+  Timer? _later;
+  void _soon() {
+    _later?.cancel();
+    _later = Timer(const Duration(milliseconds: 400), load);
+  }
+
+  bool _busy = false, _again = false;
 
   late final StreamSubscription<String> _fresh;
 
   static const _cacheKey = 'me/checkins';
   late final VoidCallback _sent;
-  late final StreamSubscription _results;
   bool _dirty = false;
 
   String tab = 'weekly';
@@ -111,14 +118,14 @@ class CheckinsController extends SafeNotifier {
     _fresh.cancel();
     Services.outbox.pending.removeListener(_sent);
     _plan?.cancel();
-    _results.cancel();
+    _later?.cancel();
     _draftBus.removeListener(_draftChanged);
     _formDraftBus.removeListener(_formDraftChanged);
     super.dispose();
   }
 
   Future<void> start() async {
-    _plan ??= Services.realtime.events.where((e) => e.event == 'plan_updated').listen((_) => load());
+    _plan ??= Services.realtime.events.where((e) => e.event == 'plan_updated').listen((_) => _soon());
     final c = await Services.cache.read(_cacheKey);
     // the saved page is the open day's (today, or yesterday while unsent): never draw it for a day picked on the
     // strip, or that day's page showed the open day's answers and sent them again (Probid 23 Dec)
@@ -155,13 +162,22 @@ class CheckinsController extends SafeNotifier {
   }
 
   Future<void> load() async {
-    final t = tab;
+    if (isDisposed) return;
+    if (_busy) {
+      _again = true; // asked again while loading: once more after this one, never keep the older answer
+      return;
+    }
+    _busy = true;
+    final t = tab, day = pickedDay;
     try {
       final j = await Services.api.get<Map<String, dynamic>>('me/checkins/', query: {
         'tab': t,
-        if (pickedDay != null) 'day': DateFormat('yyyy-MM-dd').format(pickedDay!),
+        if (day != null) 'day': DateFormat('yyyy-MM-dd').format(day),
       });
-      if (t != tab) return;
+      if (t != tab || day != pickedDay) {
+        _again = true; // another tab or day was picked meanwhile: load that one, never draw this answer
+        return;
+      }
       if (t == 'weekly' && pickedDay == null) unawaited(Services.cache.write(_cacheKey, j));
       _take(j);
       await _readDraft();
@@ -171,6 +187,12 @@ class CheckinsController extends SafeNotifier {
       error = null;
     } on ApiError catch (e) {
       error = e;
+    } finally {
+      _busy = false;
+      if (_again) {
+        _again = false;
+        unawaited(load());
+      }
     }
     switchingDay = false;
     notifyListeners();

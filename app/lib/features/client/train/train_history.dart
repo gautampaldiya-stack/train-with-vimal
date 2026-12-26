@@ -297,6 +297,12 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
                   Row(spacing: 8, children: [
                     Flexible(child: Text(r.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(16.5, W.w7))),
+                    if (r.part)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                        decoration: BoxDecoration(color: AppColors.amberBg, borderRadius: BorderRadius.circular(6)),
+                        child: Text('Remaining', style: AppText.s(11, W.w7, color: AppColors.amberText)),
+                      ),
                     if (r.edited > 0)
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),

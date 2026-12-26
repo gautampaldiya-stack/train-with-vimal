@@ -229,6 +229,10 @@ class WorkoutLog(TimeStampedModel):
     # Catch-up (Vimal 9 Dec 2026): a missed day of this week done on a later day. [date] is the day it was really
     # done (shown in history), [for_date] the planned day it covers (that day counts as done, not missed).
     for_date = models.DateField(null=True, blank=True, db_index=True)
+    # The rest of a finished workout, done later (Probid 23 Dec 2026): planned exercises left undone in [part_of]
+    # are logged on the real day as their own short workout. It counts for the same planned day, never as a
+    # workout of the day it was done on (not "one a day", no strip tick there).
+    part_of = models.ForeignKey("self", null=True, blank=True, on_delete=models.CASCADE, related_name="parts")
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.IN_PROGRESS, db_index=True)
     started_at = models.DateTimeField(default=timezone.now)
     finished_at = models.DateTimeField(null=True, blank=True)

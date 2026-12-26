@@ -601,8 +601,8 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
           fg: AppColors.amberText,
           child: Text(
             _edit!.contains('checkin')
-                ? 'Check-ins is a default card. Even if you remove it, it comes back on top while a check-in is due, and hides again once you fill it.'
-                : 'Check-ins is a default card. It comes back on top while a check-in is due, and hides again once you fill it.',
+                ? 'Check-ins is a default card. Even if you remove it, it comes back on top while a check-in is due, and stays for the day once you send it.'
+                : 'Check-ins is a default card. It comes back on top while a check-in is due, and stays for the day once you send it.',
             style: AppText.s(12.5, W.w6, color: AppColors.amberText),
           ),
         ),
@@ -681,7 +681,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
         ),
       ),
       // removed in Edit home but shown because one is due: say why it is here
-      if (!d.layout.contains('checkin'))
+      if (!d.layout.contains('checkin') && d.checkinPending)
         Padding(
           padding: const EdgeInsets.only(bottom: 6),
           child: Text('Default card · shows while a check-in is due', style: AppText.s(12, W.w5, color: AppColors.muted)),

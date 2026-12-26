@@ -165,7 +165,8 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
             else ...[
               if (d.strip.isNotEmpty) _dial(d),
               _today(d),
-              if (!c.switching && !d.moved) for (final b in d.blocks) _block(d, b),
+              if (!c.switching && !d.moved && d.leftExercises.isEmpty) for (final b in d.blocks) _block(d, b),
+              if (!c.switching) ?_leftBlock(d),
             ],
           ]),
         ),
@@ -201,7 +202,10 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
                 constraints: const BoxConstraints(maxWidth: 1080),
                 child: LayoutBuilder(builder: (context, box) {
                   final two = box.maxWidth >= 680;
-                  final left = [if (!c.switching && !d.moved) for (final b in d.blocks) _block(d, b)];
+                  final left = [
+                    if (!c.switching && !d.moved && d.leftExercises.isEmpty) for (final b in d.blocks) _block(d, b),
+                    if (!c.switching) ?_leftBlock(d),
+                  ];
                   final right = [_today(d), if (!c.switching && !d.moved) ?_note(d)];
                   return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 18, children: [
                     if (d.live != null) _liveBanner(d, d.live!),
@@ -573,22 +577,12 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
     } else {
       kids.add(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         for (final e in d.exercises)
-          Semantics(
-            button: true,
-            label: 'Open ${e.name}',
-            child: Hover(
-              onTap: () => showExerciseDetails(context, exerciseId: e.exId, name: e.name),
-              builder: (_, h, _) => Container(
-                constraints: const BoxConstraints(minHeight: 44),
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                decoration: BoxDecoration(border: Border(top: BorderSide(color: line))),
-                child: Row(spacing: 10, children: [
-                  Expanded(child: Text(e.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(14, W.w6, color: on))),
-                  Text(e.target.split(' · ').first, style: AppText.s(12.5, W.w5, color: soft, tabular: true)),
-                ]),
-              ),
-            ),
-          ),
+          if (!e.left) _cardEx(d, e),
+        // planned, not logged in the finished workout (Probid 23 Dec): a label line, Log now, then those exercises
+        if (d.leftExercises.isNotEmpty) ...[
+          _leftHead(d),
+          for (final e in d.leftExercises) _cardEx(d, e, left: true),
+        ],
       ]));
       final words = <String>[
         if (!d.finished && d.isPast) (d.canCatchUp ? 'Missed. Do it today, it counts for ${DateFormat('EEEE').format(d.date)}.' : (d.todayDone ? 'Not done. You did a workout today, do this one another day.' : 'Not done.')),
@@ -632,9 +626,11 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
       // the day's buttons: same rules as the card on wider screens
       final past = editablePastDay(d.date);
       if (d.isToday) {
-        final label = live != null ? 'Continue workout' : (d.finished ? 'Edit workout' : 'Start today');
+        // another day's workout running (catch-up / remaining exercises): today's own one waits, Continue is on the banner
+        final mine = live != null && !live.other ? live : null, busy = live != null && mine == null;
+        final label = mine != null ? 'Continue workout' : (d.finished ? 'Edit workout' : 'Start today');
         // the day's main button: small, on the right (Probid 9 Dec)
-        kids.add(Align(alignment: Alignment.centerRight, child: CaButton(label, small: true, expand: false, icon: d.finished && live == null ? AppIcons.edit : AppIcons.play, onPressed: n == 0 ? null : () => _go(d))));
+        kids.add(Align(alignment: Alignment.centerRight, child: CaButton(label, small: true, expand: false, icon: d.finished && mine == null ? AppIcons.edit : AppIcons.play, onPressed: n == 0 || busy ? null : () => _go(d))));
       } else if (d.finished && (past || d.doneOn != null)) {
         kids.add(Align(alignment: Alignment.centerRight, child: CaButton('Edit workout', small: true, expand: false, icon: AppIcons.edit, onPressed: () => _edit(d))));
       } else if (d.canCatchUp && n > 0 && live == null) {
@@ -805,6 +801,94 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
     if (await showEditWorkout(context, id)) c.load();
   }
 
+  /// One exercise on the open day card (Probid 23 Dec): name, target and a ? at the end that opens its detail page
+  /// (the row itself does not). Logged in the finished workout = a green tick; logged later = "Done Wed".
+  Widget _cardEx(TrainData d, TrainEx e, {bool left = false}) {
+    final later = e.doneOn;
+    final ticked = d.finished && !left && (e.setsDone > 0 || later != null);
+    return Container(
+      constraints: const BoxConstraints(minHeight: 44),
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+      child: Row(spacing: 8, children: [
+        if (ticked) AppIcon(AppIcons.check, size: 15, color: AppColors.okText),
+        Expanded(
+          child: Text(e.name, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: AppText.s(14, W.w6, color: left ? AppColors.muted : AppColors.text)),
+        ),
+        Text(later != null ? 'Done ${DateFormat('EEE').format(later)}' : e.target.split(' · ').first,
+            style: AppText.s(12.5, later != null ? W.w6 : W.w5, color: later != null ? AppColors.okText : AppColors.muted, tabular: true)),
+        _help(e),
+      ]),
+    );
+  }
+
+  /// ? at the end of an exercise row: its detail page (how to do it, history, records).
+  Widget _help(TrainEx e) => SizedBox(
+        width: 36,
+        height: 40,
+        child: AppTooltip(
+          message: 'About ${e.name}',
+          child: Semantics(
+            button: true,
+            label: 'About ${e.name}',
+            child: Hover(
+              onTap: () => showExerciseDetails(context, exerciseId: e.exId, name: e.name),
+              builder: (_, h, _) => Center(child: AppIcon(AppIcons.help, size: 18, color: h ? AppColors.accentText : AppColors.muted)),
+            ),
+          ),
+        ),
+      );
+
+  /// "REMAINING · 2" over the exercises the finished workout did not log, with Log now (Probid 23 Dec): they are
+  /// logged on the day they are done, as their own log, and count for the same planned day.
+  Widget _leftHead(TrainData d) {
+    final l = d.left;
+    final n = d.leftExercises.length;
+    final canLog = l != null && l.canLog && d.live == null;
+    return Container(
+      padding: const EdgeInsets.only(top: 12, bottom: 6),
+      decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+      child: Row(spacing: 10, children: [
+        Expanded(
+          child: Text('REMAINING · $n ${n == 1 ? 'EXERCISE' : 'EXERCISES'}',
+              style: AppText.s(11.5, W.w8, color: AppColors.amberText, ls: .5)),
+        ),
+        if (l != null)
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: canLog
+                ? null
+                : () => showToast(context, d.live != null ? 'A workout is running' : 'This week is over',
+                    sub: d.live != null ? 'Finish or end it first.' : 'Remaining exercises can be logged until Sunday of that week.',
+                    kind: ToastKind.info),
+            child: CaButton('Log now', kind: CaBtnKind.out, small: true, expand: false, icon: AppIcons.play,
+                onPressed: canLog ? () => openWorkout(context, '?part=${l.workout}') : null),
+          ),
+      ]),
+    );
+  }
+
+  /// Layout 1 and the web page, a finished workout with exercises left (Probid 23 Dec: the done ones look the same as
+  /// the remaining ones): "DONE · n EXERCISES" with plain ✓ rows, then "REMAINING" with Log now and its rows.
+  Widget? _leftBlock(TrainData d) {
+    if (d.leftExercises.isEmpty || d.moved) return null;
+    final done = [for (final e in d.exercises) if (!e.left) e];
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (done.isNotEmpty) ...[
+        Padding(
+          padding: const EdgeInsets.only(top: 4, bottom: 6),
+          child: Text('DONE · ${done.length} ${done.length == 1 ? 'EXERCISE' : 'EXERCISES'}',
+              style: AppText.s(11.5, W.w8, color: AppColors.okText, ls: .5)),
+        ),
+        for (final e in done) _cardEx(d, e),
+      ],
+      _leftHead(d),
+      for (final e in d.leftExercises) _cardEx(d, e, left: true),
+      Container(height: 1, color: AppColors.line),
+    ]);
+  }
+
   /// A day whose own workout was done on another day (Probid 9 Dec): empty, one line where it went.
   /// Tuesday done on Wednesday: "Missed on Tuesday, done on Wednesday". Thursday done on Wednesday: "Done early".
   Widget _movedCard(TrainData d) {
@@ -953,15 +1037,17 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
         body.add(Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [back, ?act]));
       }
     } else {
-      final label = live != null ? 'Continue workout' : (d.finished ? 'Log more sets' : 'Start today');
+      // another day's workout running (catch-up / remaining exercises): today's own one waits (Probid 25 Dec)
+      final mine = live != null && !live.other ? live : null, busy = live != null && mine == null;
+      final label = mine != null ? 'Continue workout' : (d.finished ? 'Log more sets' : 'Start today');
       final doneFor = d.doneFor;
       body.addAll([
         // Probid 9 Dec: another day's workout done today shows on today's card, done
         if (doneFor != null) _doneForNote(doneFor),
-        if (live == null && _rate(d) != null) _rate(d)!,
+        if (mine == null && _rate(d) != null) _rate(d)!,
         // today's finished workout: Edit workout (the Strong edit page) on the left, Log more sets on the right, small,
         // one row (Probid 19 Nov); else the progress on the left of the button (Probid 18 Nov)
-        if (live == null && d.finished) ...[
+        if (mine == null && d.finished) ...[
           Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 6, children: [
             Text('$doneN of $n exercises done', style: AppText.s(12.5, W.w6, color: AppColors.muted)),
             ChBar(n == 0 ? 0 : doneN / n, color: AppColors.okSolid),
@@ -970,7 +1056,7 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
           // Edit workout opens the edit page
           Align(
             alignment: Alignment.centerRight,
-            child: CaButton('Edit workout', icon: AppIcons.edit, small: true, expand: false, onPressed: n == 0 ? null : () => _go(d)),
+            child: CaButton('Edit workout', icon: AppIcons.edit, small: true, expand: false, onPressed: n == 0 || busy ? null : () => _go(d)),
           ),
         ] else
           Row(spacing: 14, children: [
@@ -980,7 +1066,7 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
                 ChBar(n == 0 ? 0 : doneN / n, color: AppColors.okSolid),
               ]),
             ),
-            CaButton(label, icon: AppIcons.play, small: true, expand: false, onPressed: n == 0 ? null : () => _go(d)),
+            CaButton(label, icon: AppIcons.play, small: true, expand: false, onPressed: n == 0 || busy ? null : () => _go(d)),
           ]),
       ]);
     }

@@ -18,6 +18,7 @@ import 'logger_menus.dart';
 import 'train_model.dart';
 import 'workout_feel.dart';
 import 'workout_model.dart' show FocusMetric, SetKind;
+import 'workout_screen.dart' show openWorkout;
 
 /// Edit workout (tracker H51-H55), a page like Strong's "Edit workout" (Probid 19 Nov): X on the left asks before the
 /// changes are thrown away, ✓ on the right saves. Each exercise has SET · PREVIOUS · KG · REPS · ✓ rows; a ticked
@@ -28,6 +29,8 @@ Future<bool> showEditWorkout(BuildContext context, String workoutId, {VoidCallba
     MaterialPageRoute(builder: (_) => _EditPage(id: workoutId)),
   );
   if (r == 'deleted') onDeleted?.call(); // "Delete this workout" (Probid 26 Nov)
+  // Remaining → Log now (Probid 23 Dec): the left exercises open in the logger as their own log
+  if (r is String && r.startsWith('part:') && context.mounted) openWorkout(context, '?part=${r.substring(5)}');
   return r == true || r == 'deleted';
 }
 
@@ -681,6 +684,14 @@ class _EditPageState extends State<_EditPage> {
             ),
           ),
         ),
+        if (_w?['part_of'] is Map)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: Text(
+              'Remaining exercises of the workout done on ${DateFormat('EEE d MMM').format(DateTime.parse('${(_w!['part_of'] as Map)['date']}'))}',
+              style: AppText.s(12.5, W.w6, color: AppColors.accentText),
+            ),
+          ),
         if (edits.isNotEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
@@ -700,10 +711,109 @@ class _EditPageState extends State<_EditPage> {
           ),
         // the last exercise has its line too, then ADD EXERCISES at the very end (Probid 30 Nov)
         if (_ex.isNotEmpty) Padding(padding: EdgeInsets.only(top: 18), child: Divider(height: 1, thickness: 1, color: AppColors.line)),
+        ..._remaining(),
         const SizedBox(height: 8),
         Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: addExercisesBtn(_addExercises)),
       ],
     );
+  }
+
+  /// Probid 23 Dec: planned exercises this workout did not log, under a "Remaining" label line (only when there
+  /// are some), with Log now: they are logged on the day they are done, as their own log. Below, the ones already
+  /// logged later, each with Edit.
+  List<Widget> _remaining() {
+    final r = (_w?['remaining'] as Map?)?.cast<String, dynamic>();
+    final left = [for (final x in (r?['exercises'] as List? ?? const [])) (x as Map).cast<String, dynamic>()];
+    final parts = [for (final x in (_w?['parts'] as List? ?? const [])) (x as Map).cast<String, dynamic>()];
+    if (left.isEmpty && parts.isEmpty) return const [];
+    final can = r?['can_log'] == true;
+    Widget row(String name, String sub, {Widget? end}) => Container(
+          constraints: const BoxConstraints(minHeight: 46),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+          child: Row(spacing: 10, children: [
+            Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(14.5, W.w6))),
+            Text(sub, style: AppText.s(12.5, W.w5, color: AppColors.muted, tabular: true)),
+            ?end,
+          ]),
+        );
+    return [
+      if (left.isNotEmpty) ...[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
+          child: Row(spacing: 10, children: [
+            Expanded(
+              child: Text('REMAINING · ${left.length} ${left.length == 1 ? 'EXERCISE' : 'EXERCISES'}',
+                  style: AppText.s(11.5, W.w8, color: AppColors.amberText, ls: .6)),
+            ),
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: can
+                  ? null
+                  : () => showToast(context, 'Can’t log them now',
+                      sub: 'They can be logged until Sunday of that week, when no workout is running.', kind: ToastKind.info),
+              child: CaButton('Log now', kind: CaBtnKind.out, small: true, expand: false, icon: AppIcons.play, onPressed: can ? _logLeft : null),
+            ),
+          ]),
+        ),
+        for (final x in left) row('${x['name']}', '${x['sets']} ${x['sets'] == 1 ? 'set' : 'sets'}'),
+      ],
+      if (parts.isNotEmpty) ...[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
+          child: Text('LOGGED LATER', style: AppText.s(11.5, W.w8, color: AppColors.okText, ls: .6)),
+        ),
+        for (final p in parts) ...[
+          row(
+            DateFormat('EEE, d MMM').format(DateTime.parse('${p['date']}')),
+            '${p['exercises']} ${p['exercises'] == 1 ? 'exercise' : 'exercises'}',
+            end: CaButton('Edit', kind: CaBtnKind.out, small: true, expand: false,
+                onPressed: () => showEditWorkout(context, '${p['id']}')),
+          ),
+          // every exercise logged then, with its sets and best set (Probid 23 Dec: show it all)
+          for (final x in (p['summary'] as List? ?? const []))
+            if (x is Map)
+              Container(
+                padding: const EdgeInsets.fromLTRB(16, 9, 16, 9),
+                decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
+                child: Row(spacing: 10, children: [
+                  AppIcon(AppIcons.check, size: 15, color: AppColors.okText),
+                  Expanded(
+                    child: Text.rich(
+                      TextSpan(children: [
+                        TextSpan(text: '${x['sets']} × ', style: TextStyle(color: AppColors.accentText, fontWeight: W.w7)),
+                        TextSpan(text: '${x['name']}'),
+                      ]),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.s(14, W.w5),
+                    ),
+                  ),
+                  Text('${x['best'] ?? ''}', style: AppText.s(13, W.w5, color: AppColors.muted, tabular: true)),
+                ]),
+              ),
+        ],
+      ],
+    ];
+  }
+
+  /// Remaining → Log now: unsaved changes here are asked about first, then the logger opens the left exercises.
+  Future<void> _logLeft() async {
+    FocusScope.of(context).unfocus();
+    if (_dirty) {
+      final ok = await confirmAction(
+        context,
+        title: 'Discard changes?',
+        body: 'The changes you made now are not saved. Save first to keep them.',
+        confirm: 'Discard',
+        cancel: 'Keep editing',
+        danger: true,
+        icon: AppIcons.trash,
+        center: true,
+      );
+      if (!ok || !mounted) return;
+    }
+    Navigator.of(context).pop('part:${widget.id}');
   }
 
   Widget _dots(VoidCallback onTap, String label) => Semantics(

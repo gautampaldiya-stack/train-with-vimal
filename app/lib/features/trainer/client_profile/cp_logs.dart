@@ -245,11 +245,15 @@ class _CpLogsTabState extends State<CpLogsTab> {
       final (l, t) = _wStatus['${r['status']}'] ?? ('${r['status']}', Tone.neutral);
       final b = _withEdited(AppBadge(l, tone: t), r);
       // another day's workout done on this date (D-114): "For Thu"
-      final f = r['for_date'] == null ? null : DateTime.tryParse('${r['for_date']}');
-      if (f == null) return b;
+      var f = r['for_date'] == null ? null : DateTime.tryParse('${r['for_date']}');
+      if (f != null && '${r['for_date']}' == '${r['date']}') f = null;
+      // the remaining exercises of an earlier workout, logged later as their own log (Probid 23 Dec)
+      final part = r['part_of'] != null;
+      if (f == null && !part) return b;
       return Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
         b,
-        AppBadge('For ${DateFormat('EEE').format(f)}', tone: Tone.info),
+        if (part) const AppBadge('Remaining exercises', tone: Tone.warn),
+        if (f != null) AppBadge('For ${DateFormat('EEE').format(f)}', tone: Tone.info),
       ]);
     }
 

@@ -1483,6 +1483,7 @@ One workout the client did (or is doing) — the logger screen.
 | `name` | CharField |  |
 | `date` | DateField | indexed; the day it was really done |
 | `for_date` | DateField | optional; indexed. D-113 catch-up: the earlier planned day of this week this workout covers (counts done there) |
+| `part_of` | FK WorkoutLog, null (`parts`) | D-129: the remaining exercises of that finished workout, logged later on their own day (`for_date` = its planned day); not a workout of the day it was done on |
 | `status` | CharField | choices: in_progress, completed, discarded; indexed |
 | `started_at` | DateTimeField |  |
 | `finished_at` | DateTimeField | optional |

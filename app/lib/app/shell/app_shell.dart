@@ -674,7 +674,7 @@ class _WorkoutPanelHostState extends State<_WorkoutPanelHost> with SingleTickerP
     final q = Uri.parse('x${_req ?? ''}').queryParameters;
     // Start workout on Train first shows only its sheet (the day and its exercises): the panel is then see-through
     // and Train stays behind it, dimmed, with the tabs (Probid 19 Nov: "back me white kyu ho raha hai")
-    final preview = q['start'] != null && q['reopen'] == null && c == null;
+    final preview = (q['start'] != null || q['part'] != null) && q['reopen'] == null && c == null;
     if (_screenFor != _req) {
       _screenFor = _req;
       _screen = GlobalKey();
@@ -695,7 +695,7 @@ class _WorkoutPanelHostState extends State<_WorkoutPanelHost> with SingleTickerP
               child: MediaQuery.removePadding(
                 context: context,
                 removeTop: true,
-                child: WorkoutScreen(key: _screen, start: int.tryParse(q['start'] ?? ''), forDate: DateTime.tryParse(q['for'] ?? ''), then: q['then']),
+                child: WorkoutScreen(key: _screen, start: int.tryParse(q['start'] ?? ''), forDate: DateTime.tryParse(q['for'] ?? ''), part: q['part'], then: q['then']),
               ),
             ),
           if (shown && !preview)
@@ -746,6 +746,7 @@ class _WorkoutPanelHostState extends State<_WorkoutPanelHost> with SingleTickerP
                     key: _screen,
                     start: int.tryParse(q['start'] ?? ''),
                     forDate: DateTime.tryParse(q['for'] ?? ''),
+                    part: q['part'],
                     reopen: q['reopen'],
                     review: q['review'],
                     then: q['then'],

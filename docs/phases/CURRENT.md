@@ -14,11 +14,19 @@ Updated with every push, so anyone (another Claude session, local Claude Code, a
   next (App Group needs the paid Apple account). Not deployed.
 
 ## Done
+- 2026-12-26: D-129 phone test fixes (moto g54, local backend): Log now restart, part not counted, today's card during
+  another day's workout, Home Check-ins card stays when sent, Check-ins reload debounce, Workout / Food widget layout +
+  tap, Dead Bug BW rounding + no half-filled placeholder, simpler finish page, logger group / Reorder line removed.
+  Not deployed (with D-129: migration training 0020).
 - 2026-12-23: D-131 client profile Logs: daily table shows the live daily form's questions + answers (not old
   Sleep / Energy / Mood), weekly sent early shows at once, Forms tab lists the daily check-in. Not deployed, no migration.
 - 2026-12-23: D-130 check-ins: each day keeps its own answers (yesterday no longer shows / sends today's), daily
   numbers count only when typed (false "Answer … first" gone), Whole number / Decimal allowed per Number question,
   Steps always whole. **Deploy runs migration** checkins 0014 (data only). Not deployed.
+- 2026-12-23: D-129 Train: remaining exercises of a finished workout ("REMAINING" + Log now on the day card and in
+  Edit workout), logged later as their own log (`part_of`), ? icon on card rows, Start sheet from Remaining shows the
+  day's own workout, running catch-up / part reopens with its own exercises. **Deploy needs migration** training 0020
+  (runs at api start). Not deployed.
 - 2026-12-23: PC test round 1 (web, ~47 pages, 3 roles): 6 fixes (lb weekly chip, unit in question text, note twice,
   workout dispose assertion, measures in words, coach notification in kg). Phone test on the moto g54 still to do.
 - 2026-12-23: D-128 follow-ups: rating reason below a cut-off (required, inline), a question per picked option

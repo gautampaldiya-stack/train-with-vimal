@@ -969,6 +969,23 @@ Remaining me ye **abhi code me nahi** hai (`bpm`, `Circuit`, `Swap days`, `Send 
 17. ✅ Probid 20 Dec: done din ki exercise list congested thi: ab har exercise number + naam + plan line + note alag line, sets alag green chips me, beech me line. Phir Probid: "itna bada nahi" → size thoda kam (beech ka). 21 Dec: open din lamba ho raha tha → har exercise EK line: naam + "4 sets · best 20 kg × 10" (done) / plan line; saare sets exercise page ya "Full workout" me. Khule din par hover grey nahi.
 18. ✅ Probid 21 Dec: food history me bina log wale din ke andar bhi koi count nahi (water "0 L of 3 L" bhi nahi).
 
+### AL. Train: bache exercises baad me (Probid 23 Dec, voice note, D-129)
+1. ✅ Edit workout me na kiye exercises nahi dikhte the: ab "REMAINING · n EXERCISES" label line (sirf jab bache hon) + Log now; baad me logged hisse "LOGGED LATER" me Edit ke saath.
+2. ✅ Din ke card par na kiye exercises bhi dikhte the: ab kiye hue par ✓, bache hue "REMAINING" line ke neeche Log now ke saath; baad me kiye to "Done Wed".
+3. ✅ Card ki exercise row ke aakhir me ? icon, tap = exercise detail page.
+4. ✅ Remaining me Tuesday ka "Start as today" Monday ka workout dikhata tha: ab us din ka apna workout.
+5. ✅ Bache exercises baad me edit ho sakein (apna Edit page).
+6. ✅ Bache exercises ka log alag: jis din kiye usi date par apna log (sirf wahi exercises), pehla log waisa hi; History me "Remaining" tag, coach ko "Remaining exercises" badge. "Ek din ek workout" me nahi ginta, sirf isi hafte tak (Probid OK).
+7. ✅ App restart ke baad Log now wala hissa poora aaj ka plan dikhata tha: ab apne hi bache exercises (24–25 Dec, phone test).
+8. ✅ "13th workout" me baad wala hissa gina jaata tha: ab nahi; finish par "Remaining exercises of <din> done".
+9. ✅ Doosre din ka workout chalte waqt aaj ka card "Continue workout · 0 of 4" dikhata tha: ab nahi, Start today band.
+10. ✅ Home Check-ins card aaj ka daily bhejne ke baad gayab ho jaata tha: ab din bhar rehta hai, sirf kal wala jaata hai (Probid 25 Dec).
+11. ✅ Check-ins page ek send par 5–6 baar reload hota tha: ab ek saath (debounce).
+12. ✅ Widgets: Workout / Food widget "Can't load widget" (<View>), band app me widget tap Home kholta tha: dono theek.
+13. ✅ Dead Bug: finish page "BW+121.25", logger "BW+121.3": ab dono same; purana adha bhara set (55 kg, reps khaali) +LB box me grey value ban kar har set me save hota tha: ab sirf reps wale set se.
+14. ✅ Finish page simple (Probid 26 Dec): chhota tick, ek card me numbers + best sets, ek card me effort + note, chhote gol quick notes.
+15. ✅ Logger se "STRENGTH · 1 exercise  ⠿ Reorder" line hati (Probid 26 Dec): exercise naam par long press ya ⋯ → Reorder exercises.
+
 ## Rollback ka asar
 28 Oct ko `working` ko `develop` (`4ccacdd`) par wapas kiya gaya. D-61 … D-79 ka kaam (logger D-75, rest D-79, activity detail D-69, invite links D-70, meal-plan totals D-71, form config D-68, Progress weeks D-74, dark theme D-78, ...) sirf `/mnt/project-files/backup-oct28/working-before-rollback-d059df1.bundle` me hai. Jo items upar ⬜ hain par pehle bane the, unhe bundle se wapas laya ja sakta hai (Probid ki haan par).
 

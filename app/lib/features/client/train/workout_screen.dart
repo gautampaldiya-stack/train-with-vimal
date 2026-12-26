@@ -30,8 +30,11 @@ import 'workout_model.dart';
 /// (W / D / F), focus metric, ⌄ to the mini bar, Cancel workout at the end and the Congratulations page.
 /// [start] = program day to start (the Start sheet shows first), [reopen] = finished workout to log more sets on.
 class WorkoutScreen extends StatefulWidget {
-  const WorkoutScreen({super.key, this.start, this.reopen, this.review, this.then, this.forDate});
+  const WorkoutScreen({super.key, this.start, this.reopen, this.review, this.then, this.forDate, this.part});
   final int? start;
+
+  /// Probid 23 Dec: a finished workout whose left exercises are logged now, as their own log (`?part=<id>`).
+  final String? part;
 
   /// D-113: start the planned workout of this earlier day of the week today (a catch-up, `?for=yyyy-mm-dd`).
   final DateTime? forDate;
@@ -165,20 +168,39 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       _attach(have);
       return;
     }
-    if (widget.forDate != null) {
-      train.day = widget.forDate; // that day's plan, not today's
-      await train.load();
+    if (widget.part != null) {
+      train.part = widget.part; // only the exercises left in that workout
+      await train.loadNow();
+    } else if (widget.reopen != null) {
+      train.workout = widget.reopen; // that workout's own exercises, whatever day it was for
+      await train.loadNow();
+    } else if (widget.forDate != null) {
+      train
+        ..day = widget.forDate // that day's plan, not today's
+        ..own = true; // its own workout, even when another day's was done on it (Probid 23 Dec)
+      await train.loadNow();
     } else {
       await train.start();
     }
-    final d = train.data;
+    var d = train.data;
+    // a running catch-up or the rest of a workout: the logger shows its own exercises, not today's plan
+    final lv = d?.live;
+    if (lv != null && (lv.forDate != null || lv.partOf != null) && train.workout != lv.id) {
+      train
+        ..day = null
+        ..part = null
+        ..own = false
+        ..workout = lv.id;
+      await train.loadNow();
+      d = train.data;
+    }
     if (!mounted) return;
     if (d == null) {
       final e = train.error;
       setState(() => _err = e == null ? 'Could not load your plan.' : (e.offline ? 'You are offline. Connect to open your workout.' : e.message));
       return;
     }
-    if (widget.start != null && widget.reopen == null && d.live == null && WorkoutController.current == null) {
+    if ((widget.start != null || widget.part != null) && widget.reopen == null && d.live == null && WorkoutController.current == null) {
       setState(() => _preview = d);
       return;
     }
@@ -196,7 +218,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final c = WorkoutController(d)..toast = _toast;
     c.addListener(_onW);
     setState(() => w = c);
-    await c.open(start: widget.start, reopen: widget.reopen, review: widget.review, forDate: widget.forDate);
+    await c.open(start: widget.start, reopen: widget.reopen, review: widget.review, forDate: widget.forDate, part: widget.part);
     if (!mounted) return;
     setState(() {});
     _then(c);
@@ -392,7 +414,15 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         ]),
         Text(last == null ? 'First time doing this workout' : 'Last performed: ${DateFormat('d MMMM y').format(last)}',
             style: AppText.s(13, W.w5, color: AppColors.muted)),
-        if (widget.forDate != null)
+        if (widget.part != null)
+          ChNote(
+            icon: AppIcons.calendarAlt,
+            bg: AppColors.accentSoft,
+            fg: AppColors.sessText,
+            child: Text('The remaining exercises of this workout. They are logged on today, ${DateFormat('EEE d MMM').format(DateTime.now())}, as their own log.',
+                style: AppText.s(13, W.w6, color: AppColors.sessText)),
+          )
+        else if (widget.forDate != null)
           ChNote(
             icon: AppIcons.calendarAlt,
             bg: AppColors.accentSoft,
@@ -457,7 +487,6 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
 
   Widget _logger(WorkoutController c, bool phone) {
     final keypad = phone && act != null;
-    final heads = {for (final b in c.blocks) b.idx.first: b};
     final list = _pressId != null ? _pressView(c, phone) : _order != null ? _reorderView(c, phone) : CustomScrollView(
       controller: _scroll,
       slivers: [
@@ -471,8 +500,8 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             if (!c.ex[i].inCircuit || c.isSkipped(i) || c.members(i).first == i) i,
         ].indexed) ...[
           if (n > 0) Padding(padding: EdgeInsets.only(top: 18), child: Divider(height: 1, thickness: 1, color: AppColors.line)),
-          // the group it starts (Core, Superset A, Cardio, Strength; a circuit has its own card), Probid 2 Dec
-          if (heads[i] case final b? when !c.ex[i].inCircuit) _blockHead(c, b, phone, first: n == 0),
+          // no "STRENGTH · 1 exercise  ⠿ Reorder" line over a group any more (Probid 26 Dec): long-press an exercise
+          // name to move it, or ⋯ > Reorder exercises
           if (c.ex[i].inCircuit && !c.isSkipped(i)) _circuit(c, i, web: !phone) else _exercise(c, i, web: !phone),
         ],
           ]),
@@ -633,31 +662,6 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             Text(
               [if (c.reopened) 'Adding sets', if (c.paused) 'Paused'].join(' · '),
               style: AppText.s(13, W.w5, color: c.paused ? AppColors.amberText : AppColors.muted),
-            ),
-        ]),
-      );
-
-  /// A group's label over its first exercise: "CORE · 2 exercises", and Reorder on the right (Probid 2 Dec).
-  Widget _blockHead(WorkoutController c, ({String name, List<int> idx}) b, bool phone, {required bool first}) => Padding(
-        padding: EdgeInsets.fromLTRB(phone ? 14 : 28, first ? 12 : 16, phone ? 8 : 22, 0),
-        child: Row(spacing: 8, children: [
-          Expanded(
-            child: Text.rich(TextSpan(children: [
-              TextSpan(text: b.name.toUpperCase(), style: AppText.s(11.5, W.w8, color: AppColors.accentText, ls: .7)),
-              TextSpan(text: '  ·  ${b.idx.length} ${b.idx.length == 1 ? 'exercise' : 'exercises'}', style: AppText.s(12, W.w5, color: AppColors.muted)),
-            ])),
-          ),
-          if (c.ex.length > 1)
-            Hover(
-              onTap: () => _reorder(c),
-              builder: (_, h, _) => Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(color: h ? AppColors.accentSoft : null, borderRadius: BorderRadius.circular(8)),
-                child: Row(mainAxisSize: MainAxisSize.min, spacing: 5, children: [
-                  AppIcon(AppIcons.drag, size: 14, color: AppColors.accentText),
-                  Text('Reorder', style: AppText.s(12.5, W.w7, color: AppColors.accentText)),
-                ]),
-              ),
             ),
         ]),
       );
@@ -2591,28 +2595,34 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     // Simple finish page (Probid 30 Nov): a big tick, four numbers, each exercise's best set, then effort + note.
     Widget stat(String value, String label) => Expanded(
           child: Column(spacing: 2, children: [
-            Text(value, maxLines: 1, style: AppText.s(18, W.w8, tabular: true)),
+            // a long volume ("12,130 lb") shrinks to fit instead of losing its unit on a phone
+            FittedBox(fit: BoxFit.scaleDown, child: Text(value, maxLines: 1, style: AppText.s(18, W.w8, tabular: true))),
             Text(label, style: AppText.s(11.5, W.w6, color: AppColors.muted)),
           ]),
         );
-    Widget vline() => Container(width: 1, height: 30, color: AppColors.line);
+    Widget vline() => Container(width: 1, height: 28, color: AppColors.line);
+    Widget sep() => Divider(height: 1, thickness: 1, color: AppColors.line);
+    // Simpler finish page (Probid 26 Dec "thodi achi simple"): small tick + title, ONE summary card (numbers + best
+    // sets), ONE "How did it go?" card (effort + note, small pill quick notes), then the two buttons.
     final content = Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
       Padding(
-        padding: const EdgeInsets.fromLTRB(0, 22, 0, 4),
-        child: Column(spacing: 4, children: [
+        padding: const EdgeInsets.fromLTRB(0, 16, 0, 4),
+        child: Column(spacing: 3, children: [
           Container(
-            width: 68,
-            height: 68,
-            margin: const EdgeInsets.only(bottom: 10),
+            width: 52,
+            height: 52,
+            margin: const EdgeInsets.only(bottom: 8),
             alignment: Alignment.center,
-            decoration: BoxDecoration(color: AppColors.okSolid, shape: BoxShape.circle, boxShadow: [BoxShadow(color: AppColors.okBg, spreadRadius: 9)]),
-            child: const AppIcon(AppIcons.check, size: 34, color: AppColors.onAccent, stroke: 3),
+            decoration: BoxDecoration(color: AppColors.okSolid, shape: BoxShape.circle, boxShadow: [BoxShadow(color: AppColors.okBg, spreadRadius: 7)]),
+            child: const AppIcon(AppIcons.check, size: 28, color: AppColors.onAccent, stroke: 3),
           ),
-          Text('Workout complete', style: AppText.s(24, W.w8)),
+          Text('Workout complete', style: AppText.s(22, W.w8)),
           Text(
-            n == null ? '${c.name} · ${DateFormat('EEE, d MMM').format(c.date)}' : 'That’s your ${_nth(n)} workout. Well done!',
+            c.partOf != null
+                ? 'Remaining exercises of ${DateFormat('EEE, d MMM').format(c.forDate ?? c.date)} done'
+                : n == null ? '${c.name} · ${DateFormat('EEE, d MMM').format(c.date)}' : 'That’s your ${_nth(n)} workout. Well done!',
             textAlign: TextAlign.center,
-            style: AppText.s(14, W.w6, color: AppColors.text2),
+            style: AppText.s(13.5, W.w6, color: AppColors.text2),
           ),
         ]),
       ),
@@ -2627,24 +2637,25 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           stat('${c.prs}', c.prs == 1 ? 'PR' : 'PRs'),
         ]),
         if (total > 0)
-          Text('Active ${clockText(active)} · Rest ${clockText(rest)}', textAlign: TextAlign.center, style: AppText.s(12.5, W.w5, color: AppColors.muted)),
-      ], gap: 10),
-      if (c.summary.isNotEmpty)
-        card([
+          Text('Active ${clockText(active)} · Rest ${clockText(rest)}', textAlign: TextAlign.center, style: AppText.s(12, W.w5, color: AppColors.muted)),
+        if (c.summary.isNotEmpty) ...[
+          sep(),
           Row(children: [
-            Expanded(child: Text(c.name, style: AppText.s(15, W.w8))),
+            Expanded(child: Text(c.name, style: AppText.s(14.5, W.w8))),
             Text('Best set', style: AppText.s(12, W.w7, color: AppColors.muted)),
           ]),
-          for (final (i, r) in c.summary.indexed) ...[
-            if (i > 0) Divider(height: 1, thickness: 1, color: AppColors.line),
+          for (final r in c.summary)
             Row(spacing: 10, children: [
-              Expanded(child: CutText(r.line, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(14, W.w6))),
-              Text(r.best, style: AppText.s(14, W.w7, tabular: true, color: AppColors.accentText)),
+              Expanded(child: CutText(r.line, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13.5, W.w6, color: AppColors.text2))),
+              Text(r.best, style: AppText.s(13.5, W.w7, tabular: true, color: AppColors.accentText)),
             ]),
-          ],
-        ], gap: 9),
+        ],
+      ], gap: 10),
       card([
-        q('How hard was it?'),
+        Row(children: [
+          Expanded(child: q('How hard was it?')),
+          Text(effL, style: AppText.s(12.5, W.w7, color: eff == 0 ? AppColors.muted : AppColors.text)),
+        ]),
         Row(spacing: 4, children: [
           for (var n = 1; n <= 10; n++)
             Expanded(
@@ -2660,7 +2671,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                           c.changed(save: false);
                         },
                   builder: (_, h, _) => Container(
-                    height: 38,
+                    height: 36,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: eff == n ? AppColors.accent : (h ? AppColors.outlineHover : AppColors.white),
@@ -2674,15 +2685,14 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             ),
         ]),
         Transform.translate(
-          offset: const Offset(0, -4),
+          offset: const Offset(0, -5),
           child: Row(children: [
-            Text('Easy', style: AppText.s(12, W.w6, color: AppColors.muted)),
-            Expanded(child: Text(effL, textAlign: TextAlign.center, style: AppText.s(12, W.w7))),
-            Text('Max', style: AppText.s(12, W.w6, color: AppColors.muted)),
+            Text('Easy', style: AppText.s(11.5, W.w6, color: AppColors.muted)),
+            const Spacer(),
+            Text('Max', style: AppText.s(11.5, W.w6, color: AppColors.muted)),
           ]),
         ),
-      ]),
-      card([
+        sep(),
         q('Note for $coach'),
         TextField(
           controller: _note,
@@ -2701,7 +2711,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             hintText: 'Add a note for $coach (optional)',
             hintStyle: AppText.s(14, W.w4, color: AppColors.muted),
             filled: true,
-            fillColor: AppColors.caWebBg,
+            fillColor: AppColors.white,
             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: AppColors.line)),
             enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: AppColors.line)),
@@ -2709,7 +2719,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: AppColors.accent)),
           ),
         ),
-        Wrap(spacing: 8, runSpacing: 8, children: [
+        Wrap(spacing: 6, runSpacing: 6, children: [
           for (final t in _quick)
             Hover(
               onTap: c.sent
@@ -2722,19 +2732,19 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               builder: (_, h, _) {
                 final on = c.note == t;
                 return Container(
-                  height: 38,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  height: 32,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
                   decoration: BoxDecoration(
                     color: on ? AppColors.text : (h ? AppColors.outlineHover : AppColors.white),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: on ? AppColors.text : AppColors.line),
                   ),
-                  child: Center(widthFactor: 1, child: Text(t, style: AppText.s(12.5, W.w7, color: on ? AppColors.onInk : AppColors.text))),
+                  child: Center(widthFactor: 1, child: Text(t, style: AppText.s(12.5, W.w6, color: on ? AppColors.onInk : AppColors.text2))),
                 );
               },
             ),
         ]),
-      ]),
+      ], gap: 10),
       if (!c.sent)
         CaButton('Save and send to $coach', icon: AppIcons.send, onPressed: () => _send(c))
       else

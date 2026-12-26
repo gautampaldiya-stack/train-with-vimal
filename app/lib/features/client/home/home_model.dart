@@ -440,7 +440,15 @@ extension HomeExtras on HomeData {
 
   /// The cards shown: the client's layout, with Check-ins put back on top while one is pending, even if it was
   /// removed in Edit home (Probid 2026-11-04: a check-in that is due always shows on Home).
-  List<String> get shownLayout => layout.contains('checkin') || !checkinPending ? layout : ['checkin', ...layout];
+  /// Once today's daily is sent the card stays for the day with its "Sent" row; only Yesterday's row goes
+  /// (Probid 25 Dec: "filled sent hai to vahi rehna chahiye, bas yesterday ka chala jae").
+  List<String> get shownLayout => layout.contains('checkin') || !(checkinPending || checkinSentToday) ? layout : ['checkin', ...layout];
+
+  /// Today's daily check-in is already sent.
+  bool get checkinSentToday {
+    final c = checkin;
+    return c != null && c.form.isNotEmpty && c.sent;
+  }
 
   /// Workout day id of today (Start workout opens the logger with it).
   int? get dayId => ((json['workout'] as Map?)?['day'] as Map?)?['id'] as int?;

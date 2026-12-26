@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 from django.core.cache import cache
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.db.models import Count, Prefetch, Q
 from django.shortcuts import get_object_or_404
@@ -731,6 +732,7 @@ class ClientWorkoutLogViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, 
                 "effort": w.effort, "exercises": len({x.exercise_id for x in sets if x.done}),
                 "edited": w.edit_count,  # times the client changed it after finishing (M73: "Edited" badge)
                 "for_date": w.for_date,  # a missed day done on this date (catch-up)
+                "part_of": str(w.part_of_id) if w.part_of_id else None,  # the rest of an earlier workout, done later
             })
         logged = {w.date for w in logs if not w.for_date} | {w.for_date for w in logs if w.for_date}
         for pa in ProgramAssignment.objects.filter(client=client, start_date__lte=end).filter(
@@ -761,7 +763,7 @@ def _catch_up_date(user, raw, pd, today=None):
         # today's own workout after another day's was done today: it went to Remaining (one a day)
         _, own, _, _ = services.today_plan(user, today)
         if pd is not None and own is not None and pd.id == own.id and WorkoutLog.objects.filter(
-                client=user, date=today, for_date__isnull=False, status="completed").exists():
+                client=user, date=today, for_date__isnull=False, part_of=None, status="completed").exists():
             raise serializers.ValidationError({"for_date": ["You already did a workout today. This one is in Remaining."]})
         return None
     day = parse_date(str(raw)[:10])
@@ -811,17 +813,52 @@ class MyTrainView(APIView):
         # 1. its own workout done on it; 2. else another day's workout done on it ("Start as today"): the card shows
         # THAT workout, done, and the day's own one goes to Remaining; 3. else its own workout done on another day
         # ("Done on Wed").
-        done_qs = WorkoutLog.objects.filter(client=u, status="completed").prefetch_related("sets")
+        # The rest of an earlier workout done later (`part_of`, Probid 23 Dec) never stands for a day here.
+        done_qs = WorkoutLog.objects.filter(client=u, status="completed", part_of=None).prefetch_related("sets")
         own_on = done_qs.filter(date=day, for_date__isnull=True).first()
-        other_on = None if own_on else done_qs.filter(date=day, for_date__isnull=False).first()
+        # own=1: the day's own planned workout (the Start sheet from Remaining), not another day's done on it
+        other_on = None if own_on or request.query_params.get("own") == "1" else done_qs.filter(
+            date=day, for_date__isnull=False).first()
         done_today = own_on or other_on or done_qs.filter(for_date=day).exclude(date=day).first()
         if other_on and other_on.program_day_id:
             pd = other_on.program_day
         in_progress = (WorkoutLog.objects.filter(client=u, status="in_progress").prefetch_related("sets").first())
         here = in_progress if in_progress and (in_progress.for_date or in_progress.date) == day else done_today
+        # The logger of one workout (`workout`, a catch-up or the rest of one) or of the rest still to log (`part`,
+        # a finished workout): that workout's own day plan, and for the rest only the exercises left in it.
+        only = None
+        wanted = request.query_params.get("workout") or request.query_params.get("part")
+        if wanted:
+            try:
+                wl_q = WorkoutLog.objects.filter(client=u).exclude(status="discarded").prefetch_related("sets")
+                wl_x = wl_q.filter(id=wanted).first()
+            except (ValueError, DjangoValidationError):
+                wl_x = None
+            if wl_x is None:
+                raise serializers.ValidationError({"workout": ["That workout was not found."]})
+            if wl_x.program_day_id is None:  # a free workout: no plan of its own, the day stays as it is
+                wanted = None
+        if wanted:
+            pd = wl_x.program_day
+            if request.query_params.get("part"):
+                if wl_x.part_of_id or wl_x.status != "completed":
+                    raise serializers.ValidationError({"workout": ["That workout was not found."]})
+                only = {e.id for e in services.left_exercises(wl_x)}
+            else:
+                here = wl_x
+                if wl_x.part_of_id:
+                    only = {s.program_exercise_id for s in wl_x.sets.all()}
+        # what the day's finished workout still has left (Probid 23 Dec): ticked in a later part, or "Remaining"
+        base = done_today if done_today is not None and pd is not None and done_today.program_day_id == pd.id \
+            and not wanted else None
+        left_ids = {e.id for e in services.left_exercises(base)} if base else set()
+        parts = list(base.parts.filter(status="completed").prefetch_related("sets").order_by("date", "started_at")) \
+            if base else []
         lo, hi = services.catch_up_window()
         if pd:  # a rest day can carry optional light work from the coach (Probid 1 Dec)
             rows = list(pd.exercises.select_related("exercise", "exercise__video"))
+            if only is not None:
+                rows = [e for e in rows if e.id in only]
             ids = [e.exercise_id for e in rows]
             # a past day shows what was done before it (yesterday's log, H51a)
             last = services.last_performance(u, ids, before=day if day < timezone.localdate() else None)
@@ -850,8 +887,13 @@ class MyTrainView(APIView):
                 d["rest_pref"] = ({"work": pref.rest_work, "warmup": pref.rest_warmup, "drop": pref.rest_drop}
                                   if pref and not e.rest_locked else None)
                 d["pr"] = prs.get(e.exercise_id)
-                mine = [s for s in here.sets.all() if s.exercise_id == e.exercise_id] if here else []
+                mine = [s for w in ([here] if here else []) + ([] if wanted else parts) for s in w.sets.all()
+                        if s.exercise_id == e.exercise_id]
                 d["sets_done"] = sum(1 for s in mine if s.done and not s.is_warmup)
+                d["left"] = e.id in left_ids  # planned, not done yet: under "Remaining" on the card
+                # done later in its own part: "Done Wed"
+                d["done_on"] = next((w.date for w in parts if any(s.done and s.exercise_id == e.exercise_id
+                                                                   for s in w.sets.all())), None)
                 exercises.append(d)
         start = timezone.make_aware(timezone.datetime.combine(day, timezone.datetime.min.time()))
         session = (Session.objects.filter(client=u, start__gte=start, start__lt=start + timedelta(days=1),
@@ -862,6 +904,7 @@ class MyTrainView(APIView):
         if in_progress:
             sets = [s for s in in_progress.sets.all() if not s.is_warmup]
             live = {"id": str(in_progress.id), "name": in_progress.name, "date": in_progress.date,
+                    "for_date": in_progress.for_date, "part_of": str(in_progress.part_of_id or "") or None,
                     "started_at": in_progress.started_at, "paused_at": in_progress.paused_at,
                     "sets_done": sum(1 for s in sets if s.done), "sets_total": len(sets)}
         return Response({
@@ -877,6 +920,11 @@ class MyTrainView(APIView):
                     "minutes": _day_minutes(rows)} if pd else None,
             "exercises": exercises,
             "completed_today": WorkoutRowSerializer(done_today).data if done_today else None,
+            # Probid 23 Dec: the rest of the day's finished workout, logged later on its own day ("Log now")
+            "left": {"workout": str(base.id), "count": len(left_ids), "can_log": services.can_log_left(base)}
+            if base and left_ids else None,
+            "parts": [{"id": str(w.id), "date": w.date, "sets_done": w.sets_done,
+                       "exercises": len({s.exercise_id for s in w.sets.all() if s.done})} for w in parts],
             # another day's workout done on this day, shown on this card: "Tuesday's workout, done today"
             "done_for": other_on.for_date if other_on else None,
             # a workout was finished today (one a day): no Start as today anywhere
@@ -949,6 +997,8 @@ class MyWorkoutViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewset
         if self.action == "list":
             qs = (qs.filter(status="completed").prefetch_related("sets__exercise")
                   .annotate(edit_count=Count("edits", distinct=True)).order_by("-date", "-started_at"))
+            if self.request.query_params.get("whole") == "1":
+                qs = qs.filter(part_of=None)  # whole workouts only: the finish page's "your 13th workout" (Probid 25 Dec)
             name = (self.request.query_params.get("name") or "").strip()
             return qs.filter(name=name) if name else qs
         return qs.prefetch_related("sets__exercise")
@@ -1015,6 +1065,25 @@ class MyWorkoutViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewset
             pa, today_pd, _, _ = services.today_plan(request.user)
             pd = get_object_or_404(ProgramDay, id=request.data["program_day"],
                                    week__program__in=[pa.effective_program] if pa else [])
+        if request.data.get("part_of"):
+            # the rest of a finished workout, logged now on its own (Probid 23 Dec)
+            open_one = WorkoutLog.objects.filter(client=request.user, status="in_progress").first()
+            if open_one:
+                wl = self.get_queryset().get(id=open_one.id)
+                return Response(WorkoutLogSerializer(wl).data, status=200)
+            try:
+                parent = WorkoutLog.objects.filter(client=request.user, status="completed", part_of=None,
+                                                   id=request.data["part_of"]).first()
+            except (ValueError, DjangoValidationError):
+                parent = None
+            if parent is None:
+                raise serializers.ValidationError({"part_of": ["That workout was not found."]})
+            if not services.left_exercises(parent):
+                raise serializers.ValidationError({"part_of": ["Every exercise of this workout is logged."]})
+            if not services.can_log_left(parent):
+                raise serializers.ValidationError({"part_of": ["Only a workout of this week can be finished now."]})
+            wl = services.start_part(request.user, parent)
+            return Response(WorkoutLogSerializer(self.get_queryset().get(id=wl.id)).data, status=201)
         for_date = _catch_up_date(request.user, request.data.get("for_date"), pd)
         wl, created = services.start_workout(request.user, program_day=pd, name=request.data.get("name", ""),
                                              for_date=for_date)

@@ -294,7 +294,7 @@ def home_week(client, today, pa):
 
     monday = today - timedelta(days=today.weekday())
     logs = {}
-    for w in (WorkoutLog.objects.filter(client=client, date__range=(monday, monday + timedelta(days=6)))
+    for w in (WorkoutLog.objects.filter(client=client, part_of=None, date__range=(monday, monday + timedelta(days=6)))
               .exclude(status="discarded").prefetch_related("sets").order_by("date", "-started_at")):
         logs.setdefault(w.date, w)
     out = []

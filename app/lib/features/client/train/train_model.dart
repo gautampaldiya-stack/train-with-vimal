@@ -41,6 +41,13 @@ class TrainController extends SafeNotifier {
   /// Day picked in the week strip; null = today.
   DateTime? day;
 
+  /// The logger's own plan (Probid 23 Dec): [workout] = that workout's day and exercises (a running catch-up or the
+  /// rest of one), [part] = a finished workout whose left exercises are logged now, [own] = the day's own planned
+  /// workout even when another day's was done on it (the Start sheet from Remaining). Never cached as Train's.
+  String? workout, part;
+  bool own = false;
+  bool get _special => workout != null || part != null || own;
+
   /// Days seen or fetched ahead in this visit: a strip tap shows one at once and refreshes it; [switching] = a
   /// day not loaded yet is coming (the page shows a skeleton, Probid 30 Nov).
   final Map<String, Map<String, dynamic>> _days = {};
@@ -80,10 +87,23 @@ class TrainController extends SafeNotifier {
       data = TrainData(c.cast<String, dynamic>());
       notifyListeners();
     }
-    await load();
+    await loadNow();
   }
 
   bool _again = false;
+
+  /// [load] and wait for ITS answer. A plain [load] while another is running (a Fresh ping: app back in front)
+  /// returns at once with the older data still in [data]: after an app restart the logger of a running "rest of a
+  /// workout" was built from today's plan and saved today's exercises into it (phone test 25 Dec).
+  Future<void> loadNow() async {
+    while (_busy && !isDisposed) {
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+    }
+    await load();
+    while (_busy && !isDisposed) {
+      await Future<void>.delayed(const Duration(milliseconds: 40)); // a load asked for meanwhile: its answer too
+    }
+  }
 
   Future<void> load() async {
     if (isDisposed) return;
@@ -94,9 +114,14 @@ class TrainController extends SafeNotifier {
     _busy = true;
     try {
       final d = day;
-      final j = await Services.api.get<Map<String, dynamic>>('me/train/', query: {if (d != null) 'date': DateFormat('yyyy-MM-dd').format(d)});
+      final j = await Services.api.get<Map<String, dynamic>>('me/train/', query: {
+        if (d != null) 'date': DateFormat('yyyy-MM-dd').format(d),
+        'workout': ?workout,
+        'part': ?part,
+        if (own) 'own': '1',
+      });
       if (d != day) return; // another day was picked meanwhile
-      if (d == null) unawaited(Services.cache.write(cacheKey, j));
+      if (d == null && !_special) unawaited(Services.cache.write(cacheKey, j));
       data = TrainData(j);
       _days[_k(d ?? DateTime.now())] = j;
       switching = false;
@@ -186,6 +211,22 @@ class TrainData {
   /// A workout was finished today: one a day, so nothing else starts today (Probid 9 Dec).
   bool get todayDone => json['today_done'] == true;
 
+  /// The day's finished workout still has planned exercises not logged (Probid 23 Dec): "Remaining (2)" on the
+  /// card, with Log now when they can be logged today (this week, nothing running).
+  ({String workout, int count, bool canLog})? get left {
+    final l = json['left'] as Map?;
+    return l == null ? null : (workout: '${l['workout']}', count: _n(l['count']).toInt(), canLog: l['can_log'] == true);
+  }
+
+  /// Exercises not logged in the day's finished workout (Probid 23 Dec).
+  List<TrainEx> get leftExercises => [for (final e in exercises) if (e.left) e];
+
+  /// The rest of this day's workout, logged later, each its own log: [(id, date, exercises)].
+  List<({String id, DateTime date, int exercises})> get parts => [
+        for (final p in (json['parts'] as List? ?? const []))
+          if (p is Map) (id: '${p['id']}', date: DateTime.parse('${p['date']}'), exercises: _n(p['exercises']).toInt()),
+      ];
+
   /// A done workout that was a catch-up: the real day it was done (null = done on its own day).
   DateTime? get doneOn {
     final c = completed;
@@ -223,6 +264,7 @@ class TrainData {
   List<TrainBlock> get blocks {
     final out = <TrainBlock>[];
     for (final e in exercises) {
+      if (e.left) continue; // not logged in the day's finished workout: its own "Remaining" list (Probid 23 Dec)
       final name = e.blockName;
       if (out.isNotEmpty && out.last.name == name) {
         out.last.items.add(e);
@@ -257,8 +299,18 @@ class LiveWorkout {
         startedAt = _dt(j['started_at']) ?? DateTime.now(),
         pausedAt = _dt(j['paused_at']),
         setsDone = _n(j['sets_done']).toInt(),
-        setsTotal = _n(j['sets_total']).toInt();
+        setsTotal = _n(j['sets_total']).toInt(),
+        forDate = j['for_date'] == null ? null : DateTime.tryParse('${j['for_date']}'),
+        partOf = j['part_of'] == null ? null : '${j['part_of']}';
   final String id, name;
+
+  /// A catch-up (another day's workout) or the rest of a finished one: the logger opens its own exercises.
+  final DateTime? forDate;
+  final String? partOf;
+
+  /// Not today's own workout (a catch-up or the rest of an earlier one): today's card never says "Continue workout"
+  /// for it (Probid 25 Dec).
+  bool get other => forDate != null || partOf != null;
   final DateTime startedAt;
   final DateTime? pausedAt;
   final int setsDone, setsTotal;
@@ -391,6 +443,12 @@ class TrainEx {
           : ExKind.weight;
   bool get bodyweight => logType == 'bodyweight_reps';
   bool get done => sets > 0 && setsDone >= sets;
+
+  /// Planned, with nothing logged in the day's finished workout (Probid 23 Dec): listed under "Remaining".
+  bool get left => json['left'] == true;
+
+  /// Logged later, in its own part of the workout: the day it was done.
+  DateTime? get doneOn => json['done_on'] == null ? null : DateTime.tryParse('${json['done_on']}');
 
   String get blockName => inCircuit
       ? 'Circuit · $circuitName'
@@ -553,6 +611,7 @@ class PastRow {
         note = '${j['note'] ?? ''}',
         pr = j['has_pr'] == true,
         edited = _n(j['edited']).toInt(),
+        part = j['part_of'] != null,
         prs = _n(j['prs']).toInt(),
         volume = _n(j['volume']).toDouble(),
         startedAt = DateTime.tryParse('${j['started_at'] ?? ''}')?.toLocal(),
@@ -572,6 +631,9 @@ class PastRow {
 
   /// Times the client edited it after finishing (H52).
   final int edited;
+
+  /// The remaining exercises of an earlier workout, logged later as their own log (Probid 23 Dec).
+  final bool part;
   final int? effort;
   final bool pr;
   int get minutes => (seconds / 60).round();
