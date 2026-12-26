@@ -121,9 +121,8 @@ def _source(item):
     if url.startswith("http"):
         yield url
         return
-    if path:  # local storage but the file is gone (deleted / not copied): no frames, never a 500
-        yield None
-        return
+    # other storages (in memory, ...): a temporary copy. A file that is gone (deleted / not copied) gives no
+    # frames, never a 500. (Not decided by `path` alone: in-memory storage has a path that is never on disk.)
     with tempfile.NamedTemporaryFile(suffix=os.path.splitext(item.file.name)[1]) as tmp:
         try:
             with item.file.open("rb") as fh:
