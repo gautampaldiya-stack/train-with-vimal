@@ -15,7 +15,7 @@
             <TextView android:id="@+id/wk_sets" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:textSize="11.5sp" android:textStyle="bold" android:textColor="@color/twv_w_text2" android:maxLines="1" android:ellipsize="end" android:visibility="gone" />
             <TextView android:id="@+id/wk_last" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:textSize="11.5sp" android:textColor="@color/twv_w_muted" android:maxLines="1" android:ellipsize="end" android:visibility="gone" />
             <ImageView android:id="@+id/wk_bar" android:layout_width="match_parent" android:layout_height="4dp" android:layout_marginTop="6dp" android:scaleType="fitXY" android:contentDescription="@null" android:visibility="gone" />
-            <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+            <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
             <LinearLayout android:id="@+id/wk_done" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:visibility="gone">
                 <ImageView android:id="@+id/wk_done_ic" android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/twv_w_ic_done" android:contentDescription="@null" />
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:text="Done" android:textSize="12sp" android:textStyle="bold" android:textColor="@color/twv_w_ok" />
