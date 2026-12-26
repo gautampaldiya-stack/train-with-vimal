@@ -450,7 +450,7 @@ struct WorkoutView: View {
              right: s.updated(e.date) == nil ? badge : "", accent: done ? twvOk : s.accent).padding(.bottom, 4)
       HStack(alignment: .top, spacing: 12) {
         left(s, day, wk, rest, big)
-        if big, let ex = listFor(wk, plain: plain, rest: rest), !ex.isEmpty {
+        if big, !plain, let wk = wk, let ex = wk["ex_list"] as? [[String: Any]], !ex.isEmpty {
           Rectangle().fill(Color(.systemGray4)).frame(width: 1)
           ExerciseList(ex: ex, done: done, accent: s.accent).frame(maxWidth: .infinity)
         }
@@ -459,22 +459,6 @@ struct WorkoutView: View {
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .widgetURL(twvLink(big ? "/train" : startRoute(wk)))
-  }
-
-  /// Big widget list: today's exercises, or on a rest day the next workout's (Probid 26 Dec).
-  func listFor(_ wk: [String: Any]?, plain: Bool, rest: Bool) -> [[String: Any]]? {
-    guard let wk = wk else { return nil }
-    if rest { return obj(wk["next"])?["ex_list"] as? [[String: Any]] }
-    return plain ? nil : wk["ex_list"] as? [[String: Any]]
-  }
-
-  func weekday(_ iso: String) -> String {
-    let f = DateFormatter()
-    f.locale = Locale(identifier: "en_US_POSIX")
-    f.dateFormat = "yyyy-MM-dd"
-    guard let d = f.date(from: iso) else { return "" }
-    f.dateFormat = "EEE"
-    return f.string(from: d)
   }
 
   @ViewBuilder func left(_ s: TwvSnapshot, _ day: [String: Any]?, _ wk: [String: Any]?, _ rest: Bool, _ big: Bool) -> some View {
@@ -486,11 +470,7 @@ struct WorkoutView: View {
         } else if rest {
           Text("Rest and recover").font(.system(size: 17, weight: .heavy)).lineLimit(2)
           Text((wk["rest_note"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "A short walk and some stretching is enough.")
-            .font(.system(size: 11.5)).foregroundStyle(.secondary).lineLimit(big ? 2 : 3)
-          if big, let nx = obj(wk["next"]) {
-            Text("Next: \(nx["name"] as? String ?? "Workout") · \(weekday(nx["date"] as? String ?? ""))")
-              .font(.system(size: 11.5, weight: .bold)).foregroundStyle(Color.primary.opacity(0.85)).lineLimit(1).padding(.top, 2)
-          }
+            .font(.system(size: 11.5)).foregroundStyle(.secondary).lineLimit(3)
         } else if wk["done"] as? Bool ?? false {
           Text(wk["name"] as? String ?? "").font(.system(size: 17, weight: .heavy)).lineLimit(2)
           Text((wk["done_line"] as? String ?? "").replacingOccurrences(of: "Done · ", with: ""))

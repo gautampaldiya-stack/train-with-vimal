@@ -98,7 +98,6 @@ class WorkoutWidget : HomeWidgetProvider() {
         rv.setImageViewResource(R.id.wk_hd_ic, R.drawable.twv_w_ic_dumbbell)
         rv.setTextViewText(R.id.wk_hd_title, "Today’s workout")
         var list = false  // big: show the exercise column
-        var src = wk?.optJSONArray("ex_list")
         var badge: Pair<String, Int>? = null
         when {
             wk == null -> {
@@ -116,14 +115,6 @@ class WorkoutWidget : HomeWidgetProvider() {
                 rv.setTextViewText(R.id.wk_hd_title, "Rest day")
                 rv.setTextViewText(R.id.wk_title, "Rest and recover")
                 rv.setTextViewText(R.id.wk_sub, wk.optString("rest_note").ifEmpty { "A short walk and some stretching is enough." })
-                // big: the next workout fills the empty space (Probid 26 Dec)
-                val nx = wk.optJSONObject("next")
-                if (big && nx != null) {
-                    rv.setViewVisibility(R.id.wk_sets, View.VISIBLE)
-                    rv.setTextViewText(R.id.wk_sets, "Next: " + nx.optString("name") + " · " + weekday(nx.optString("date")))
-                    src = nx.optJSONArray("ex_list")
-                    list = true
-                }
             }
             wk.optBoolean("done") -> {
                 rv.setTextViewText(R.id.wk_title, wk.optString("name"))
@@ -167,15 +158,8 @@ class WorkoutWidget : HomeWidgetProvider() {
                 }
             }
         }
-        if (big) exercises(ctx, rv, d, wk, src, list, badge, accent, maxRows)
+        if (big) exercises(ctx, rv, d, wk, list, badge, accent, maxRows)
         return rv
-    }
-
-    /** "Mon" for "2026-12-28". */
-    private fun weekday(iso: String): String = try {
-        SimpleDateFormat("EEE", Locale.ENGLISH).format(SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(iso)!!)
-    } catch (_: Exception) {
-        ""
     }
 
     /** "Last time: Thu · 48 min" (the same workout day, last finished). */
@@ -191,8 +175,9 @@ class WorkoutWidget : HomeWidgetProvider() {
     }
 
     /** Big layout: the exercise column (up to 6 rows; more = "+N more" on the last row) and the header badge. */
-    private fun exercises(ctx: Context, rv: RemoteViews, d: WidgetData, wk: JSONObject?, ex: org.json.JSONArray?, show: Boolean,
-                          badge: Pair<String, Int>?, accent: Int, maxRows: Int) {
+    private fun exercises(ctx: Context, rv: RemoteViews, d: WidgetData, wk: JSONObject?, show: Boolean, badge: Pair<String, Int>?,
+                          accent: Int, maxRows: Int) {
+        val ex = wk?.optJSONArray("ex_list")
         val on = show && ex != null && ex.length() > 0
         rv.setViewVisibility(R.id.wk_ex, if (on) View.VISIBLE else View.GONE)
         rv.setViewVisibility(R.id.wk_div, if (on) View.VISIBLE else View.GONE)

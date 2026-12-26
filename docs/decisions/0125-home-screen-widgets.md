@@ -89,12 +89,10 @@ Docs (tracker AJ 2–3, status.md, CURRENT.md, changes.md, memory) updated with 
 - Dark phone: widget ground #2C2E35 (was #17181B), lines / sub rows / icon grounds lifted to match (Android
   values-night/widget_colors.xml, iPhone `twvBg`).
 
-- 26 Dec: on a rest day the big Workout widget shows "Next: <name> · <day>" and that workout's exercises
-  (`next` in `me/widget/`), so the space is not empty.
-
 - 26 Dec (phone test, Tara): a tall narrow Workout widget got the wide layout and every line was cut. Android 12+ now
   gets one layout per size (RemoteViews size map): 2×2 small, 2×3 / 2×4 tall (details, list below, 4 or 6 rows),
   4×2+ wide (list beside). Older Android picks from the widget size.
+- 26 Dec Probid: a rest day shows only the rest day (no next workout).
 
 ## Open questions for Probid
 1. ~~Which widgets?~~ Probid 21 Dec: add Food too → 4 widgets.

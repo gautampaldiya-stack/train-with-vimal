@@ -44,19 +44,7 @@ def _workout(client, d):
               .order_by("-date", "-finished_at").first())
         if lw:
             last = {"date": lw.date, "minutes": round(lw.duration_seconds / 60)}
-    # Rest day (Probid 26 Dec): the next planned workout (within a week) fills the big widget.
-    nxt = None
-    if pa and not pes:
-        for i in range(1, 8):
-            nd = d + timedelta(days=i)
-            npd = program_day_for(pa, nd)
-            nex = list(npd.exercises.select_related("exercise").order_by("order")) if npd else []
-            if nex:
-                nxt = {"date": nd, "name": npd.title or "Workout",
-                       "ex_list": [{"name": pe.exercise.name, "line": f"{pe.sets} × {pe.reps or ''}".strip()} for pe in nex]}
-                break
     return {
-        "next": nxt,
         "ex_list": ex_list, "sets": sum(e["sets"] for e in ex_list), "sets_done": sum(e["sets_done"] for e in ex_list),
         "last": last,
         "day_id": pd.id if pd else None,  # Start workout → /train/workout?start=<day_id>
