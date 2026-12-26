@@ -24,7 +24,7 @@ class WaterWidget : HomeWidgetProvider() {
     private fun build(ctx: Context, d: WidgetData): RemoteViews {
         val rv = RemoteViews(ctx.packageName, R.layout.twv_widget_water)
         val accent = d.accent()
-        rv.setInt(R.id.water_hd_ic, "setColorFilter", d.color(R.color.twv_w_muted))
+        rv.setInt(R.id.water_hd_ic, "setColorFilter", d.color(R.color.twv_w_text2))
         if (!d.signedIn) {
             WidgetData.signedOut(ctx, rv, R.id.water_main, R.id.water_signin, R.id.water_signin_btn_bg, R.id.water_signin_btn_ic,
                 R.id.water_signin_btn_tx, R.id.water_signin_btn, R.id.water_root, accent)

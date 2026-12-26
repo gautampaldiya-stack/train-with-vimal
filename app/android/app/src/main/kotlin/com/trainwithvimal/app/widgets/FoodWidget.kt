@@ -25,13 +25,13 @@ class FoodWidget : HomeWidgetProvider() {
     private fun build(ctx: Context, d: WidgetData): RemoteViews {
         val rv = RemoteViews(ctx.packageName, R.layout.twv_widget_food)
         val accent = d.accent()
-        rv.setInt(R.id.food_hd_ic, "setColorFilter", d.color(R.color.twv_w_muted))
+        rv.setInt(R.id.food_hd_ic, "setColorFilter", d.color(R.color.twv_w_text2))
         if (!d.signedIn) {
             WidgetData.signedOut(ctx, rv, R.id.food_main, R.id.food_signin, R.id.food_signin_btn_bg, R.id.food_signin_btn_ic,
                 R.id.food_signin_btn_tx, R.id.food_signin_btn, R.id.food_root, accent)
             return rv
         }
-        Common.updated(rv, R.id.food_upd, d)
+        Common.updated(rv, R.id.food_upd, d, R.id.food_hd_right)
         rv.setOnClickPendingIntent(R.id.food_root, WidgetData.open(ctx, "/food"))
         val day = d.day
         val f = day?.optJSONObject("food")

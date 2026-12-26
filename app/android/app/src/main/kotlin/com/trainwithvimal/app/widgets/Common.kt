@@ -21,10 +21,13 @@ object Common {
         rv.setInt(ic, "setColorFilter", fore)
     }
 
-    fun updated(rv: RemoteViews, id: Int, d: WidgetData) {
+    /** "Updated 10:42" at the end of the header row when the data is old; it takes the place of the header's
+     *  right text ([right]: date / kcal plan), so the two never sit on top of each other (Probid 26 Dec). */
+    fun updated(rv: RemoteViews, id: Int, d: WidgetData, right: Int = 0) {
         val u = d.updatedLine()
         rv.setViewVisibility(id, if (u == null) View.GONE else View.VISIBLE)
         if (u != null) rv.setTextViewText(id, u)
+        if (right != 0) rv.setViewVisibility(right, if (u == null) View.VISIBLE else View.GONE)
     }
 
     /** "Your plan starts from Mon, 21 Dec" or "No current plan" (Home's no-plan words, D-124). */

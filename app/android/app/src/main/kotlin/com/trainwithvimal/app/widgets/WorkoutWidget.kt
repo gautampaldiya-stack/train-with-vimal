@@ -59,7 +59,7 @@ class WorkoutWidget : HomeWidgetProvider() {
     private fun build(ctx: Context, d: WidgetData, big: Boolean): RemoteViews {
         val rv = RemoteViews(ctx.packageName, if (big) R.layout.twv_widget_workout_big else R.layout.twv_widget_workout)
         val accent = d.accent()
-        rv.setInt(R.id.wk_hd_ic, "setColorFilter", d.color(R.color.twv_w_muted))
+        rv.setInt(R.id.wk_hd_ic, "setColorFilter", d.color(R.color.twv_w_text2))
         if (!d.signedIn) {
             WidgetData.signedOut(ctx, rv, R.id.wk_main, R.id.wk_signin, R.id.wk_signin_btn_bg, R.id.wk_signin_btn_ic,
                 R.id.wk_signin_btn_tx, R.id.wk_signin_btn, R.id.wk_root, accent)

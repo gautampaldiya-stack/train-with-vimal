@@ -201,8 +201,8 @@ struct Header: View {
   var accent: Color
   var body: some View {
     HStack(spacing: 6) {
-      Image(systemName: icon).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
-      Text(title).font(.system(size: 11, weight: .bold)).foregroundStyle(.secondary).lineLimit(1)
+      Image(systemName: icon).font(.system(size: 11, weight: .semibold)).foregroundStyle(Color.primary.opacity(0.8))
+      Text(title).font(.system(size: 11, weight: .bold)).foregroundStyle(Color.primary.opacity(0.8)).lineLimit(1)
       Spacer(minLength: 4)
       if !right.isEmpty { Text(right).font(.system(size: 11, weight: .heavy)).foregroundStyle(accent).lineLimit(1) }
     }

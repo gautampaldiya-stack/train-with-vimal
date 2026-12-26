@@ -33,7 +33,7 @@ class TodayWidget : HomeWidgetProvider() {
         rv.setTextViewText(R.id.today_hd_right, d.dayLabel())
         rv.setTextColor(R.id.today_hd_right, accent)
         rv.setOnClickPendingIntent(R.id.today_root, WidgetData.open(ctx, "/home"))
-        Common.updated(rv, R.id.today_upd, d)
+        Common.updated(rv, R.id.today_upd, d, R.id.today_hd_right)
         val day = d.day
         if (day == null) {
             Common.empty(ctx, rv, R.id.today_rows, R.id.today_empty, R.id.today_empty_t, R.id.today_empty_s, R.id.today_empty_btn,
