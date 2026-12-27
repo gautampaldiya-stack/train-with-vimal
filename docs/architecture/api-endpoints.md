@@ -403,7 +403,7 @@ Generated from the Django URL config. Base: `/api/v1/`. Full request/response sh
 | `me/workouts/<id>/edit/` | GET | MyWorkoutViewSet | Edit workout page: `{workout, previous}`; `previous` = per exercise id, the sets of the workout before it (PREVIOUS column, Probid 19 Nov). |
 | `me/workouts/past/` | POST | MyWorkoutViewSet | Log yesterday's missed workout afterwards: `date` (yesterday only), `program_day`, `name`, `started_at`, `finished_at`, `sets` (H51a). D-132: optional `for_date` = another day of this week whose workout this is (saved on `date`, counts for `for_date`); 400 when `date` already has a finished workout or the workout is already done. |
 | `me/workouts/<pk>/form-video/` | POST | MyWorkoutViewSet | Logger set menu → Send a form video. Multipart `file`, `exercise`, `set_number`, `note`. Tells the trainer (`form_video`); shows in the client profile Logs → workout detail (`form_videos`). D-46 |
-| `me/workouts/<pk>/finish/` | POST | MyWorkoutViewSet | The logger. Start → tick sets → finish (or discard / restart / clear). |
+| `me/workouts/<pk>/finish/` | POST | MyWorkoutViewSet | The logger. Start → tick sets → finish (or discard / restart / clear). Finish with no ticked set = 400 `sets` (not after "Log more sets"). |
 | `me/workouts/<pk>/pause/` | POST | MyWorkoutViewSet | The logger. Start → tick sets → finish (or discard / restart / clear). |
 | `me/workouts/<pk>/reopen/` | POST | MyWorkoutViewSet | The logger. Start → tick sets → finish (or discard / restart / clear). |
 | `me/workouts/<pk>/restart/` | POST | MyWorkoutViewSet | The logger. Start → tick sets → finish (or discard / restart / clear). |

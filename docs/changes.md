@@ -12,6 +12,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+### 2026-12-27 · Workout needs at least one ticked set; no 0 weight / 0 reps sets (D-129)
+- **Pehle:** 0 sets tick karke bhi Finish → workout save ("0/10 sets"). 0 kg ya 0 reps wala set tick ho jaata tha. Finish sheet me lamba paragraph "X has no weight, so its 3 sets are not saved…".
+- **Ab:** koi set tick nahi to Finish sheet: "No set is ticked yet. Tick a set to save this workout, or cancel it." + Keep going / Cancel workout (bhare hue sets hon to Complete unfinished sets bhi). Server `POST me/workouts/<id>/finish/` 0 ticked set par 400 (`sets`), "Log more sets" ke baad nahi. 0 kg (bodyweight ke alawa) / 0 reps / 0 s set tick nahi hota. Paragraph ki jagah exercise row ke neeche "No weight · not saved" / "No reps · not saved".
+- **Kyun:** Probid 27 Dec: "esa nahi hona chahiye", "0 weight nahi lena chahiye", "na hi 0 reps", "ek set complete karna padega hi", "itna text kyu hai".
+- **Updated:** app workout_model.dart (canTick > 0, noWeight), workout_screen.dart; backend training/views.py finish + test; boards ClientWorkout / ClientWorkoutWeb finish sheet · Decision D-129
+
 ### 2026-12-27 · Finish sheet names exercises with no weight; board has the simple finish page (D-129)
 - **Pehle:** weight wale exercise me LB khaali (na pichhla, na target) ho to "Complete unfinished sets" uske sets chhod deta tha, bina bataye; finish par "11/14 sets". Board par purana finish (Workout done!, 3 tiles, Where the time went).
 - **Ab:** Finish sheet: "Goblet Squat has no weight, so its 3 sets are not saved. Type the weight to count them." Board: tick, "Workout complete", ek card (Time / Volume / Sets / PRs + best sets), ek card (How hard + Note, gol quick notes) — app jaisa.

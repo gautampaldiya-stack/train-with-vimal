@@ -181,3 +181,17 @@ def test_whole_workouts_count_leaves_out_the_rest_logged_later(setup):
     whole = c.get("/api/v1/me/workouts/", {"whole": "1"}).json()
     assert part["id"] not in {r["id"] for r in whole["results"]}
     assert whole["count"] == c.get("/api/v1/me/workouts/").json()["count"] - 1
+
+
+def test_finish_refused_with_no_set_ticked(setup):
+    """Probid 27 Dec: a workout is finished only with at least one set ticked; with none it can only be cancelled."""
+    c, u, today, pd = setup
+    wl, _ = services.start_workout(u, program_day=pd)
+    r = c.post(f"/api/v1/me/workouts/{wl.id}/finish/", {"duration_seconds": 60}, format="json")
+    assert r.status_code == 400 and "sets" in r.json()["error"]["fields"]
+    wl.refresh_from_db()
+    assert wl.status == WorkoutLog.Status.IN_PROGRESS
+    s = wl.sets.first()
+    s.done, s.reps, s.weight_kg, s.done_at = True, 8, 20, timezone.now()
+    s.save()
+    assert c.post(f"/api/v1/me/workouts/{wl.id}/finish/", {"duration_seconds": 60}, format="json").status_code == 200

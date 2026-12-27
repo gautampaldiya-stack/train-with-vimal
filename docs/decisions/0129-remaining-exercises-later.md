@@ -62,3 +62,7 @@ workout on Tuesday's row)
 - 27 Dec: a weight exercise with no weight typed (no previous, no target) can't be completed; the Finish sheet says
   "<name> has no weight, so its n sets are not saved. Type the weight to count them." Boards now show the simple
   finish page (ClientWorkout / ClientWorkoutWeb, twv.css .cd2).
+- 27 Dec (Probid): a workout is finished only with at least one ticked set (Finish sheet: Keep going / Cancel workout;
+  server 400 `sets` on finish, not after "Log more sets", the 3-hour auto save already discards empty ones).
+  A set with 0 kg (not bodyweight), 0 reps or 0 s can't be ticked. The Finish sheet marks such an exercise
+  "No weight · not saved" under its name instead of a paragraph.

@@ -1309,6 +1309,9 @@ class MyWorkoutViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewset
         wl = self._open(pk)
         s = FinishSerializer(data=request.data)
         s.is_valid(raise_exception=True)
+        # no empty workout: at least one set ticked (Probid 27 Dec); after "Log more sets" the earlier sets count
+        if not wl.reopened_at and not wl.sets.filter(done=True).exists():
+            raise serializers.ValidationError({"sets": ["Tick a set to finish this workout, or cancel it."]})
         services.finish_workout(wl, **s.validated_data)
         return Response(WorkoutLogSerializer(self.get_queryset().get(id=wl.id)).data)
 

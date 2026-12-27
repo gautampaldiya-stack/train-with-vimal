@@ -17,6 +17,8 @@ Updated with every push, so anyone (another Claude session, local Claude Code, a
 - 2026-12-26: D-132 Remaining → Start as ▾ dropdown: start now, log for its own day, or log on another free
   day of this week before today (counts for its own day, `for_date`). Board ClientTrainRemaining. Checked on Probid's
   real-week scenario + moto g54 phone (local backend). Deployed with develop on 26 Dec (Probid), no migration.
+- 2026-12-27: Finish needs one ticked set (app + server 400), no 0 kg / 0 reps sets, short "No weight · not saved"
+  line on the Finish sheet row. Deployed (Probid "sab kaam develop pe daal dena").
 - 2026-12-27: D-129 Finish sheet names a weight exercise with no weight (its sets are not saved); ClientWorkout boards
   show the simple finish page. Deployed with this commit (Probid "develop pe daal dena").
 - 2026-12-26: D-129 phone test fixes (moto g54, local backend): Log now restart, part not counted, today's card during
