@@ -8,7 +8,7 @@ from django.utils import timezone
 from apps.accounts.models import User
 from apps.clients.metrics import active_program, program_day_for
 from apps.training import services
-from apps.training.models import WorkoutLog
+from apps.training.models import SetLog, WorkoutLog
 
 
 def _riya():
@@ -36,6 +36,10 @@ def setup(client_user, monkeypatch):
 
 
 def _finish(c, wid):
+    # a workout is finished only with a ticked set (Probid 27 Dec)
+    s = SetLog.objects.filter(workout_id=wid).first()
+    if s is not None:
+        SetLog.objects.filter(id=s.id).update(done=True, reps=8, weight_kg=20, done_at=timezone.now())
     r = c.post(f"/api/v1/me/workouts/{wid}/finish/", {"duration_seconds": 1200}, format="json")
     assert r.status_code == 200, r.content
 

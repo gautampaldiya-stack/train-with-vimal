@@ -1289,7 +1289,9 @@ class WorkoutController extends SafeNotifier {
     if (s.done) return true;
     for (var j = 0; j < cols(x).length; j++) {
       if (x.kind == ExKind.weight && j == 0 && (s.bw || x.bodyweight)) continue;
-      if ((value(x, s, j) ?? placeholder(i, k, j)) == null) return false;
+      // 0 kg / 0 reps / 0 s is not a set (Probid 27 Dec: "0 weight nahi lena chahiye, na hi 0 reps")
+      final v = value(x, s, j) ?? placeholder(i, k, j);
+      if (v == null || v <= 0) return false;
     }
     return true;
   }
@@ -1376,21 +1378,31 @@ class WorkoutController extends SafeNotifier {
     return n;
   }
 
-  /// Exercises whose unticked sets can't be completed only because no weight is typed (and none shows): Complete
-  /// unfinished sets leaves them out, so the Finish sheet names them ("11/14 sets", Goblet Squat, phone test 26 Dec).
-  List<({String name, int sets})> get noWeight => [
-        for (var i = 0; i < ex.length; i++)
-          if (ex[i].kind == ExKind.weight && !ex[i].bodyweight)
-            (
-              name: ex[i].name,
-              sets: [
-                for (var k = 0; k < sets[i].length; k++)
-                  if (!sets[i][k].done && !sets[i][k].bw && !canTick(i, k) && (value(ex[i], sets[i][k], 0) ?? placeholder(i, k, 0)) == null &&
-                      (value(ex[i], sets[i][k], 1) ?? placeholder(i, k, 1)) != null)
-                    k,
-              ].length,
-            ),
-      ].where((e) => e.sets > 0).toList();
+  /// Weight exercises with unticked sets that can't be completed because the weight or the reps is empty or 0:
+  /// Complete unfinished sets leaves them out, so the Finish sheet names them ("11/14 sets", Goblet Squat, 26 Dec).
+  List<({String name, int sets, String what})> get noWeight {
+    final out = <({String name, int sets, String what})>[];
+    for (var i = 0; i < ex.length; i++) {
+      final x = ex[i];
+      if (x.kind != ExKind.weight) continue;
+      var w = 0, r = 0;
+      for (var k = 0; k < sets[i].length; k++) {
+        final s = sets[i][k];
+        if (s.done || canTick(i, k)) continue;
+        final kg = value(x, s, 0) ?? placeholder(i, k, 0), reps = value(x, s, 1) ?? placeholder(i, k, 1);
+        final noKg = !(s.bw || x.bodyweight) && (kg == null || kg <= 0), noReps = reps == null || reps <= 0;
+        if (noKg && noReps) continue; // an empty set: not started, nothing to say
+        if (noKg) {
+          w++;
+        } else if (noReps) {
+          r++;
+        }
+      }
+      if (w > 0) out.add((name: x.name, sets: w, what: 'weight'));
+      if (r > 0) out.add((name: x.name, sets: r, what: 'reps'));
+    }
+    return out;
+  }
 
   /// Finish → "Complete unfinished sets" (Strong, Probid 17 Nov): every unticked set that has values is ticked as
   /// it shows, without rests or sounds.

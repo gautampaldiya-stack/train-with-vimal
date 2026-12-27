@@ -2189,18 +2189,21 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final coach = c.plan.coachFirst;
     final n = c.videos.length;
     final open = c.openValid; // unticked sets with values: Strong asks to complete or discard them (Probid 17 Nov)
+    // nothing ticked and nothing to complete: no empty workout is saved, only Keep going / Cancel (Probid 27 Dec)
+    final none = c.setsDone == 0 && !c.reopened;
     _ask(
       title: 'Finish workout?',
       sub: '${c.setsDone} of ${c.setsAll} sets done · ${clockText(c.elapsed)}',
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
-        _p(left == 0
+        _p(none && open == 0
+            ? 'No set is ticked yet. Tick a set to save this workout, or cancel it.'
+            : left == 0
             ? 'Nice, every set is done. $coach sees your workout as soon as you finish.'
+            : open > 0 && none
+                ? 'No set is ticked yet. Complete ${open == 1 ? 'it' : 'them'} as ${open == 1 ? 'it shows' : 'they show'}, or cancel the workout.'
             : open > 0
                 ? '$open ${open == 1 ? 'set is' : 'sets are'} not ticked yet. Complete them as they show, or discard them.'
                 : '$left ${left == 1 ? 'set is' : 'sets are'} not ticked yet. They are saved as skipped, and $coach sees what you did.'),
-        // a weight exercise with no weight typed can't be completed: say which, so "11/14 sets" is no surprise
-        for (final w in c.noWeight)
-          _p('${w.name} has no weight, so its ${w.sets} ${w.sets == 1 ? 'set is' : 'sets are'} not saved. Type the weight to count ${w.sets == 1 ? 'it' : 'them'}.'),
         // Each exercise with its sets, so the client sees what is done here (the page behind is dimmed; Probid 16 Nov).
         Container(
           // no box around the list, only lines between the rows (Probid 17 Nov)
@@ -2221,11 +2224,25 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 c.completeOpen();
                 _finish(c);
               }),
-              CaButton('Discard unfinished sets', kind: CaBtnKind.out, small: true, onPressed: () {
+              if (!none)
+                CaButton('Discard unfinished sets', kind: CaBtnKind.out, small: true, onPressed: () {
+                  Navigator.of(ctx).pop();
+                  _finish(c);
+                })
+              else
+                _dangerBtn('Cancel workout', () {
+                  Navigator.of(ctx).pop();
+                  _askCancel(c);
+                }),
+              CaButton(none ? 'Keep going' : 'Cancel', kind: CaBtnKind.out, small: true, onPressed: () => Navigator.of(ctx).pop()),
+            ]
+          : none
+          ? [
+              CaButton('Keep going', kind: CaBtnKind.out, small: true, onPressed: () => Navigator.of(ctx).pop()),
+              _dangerBtn('Cancel workout', () {
                 Navigator.of(ctx).pop();
-                _finish(c);
+                _askCancel(c);
               }),
-              CaButton('Cancel', kind: CaBtnKind.out, small: true, onPressed: () => Navigator.of(ctx).pop()),
             ]
           : [
               CaButton('Keep going', kind: CaBtnKind.out, small: true, onPressed: () => Navigator.of(ctx).pop()),
@@ -2266,6 +2283,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
             CutText(x.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(14, W.w6)),
             if (vids > 0) Text('$vids form ${vids == 1 ? 'video' : 'videos'}', style: AppText.s(12, W.w5, color: AppColors.muted)),
+            // sets with no weight / no reps can't be saved: one short word under the name, no paragraph (Probid 27 Dec)
+            for (final w in c.noWeight.where((w) => w.name == x.name).take(1))
+              Text('No ${w.what} · not saved', style: AppText.s(12, W.w6, color: AppColors.badText)),
           ]),
         ),
         // the same words for every row: "0 of 3 sets", "2 of 3 sets", "3 of 3 sets"
