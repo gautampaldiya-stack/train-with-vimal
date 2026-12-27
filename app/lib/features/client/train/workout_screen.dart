@@ -2198,6 +2198,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             : open > 0
                 ? '$open ${open == 1 ? 'set is' : 'sets are'} not ticked yet. Complete them as they show, or discard them.'
                 : '$left ${left == 1 ? 'set is' : 'sets are'} not ticked yet. They are saved as skipped, and $coach sees what you did.'),
+        // a weight exercise with no weight typed can't be completed: say which, so "11/14 sets" is no surprise
+        for (final w in c.noWeight)
+          _p('${w.name} has no weight, so its ${w.sets} ${w.sets == 1 ? 'set is' : 'sets are'} not saved. Type the weight to count ${w.sets == 1 ? 'it' : 'them'}.'),
         // Each exercise with its sets, so the client sees what is done here (the page behind is dimmed; Probid 16 Nov).
         Container(
           // no box around the list, only lines between the rows (Probid 17 Nov)

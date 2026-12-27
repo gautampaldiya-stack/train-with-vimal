@@ -59,3 +59,6 @@ workout on Tuesday's row)
 - Finish page (Probid 26 Dec "simple"): header, one summary card (numbers + best sets), one card (effort + note).
   The ClientWorkout board still shows the older finish sheet; the app follows Probid's ask.
 - Logger: no group header line ("STRENGTH · n exercises", Reorder); reorder = long-press name or ⋯ menu.
+- 27 Dec: a weight exercise with no weight typed (no previous, no target) can't be completed; the Finish sheet says
+  "<name> has no weight, so its n sets are not saved. Type the weight to count them." Boards now show the simple
+  finish page (ClientWorkout / ClientWorkoutWeb, twv.css .cd2).
