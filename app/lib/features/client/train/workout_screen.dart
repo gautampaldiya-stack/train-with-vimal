@@ -2189,18 +2189,30 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final coach = c.plan.coachFirst;
     final n = c.videos.length;
     final open = c.openValid; // unticked sets with values: Strong asks to complete or discard them (Probid 17 Nov)
-    // nothing ticked and nothing to complete: no empty workout is saved, only Keep going / Cancel (Probid 27 Dec)
     final none = c.setsDone == 0 && !c.reopened;
+    // No set ticked = nothing to save: no exercise list, no "Complete unfinished sets", only Keep going / Cancel
+    // workout (Probid 27 Dec: "sets honge to hi finish hoga"; greyed values don't count, the client has to tick).
+    if (none) {
+      _ask(
+        title: 'Finish workout?',
+        sub: '0 of ${c.setsAll} sets done · ${clockText(c.elapsed)}',
+        body: _p('No set is ticked yet. Tick at least one set to save this workout.'),
+        buttons: (ctx) => [
+          CaButton('Keep going', kind: CaBtnKind.out, onPressed: () => Navigator.of(ctx).pop()),
+          CaButton('Cancel workout', kind: CaBtnKind.danger, onPressed: () {
+            Navigator.of(ctx).pop();
+            _askCancel(c);
+          }),
+        ],
+      );
+      return;
+    }
     _ask(
       title: 'Finish workout?',
       sub: '${c.setsDone} of ${c.setsAll} sets done · ${clockText(c.elapsed)}',
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
-        _p(none && open == 0
-            ? 'No set is ticked yet. Tick a set to save this workout, or cancel it.'
-            : left == 0
+        _p(left == 0
             ? 'Nice, every set is done. $coach sees your workout as soon as you finish.'
-            : open > 0 && none
-                ? 'No set is ticked yet. Complete ${open == 1 ? 'it' : 'them'} as ${open == 1 ? 'it shows' : 'they show'}, or cancel the workout.'
             : open > 0
                 ? '$open ${open == 1 ? 'set is' : 'sets are'} not ticked yet. Complete them as they show, or discard them.'
                 : '$left ${left == 1 ? 'set is' : 'sets are'} not ticked yet. They are saved as skipped, and $coach sees what you did.'),
@@ -2224,25 +2236,11 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 c.completeOpen();
                 _finish(c);
               }),
-              if (!none)
-                CaButton('Discard unfinished sets', kind: CaBtnKind.out, onPressed: () {
-                  Navigator.of(ctx).pop();
-                  _finish(c);
-                })
-              else
-                CaButton('Cancel workout', kind: CaBtnKind.danger, onPressed: () {
-                  Navigator.of(ctx).pop();
-                  _askCancel(c);
-                }),
-              CaButton(none ? 'Keep going' : 'Cancel', kind: CaBtnKind.out, onPressed: () => Navigator.of(ctx).pop()),
-            ]
-          : none
-          ? [
-              CaButton('Keep going', kind: CaBtnKind.out, onPressed: () => Navigator.of(ctx).pop()),
-              CaButton('Cancel workout', kind: CaBtnKind.danger, onPressed: () {
+              CaButton('Discard unfinished sets', kind: CaBtnKind.out, onPressed: () {
                 Navigator.of(ctx).pop();
-                _askCancel(c);
+                _finish(c);
               }),
+              CaButton('Cancel', kind: CaBtnKind.out, onPressed: () => Navigator.of(ctx).pop()),
             ]
           : [
               CaButton('Keep going', kind: CaBtnKind.out, onPressed: () => Navigator.of(ctx).pop()),

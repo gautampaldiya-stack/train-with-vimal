@@ -66,3 +66,5 @@ workout on Tuesday's row)
   server 400 `sets` on finish, not after "Log more sets", the 3-hour auto save already discards empty ones).
   A set with 0 kg (not bodyweight), 0 reps or 0 s can't be ticked. The Finish sheet marks such an exercise
   "No weight · not saved" under its name instead of a paragraph.
+- 27 Dec later (Probid): with no ticked set the Finish sheet shows only the line and Keep going / Cancel workout,
+  never the exercise list or Complete unfinished sets (greyed values don't make a workout).

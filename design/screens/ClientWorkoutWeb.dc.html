@@ -145,7 +145,7 @@ class Component extends DCLogic {
       restart: () => this.setState({ rstO: false, sets: null, cur: 0, el: 0, la: 0, rU: 0, rest: 0, rO: false, act: null, sc: null, paused: false,
         toast: { t: 'Workout restarted', s: 'Timer is running from 0:00', k: 'info', prev: { sets: st.sets || null, cur, el, la, rU: st.rU || 0 } } }),
       askFinish: () => this.setState({ finO: true, opt: false }), finSub: nDone + ' of ' + nAll + ' sets done',
-      finNone: nDone === 0, finSome: nDone > 0, cancelFin: () => this.setState({ finO: false, disO: true }), finMsg: nDone === 0 ? 'No set is ticked yet. Tick a set to save this workout, or cancel it.' : nDone === nAll ? 'Nice, every set is done. Aman sees your workout as soon as you finish.' : (nAll - nDone) + ' sets are not ticked yet. They are saved as skipped, and Aman sees what you did.',
+      finNone: nDone === 0, finSome: nDone > 0, cancelFin: () => this.setState({ finO: false, disO: true }), finMsg: nDone === 0 ? 'No set is ticked yet. Tick at least one set to save this workout.' : nDone === nAll ? 'Nice, every set is done. Aman sees your workout as soon as you finish.' : (nAll - nDone) + ' sets are not ticked yet. They are saved as skipped, and Aman sees what you did.',
       finish: () => this.setState({ finO: false, fin: true, rest: 0, act: null, sc: null, toast: { t: 'Workout saved', s: nDone + ' of ' + nAll + ' sets', k: 'star' } }) };
     // rest timer counts down each second; at 0 it closes with a toast
     if (st.rest > 0 && !st.rP && !off && !this._rt) this._rt = setTimeout(() => { this._rt = null; if (this.state.rP) return; const r = (this.state.rest || 0) - 1;
