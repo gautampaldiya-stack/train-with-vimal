@@ -12,6 +12,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+### 2026-12-27 · Finish sheet names exercises with no weight; board has the simple finish page (D-129)
+- **Pehle:** weight wale exercise me LB khaali (na pichhla, na target) ho to "Complete unfinished sets" uske sets chhod deta tha, bina bataye; finish par "11/14 sets". Board par purana finish (Workout done!, 3 tiles, Where the time went).
+- **Ab:** Finish sheet: "Goblet Squat has no weight, so its 3 sets are not saved. Type the weight to count them." Board: tick, "Workout complete", ek card (Time / Volume / Sets / PRs + best sets), ek card (How hard + Note, gol quick notes) — app jaisa.
+- **Kyun:** Probid 26 Dec phone test + 27 Dec "haan".
+- **Updated:** workout_model.dart (`noWeight`), workout_screen.dart; design/screens ClientWorkout.dc.html, ClientWorkoutWeb.dc.html, twv.css (.cd2, .cd-sum …) · Decision D-129
+
 ### 2026-12-26 · Library video cover frames — CI fix
 - **Pehle:** subah ke fix (missing video file = no frames) ke baad upload kiye video ke cover frames nahi bante the jab storage disk par nahi (in-memory / tests): CI ka `test_cover_frames_grabbed_from_an_uploaded_video` fail, develop deploy ruka.
 - **Ab:** "file gone" sirf tab jab file khul hi na paaye; doosre storage me temporary copy se frames bante hain.

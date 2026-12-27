@@ -985,6 +985,8 @@ Remaining me ye **abhi code me nahi** hai (`bpm`, `Circuit`, `Swap days`, `Send 
 13. ✅ Dead Bug: finish page "BW+121.25", logger "BW+121.3": ab dono same; purana adha bhara set (55 kg, reps khaali) +LB box me grey value ban kar har set me save hota tha: ab sirf reps wale set se.
 14. ✅ Finish page simple (Probid 26 Dec): chhota tick, ek card me numbers + best sets, ek card me effort + note, chhote gol quick notes.
 15. ✅ Logger se "STRENGTH · 1 exercise  ⠿ Reorder" line hati (Probid 26 Dec): exercise naam par long press ya ⋯ → Reorder exercises.
+16. ✅ Goblet Squat "11/14 sets": weight wale exercise me LB khaali ho to Complete unfinished sets unhe save nahi karta; ab Finish sheet saaf likhta hai "<exercise> has no weight, so its 3 sets are not saved. Type the weight to count them." (Probid 27 Dec "haan").
+17. ✅ Board ClientWorkout / ClientWorkoutWeb: nayi simple finish page (Probid 27 Dec "haan").
 
 ### AM. Remaining se din chuno (Probid 26 Dec, voice note, D-132)
 1. ✅ Remaining me "Start as ▾" dropdown: Start now, as today · Log for <us din> (kiya par log nahi kiya) · Done on another day (is hafte ka aaj se pehle ka khaali din, jaise Thursday; Wednesday ke liye ginta). Ek din ek workout.

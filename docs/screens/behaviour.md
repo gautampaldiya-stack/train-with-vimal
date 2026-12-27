@@ -1157,10 +1157,10 @@ Set ko **warm-up / working** mark kar sakte hain → toast *"Working set — Ben
 
 **Navigation** — `Previous` · `Next exercise` · `Finish workout`.
 
-**Finish flow** — `Finish workout` pe summary sheet:
-1. `Where the time went` — time breakdown, note *"Aman sees the same times with your workout."*
-2. `How hard was it?` — effort scale.
-3. `Note for Aman` — free text.
+**Finish flow** — `Finish workout` pe summary page (simple, Probid 26 Dec):
+1. Tick + `Workout complete` + line (*"That’s your 13th workout. Well done!"*); ek card: Time · Volume · Sets · PRs, *Active · Rest*, har exercise ka best set.
+2. Ek card: `How hard was it?` — effort 1–10; `Note for Aman` — free text + gol quick notes.
+3. Finish sheet: weight wale exercise me weight nahi to *"<exercise> has no weight, so its 3 sets are not saved. Type the weight to count them."*
 4. `Save and send to Aman` → toast *"Workout saved — 18 of 22 sets"* (`star`), phir `Back to home`.
 
 **Timer rules** (board me likhe hue):
