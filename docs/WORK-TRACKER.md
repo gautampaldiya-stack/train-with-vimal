@@ -990,6 +990,7 @@ Remaining me ye **abhi code me nahi** hai (`bpm`, `Circuit`, `Swap days`, `Send 
 18. ✅ 0 set tick karke bhi workout save ho jaata tha: ab Finish sheet "No set is ticked yet…" + Keep going / Cancel workout; server bhi 0 set wala finish mana karta hai (Probid 27 Dec).
 19. ✅ 0 weight / 0 reps wala set tick nahi hota (shake); Finish sheet me us exercise ke neeche chhota "No weight · not saved" (lamba text hataya, Probid 27 Dec).
 20. ✅ Finish sheet ke buttons ek jaise (sab poori height; Cancel workout = safed, laal shabd, border), Probid 27 Dec.
+21. ✅ 0 set tick = Finish sheet me sirf "No set is ticked yet. Tick at least one set to save this workout." + Keep going / Cancel workout; exercise list aur Complete unfinished sets nahi (grey values bhi gine nahi jaate), Probid 27 Dec.
 
 ### AM. Remaining se din chuno (Probid 26 Dec, voice note, D-132)
 1. ✅ Remaining me "Start as ▾" dropdown: Start now, as today · Log for <us din> (kiya par log nahi kiya) · Done on another day (is hafte ka aaj se pehle ka khaali din, jaise Thursday; Wednesday ke liye ginta). Ek din ek workout.

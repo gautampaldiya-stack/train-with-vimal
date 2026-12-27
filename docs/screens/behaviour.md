@@ -1160,7 +1160,7 @@ Set ko **warm-up / working** mark kar sakte hain → toast *"Working set — Ben
 **Finish flow** — `Finish workout` pe summary page (simple, Probid 26 Dec):
 1. Tick + `Workout complete` + line (*"That’s your 13th workout. Well done!"*); ek card: Time · Volume · Sets · PRs, *Active · Rest*, har exercise ka best set.
 2. Ek card: `How hard was it?` — effort 1–10; `Note for Aman` — free text + gol quick notes.
-3. Finish sheet: koi set tick nahi to *"No set is ticked yet. Tick a set to save this workout, or cancel it."* + `Keep going` / `Cancel workout` (0 set ka workout save nahi hota). Weight ya reps 0 / khaali to us exercise ke neeche *"No weight · not saved"*; 0 kg / 0 reps set tick nahi hota.
+3. Finish sheet: koi set tick nahi to *"No set is ticked yet. Tick at least one set to save this workout."* + `Keep going` / `Cancel workout` (0 set ka workout save nahi hota). Weight ya reps 0 / khaali to us exercise ke neeche *"No weight · not saved"*; 0 kg / 0 reps set tick nahi hota.
 4. `Save and send to Aman` → toast *"Workout saved — 18 of 22 sets"* (`star`), phir `Back to home`.
 
 **Timer rules** (board me likhe hue):
