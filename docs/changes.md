@@ -12,6 +12,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+### 2026-12-27 · Finish sheet buttons even (D-129)
+- **Pehle:** Finish sheet me chhote (34) aur bade buttons mix, Cancel workout bada laal block.
+- **Ab:** saare buttons poori height (44 / web 40); Cancel workout safed + laal shabd + border (naya `CaBtnKind.danger`). Board me bhi.
+- **Kyun:** Probid 27 Dec "ye btns ache karo design".
+- **Updated:** core/widgets/client.dart (CaBtnKind.danger), workout_screen.dart; boards ClientWorkout / ClientWorkoutWeb · Decision D-129
+
 ### 2026-12-27 · Workout needs at least one ticked set; no 0 weight / 0 reps sets (D-129)
 - **Pehle:** 0 sets tick karke bhi Finish → workout save ("0/10 sets"). 0 kg ya 0 reps wala set tick ho jaata tha. Finish sheet me lamba paragraph "X has no weight, so its 3 sets are not saved…".
 - **Ab:** koi set tick nahi to Finish sheet: "No set is ticked yet. Tick a set to save this workout, or cancel it." + Keep going / Cancel workout (bhare hue sets hon to Complete unfinished sets bhi). Server `POST me/workouts/<id>/finish/` 0 ticked set par 400 (`sets`), "Log more sets" ke baad nahi. 0 kg (bodyweight ke alawa) / 0 reps / 0 s set tick nahi hota. Paragraph ki jagah exercise row ke neeche "No weight · not saved" / "No reps · not saved".

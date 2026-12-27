@@ -188,7 +188,8 @@ class _CaBarScroll extends InheritedWidget {
   bool updateShouldNotify(_CaBarScroll old) => old.scrolled != scrolled || old.shadowFrom != shadowFrom;
 }
 
-enum CaBtnKind { pri, out, dark }
+/// danger: white with a border and red words (a quiet Cancel workout next to other buttons, Probid 27 Dec)
+enum CaBtnKind { pri, out, dark, danger }
 
 /// `ca-btn`: 44 high, radius 12, 14.5/700 (web: 40, radius 10, 14).
 class CaButton extends StatelessWidget {
@@ -206,7 +207,8 @@ class CaButton extends StatelessWidget {
     final h = small ? (web ? 32.0 : 34.0) : (web ? 40.0 : 44.0);
     final r = small && web ? 8.0 : (small || web ? 10.0 : 12.0);
     final fs = small ? 13.0 : (web ? 14.0 : 14.5);
-    final pri = kind != CaBtnKind.out;
+    final danger = kind == CaBtnKind.danger;
+    final pri = kind != CaBtnKind.out && !danger;
     final dark = kind == CaBtnKind.dark;
     return Opacity(
       opacity: dimmed || onPressed == null ? 0.55 : 1,
@@ -214,7 +216,7 @@ class CaButton extends StatelessWidget {
         // a double tap acts once (Probid 2026-11-03)
         onTap: loading || onPressed == null ? null : () => OpenGuard.tap() ? onPressed!() : null,
         builder: (_, hov, _) {
-          final fg = dark ? AppColors.onInk : (pri ? AppColors.onAccent : AppColors.text);
+          final fg = dark ? AppColors.onInk : (pri ? AppColors.onAccent : (danger ? AppColors.badText : AppColors.text));
           return Container(
             height: h,
             padding: EdgeInsets.symmetric(horizontal: small ? 12 : 16),
@@ -223,7 +225,7 @@ class CaButton extends StatelessWidget {
                   ? (hov ? (AppColors.isDark ? AppColors.darkHover : AppColors.black) : AppColors.text)
                   : pri
                       ? (hov ? AppColors.accentHover : AppColors.accent)
-                      : (hov ? AppColors.outlineHover : AppColors.white),
+                      : (hov ? (danger ? AppColors.badBg : AppColors.outlineHover) : AppColors.white),
               borderRadius: BorderRadius.circular(r),
               border: Border.all(color: pri ? Colors.transparent : AppColors.line),
             ),

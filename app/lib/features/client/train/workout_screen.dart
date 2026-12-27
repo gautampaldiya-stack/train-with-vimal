@@ -2219,34 +2219,34 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       ]),
       buttons: (ctx) => open > 0
           ? [
-              CaButton('Complete unfinished sets', icon: AppIcons.check, small: true, onPressed: () {
+              CaButton('Complete unfinished sets', icon: AppIcons.check, onPressed: () {
                 Navigator.of(ctx).pop();
                 c.completeOpen();
                 _finish(c);
               }),
               if (!none)
-                CaButton('Discard unfinished sets', kind: CaBtnKind.out, small: true, onPressed: () {
+                CaButton('Discard unfinished sets', kind: CaBtnKind.out, onPressed: () {
                   Navigator.of(ctx).pop();
                   _finish(c);
                 })
               else
-                _dangerBtn('Cancel workout', () {
+                CaButton('Cancel workout', kind: CaBtnKind.danger, onPressed: () {
                   Navigator.of(ctx).pop();
                   _askCancel(c);
                 }),
-              CaButton(none ? 'Keep going' : 'Cancel', kind: CaBtnKind.out, small: true, onPressed: () => Navigator.of(ctx).pop()),
+              CaButton(none ? 'Keep going' : 'Cancel', kind: CaBtnKind.out, onPressed: () => Navigator.of(ctx).pop()),
             ]
           : none
           ? [
-              CaButton('Keep going', kind: CaBtnKind.out, small: true, onPressed: () => Navigator.of(ctx).pop()),
-              _dangerBtn('Cancel workout', () {
+              CaButton('Keep going', kind: CaBtnKind.out, onPressed: () => Navigator.of(ctx).pop()),
+              CaButton('Cancel workout', kind: CaBtnKind.danger, onPressed: () {
                 Navigator.of(ctx).pop();
                 _askCancel(c);
               }),
             ]
           : [
-              CaButton('Keep going', kind: CaBtnKind.out, small: true, onPressed: () => Navigator.of(ctx).pop()),
-              CaButton('Finish', icon: AppIcons.check, small: true, onPressed: () {
+              CaButton('Keep going', kind: CaBtnKind.out, onPressed: () => Navigator.of(ctx).pop()),
+              CaButton('Finish', icon: AppIcons.check, onPressed: () {
                 Navigator.of(ctx).pop();
                 _finish(c);
               }),
