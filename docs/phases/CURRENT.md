@@ -15,7 +15,8 @@ Updated with every push, so anyone (another Claude session, local Claude Code, a
 
 ## Done
 - 2026-12-29: D-134 rest timer counts down even when the workout clock is paused (it used to stop at 2:00);
-  ticking a set while paused starts the workout clock again. App only, on `working`, not deployed.
+  ticking a set while paused starts the workout clock again. Part 2: Log / Edit workout page (Remaining → Log for
+  Monday) has the same rest timer sheet after a tick. App only, on `working`, not deployed.
 - 2026-12-29: D-133 weekly check-in only on its open days (Settings → Weekly check-in, default Sunday 12 am +
   Monday), next one locked; Logs / Forms / client History show the real sent time and the same due date; Send now
   copy linked to the check-in; Forms shows the client's own day; week numbers per plan with a New plan line in Logs.

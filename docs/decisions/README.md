@@ -4,7 +4,7 @@ One file per decision. Add a new file for every new decision (next number), and 
 
 | # | Decision | Date |
 |---|---|---|
-| [D-134](0134-rest-runs-when-paused.md) | Rest timer counts down on its own even when the workout clock is paused; ticking a set while paused starts the workout clock again | 2026-12-29 |
+| [D-134](0134-rest-runs-when-paused.md) | Rest timer counts down on its own even when the workout clock is paused; ticking a set while paused starts the workout clock again; Log / Edit workout page has the same rest timer sheet after a tick | 2026-12-29 |
 | [D-133](0133-weekly-open-days.md) | Weekly check-in fills only on its open days (Settings → Weekly check-in: day, from, 1–3 days; default Sunday + Monday), then the next one is locked; Logs / Forms show the real sent time and the same due date; Send now copy linked; week numbers per plan with a New plan line | 2026-12-29 |
 | [D-132](0132-remaining-pick-day.md) | Remaining → Start as today opens a dropdown: start now on today, log it for its own day, or log it on another day of this week before today (counts for its own day, `for_date`); one workout a day | 2026-12-26 |
 | [D-131](0131-logs-live-daily-form-forms-tab.md) | Client profile Logs: daily table columns = live daily form questions (+ all answers in drawer), weekly rows by own due date (early ones show), Forms tab lists the daily check-in | 2026-12-23 |

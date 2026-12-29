@@ -12,6 +12,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+### 2026-12-29 · Log / Edit workout page par bhi rest countdown (D-134)
+- **Pehle:** Remaining → "Log for Monday" (aur Edit workout) page par set tick karne par koi timer nahi chalta tha, sirf rest line (5 Dec se aise hi bana tha).
+- **Ab:** tick karte hi live logger jaisi rest sheet: ring, −15 / Pause / +15, Edit, Reset, Skip, Next up. Sheet chhupao to set ke neeche blue bar chalta rehta hai (tap = sheet wapas). Untick / page band = timer band. Khatam hone par bell + "Rest is over".
+- **Kyun:** Probid 29 Dec: "jaise normal start workout wale karte… timer to aana hi chahiye sabhi me".
+- **Updated:** app workout_edit.dart, logger_menus.dart (shared RestTimerView / RestNextCard / RestRing), workout_screen.dart uses them; behaviour.md; CURRENT, WORK-TRACKER AO 2 · Decision D-134
+
 ### 2026-12-29 · Rest timer: countdown chalta hai jab workout timer paused ho (D-134)
 - **Pehle:** workout timer Paused ho (⋯ → Pause timer, Train banner Pause, ya server par paused) to set tick karne par rest sheet 2:00 par ruka rehta tha, countdown nahi chalta tha; resume par time achanak kood jaata tha.
 - **Ab:** rest apna alag timer hai (uska apna Pause button), workout pause se nahi rukta. Paused workout me set tick karo to workout timer bhi wapas chalu ho jaata hai.

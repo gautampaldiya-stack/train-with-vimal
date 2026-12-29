@@ -13,6 +13,7 @@ import '../../../core/theme/theme.dart';
 import '../../../core/widgets/client.dart';
 import '../../../core/widgets/hover.dart';
 import '../../../core/widgets/overlays.dart';
+import '../../../core/widgets/responsive.dart';
 import 'exercise_picker.dart';
 import 'logger_menus.dart';
 import 'train_model.dart';
@@ -161,6 +162,13 @@ class _EditPageState extends State<_EditPage> {
 
   @override
   void dispose() {
+    _rTick?.cancel();
+    // the rest sheet sits above this page: it goes on the next turn (no route change while the tree is locked)
+    final r = _rRoute, n = _rChanged;
+    Timer.run(() {
+      if (r != null && r.isActive) r.navigator?.removeRoute(r);
+      n.dispose();
+    });
     _scroll.dispose();
     for (final e in _ex) {
       for (final s in e.sets) {
@@ -354,6 +362,7 @@ class _EditPageState extends State<_EditPage> {
   void _tick(_Ex e, int k) {
     final s = e.sets[k];
     if (s.done) {
+      if (_rSet == s) _restStop(); // unticked the set this rest belongs to
       setState(() => s.done = false);
       return;
     }
@@ -371,7 +380,175 @@ class _EditPageState extends State<_EditPage> {
     }
     WorkoutFeel.setDone();
     setState(() => s.done = true);
-    // no rest sheet after a tick any more (Probid 5 Dec): the rest line under the set is edited in place
+    // the rest timer starts like in the live logger (Probid 29 Dec: "normal start workout jaisa hi, sabhi me
+    // timer"), unless this was the last set; the rest line under the set is still edited in place
+    final last = _ex.every((x) => x.sets.every((y) => y.done));
+    final r = s.rest ?? 0;
+    if (r > 0 && !last) {
+      _restStart(e, s, r);
+    } else if (_rSet != null) {
+      _restStop();
+    }
+  }
+
+  // ─────────────────────────────── Rest timer (the logger's, Probid 29 Dec)
+
+  _Set? _rSet;
+  _Ex? _rEx;
+  int _rLeft = 0, _rMax = 0;
+  bool _rPaused = false;
+  DateTime? _rEnds;
+  Timer? _rTick;
+  RawDialogRoute? _rRoute;
+  final _rChanged = ValueNotifier<int>(0);
+
+  void _rNotify() {
+    _rChanged.value++;
+    if (mounted) setState(() {});
+  }
+
+  void _restStart(_Ex e, _Set s, int secs) {
+    _rTick?.cancel();
+    _rSet = s;
+    _rEx = e;
+    _rLeft = secs;
+    _rMax = secs;
+    _rPaused = false;
+    _rEnds = DateTime.now().add(Duration(seconds: secs));
+    _rTick = Timer.periodic(const Duration(seconds: 1), (_) => _rSecond());
+    _rNotify();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _restShow());
+  }
+
+  void _rSecond() {
+    final s = _rSet, ends = _rEnds;
+    if (!mounted || s == null || ends == null) return;
+    if (!_ex.any((x) => x.sets.contains(s))) return _restStop(); // its set or exercise was removed
+    if (_rPaused) return;
+    _rLeft = math.max(0, (ends.difference(DateTime.now()).inMilliseconds / 1000).ceil());
+    if (_rLeft > 0 && _rLeft <= 3) WorkoutFeel.restCountdown();
+    if (_rLeft == 0) {
+      _restStop();
+      WorkoutFeel.restOver();
+      final n = _nextUp();
+      showToast(context, 'Rest is over', sub: n == null ? 'Save the workout when you are ready' : 'Next: ${n.name}', kind: ToastKind.info);
+      return;
+    }
+    _rNotify();
+  }
+
+  /// The rest is over (ran out, skipped, its set unticked): the timer and its sheet go.
+  void _restStop() {
+    _rTick?.cancel();
+    _rTick = null;
+    _rSet = null;
+    _rEx = null;
+    _rLeft = 0;
+    _rEnds = null;
+    _rPaused = false;
+    final r = _rRoute;
+    _rRoute = null;
+    if (r != null && r.isActive) r.navigator?.removeRoute(r);
+    _rNotify();
+  }
+
+  void _restMove(int secs) {
+    if (_rSet == null) return;
+    _rLeft = math.max(1, _rLeft + secs);
+    _rMax = math.max(_rMax, _rLeft);
+    _rEnds = DateTime.now().add(Duration(seconds: _rLeft));
+    _rNotify();
+  }
+
+  void _restToggle() {
+    _rPaused = !_rPaused;
+    _rEnds = DateTime.now().add(Duration(seconds: _rLeft)); // paused: the time left stays; resumed: from now
+    _rNotify();
+  }
+
+  void _restReset() {
+    _rLeft = _rMax;
+    _rEnds = DateTime.now().add(Duration(seconds: _rLeft));
+    _rNotify();
+  }
+
+  void _restSkip() {
+    WorkoutFeel.restSkipped();
+    _restStop();
+  }
+
+  /// The first set not ticked yet, for the rest sheet's Next up.
+  ({int index, String name, String line})? _nextUp() {
+    for (var i = 0; i < _ex.length; i++) {
+      final e = _ex[i];
+      final k = e.sets.indexWhere((y) => !y.done);
+      if (k >= 0) return (index: i, name: e.name, line: 'Set ${k + 1} of ${e.sets.length}');
+    }
+    return null;
+  }
+
+  /// The rest sheet: slides up on a phone, a card in the middle on the web. X / a tap outside only hides it; the rest
+  /// goes on in the blue bar under the set (tap it to open the sheet again).
+  void _restShow() {
+    if (!mounted || _rRoute != null || _rSet == null) return;
+    final web = !context.isPhone;
+    final route = RawDialogRoute(
+      barrierDismissible: true,
+      barrierLabel: 'Rest timer',
+      barrierColor: AppColors.scrimSheet,
+      transitionDuration: const Duration(milliseconds: 180),
+      transitionBuilder: (_, a, _, child) => web
+          ? FadeTransition(opacity: a, child: child)
+          : SlideTransition(
+              position: Tween(begin: const Offset(0, 1), end: Offset.zero).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
+              child: child,
+            ),
+      pageBuilder: (ctx, _, _) => Align(
+        alignment: web ? Alignment.center : Alignment.bottomCenter,
+        child: Material(
+          color: Colors.transparent,
+          child: CaWeb(
+            web: web,
+            child: ListenableBuilder(
+              listenable: _rChanged,
+              builder: (ctx, _) {
+                final s = _rSet, e = _rEx;
+                if (s == null || e == null) return const SizedBox.shrink();
+                final n = _nextUp();
+                return GestureDetector(
+                  onVerticalDragEnd: (d) {
+                    if (!web && (d.primaryVelocity ?? 0) > 250) Navigator.of(ctx).pop();
+                  },
+                  child: RestTimerView(
+                    web: web,
+                    title: _rPaused ? 'Rest · paused' : 'Rest timer',
+                    sub: '${e.name} · after set ${e.sets.indexOf(s) + 1}',
+                    left: _rLeft,
+                    max: _rMax,
+                    paused: _rPaused,
+                    onClose: () => Navigator.of(ctx).pop(),
+                    onLess: () => _restMove(-math.min(15, _rLeft - 1)),
+                    onToggle: _restToggle,
+                    onMore: () => _restMove(15),
+                    onEdit: () {
+                      Navigator.of(ctx).pop();
+                      _restSheet(e, s);
+                    },
+                    onReset: _restReset,
+                    onSkip: _restSkip,
+                    next: RestNextCard(index: n?.index, name: n?.name, line: n?.line),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    _rRoute = route;
+    Navigator.of(context, rootNavigator: true).push(route).then((_) {
+      if (_rRoute == route) _rRoute = null;
+    });
   }
 
   void _refuse(String tag) {
@@ -1002,7 +1179,7 @@ class _EditPageState extends State<_EditPage> {
   /// The set whose rest editor is open under it (Probid 5 Dec: inline, no sheet) and its value.
   _Set? _restOpen;
 
-  /// How long the client rested after a set: opens the rest editor under the set (no timer: this workout is over).
+  /// How long the client rested after a set: opens the rest editor under the set.
   void _restSheet(_Ex e, _Set s) => setState(() {
         if (_restOpen == s) {
           _restOpen = null;
@@ -1023,7 +1200,7 @@ class _EditPageState extends State<_EditPage> {
       );
 
   /// The thin rest line under a set (the logger's): "1:30" between two lines. Tap = change it; swipe left = no rest.
-  Widget _restLine(_Ex e, _Set s, int n) => Dismissible(
+  Widget _restLine(_Ex e, _Set s, int n) => _rSet == s ? _restRunning(s, n) : Dismissible(
         key: ValueKey('rest:${s.key}'),
         direction: DismissDirection.endToStart,
         background: Container(
@@ -1050,6 +1227,41 @@ class _EditPageState extends State<_EditPage> {
                 Expanded(child: Container(height: 1.5, color: h ? AppColors.accent : AppColors.accentRing)),
                 Text(clockText(s.rest!), style: AppText.s(13, W.w7, color: AppColors.accentText, tabular: true)),
                 Expanded(child: Container(height: 1.5, color: h ? AppColors.accent : AppColors.accentRing)),
+              ]),
+            ),
+          ),
+        ),
+      );
+
+  /// While this set's rest runs: a full-width blue bar that empties from right to left with the time in the middle
+  /// (the logger's). Tap = the rest sheet again.
+  Widget _restRunning(_Set s, int n) => Semantics(
+        button: true,
+        label: 'Rest ${clockText(_rLeft)} left, open the rest timer',
+        child: Hover(
+          onTap: _restShow,
+          builder: (_, h, _) => Container(
+            color: s.done ? AppColors.logDoneRow : AppColors.white,
+            padding: const EdgeInsets.fromLTRB(16, 5, 16, 5),
+            child: Container(
+              height: 32,
+              width: double.infinity,
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: AppColors.accentSoft,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: AppColors.accent, width: 1.2),
+              ),
+              child: Stack(alignment: Alignment.center, children: [
+                Positioned.fill(
+                  child: FractionallySizedBox(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: _rMax > 0 ? (_rLeft / _rMax).clamp(0.0, 1.0) : 0.0,
+                    child: Container(color: h ? AppColors.accentHover : AppColors.accent),
+                  ),
+                ),
+                Text('${_rPaused ? 'Paused ' : ''}${clockText(_rLeft)}',
+                    style: AppText.s(16, W.w7, color: _rMax > 0 && _rLeft / _rMax >= .5 ? AppColors.onAccent : AppColors.accentText, tabular: true, h: 1)),
               ]),
             ),
           ),
@@ -1198,7 +1410,7 @@ class _EditPageState extends State<_EditPage> {
               // tap the rest line = it turns into a time box (Strong, Probid 5 Dec)
               if (_restOpen == e.sets[k])
                 Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: _restBox(e, e.sets[k], k + 1))
-              else if (e.sets[k].rest != null)
+              else if (e.sets[k].rest != null || _rSet == e.sets[k])
                 _restLine(e, e.sets[k], k + 1),
             ]),
           ),
