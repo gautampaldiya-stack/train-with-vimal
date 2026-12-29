@@ -95,6 +95,9 @@ def test_bad_times_and_open_workouts_are_refused(client_user):
 def test_log_yesterday_only(client_user):
     e = _rdl()
     y = timezone.localdate() - timedelta(days=1)
+    # the demo seed may already hold a workout on yesterday (one workout a day): clear it so the test does not
+    # depend on the weekday it runs on
+    WorkoutLog.objects.filter(client__email="riya@example.com", date=y).delete()
     start = timezone.make_aware(timezone.datetime(y.year, y.month, y.day, 18, 0))
     body = {"date": y.isoformat(), "name": "Missed", "started_at": start.isoformat(),
             "finished_at": (start + timedelta(minutes=40)).isoformat(),
