@@ -17,7 +17,7 @@ class GymProfileSerializer(serializers.ModelSerializer):
         model = GymSettings
         fields = ["name", "email", "phone", "address", "instagram", "youtube", "facebook", "timezone", "language", "tagline", "website", "whatsapp",
                   "support_hours", "coach_role", "coach_intro", "coach_stats", "default_units", "week_start",
-                  "profile_saved_at"]
+                  "weekly_weekday", "weekly_open_time", "weekly_open_days", "profile_saved_at"]
         read_only_fields = ["profile_saved_at"]
 
     def validate_name(self, v):
@@ -43,6 +43,21 @@ class GymProfileSerializer(serializers.ModelSerializer):
         v = " ".join(v.split())
         if len(v) > 60:
             raise serializers.ValidationError("Keep it short, 60 characters at most.")
+        return v
+
+    def validate_weekly_weekday(self, v):
+        if not 0 <= v <= 6:
+            raise serializers.ValidationError("Pick a day from the list.")
+        return v
+
+    def validate_weekly_open_days(self, v):
+        if not 1 <= v <= 3:
+            raise serializers.ValidationError("It can stay open for 1, 2 or 3 days.")
+        return v
+
+    def validate_weekly_open_time(self, v):
+        if v.minute not in (0, 30) or v.second:
+            raise serializers.ValidationError("Pick a time from the list.")
         return v
 
     def validate_language(self, v):

@@ -38,7 +38,15 @@ FORM_SUB = {"weekly": "Weekly check-in · weight, energy, meals", "survey": "Sur
 BY = {"push": (["in_app", "push"], "Push"), "push_whatsapp": (["in_app", "push", "whatsapp"], "Push + WhatsApp"),
       "push_email": (["in_app", "push", "email"], "Push + email")}
 DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
-WEEKLY_DUE = "every Sunday, 6:00 pm"  # the client's Check-ins page: the weekly check-in is due Sunday 6 pm
+def weekly_slot(client):
+    """The client's own weekly day and time, and the days it can be filled (Probid 29 Dec: Forms said "Every Sunday,
+    6:00 pm" for everyone): {"label": "Every Sunday", "time": "6:00 pm", "window": "Sunday or Monday", "by": "Push"}."""
+    from . import schedule
+
+    wd, t = schedule.slot(client)
+    _wd, opens, days = schedule.rules()
+    return {"label": f"Every {schedule.DAY_NAMES[wd]}", "time": schedule.clock(t),
+            "window": schedule.window_text(wd, days, opens), "by": "Push"}
 
 
 def _first(u):
@@ -330,6 +338,14 @@ def _start_photos(client, request):
             for pose, label in (("front", "Front"), ("side", "Side"), ("back", "Back")) if got.get(pose)]
 
 
+def _for_week(sub):
+    """" · for Sun, 27 Dec" when a weekly check-in was sent on another day than the due date it counts for, so Forms
+    and Logs read the same (Probid 29 Dec)."""
+    if sub is None or sub.form_type != FormType.WEEKLY or timezone.localtime(sub.created_at).date() == sub.date:
+        return ""
+    return f" · for {_d(sub.date, '%a, %-d %b')}"
+
+
 def rows(client, request=None):
     """Left list, newest first after the onboarding questionnaire and the weekly check-in."""
     cp = client.client_profile
@@ -358,7 +374,7 @@ def rows(client, request=None):
             seen_subs.add(sub.id)
         if r.filled_at:
             st, label = _status(r, r.form)
-            line = f"{'Signed' if st == 'signed' else 'Filled'} {_d(r.filled_at)}"
+            line = f"{'Signed' if st == 'signed' else 'Filled'} {_d(r.filled_at)}" + _for_week(sub)
         else:
             st, label = "waiting", "Waiting"
             _, summary = changes(r.form)
@@ -383,7 +399,7 @@ def rows(client, request=None):
         edited = summary not in ("", "no changes")
         out.append({"key": "weekly", "kind": "weekly", "name": weekly.name,
                     "status": "recurring" if on else "stopped", "status_label": "Recurring" if on else "Stopped",
-                    "sub": ("Every Sunday" if on else "Stopped") + (
+                    "sub": (weekly_slot(client)["label"] if on else "Stopped") + (
                         f" · edited for {_first(client)}" if edited else " · same as master"),
                     "icon": "calendar"})
     # The daily check-in every client fills (the library's live daily form), so the coach sees it here too
@@ -485,7 +501,8 @@ def detail(client, key, request=None):
         when = sub.created_at if sub else obj.filled_at
         verb = "Signed" if st == "signed" else "Filled"
         out.update({"status": st, "status_label": label,
-                    "cap": f"{verb} by {first} on {_d(when, '%-d %b %Y, %-I:%M %p').replace('AM', 'am').replace('PM', 'pm')}",
+                    "cap": f"{verb} by {first} on {_d(when, '%-d %b %Y, %-I:%M %p').replace('AM', 'am').replace('PM', 'pm')}"
+                           + _for_week(sub),
                     "sections": answers_of(sub) if sub else [], "submission_id": str(sub.id) if sub else None,
                     "photos": answer_photo_list(sub, request) if sub else []})
         return out
@@ -502,10 +519,12 @@ def detail(client, key, request=None):
         return out
     if kind == "weekly":
         on = form.sending if form else False
+        ws = weekly_slot(client)
         out.update({"status": "recurring" if on else "stopped", "status_label": "Recurring" if on else "Stopped",
-                    "cap": f"{master_line} · {WEEKLY_DUE} · {change_line} · answers are in Logs"
+                    "cap": f"{master_line} · {ws['label'].lower()}, filled {ws['window']} · {change_line} · "
+                           "answers are in Logs"
                     if on else f"{master_line} · stopped · {change_line}",
-                    "schedule": {"label": "Every Sunday", "time": "6:00 pm", "by": "Push"},
+                    "schedule": ws,
                     "actions": ["edit", "duplicate", "send_now", "reset", "stop" if on else "start"]})
         if obj is None:
             out["actions"].remove("reset")
@@ -742,7 +761,7 @@ class ClientFormQuestionsView(APIView):
         first = _first(client)
         master = master_of(form)
         _, summary = changes(form)
-        sched = {"label": "Every Sunday", "time": "6:00 pm", "by": "Push"} if kind == "weekly" else (
+        sched = weekly_slot(client) if kind == "weekly" else (
             {"label": schedule_label(obj), "time": _clock(obj.time), "by": _by_label(obj.channels)}
             if kind == "schedule" else {"label": "Once", "time": _d(obj.created_at, "%a, %-d %b") if obj else "",
                                         "by": "Push"})

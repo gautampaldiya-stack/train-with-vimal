@@ -322,6 +322,49 @@ class _GeneralTabState extends State<_GeneralTab> {
       ]),
     );
 
+    // Weekly check-in (Probid 29 Dec): which day it opens, from what time and for how many days. Every client
+    // follows it; a client's own day (Client profile → Forms) still wins for that client.
+    const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    final wd = ((gym['weekly_weekday'] as num?)?.toInt() ?? 6).clamp(0, 6);
+    final openDays = ((gym['weekly_open_days'] as num?)?.toInt() ?? 2).clamp(1, 3);
+    final openH = int.tryParse('${gym['weekly_open_time'] ?? '00:00'}'.split(':').first) ?? 0;
+    String hour(int h) => h == 0 ? '12:00 am' : h < 12 ? '$h:00 am' : h == 12 ? '12:00 pm' : '${h - 12}:00 pm';
+    String hh(int h) => '${h.toString().padLeft(2, '0')}:00';
+    final window = [for (var i = 0; i < openDays; i++) days[(wd + i) % 7]];
+    final windowTxt = window.length == 1 ? window.first : window.length == 2 ? '${window[0]} and ${window[1]}' : '${window.first} to ${window.last}';
+    Widget pick(String label, Widget select) => phone
+        ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [Text(label, style: AppText.label), select])
+        : Row(spacing: 12, children: [SizedBox(width: 110, child: Text(label, style: AppText.label)), Expanded(child: select)]);
+    final weekly = AppCard(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
+        Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
+          Text('Weekly check-in', style: AppText.s(14.5, W.w8)),
+          Text('When clients can fill it. Before that it shows as locked.', style: AppText.s(12.5, W.w5, color: AppColors.muted, h: 1.4)),
+        ]),
+        pick('Opens on', AppSelect(days[wd], entries: [
+          for (final (i, d) in days.indexed)
+            MenuEntry(d, selected: i == wd, onTap: () {
+              if (i != wd) _patch({'weekly_weekday': i}, toast: 'Weekly check-in opens on $d', sub: 'For every client', undo: {'weekly_weekday': wd});
+            }),
+        ])),
+        pick('From', AppSelect(hour(openH), entries: [
+          for (var h = 0; h < 24; h++)
+            MenuEntry(hour(h), selected: h == openH, onTap: () {
+              if (h != openH) _patch({'weekly_open_time': hh(h)}, toast: 'Opens from ${hour(h)}', sub: 'For every client', undo: {'weekly_open_time': hh(openH)});
+            }),
+        ])),
+        pick('Open for', AppSelect(openDays == 1 ? '1 day' : '$openDays days', entries: [
+          for (final n in const [1, 2, 3])
+            MenuEntry(n == 1 ? '1 day' : '$n days', selected: n == openDays, onTap: () {
+              if (n != openDays) _patch({'weekly_open_days': n}, toast: 'Open for ${n == 1 ? '1 day' : '$n days'}', sub: 'For every client', undo: {'weekly_open_days': openDays});
+            }),
+        ])),
+        Text('Clients fill it on $windowTxt${openH == 0 ? '' : ', from ${hour(openH)}'}. Not sent by then = Missed.',
+            style: AppText.s(12, W.w5, color: AppColors.muted, h: 1.4)),
+      ]),
+    );
+
     final side = AppCard(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
@@ -335,7 +378,7 @@ class _GeneralTabState extends State<_GeneralTab> {
       ]),
     );
     // Privacy policy and Terms of use pages, edited here (Probid 5 Dec)
-    return stGrid(cw, [profile], Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [side, const LegalPagesCard(), regional]));
+    return stGrid(cw, [profile], Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [side, const LegalPagesCard(), regional, weekly]));
   }
 }
 

@@ -265,8 +265,8 @@ class _WeeklyCheckinState extends State<WeeklyCheckin> {
         children: sent != null && !_editing
             ? [_done()]
             : !w.open
-            // Only from its due day (E23).
-            ? [ckInfo('Your weekly check-in opens ${w.due}. You can fill it that day and the 2 days after.', icon: AppIcons.lock)]
+            // Only on its open days (E23, Probid 29 Dec).
+            ? [ckInfo('Your weekly check-in opens ${w.opens}. You can fill it on ${w.window}.', icon: AppIcons.lock)]
             // a follow-up sits inside its question's card (D-128), so only the questions get a card and a number
             : [for (final (i, q) in topQs(_shown).indexed) _card(i, q), _sendBtn()],
       );

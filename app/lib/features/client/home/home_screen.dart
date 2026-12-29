@@ -663,8 +663,8 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
               action: 'Fill now',
               onTap: () => context.go('/checkins/weekly'),
             )
-          // Not its day: the next due date instead of the button.
-          : _ciRow(title: 'Weekly check-in', sub: 'Next due $dayTxt', onTap: () => context.go('/checkins?from=home')));
+          // Not its day: when it opens instead of the button (Probid 29 Dec: only on its open days).
+          : _ciRow(title: 'Weekly check-in', sub: 'Opens $dayTxt', onTap: () => context.go('/checkins?from=home')));
     }
     // Header like every Home card: icon, title and a line on what is left (Probid 2026-11-04).
     final c0 = d.checkin!;

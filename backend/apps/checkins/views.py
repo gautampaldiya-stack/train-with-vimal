@@ -450,9 +450,23 @@ class MySubmissionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mi
             day = sync_day(request.data.get("date"), back_days=1)
             if Submission.objects.filter(client=u, form_type="daily", date=day).exists():
                 raise serializers.ValidationError("You sent this day's check-in. Use Edit answers to change it.")
-        elif form.type == "weekly" and req is None:
-            # Any time (Probid 30 Nov); stored on the due date of the one shown (E23).
-            cur = schedule.current(u)
+        elif form.type == "weekly":
+            # Only while it is open: from its day for the admin's number of days (Probid 29 Dec, default Sunday and
+            # Monday), also when the coach sent it with "Send now". Stored on the due date of the one shown (E23).
+            # Sent later from the offline outbox: the time it was filled in counts (at most 2 days back).
+            at = timezone.now()
+            if request.data.get("logged_at"):
+                from apps.common.utils import sync_time
+
+                at = max(sync_time(request.data["logged_at"]), at - timedelta(days=2))
+            cur = schedule.current(u, now=at)
+            if not cur["open"]:
+                from apps.common.utils import dfmt
+
+                when = timezone.localtime(cur["opens_at"])
+                raise serializers.ValidationError(
+                    f"Your weekly check-in opens {dfmt(when, '%a, %-d %b')}"
+                    + ("" if when.hour == 0 and when.minute == 0 else f", {schedule.clock(when.time())}") + ".")
             day = cur["due"]
         else:
             day = sync_day(request.data.get("date"), back_days=2)

@@ -131,7 +131,7 @@ def weekly_rows(client, start, end, params, request=None):
     wd, _t = schedule.slot(client)
     last = schedule.due_for(client, min(end, today), wd)  # the due date open now (or the next one)
     subs = list(Submission.objects.filter(client=client, form_type="weekly",
-                                          date__range=(begin - timedelta(days=schedule.OPEN_DAYS), last))
+                                          date__range=(begin - timedelta(days=schedule.after_days()), last))
                 .select_related("reviewed_by").prefetch_related("answers__question").order_by("-created_at"))
     sets = {p.submission_id: p for p in PhotoSet.objects.filter(client=client, submission__in=subs)
             .prefetch_related("photos")}
@@ -158,10 +158,27 @@ def weekly_rows(client, start, end, params, request=None):
                 "photo_count": len(photos), "photos": photos, "note": _long_answer(s), "reply": s.reply,
                 "reviewer": s.reviewed_by.full_name if s.reviewed_by else None,
             })
-        elif d + timedelta(days=schedule.OPEN_DAYS) < today and d >= client_start(client) + timedelta(days=6):
+        elif d + timedelta(days=schedule.after_days()) < today and d >= client_start(client) + timedelta(days=6):
             rows.append({"id": None, "week": week_number(client, d), "date": d, "status": "missed"})
         d -= timedelta(days=7)
-    return page_of(rows, params)
+    mark_new_plans(client, rows)
+    out = page_of(rows, params)
+    # The card's line: the client's own day and the days it can be filled (Settings → Weekly check-in).
+    _wd, opens, days = schedule.rules()
+    out["sub"] = f"Every {schedule.DAY_NAMES[wd]} · filled {schedule.window_text(wd, days, opens)}"
+    return out
+
+
+def mark_new_plans(client, rows, key="date"):
+    """Week numbers start again at Week 1 with each new plan (Probid 29 Dec), so the first week of a plan that has an
+    older week under it gets `new_plan` {name, start}: the list draws a "New plan from …" line there."""
+    from .services import plan_on
+
+    plans = [plan_on(client, r[key]) for r in rows]
+    for i, (r, pa) in enumerate(zip(rows, plans)):
+        older = plans[i + 1:i + 2]
+        if pa is not None and older and (older[0] is None or older[0].id != pa.id):
+            r["new_plan"] = {"name": pa.effective_program.name, "start": pa.start_date}
 
 
 def personal_bests(client, limit=8):

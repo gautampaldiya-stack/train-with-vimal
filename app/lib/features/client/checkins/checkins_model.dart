@@ -496,8 +496,18 @@ class CkWeekly {
   int get week => (j['week'] as num?)?.toInt() ?? 1;
   DateTime get dueAt => (DateTime.tryParse('${j['due_at']}') ?? DateTime.now()).toLocal();
 
-  /// It can be filled only from its due day, for that day and 2 more (E23); [late] = after the due day.
+  /// It can be filled only from its due day, for the days the admin set (Probid 29 Dec, default Sunday and Monday);
+  /// [late] = after the due day.
   bool get open => j['open'] != false;
+  DateTime get opensAt => (DateTime.tryParse('${j['opens_at']}') ?? dueAt).toLocal();
+  /// "Sunday or Monday": the days it can be filled.
+  String get window => '${j['window'] ?? DateFormat('EEEE').format(dueAt)}';
+  /// "Sun, 3 Jan" (+ ", 6:00 pm" when it opens later than midnight), in the business's time zone (server words).
+  String get opens => '${j['opens_label'] ?? (opensAt.hour == 0 && opensAt.minute == 0 ? dayShort(opensAt) : '${dayShort(opensAt)}, ${clock(opensAt)}')}';
+  /// "Sunday": the due date's day (a plain date, so no time-zone shift)
+  String get dayFull => DateFormat('EEEE').format(DateTime.tryParse('${j['due']}') ?? dueAt);
+  /// "Sun"
+  String get opensDay => '${j['opens_day'] ?? DateFormat('EEE').format(opensAt)}';
   bool get late => j['late'] == true;
   DateTime get closes => DateTime.tryParse('${j['closes']}') ?? dueAt;
   double? get lastWeight => _num(j['last_weight']);
