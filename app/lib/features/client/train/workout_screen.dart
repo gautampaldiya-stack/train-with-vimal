@@ -2492,105 +2492,33 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final sub = at.$2 >= 0 && at.$2 < c.sets[at.$1].length && ci && c.roundDone(at.$1, at.$2)
         ? '${c.ex[at.$1].circuitName} · after round ${at.$2 + 1}' // the rest between rounds (tracker P)
         : '${c.ex[at.$1].name}${at.$2 >= 0 && at.$2 < c.sets[at.$1].length ? ' · after ${ci ? 'round' : 'set'} ${c.label(at.$1, at.$2)}' : ''}';
-    final p = c.restMax == 0 ? 0.0 : (c.rest / c.restMax).clamp(0.0, 1.0);
-    Widget round(String label, String tip, VoidCallback onTap, {AppIconData? icon, bool dark = false, double size = 56}) => AppTooltip(
-          message: tip,
-          child: Semantics(
-            button: true,
-            label: tip,
-            child: Hover(
-              onTap: onTap,
-              builder: (_, h, _) => Container(
-                width: size,
-                height: size,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: dark ? (h ? AppColors.text2 : AppColors.text) : (h ? AppColors.pressed : AppColors.sub),
-                  shape: BoxShape.circle,
-                ),
-                child: icon != null
-                    ? AppIcon(icon, size: size * .4, color: dark ? AppColors.onAccent : AppColors.text)
-                    : Text(label, style: AppText.s(15, W.w8, color: dark ? AppColors.onAccent : AppColors.text, tabular: true)),
-              ),
-            ),
-          ),
-        );
-    return Container(
-      width: web ? 400 : double.infinity,
-      margin: web ? const EdgeInsets.all(16) : EdgeInsets.zero,
-      padding: EdgeInsets.fromLTRB(18, web ? 16 : 10, 18, 18 + (web ? 0 : MediaQuery.paddingOf(ctx).bottom)),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: web ? BorderRadius.circular(20) : const BorderRadius.vertical(top: Radius.circular(22)),
-        boxShadow: AppShadows.dialogBig,
-      ),
-      child: Column(mainAxisSize: MainAxisSize.min, spacing: 14, children: [
-        if (!web) Container(width: 36, height: 4, decoration: BoxDecoration(color: AppColors.line2, borderRadius: BorderRadius.circular(4))),
-        Row(spacing: 10, children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(c.restPaused ? '${c.restLabel ?? 'Rest'} · paused' : c.restLabel ?? 'Rest timer', style: AppText.s(16, W.w8)),
-              CutText(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12.5, W.w5, color: AppColors.muted)),
-            ]),
-          ),
-          CaIconBtn(AppIcons.close, tooltip: 'Hide (the rest keeps running)', onTap: () => c.restShow(false)),
-        ]),
-        SizedBox(
-          width: 220,
-          height: 220,
-          child: Stack(alignment: Alignment.center, children: [
-            SizedBox.expand(child: CustomPaint(painter: _Ring(p))),
-            Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(clockText(c.rest), style: AppText.s(56, W.w8, ls: -1, h: 1, tabular: true)),
-              const SizedBox(height: 6),
-              Text(c.restPaused ? 'Paused' : 'of ${clockText(c.restMax)}', style: AppText.s(13, W.w6, color: AppColors.muted)),
-            ]),
-          ]),
-        ),
-        Row(mainAxisAlignment: MainAxisAlignment.center, spacing: 14, children: [
-          round('−15', 'Take off 15 seconds', c.restLess),
-          round('', c.restPaused ? 'Resume' : 'Pause', c.restToggle, icon: c.restPaused ? AppIcons.play : AppIcons.pause, dark: true, size: 68),
-          round('+15', 'Add 15 seconds', () => c.restMore()),
-        ]),
-        Row(spacing: 8, children: [
-          if (!c.ex[at.$1].restLocked) Expanded(child: CaButton('Edit', kind: CaBtnKind.out, icon: AppIcons.edit, onPressed: () {
-            c.restShow(false);
-            _restChange(c);
-          })),
-          Expanded(child: CaButton('Reset', kind: CaBtnKind.out, icon: AppIcons.restart, onPressed: c.restReset)),
-          Expanded(child: CaButton('Skip', icon: AppIcons.next, onPressed: c.restSkip)),
-        ]),
-        _nextCard(c),
-      ]),
+    return RestTimerView(
+      web: web,
+      title: c.restPaused ? '${c.restLabel ?? 'Rest'} · paused' : c.restLabel ?? 'Rest timer',
+      sub: sub,
+      left: c.rest,
+      max: c.restMax,
+      paused: c.restPaused,
+      onClose: () => c.restShow(false),
+      onLess: c.restLess,
+      onToggle: c.restToggle,
+      onMore: () => c.restMore(),
+      onEdit: c.ex[at.$1].restLocked
+          ? null
+          : () {
+              c.restShow(false);
+              _restChange(c);
+            },
+      onReset: c.restReset,
+      onSkip: c.restSkip,
+      next: _nextCard(c),
     );
   }
 
   /// Rest sheet's Next up (Probid 26 Nov): a white card with the exercise number, its name and the set waiting.
   Widget _nextCard(WorkoutController c) {
     final n = c.nextCard;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(10, 10, 12, 10),
-      decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.line)),
-      child: Row(spacing: 12, children: [
-        Container(
-          width: 40,
-          height: 40,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(color: n == null ? AppColors.okBg : AppColors.accentSoft, borderRadius: BorderRadius.circular(10)),
-          child: n == null
-              ? AppIcon(AppIcons.check, size: 18, color: AppColors.okSolid, stroke: 2.6)
-              : Text('${n.index + 1}', style: AppText.s(16, W.w8, color: AppColors.accentText)),
-        ),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
-            Text('NEXT UP', style: AppText.s(10.5, W.w8, color: AppColors.muted, ls: .6)),
-            CutText(n?.name ?? 'Finish the workout', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(15, W.w8)),
-            if (n != null)
-              CutText('${n.unit} ${n.setNo} of ${n.setsN} · ${n.line}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(12.5, W.w6, color: AppColors.text2)),
-          ]),
-        ),
-      ]),
-    );
+    return RestNextCard(index: n?.index, name: n?.name, line: n == null ? null : '${n.unit} ${n.setNo} of ${n.setsN} · ${n.line}');
   }
 
   // ─────────────────────────────── Congratulations (finish page, F)
@@ -2888,31 +2816,6 @@ class _Keep extends TextInputFormatter {
 }
 
 /// `cr-ring`: grey track and the blue arc of rest left.
-class _Ring extends CustomPainter {
-  _Ring(this.p);
-  final double p;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final r = (size.width - 12) / 2;
-    final c = size.center(Offset.zero);
-    final track = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 12
-      ..color = AppColors.track;
-    canvas.drawCircle(c, r, track);
-    if (p <= 0) return;
-    final arc = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 12
-      ..strokeCap = StrokeCap.round
-      ..color = AppColors.accent;
-    canvas.drawArc(Rect.fromCircle(center: c, radius: r), -math.pi / 2, 2 * math.pi * p, false, arc);
-  }
-
-  @override
-  bool shouldRepaint(_Ring old) => old.p != p;
-}
-
 /// Blinking text cursor for the logger's own number boxes.
 class _Caret extends StatefulWidget {
   const _Caret();
