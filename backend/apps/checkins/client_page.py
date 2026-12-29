@@ -240,7 +240,7 @@ def weekly_rows(client, before=None):
         rows.append(r)
     # Missed: every due date since the start whose window has closed with nothing sent.
     due = schedule.due_on_or_after(client, start, wd)
-    while due + timedelta(days=schedule.OPEN_DAYS) < today:
+    while due + timedelta(days=schedule.after_days()) < today:
         if due not in keyed:
             rows.append({"id": None, "kind": "missed", "date": due, "due": due,
                          "week_number": week_number(client, due), "due_at": schedule.due_at(client, due, t)})
@@ -384,7 +384,9 @@ def checkins_page(client, tab="weekly", before=None, request=None, day=None):
                   "last_weight": {"date": last_w.date, "kg": float(last_w.weight_kg)} if last_w else None,
                   "today_weight": float(today_w.weight_kg) if today_w else None},
         "weekly": {"week": week_number(client, cur["due"]), "due_at": cur["due_at"], "due": cur["due"],
-                   "open": cur["open"], "late": cur["late"], "closes": cur["closes"],
+                   "open": cur["open"], "late": cur["late"], "closes": cur["closes"], "opens_at": cur["opens_at"],
+                   "opens_label": cur["opens_label"], "opens_day": cur["opens_day"],
+                   "window": cur["window"],
                    "form": form_payload(weekly, coach_first, photos=photo_week(client, cur["due"]), client=client),
                    "photos_due": next_photos_due(client, today),
                    # a Steps question starts from the week's steps a day (Steps habit, else daily answers; D-128)

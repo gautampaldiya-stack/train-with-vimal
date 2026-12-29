@@ -375,10 +375,21 @@ def _monday(d):
     return d - timedelta(days=d.weekday())
 
 
-def week_number(client, day):
-    from apps.clients.metrics import active_program
+def plan_on(client, day):
+    """The workout plan the client was on that day: the active one, or one that has ended since but ran then, so an
+    old week keeps its number after a new plan starts (Probid 29 Dec: numbers start again at Week 1 per plan)."""
+    from django.db.models import Q
 
-    pa = active_program(client, day)
+    from apps.training.models import AssignmentStatus, ProgramAssignment
+
+    return (ProgramAssignment.objects.filter(client=client, start_date__lte=day,
+                                             status__in=[AssignmentStatus.ACTIVE, AssignmentStatus.ENDED])
+            .filter(Q(status=AssignmentStatus.ACTIVE) | Q(end_date__gte=day))
+            .select_related("program", "custom_program").order_by("-start_date", "-created_at").first())
+
+
+def week_number(client, day):
+    pa = plan_on(client, day)
     if pa:
         return (day - pa.start_date).days // 7 + 1
     start = client.client_profile.start_date or client.date_joined.date()
@@ -485,7 +496,15 @@ def submit(client, form, answers, files=None, *, request_obj=None, submission=No
         request_obj.filled_at = timezone.now()
         request_obj.save(update_fields=["filled_at"])
     else:
-        FormRequest.objects.filter(client=client, form=form, filled_at__isnull=True).update(filled_at=timezone.now())
+        # The coach's open "Send now" copies of this form count as filled by it. The newest one is linked to this
+        # check-in, so Client profile → Forms shows its answers (Probid 29 Dec: it showed "Filled" with none).
+        open_reqs = list(FormRequest.objects.filter(client=client, form=form, filled_at__isnull=True)
+                         .order_by("-created_at"))
+        if open_reqs:
+            FormRequest.objects.filter(id__in=[r.id for r in open_reqs]).update(filled_at=timezone.now())
+            if submission.request_id is None:
+                submission.request = open_reqs[0]
+                submission.save(update_fields=["request", "updated_at"])
     if is_new:
         _after_submit(client, submission)
     return submission

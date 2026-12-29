@@ -188,7 +188,7 @@ class _CpLogsTabState extends State<CpLogsTab> {
           'Days ${c.first} logs food show here.',
         ),
       'daily' => ('Daily check-ins', '${(data?['week'] as Map?)?['sent'] ?? 0} of 7 sent this week', 'No daily check-ins in this range', 'Morning check-ins ${c.first} sends show here.'),
-      'weekly' => ('Weekly check-ins', 'Due every Sunday', 'No weekly check-ins in this range', 'Weekly check-ins ${c.first} sends show here.'),
+      'weekly' => ('Weekly check-ins', '${data?['sub'] ?? 'Every Sunday'}', 'No weekly check-ins in this range', 'Weekly check-ins ${c.first} sends show here.'),
       'habits' => ('Habit log', _habitSub(), 'No habits in this range', 'Assign a habit plan to see what ${c.first} ticks.'),
       'supps' => ('Supplement log', 'Ticked by ${c.first} in the app', 'No supplements in this range', 'Assign a supplement plan to see what ${c.first} ticks.'),
       _ => ('Workout log', 'Open a workout to see every set', 'No workouts in this range', 'Workouts ${c.first} logs, and planned days missed, show here.'),
@@ -392,7 +392,7 @@ class _CpLogsTabState extends State<CpLogsTab> {
   Widget _weekly() => Padding(
         padding: const EdgeInsets.fromLTRB(8, 0, 8, 10),
         child: Column(children: [
-          for (final (i, r) in rows.indexed)
+          for (final (i, r) in rows.indexed) ...[
             AppRow(
               title: 'Week ${r['week']}',
               sub: cpWeeklyLine(r),
@@ -404,6 +404,9 @@ class _CpLogsTabState extends State<CpLogsTab> {
               chevron: true,
               onTap: () => _open(i),
             ),
+            // Week numbers start again with each plan (Probid 29 Dec): a line where the new plan began.
+            if (r['new_plan'] is Map) cpNewPlanLine(r['new_plan'] as Map),
+          ],
         ]),
       );
 
@@ -438,9 +441,14 @@ class _CpLogsTabState extends State<CpLogsTab> {
 }
 
 /// "Sent Sun, 4 Oct · 71.6 kg · 3 photos · "Knee better"" / "… · reply by Aman Verma" / "Not sent".
+/// The day and time it was really sent (Probid 29 Dec: the due date read like a different day than Forms), and the
+/// due date it counts for when that is another day.
 String cpWeeklyLine(Map r) {
   if (r['id'] == null) return 'Not sent';
-  final bits = ['Sent ${cpDay(r['date'])}', if (r['weight'] != null) cpKg(r['weight'], keep: true)];
+  final sent = cpParse(r['sent_at']), due = cpParse(r['date']);
+  final on = sent == null ? 'Sent ${cpDay(r['date'])}' : 'Sent ${cpDay(r['sent_at'])}, ${cpTime(r['sent_at'])}';
+  final other = sent != null && due != null && !DateUtils.isSameDay(sent, due);
+  final bits = [on, if (other) 'for ${cpDay(r['date'])}', if (r['weight'] != null) cpKg(r['weight'], keep: true)];
   if (r['status'] == 'reviewed') {
     if ('${r['reply'] ?? ''}'.isNotEmpty && r['reviewer'] != null) {
       bits.add('reply by ${r['reviewer']}');
@@ -455,3 +463,17 @@ String cpWeeklyLine(Map r) {
   }
   return bits.join(' · ');
 }
+
+/// "New plan from Mon, 21 Dec · Lean bulk 12 weeks": a quiet divider between two plans' weeks.
+Widget cpNewPlanLine(Map p) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      child: Row(spacing: 10, children: [
+        Expanded(child: Divider(height: 1, color: AppColors.line)),
+        Flexible(
+          flex: 4,
+          child: Text('New plan from ${cpDay(p['start'])} · ${p['name']}',
+              maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: AppText.s(12, W.w6, color: AppColors.muted)),
+        ),
+        Expanded(child: Divider(height: 1, color: AppColors.line)),
+      ]),
+    );

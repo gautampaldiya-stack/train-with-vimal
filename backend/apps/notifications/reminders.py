@@ -153,7 +153,7 @@ def checkin_reminders():
         if not cur["started"]:  # it can be filled early, but reminders start on its day
             continue
         done = Submission.objects.filter(client=c, form_type="weekly",
-                                         date__range=(cur["due"] - timedelta(days=schedule.OPEN_DAYS), cur["closes"])
+                                         date__range=(cur["due"] - timedelta(days=schedule.after_days()), cur["closes"])
                                          ).exists()
         if not done and once(c, "checkin", f"{cur['due']}-{local.hour}", today):
             send_template(c, "checkin-reminder", data={"route": "/checkins/weekly"})

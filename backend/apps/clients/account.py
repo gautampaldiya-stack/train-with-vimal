@@ -95,7 +95,7 @@ def account_page(client, request=None):
 
     cur = schedule.current(client, today)
     sent_this_week = Submission.objects.filter(client=client, form_type="weekly",
-                                               date__gte=cur["due"] - timedelta(days=schedule.OPEN_DAYS)).exists()
+                                               date__gte=cur["due"] - timedelta(days=schedule.after_days())).exists()
     next_ci = cur["due"] + timedelta(days=7) if sent_this_week else cur["due"]
     sent_count = Submission.objects.filter(client=client, form_type="weekly").count()
 

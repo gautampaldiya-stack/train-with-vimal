@@ -326,33 +326,28 @@ def test_daily_accepts_multiple_choice_and_other(client_user):
     assert r.status_code == 201, r.content
 
 
-def test_weekly_can_be_filled_any_time_late_for_two_days_then_the_next(client_user):
-    """Probid 30 Nov (replaces E23's day lock): the weekly check-in can be filled any time; after its due day it
-    shows as late for 2 more days, then (or once sent) the next one is shown."""
-    from datetime import timedelta
-
-    from django.utils import timezone
-
+def test_weekly_opens_on_its_day_for_two_days_then_the_next_is_locked(client_user):
+    """Probid 29 Dec (replaces 30 Nov's "any time"): the weekly check-in opens on its day (default Sunday 12 am) and
+    stays open that day and the next (Monday = last day). After that the next one shows, locked until its day."""
     from apps.accounts.models import User
     from apps.checkins import schedule
-    from apps.checkins.models import Form, FormSchedule
+    from apps.checkins.models import FormSchedule
 
     riya = User.objects.get(email="riya@example.com")
     today = timezone.localdate()
     weekly = Form.objects.filter(type="weekly").first()
     FormSchedule.objects.create(client=riya, form=weekly, repeat="week", weekday=(today.weekday() + 1) % 7, time="09:00")
     cur = schedule.current(riya, today)
-    assert cur["due"] == today + timedelta(days=1) and cur["open"] and not cur["started"]
-    late = schedule.current(riya, today + timedelta(days=3))
-    assert late["due"] == today + timedelta(days=1) and late["late"]
-    nxt = schedule.current(riya, today + timedelta(days=4))
-    assert nxt["open"] and nxt["due"] == today + timedelta(days=8)
+    assert cur["due"] == today + timedelta(days=1) and not cur["open"] and not cur["started"]
+    assert schedule.current(riya, today + timedelta(days=1))["open"]  # its day
+    late = schedule.current(riya, today + timedelta(days=2))  # the day after: still open, late
+    assert late["due"] == today + timedelta(days=1) and late["late"] and late["open"]
+    nxt = schedule.current(riya, today + timedelta(days=3))  # then the next one, locked
+    assert not nxt["open"] and nxt["due"] == today + timedelta(days=8)
     d = client_user.get("/api/v1/me/checkins/").json()["weekly"]
-    assert d["open"] is True
+    assert d["open"] is False and d["window"]
     r = client_user.post("/api/v1/me/submissions/", {"form": d["form"]["id"], "answers": {}}, format="json")
-    assert r.status_code in (201, 400)
-    if r.status_code == 201:  # sent early: stored on its due date, and that week is done
-        assert r.json()["date"] == (today + timedelta(days=1)).isoformat()
+    assert r.status_code == 400 and "opens" in r.json()["error"]["message"]
 
 
 def test_daily_is_open_today_and_tomorrow_only(client_user):
@@ -451,8 +446,10 @@ def test_home_yesterday_row_not_before_the_client_start(client_user):
         assert client_user.get("/api/v1/me/home/").json()["checkin_today"]["yesterday"] is None
 
 
-def test_weekly_sent_early_logs_the_weight_today_not_on_the_due_day(client_user):
-    """Phone test 23 Dec: a weekly sent on Wed for Sun put the weight on Sunday (a future day)."""
+def test_weekly_sent_on_the_last_day_keeps_weight_and_check_in_on_its_due_date(client_user):
+    """Phone test 23 Dec: a weekly sent early put the weight on a future day. Since 29 Dec it can't be sent early;
+    sent on the last open day (Monday for Sunday), the check-in and its weight both stay on Sunday, so Logs,
+    Progress and Forms show one date (Probid 29 Dec: "dates mismatch na ho")."""
     from apps.accounts.models import User
     from apps.checkins import schedule
     from apps.checkins.models import FormSchedule
@@ -461,8 +458,8 @@ def test_weekly_sent_early_logs_the_weight_today_not_on_the_due_day(client_user)
     riya = User.objects.get(email="riya@example.com")
     today = timezone.localdate()
     weekly = Form.objects.filter(type="weekly").first()
-    FormSchedule.objects.create(client=riya, form=weekly, repeat="week", weekday=(today.weekday() + 3) % 7, time="09:00")
-    assert schedule.current(riya, today)["due"] == today + timedelta(days=3)
+    FormSchedule.objects.create(client=riya, form=weekly, repeat="week", weekday=(today.weekday() - 1) % 7, time="09:00")
+    assert schedule.current(riya, today)["due"] == today - timedelta(days=1)
     d = client_user.get("/api/v1/me/checkins/").json()["weekly"]
     answers = {}
     for q in d["form"]["questions"]:
@@ -476,6 +473,6 @@ def test_weekly_sent_early_logs_the_weight_today_not_on_the_due_day(client_user)
         pytest.skip("the default weekly form has no weight question")
     r = client_user.post("/api/v1/me/submissions/", {"form": d["form"]["id"], "answers": answers}, format="json")
     assert r.status_code == 201, r.content
-    assert r.json()["date"] == (today + timedelta(days=3)).isoformat()
+    assert r.json()["date"] == (today - timedelta(days=1)).isoformat()
     w = WeightLog.objects.filter(client=riya, source="checkin").order_by("-date").first()
-    assert w.date == today and float(w.weight_kg) == 66.0
+    assert w.date == today - timedelta(days=1) and float(w.weight_kg) == 66.0

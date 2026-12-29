@@ -349,10 +349,11 @@ def checkin_today(client, today):
     if wform is not None:
         cur = schedule.current(client, today)
         wsub = Submission.objects.filter(client=client, form_type="weekly",
-                                         date__range=(cur["due"] - timedelta(days=schedule.OPEN_DAYS), cur["closes"])
+                                         date__range=(cur["due"] - timedelta(days=schedule.after_days()), cur["closes"])
                                          ).order_by("-created_at").first()
         weekly = {"due": cur["due"], "due_at": cur["due_at"], "open": cur["open"], "late": cur["late"], "started": cur["started"],
-                  "closes": cur["closes"], "sent": wsub is not None, "sent_at": wsub.created_at if wsub else None}
+                  "closes": cur["closes"], "opens_at": cur["opens_at"],
+                   "opens_label": cur["opens_label"], "opens_day": cur["opens_day"], "window": cur["window"], "sent": wsub is not None, "sent_at": wsub.created_at if wsub else None}
     form = client_daily_form(client)
     if not form:
         if onboarding is None and weekly is None:

@@ -12,6 +12,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+### 2026-12-29 · Weekly check-in: sirf Sunday–Monday, admin option, ek hi date (D-133)
+- **Pehle:** weekly kabhi bhi bhar sakte the (30 Nov rule), isliye Anish ne Wed 23 Dec ko bhara. Logs me "Sent Sun, 27 Dec" (due date) aur Forms me "Filled 23 Dec" (alag date); Forms ka "Send now" wala form khali dikhta tha; Forms me sabke liye "Every Sunday, 6:00 pm"; week number naye plan par 1 se shuru, bina kisi nishaan ke.
+- **Ab:** weekly sirf apne din se bharta hai, admin ke din tak (default Sunday 12 am se Monday raat tak). Uske baad agla dikhta hai par "Opens Sun, 3 Jan" lock; server bhi mana karta hai. Settings → Weekly check-in: Opens on / From / Open for (1–3 din). Logs: "Sent Mon, 28 Dec, 9:10 am" (+ "for Sun, 27 Dec" sirf jab din alag ho), Forms aur client History bhi wahi. Send now wala form check-in se link (purane bhi migration se). Forms / Logs par client ka apna din. Week number plan ke hisaab se, Logs me "New plan from …" line.
+- **Kyun:** Probid 29 Dec: "sunday ko fill kar sake and monday ka din bas… admin ko option do", "mis match na ho dates", card par "Har plan ka alag, line ke saath".
+- **Updated:** backend checkins schedule / views / services / staff_logs / client_forms / client_page, activity dashboard, gym model + serializer + view (migrations gym 0008, checkins 0015); app settings_screen, cp_logs, client checkins model / screen / weekly, home_screen; tests test_weekly_window_dec29 + test_client_checkins; docs behaviour, status, CURRENT, WORK-TRACKER, api-endpoints, data-model, memory · Decision D-133
+
 ### 2026-12-27 · No ticked set: Finish sheet has only Keep going / Cancel workout (D-129)
 - **Pehle:** 0 set tick par bhi bhare (grey) sets hon to exercise list + "Complete unfinished sets" aata tha, jisse 0 tick wala workout bhi save ho sakta tha.
 - **Ab:** ek bhi set tick nahi to sirf *"No set is ticked yet. Tick at least one set to save this workout."* + Keep going / Cancel workout. Koi list nahi, koi Complete nahi. Save sirf tab jab client ne khud kam se kam ek set tick kiya ho.

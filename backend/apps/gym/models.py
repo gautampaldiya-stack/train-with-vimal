@@ -1,3 +1,5 @@
+from datetime import time
+
 from django.db import models
 
 from apps.common.validators import validate_file_size
@@ -32,6 +34,11 @@ class GymSettings(models.Model):
                                      default="metric")
     week_start = models.CharField(max_length=3, choices=[("mon", "Monday"), ("sun", "Sunday")], default="mon")
     profile_saved_at = models.DateTimeField(null=True, blank=True)
+    # Settings → Weekly check-in (Probid 29 Dec): the day it opens (a client's own schedule can set another day),
+    # from what time, and for how many days. Default Sunday 12:00 am, 2 days (Sunday and Monday).
+    weekly_weekday = models.PositiveSmallIntegerField(default=6)  # 0 = Monday … 6 = Sunday
+    weekly_open_time = models.TimeField(default=time(0, 0))
+    weekly_open_days = models.PositiveSmallIntegerField(default=2)
     # Body fat estimate (US Navy) coefficients, so the formula can change without an app build (Probid 30 Nov):
     # {"male": {"a", "b", "c"}, "female": {"a", "b", "c"}}; empty = apps.checkins.bodycomp.DEFAULT_FORMULA.
     body_fat_formula = models.JSONField(default=dict, blank=True)  # "Last saved 2 Oct" under Gym profile

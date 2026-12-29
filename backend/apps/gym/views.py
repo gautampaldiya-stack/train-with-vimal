@@ -69,8 +69,10 @@ class GymProfileView(APIView):
         s.is_valid(raise_exception=True)
         profile = bool(PROFILE_FIELDS & set(s.validated_data))
         g = s.save(**({"profile_saved_at": timezone.now()} if profile else {}))
-        activity_log("updated the business profile" if profile else "changed the regional defaults", "system",
-                     actor=request.user)
+        weekly = {"weekly_weekday", "weekly_open_time", "weekly_open_days"} & set(s.validated_data)
+        activity_log("updated the business profile" if profile else (
+            "changed when the weekly check-in opens" if weekly else "changed the regional defaults"), "system",
+            actor=request.user)
         return Response(self._out(g))
 
 

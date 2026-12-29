@@ -472,18 +472,18 @@ class _ClientCheckinsScreenState extends State<ClientCheckinsScreen> {
           title: 'Weekly check-in · week ${w.week}',
           sub: s == null
               ? (!w.open
-                  ? 'Opens ${w.due}'
+                  ? 'Opens ${w.opens}'
                   : (w.late
                       ? 'Was due ${w.due} · fill it by ${dayShort(w.closes)}'
                       : (dueToday ? 'Due today, ${clock(w.dueAt)}' : 'Due ${w.due} · you can fill it now')))
               : sentSub(),
           action: s == null
               ? (!w.open
-                  ? hkPill('Opens ${dayName(w.dueAt)}', bg: AppColors.sub, fg: AppColors.text2)
+                  ? hkPill('Opens ${w.opensDay}', bg: AppColors.sub, fg: AppColors.text2)
                   : hkPill(w.late ? 'Fill this' : (dueToday ? 'Due today' : 'Open'), bg: AppColors.amberBg, fg: AppColors.amberText))
               : hkPill('Sent', bg: AppColors.okBg, fg: AppColors.okText),
         ),
-        _when('Every ${const ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][w.dueAt.weekday - 1]}, ${clock(w.dueAt)} · fill it any time'),
+        _when('Every ${w.dayFull} · fill it on ${w.window}'),
         if (f.description.isNotEmpty) _desc(f.description),
         if (s == null) ...[
           // No question chips on the card (E28): only how long it takes.
@@ -499,18 +499,18 @@ class _ClientCheckinsScreenState extends State<ClientCheckinsScreen> {
                 Text('Draft · $answered of ${f.questions.length} answered', style: AppText.s(12, W.w7, color: AppColors.muted)),
               ],
             ),
-          // Any time (Probid 30 Nov: no day lock; the server always sends open).
+          // Only on its open days (Probid 29 Dec); before that the button says when it opens.
           Align(
             alignment: Alignment.centerLeft,
             child: CaButton(
-              !w.open ? 'Opens ${dayName(w.dueAt)}' : (answered > 0 ? 'Continue check-in' : 'Start weekly check-in'),
+              !w.open ? 'Opens ${w.opensDay}' : (answered > 0 ? 'Continue check-in' : 'Start weekly check-in'),
               kind: answered > 0 ? CaBtnKind.pri : CaBtnKind.dark,
               icon: w.open ? AppIcons.play : AppIcons.lock,
               dimmed: !w.open,
               small: true,
               expand: false,
               onPressed: !w.open
-                  ? () => showToast(context, 'Not open yet', sub: 'Your weekly check-in opens ${w.due}', kind: ToastKind.info)
+                  ? () => showToast(context, 'Not open yet', sub: 'Your weekly check-in opens ${w.opens}', kind: ToastKind.info)
                   : () => context.go('/checkins/weekly'),
             ),
           ),
@@ -626,7 +626,10 @@ class _ClientCheckinsScreenState extends State<ClientCheckinsScreen> {
 /// "Sun, 4 Oct · 71.6 kg · 3 photos" / "Sun, 20 Sep · not sent"
 String weekLine(CkRow r) {
   if (r.missed) return '${dayShortNoYear(r.date)} · not sent';
-  return [dayShortNoYear(r.date), if (r.weight != null) kg(r.weight!), r.photos == 1 ? '1 photo' : r.photos > 0 ? '${r.photos} photos' : 'no photos'].join(' · ');
+  // Sent on another day than the due date it counts for: both, like the coach's Logs (Probid 29 Dec).
+  final at = r.sentAt;
+  final when = at == null || DateUtils.isSameDay(at, r.date) ? dayShortNoYear(r.date) : 'Sent ${dayShortNoYear(at)} · for ${dayShortNoYear(r.date)}';
+  return [when, if (r.weight != null) kg(r.weight!), r.photos == 1 ? '1 photo' : r.photos > 0 ? '${r.photos} photos' : 'no photos'].join(' · ');
 }
 
 /// "7.5 h sleep · energy Good · “Felt strong today”" / "Not sent · reminder went at 9:00 pm"

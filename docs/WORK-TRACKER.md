@@ -995,6 +995,14 @@ Remaining me ye **abhi code me nahi** hai (`bpm`, `Circuit`, `Swap days`, `Send 
 ### AM. Remaining se din chuno (Probid 26 Dec, voice note, D-132)
 1. ✅ Remaining me "Start as ▾" dropdown: Start now, as today · Log for <us din> (kiya par log nahi kiya) · Done on another day (is hafte ka aaj se pehle ka khaali din, jaise Thursday; Wednesday ke liye ginta). Ek din ek workout.
 
+### AN. Weekly check-in din aur date (Probid 29 Dec, Anish, D-133)
+1. ✅ Forms "Filled 23 Dec" vs Logs "Sent Sun 27 Dec": Logs ab asli bheja hua din + time, alag din ho to "for Sun, 27 Dec"; Forms aur client History bhi wahi.
+2. ✅ Send now wala weekly form khali dikhta tha: normal check-in ab usse link (purane bhi migration checkins 0015 se).
+3. ✅ Forms me sabke liye "Every Sunday, 6:00 pm": ab client ka apna din + "filled Sunday or Monday".
+4. ✅ Weekly sirf Sunday + Monday (Monday last day); uske baad agla "Opens Sun" lock, server bhi mana karta hai. Reminders dono din.
+5. ✅ Admin option: Settings → Weekly check-in (Opens on, From, Open for 1–3 din), default Sunday 12 am, 2 din.
+6. ✅ Week number plan ke hisaab se (card: "Har plan ka alag, line ke saath"); purana week apne plan ka number rakhta hai; Logs me "New plan from …" line.
+
 ## Rollback ka asar
 28 Oct ko `working` ko `develop` (`4ccacdd`) par wapas kiya gaya. D-61 … D-79 ka kaam (logger D-75, rest D-79, activity detail D-69, invite links D-70, meal-plan totals D-71, form config D-68, Progress weeks D-74, dark theme D-78, ...) sirf `/mnt/project-files/backup-oct28/working-before-rollback-d059df1.bundle` me hai. Jo items upar ⬜ hain par pehle bane the, unhe bundle se wapas laya ja sakta hai (Probid ki haan par).
 

@@ -652,6 +652,9 @@ Singleton: Settings → Gym profile, Regional & defaults, Branding.
 | `language` | CharField |  |
 | `default_units` | CharField | choices: metric, imperial (new clients) |
 | `week_start` | CharField | choices: mon, sun (new clients) |
+| `weekly_weekday` | PositiveSmallInt | default 6 (Sunday): day the weekly check-in opens (a client's own weekly schedule wins), D-133 |
+| `weekly_open_time` | TimeField | default 00:00: it opens from this time on its day |
+| `weekly_open_days` | PositiveSmallInt | default 2 (its day + the next), 1–3 |
 | `profile_saved_at` | DateTimeField | optional; "Last saved" |
 | `logo` | FileField | optional |
 | `accent_color` | CharField |  |
