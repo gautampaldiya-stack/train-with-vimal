@@ -1016,22 +1016,25 @@ class WorkoutController extends SafeNotifier {
           hold = (h.$1, h.$2, h.$3 - 1);
         }
       }
-      final ends = _restEnds;
-      if (rest > 0 && !restPaused && ends != null) {
-        rest = math.max(0, (ends.difference(DateTime.now()).inMilliseconds / 1000).ceil());
-        restUsed += 1;
-        if (rest > 0 && rest <= 3) WorkoutFeel.restCountdown();
-        if (rest == 0 && _extraNext > 0) {
-          WorkoutFeel.restOver();
-          _beginExtra();
-          toast?.call('$restLabel · ${clockText(rest)}', sub: 'Rest is over, the extra timer started', kind: ToastKind.info);
-          changed();
-        } else if (rest == 0) {
-          _closeRest();
-          WorkoutFeel.restOver();
-          toast?.call('Rest is over', sub: 'Next: $nextUp', kind: ToastKind.info);
-          changed();
-        }
+    }
+    // The rest has its own Pause (rest sheet, notification): it runs on even when the workout clock is paused.
+    // It used to wait for the workout clock, so a set ticked while the workout was paused showed 2:00 that never
+    // moved, then jumped (Probid 29 Dec, Android: "set pura karta hoon to countdown nahi chalta").
+    final ends = _restEnds;
+    if (rest > 0 && !restPaused && ends != null) {
+      rest = math.max(0, (ends.difference(DateTime.now()).inMilliseconds / 1000).ceil());
+      restUsed += 1;
+      if (rest > 0 && rest <= 3) WorkoutFeel.restCountdown();
+      if (rest == 0 && _extraNext > 0) {
+        WorkoutFeel.restOver();
+        _beginExtra();
+        toast?.call('$restLabel · ${clockText(rest)}', sub: 'Rest is over, the extra timer started', kind: ToastKind.info);
+        changed();
+      } else if (rest == 0) {
+        _closeRest();
+        WorkoutFeel.restOver();
+        toast?.call('Rest is over', sub: 'Next: $nextUp', kind: ToastKind.info);
+        changed();
       }
     }
     if (!_gone) LiveNotice.keep();
@@ -1429,6 +1432,11 @@ class WorkoutController extends SafeNotifier {
   void tick(int i, int k, {bool quiet = false}) {
     final x = ex[i], s = sets[i][k];
     final on = !s.done;
+    // a set ticked while the workout clock is paused: the client is training again, so the clock goes on
+    if (on && paused && !quiet) {
+      startedAt = startedAt.add(DateTime.now().difference(pausedAt!));
+      pausedAt = null;
+    }
     if (on) {
       _fill(i, k);
       s.done = true;

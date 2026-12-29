@@ -12,6 +12,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+### 2026-12-29 · Rest timer: countdown chalta hai jab workout timer paused ho (D-134)
+- **Pehle:** workout timer Paused ho (⋯ → Pause timer, Train banner Pause, ya server par paused) to set tick karne par rest sheet 2:00 par ruka rehta tha, countdown nahi chalta tha; resume par time achanak kood jaata tha.
+- **Ab:** rest apna alag timer hai (uska apna Pause button), workout pause se nahi rukta. Paused workout me set tick karo to workout timer bhi wapas chalu ho jaata hai.
+- **Kyun:** Probid 29 Dec (Android): "set pura karta hoon to countdown nahi chalta".
+- **Updated:** app workout_model.dart (_second, tick); behaviour.md; CURRENT, WORK-TRACKER AO · Decision D-134
+
 ### 2026-12-29 · Weekly check-in: sirf Sunday–Monday, admin option, ek hi date (D-133)
 - **Pehle:** weekly kabhi bhi bhar sakte the (30 Nov rule), isliye Anish ne Wed 23 Dec ko bhara. Logs me "Sent Sun, 27 Dec" (due date) aur Forms me "Filled 23 Dec" (alag date); Forms ka "Send now" wala form khali dikhta tha; Forms me sabke liye "Every Sunday, 6:00 pm"; week number naye plan par 1 se shuru, bina kisi nishaan ke.
 - **Ab:** weekly sirf apne din se bharta hai, admin ke din tak (default Sunday 12 am se Monday raat tak). Uske baad agla dikhta hai par "Opens Sun, 3 Jan" lock; server bhi mana karta hai. Settings → Weekly check-in: Opens on / From / Open for (1–3 din). Logs: "Sent Mon, 28 Dec, 9:10 am" (+ "for Sun, 27 Dec" sirf jab din alag ho), Forms aur client History bhi wahi. Send now wala form check-in se link (purane bhi migration se). Forms / Logs par client ka apna din. Week number plan ke hisaab se, Logs me "New plan from …" line.

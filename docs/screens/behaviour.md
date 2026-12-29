@@ -1153,7 +1153,7 @@ Logger ka `Past workouts` sirf **isi exercise** ke pichhle workouts dikhata hai 
 
 Set ko **warm-up / working** mark kar sakte hain → toast *"Working set — Bench press · counts towards volume"* ya *"Warm-up set — … not counted in volume"*.
 
-**Rest timer** — set done hone pe apne aap chalu, `Rest` label, `−15s` / `+15s` / `Skip rest`. Notification wala bada timer pe `+15s` / `Skip`.
+**Rest timer** — set done hone pe apne aap chalu, `Rest` label, `−15s` / `+15s` / `Skip rest`. Rest workout ke Pause se nahi rukta (sirf apne Pause se); paused workout me set tick = workout timer bhi chalu (D-134). Notification wala bada timer pe `+15s` / `Skip`.
 
 **Navigation** — `Previous` · `Next exercise` · `Finish workout`.
 
