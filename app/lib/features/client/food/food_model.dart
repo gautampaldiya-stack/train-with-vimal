@@ -45,7 +45,6 @@ class FoodController extends SafeNotifier {
   ApiError? error;
   DateTime? _day; // null = today
   String tab = 'plan';
-  int? weekSel; // bar picked in "This week" (index 0–6); null = today
   int _seq = 0;
 
   /// Days seen or fetched ahead in this visit (ymd → the API day): a strip tap shows one at once and refreshes it
@@ -162,7 +161,6 @@ class FoodController extends SafeNotifier {
   void pick(DateTime d) {
     if (data != null) _days[ymd(data!.date)] = data!.j;
     _day = DateUtils0.same(d, today) ? null : d;
-    weekSel = null;
     final seen = _days[ymd(day)];
     if (seen != null) data = _mk(seen);
     switching = seen == null;
@@ -172,11 +170,6 @@ class FoodController extends SafeNotifier {
 
   void pickTab(String t) {
     tab = t;
-    notifyListeners();
-  }
-
-  void pickWeek(int i) {
-    weekSel = i;
     notifyListeners();
   }
 

@@ -2,7 +2,7 @@
 
 Updated with every push, so anyone (another Claude session, local Claude Code, a developer) can pick up from here.
 
-**Last updated:** 2026-12-29 · branch `working` (D-120 live 2026-12-13; D-121 live 2026-12-14; D-123 + D-124 on working)
+**Last updated:** 2026-12-31 · branch `working` (D-120 live 2026-12-13; D-121 live 2026-12-14; D-123 + D-124 on working)
 
 **Full list of done / remaining work: [../WORK-TRACKER.md](../WORK-TRACKER.md)** (update it with every push).
 
@@ -14,6 +14,9 @@ Updated with every push, so anyone (another Claude session, local Claude Code, a
   next (App Group needs the paid Apple account). Not deployed.
 
 ## Done
+- 2026-12-31: D-136 Home "Yesterday's check-in" → Fill now opened today's page and saved on today; now it
+  opens yesterday and saves on yesterday (router: `/checkins` reads `?day=` too). App only, on `working`, not deployed.
+- 2026-12-31: D-135 client Food page no longer has the "This week" card (phone + web). App only, on `working`, not deployed.
 - 2026-12-29: D-134 rest timer counts down even when the workout clock is paused (it used to stop at 2:00);
   ticking a set while paused starts the workout clock again. Part 2: Log / Edit workout page (Remaining → Log for
   Monday) has the same rest timer sheet after a tick. App only, on `working`, not deployed.

@@ -12,6 +12,18 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+### 2026-12-31 · Home Yesterday's check-in ab kal par hi save hota hai (D-136)
+- **Pehle:** Home card → "Yesterday's check-in" → Fill now: page aaj (Thu, 31 Dec) ka khulta tha aur Send karne par check-in aaj ka save hota tha.
+- **Ab:** page "Yesterday, Wed, 30 Dec" dikhata hai aur kal ki date par hi save hota hai. Aaj wali row pehle jaisi.
+- **Kyun:** Probid 31 Dec. Cause: daily page ke neeche bana `/checkins` page `day` nahi padhta tha aur picked day ko today kar deta tha.
+- **Updated:** app router.dart; CURRENT, WORK-TRACKER AQ · Decision D-136
+
+### 2026-12-31 · Food page se "This week" card hataya (D-135)
+- **Pehle:** Food page par Today's calories ke neeche "This week" card tha (saat din ke bars, target line, avg kcal / protein, chune din ke numbers).
+- **Ab:** card nahi hai. Food page: strip → Today's calories → Water → My plan / Food log. Phone aur web dono. Pichle din ke numbers ab strip me din tap karke milte hain (wahi Today's calories card us din ka dikhata hai), aur History me.
+- **Kyun:** Probid 31 Dec: "food me se this weeks wala card hatao".
+- **Updated:** app food_screen.dart (_weekCard, _DashLine hataye), food_model.dart (weekSel, pickWeek hataye); server ka `week` data waisa hi (strip use karta hai); behaviour.md, status.md, CURRENT, WORK-TRACKER AQ · Decision D-136
+
 ### 2026-12-29 · Log / Edit workout page par bhi rest countdown (D-134)
 - **Pehle:** Remaining → "Log for Monday" (aur Edit workout) page par set tick karne par koi timer nahi chalta tha, sirf rest line (5 Dec se aise hi bana tha).
 - **Ab:** tick karte hi live logger jaisi rest sheet: ring, −15 / Pause / +15, Edit, Reset, Skip, Next up. Sheet chhupao to set ke neeche blue bar chalta rehta hai (tap = sheet wapas). Untick / page band = timer band. Khatam hone par bell + "Rest is over".

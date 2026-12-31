@@ -122,7 +122,10 @@ final Map<String, Widget Function(GoRouterState)> screens = {
         _ => const ClientFoodScreen(),
       },
   '/food/history/:sub': (st) => FoodDayHistoryScreen(key: ValueKey(st.uri.toString()), date: st.pathParameters['sub']!, from: st.uri.queryParameters['from']),
-  '/checkins': (st) => ClientCheckinsScreen(from: st.uri.queryParameters['from']),
+  // Also the page under `/checkins/daily?from=home&day=…` (same query): it must keep that day, or its `from=home`
+  // reset the shared picked day to today after the daily page had set it, and yesterday's answers were sent as
+  // today's (Probid 31 Dec).
+  '/checkins': (st) => ClientCheckinsScreen(from: st.uri.queryParameters['from'], day: DateTime.tryParse(st.uri.queryParameters['day'] ?? '')),
   // one past check-in as a page, like a workout in Workout history (Probid 5 Dec: no sheet)
   '/checkins/history/:sub': (st) => CheckinDetailScreen(
         key: ValueKey(st.uri.toString()),
