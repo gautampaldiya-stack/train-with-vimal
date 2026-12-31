@@ -1007,6 +1007,9 @@ Remaining me ye **abhi code me nahi** hai (`bpm`, `Circuit`, `Swap days`, `Send 
 1. ✅ Set tick karne par rest countdown nahi chalta tha (workout timer Paused tha): ab rest hamesha chalta hai, aur paused workout me set tick karne par workout timer bhi chalu.
 2. ✅ "Log for Monday" / Edit workout page par tick ke baad countdown nahi tha: ab live logger jaisi rest sheet + blue bar (Probid 29 Dec "sabhi me timer").
 
+### AP. Food page se This week card (Probid 31 Dec, D-135)
+1. ✅ Food page ka "This week" card hataya (phone + web). Checked 390, 600, 768, 900, 1024, 1280.
+
 ## Rollback ka asar
 28 Oct ko `working` ko `develop` (`4ccacdd`) par wapas kiya gaya. D-61 … D-79 ka kaam (logger D-75, rest D-79, activity detail D-69, invite links D-70, meal-plan totals D-71, form config D-68, Progress weeks D-74, dark theme D-78, ...) sirf `/mnt/project-files/backup-oct28/working-before-rollback-d059df1.bundle` me hai. Jo items upar ⬜ hain par pehle bane the, unhe bundle se wapas laya ja sakta hai (Probid ki haan par).
 

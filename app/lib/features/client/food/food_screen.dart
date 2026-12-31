@@ -23,7 +23,7 @@ import 'food_sheets.dart';
 import '../water/water.dart';
 import '../../../core/widgets/tooltip.dart';
 
-/// Food (boards `ClientMealNutrition` phone and `ClientMealNutritionWeb`): the day strip, calories, this week,
+/// Food (boards `ClientMealNutrition` phone and `ClientMealNutritionWeb`): the day strip, calories,
 /// water, then My plan (the meals to eat) or the Food log of the picked day. On a wide web page the tabs stay
 /// put and only the meal cards scroll.
 class ClientFoodScreen extends StatefulWidget {
@@ -239,7 +239,7 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
   // a strip day not loaded yet: its shape while it comes (Probid 30 Nov), the strip stays as it is
   List<Widget> _left(FoodDay d) => c.switching
       ? const [Skeleton(child: Column(spacing: 12, children: [SkelCard(lines: 3), SkelCard(lines: 2), SkelCard(lines: 2)]))]
-      : [if (d.hasPlan) _calories(d), _weekCard(d), _waterCard(d)];
+      : [if (d.hasPlan) _calories(d), _waterCard(d)];
 
   // ─────────────────────────────── Header and strip
 
@@ -496,165 +496,6 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
         if (off > 0) key(AppColors.amberSolid, 'Off-plan', off),
         if (skip > 0) key(AppColors.line2, 'Skipped', skip),
       ]),
-    ]);
-  }
-
-  // ─────────────────────────────── This week (`nv-wk`)
-
-  Widget _weekCard(FoodDay d) {
-    final tg = d.target[0];
-    final wk = d.week;
-    final kc = [for (final w in wk) ((w['kcal'] as num?) ?? 0).toDouble()];
-    // On a Monday the card starts with last Saturday and Sunday (Probid A9); the average is this week's only.
-    final last = [for (final w in wk) w['last_week'] == true];
-    final logged = [for (var i = 0; i < wk.length; i++) if (kc[i] > 0) i];
-    final mine = [for (final i in logged) if (!last[i]) i];
-    var top = tg;
-    for (final i in logged) {
-      if (kc[i] > top) top = kc[i];
-    }
-    top = top <= 0 ? 1 : top * 1.08;
-    final todayAt = wk.indexWhere((w) => DateUtils0.same(DateTime.parse('${w['date']}'), c.today));
-    final sel = (c.weekSel ?? (todayAt >= 0 ? todayAt : wk.indexWhere((w) => DateUtils0.same(DateTime.parse('${w['date']}'), d.date)))).clamp(0, wk.isEmpty ? 0 : wk.length - 1);
-    if (wk.isEmpty) return const SizedBox.shrink();
-    final sd = DateTime.parse('${wk[sel]['date']}');
-    final sp = ((wk[sel]['protein'] as num?) ?? 0).round();
-    final avgK = mine.isEmpty ? 0 : mine.fold(0.0, (a, i) => a + kc[i]) / mine.length;
-    final avgP = mine.isEmpty ? 0 : mine.fold(0.0, (a, i) => a + ((wk[i]['protein'] as num?) ?? 0)) / mine.length;
-    // the week of the day picked: This week, Last week, or Week of 19 Oct (Probid 2026-11-03)
-    final mon = DateTime.parse('${wk[last.contains(false) ? last.indexOf(false) : 0]['date']}');
-    final thisMon = c.today.subtract(Duration(days: c.today.weekday - 1));
-    final ago = (DateUtils0.dateOnly(thisMon).difference(DateUtils0.dateOnly(mon)).inDays / 7).round();
-    final wkName = ago <= 0 ? 'This week' : ago == 1 ? 'Last week' : 'Week of ${fdDay(mon).split(', ').last}';
-    final sm = (wk[sel]['meals'] as num?)?.toInt() ?? 0, sl = (wk[sel]['meals_logged'] as num?)?.toInt() ?? 0;
-    // Probid 19 Nov: a new, clean week card. Head (name, average), seven rounded bars with the target line, the
-    // picked day's numbers on one line under them. Nothing else.
-    final dayNums = kc[sel] > 0
-        ? '${inNum(kc[sel])} kcal · $sp g protein${sm > 0 ? ' · $sl/$sm meals' : ''}'
-        : (sd.isAfter(c.today) ? 'Coming up' : (sel == todayAt ? 'Nothing logged yet' : 'Nothing logged'));
-    return ChCard(gap: 14, children: [
-      Row(spacing: 12, children: [
-        histTile(AppIcons.calendar, bg: AppColors.tnBlueBg, fg: AppColors.accent, size: 36),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 1, children: [
-            Text(wkName, style: AppText.s(15.5, W.w8)),
-            Text(mine.isEmpty ? 'Nothing logged yet' : 'Avg ${inNum(avgK)} kcal · ${avgP.round()} g protein a day',
-                maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.descSm),
-          ]),
-        ),
-        // the dashed line in the chart is the plan's target
-        if (tg > 0)
-          Column(crossAxisAlignment: CrossAxisAlignment.end, spacing: 1, children: [
-            Text(inNum(tg), style: AppText.s(13, W.w8, tabular: true)),
-            Text('kcal target', style: AppText.s(11, W.w5, color: AppColors.muted)),
-          ]),
-      ]),
-      SizedBox(
-        height: 132,
-        child: Stack(children: [
-          Row(children: [
-            for (var i = 0; i < wk.length; i++)
-              Expanded(
-                child: Semantics(
-                  button: true,
-                  selected: i == sel,
-                  label: '${fdDay(DateTime.parse('${wk[i]['date']}'))}, ${inNum(kc[i])} kcal',
-                  child: Hover(
-                    onTap: () => c.pickWeek(i),
-                    builder: (_, h, _) {
-                      final on = i == sel, today = i == todayAt, none = kc[i] <= 0, hi = !none && tg > 0 && kc[i] > tg * 1.03;
-                      // Probid 10 Dec (nicer bars): every logged day in the brand colour, soft unless picked; over
-                      // the target in amber; rounded blocks, not thin pills; today's empty track has a brand edge.
-                      final color = hi ? (on ? AppColors.amberSolid : AppColors.wkHi) : (on ? AppColors.accent : AppColors.accent.withValues(alpha: .38));
-                      return Opacity(
-                        opacity: last[i] && !on ? .5 : 1,
-                        child: Column(spacing: 6, children: [
-                          Expanded(
-                            child: LayoutBuilder(builder: (_, b) {
-                              final w = (b.maxWidth * .62).clamp(12.0, 30.0);
-                              final hh = none ? 0.0 : (kc[i] / top * b.maxHeight).clamp(12.0, b.maxHeight);
-                              // a soft full-height track, the day's calories filling it from the bottom
-                              return Container(
-                                width: w,
-                                clipBehavior: Clip.antiAlias,
-                                decoration: BoxDecoration(
-                                  color: h && !on ? AppColors.outlineHover : AppColors.sub,
-                                  borderRadius: BorderRadius.circular(9),
-                                  border: today && none ? Border.all(color: AppColors.accentRing, width: 1.5) : null,
-                                ),
-                                alignment: Alignment.bottomCenter,
-                                child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 300),
-                                  curve: Curves.easeOutCubic,
-                                  width: w,
-                                  height: hh,
-                                  decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(9)),
-                                ),
-                              );
-                            }),
-                          ),
-                          Container(
-                            width: 22,
-                            height: 22,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(color: on ? AppColors.text : null, shape: BoxShape.circle),
-                            child: Text(
-                              fdWd[DateTime.parse('${wk[i]['date']}').weekday - 1][0],
-                              style: AppText.s(11.5, W.w7, color: on ? AppColors.onInk : (today ? AppColors.accentText : AppColors.muted)),
-                            ),
-                          ),
-                        ]),
-                      );
-                    },
-                  ),
-                ),
-              ),
-          ]),
-          if (tg > 0)
-            Positioned.fill(
-              bottom: 28,
-              child: IgnorePointer(
-                child: LayoutBuilder(builder: (_, b) => Stack(children: [
-                  Positioned(left: 0, right: 0, bottom: (tg / top * b.maxHeight).clamp(0, b.maxHeight), child: const _DashLine()),
-                ])),
-              ),
-            ),
-        ]),
-      ),
-      // the picked day under the chart (Probid 30 Nov: details done well): its name and meals, then calories,
-      // protein, carbs and fat against the plan's target, each with a thin bar
-      Container(
-        padding: const EdgeInsets.only(top: 12),
-        decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
-          Row(spacing: 10, children: [
-            Expanded(child: Text('${fdDay(sd)}${sel == todayAt ? ' · today' : last[sel] ? ' · last week' : ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(13.5, W.w8))),
-            Text(kc[sel] > 0 ? (sm > 0 ? '$sl of $sm meals logged' : 'Logged') : dayNums, style: AppText.s(12, W.w6, color: AppColors.muted)),
-          ]),
-          if (kc[sel] > 0)
-            Row(spacing: 12, children: [
-              for (final (label, v, goal, unit, col) in [
-                ('Calories', kc[sel], tg, '', AppColors.text),
-                ('Protein', ((wk[sel]['protein'] as num?) ?? 0).toDouble(), d.target[1], ' g', AppColors.accent),
-                ('Carbs', ((wk[sel]['carbs'] as num?) ?? 0).toDouble(), d.target[2], ' g', AppColors.nvCarbs),
-                ('Fat', ((wk[sel]['fat'] as num?) ?? 0).toDouble(), d.target[3], ' g', AppColors.nvFat),
-              ])
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 3, children: [
-                    FittedBox(fit: BoxFit.scaleDown, child: Text('${inNum(v)}$unit', style: AppText.s(14.5, W.w8, tabular: true))),
-                    Text(goal > 0 ? '$label · of ${inNum(goal)}' : label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.s(11, W.w5, color: AppColors.muted)),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(99),
-                      child: SizedBox(
-                        height: 4,
-                        child: LinearProgressIndicator(value: goal > 0 ? (v / goal).clamp(0.0, 1.0) : 0, backgroundColor: AppColors.sub, color: col),
-                      ),
-                    ),
-                  ]),
-                ),
-            ]),
-        ]),
-      ),
     ]);
   }
 
@@ -1699,27 +1540,6 @@ class _ClientFoodScreenState extends State<ClientFoodScreen> {
     }
   }
 
-}
-
-class _DashLine extends StatelessWidget {
-  const _DashLine();
-  @override
-  Widget build(BuildContext context) => CustomPaint(size: const Size(double.infinity, 1.5), painter: _DashPainter());
-}
-
-class _DashPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()
-      ..color = AppColors.wkToday
-      ..strokeWidth = 1.5;
-    for (var x = 0.0; x < size.width; x += 7) {
-      canvas.drawLine(Offset(x, 0), Offset((x + 4).clamp(0, size.width), 0), p);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashPainter old) => false;
 }
 
 /// "14 g protein · 54 g carbs · 6 g fat"

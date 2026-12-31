@@ -14,6 +14,7 @@ Updated with every push, so anyone (another Claude session, local Claude Code, a
   next (App Group needs the paid Apple account). Not deployed.
 
 ## Done
+- 2026-12-31: D-135 client Food page no longer has the "This week" card (phone + web). App only, on `working`, not deployed.
 - 2026-12-29: D-134 rest timer counts down even when the workout clock is paused (it used to stop at 2:00);
   ticking a set while paused starts the workout clock again. Part 2: Log / Edit workout page (Remaining → Log for
   Monday) has the same rest timer sheet after a tick. App only, on `working`, not deployed.

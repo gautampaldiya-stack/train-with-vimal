@@ -1224,7 +1224,7 @@ Web (720 px content aur 520 px height se upar, Gautam 2026-10-16): header, searc
 
 Food tab ka doosra view — plan ke bajaye **aaj kya log hua**.
 
-`Today's calories` ring, `Target 1,650 kcal`, `This week` bars. Water widget (`+250 ml · 1 glass` / `−250 ml`).
+`Today's calories` ring, `Target 1,650 kcal` (no `This week` bars card, D-135). Water widget (`+250 ml · 1 glass` / `−250 ml`).
 
 Logged entries list — plan ke meals (`Log` button) aur extra entries (`Green tea, no sugar · 1 cup`). Entry delete pe toast *"Entry deleted — Masala chai · 90 kcal"* + `Undo`. Meal un-log pe toast *"Breakfast marked as not eaten — 450 kcal removed from today"*.
 
@@ -1380,12 +1380,12 @@ Number missing ho to toast *"No … yet"* · *"Ask at the front desk"*. Footer `
 
 Probid ka try (2026-10-14): §4.4 (meal plan) aur §4.6 (nutrition log) do alag page the, ab ek hi page. Base nutrition page ka hai, upar week strip aa gayi.
 
-**Page pe kya hai (upar se niche):** header `Food` + line `Fri, 9 Oct · today · 1,059 of 1,650 kcal` + `Log food` · week strip (Mon 5 – Sun 11, aaj ka cell `Today`) · calories ring card · `This week` bars · Water · tabs `My plan` / `Food log · N`.
+**Page pe kya hai (upar se niche):** header `Food` + line `Fri, 9 Oct · today · 1,059 of 1,650 kcal` + `Log food` · week strip (Mon 5 – Sun 11, aaj ka cell `Today`) · calories ring card · Water (`This week` card removed, D-135) · tabs `My plan` / `Food log · N`.
 
 | Control | Click pe |
 |---|---|
 | Week strip ka din | Sirf **meals aur food log** us din ke ho jate hai. Ring heading `Today's calories` / `Mon's calories` / `Sun's plan`, aur number `kcal left` / `kcal eaten` / `kcal planned` |
-| `This week` bar | Us din ka kcal + protein niche dikhta hai. **Week strip se ye nahi badalta** (apna selection rakhta hai) |
+| ~~`This week` bar~~ | Card hata diya (Probid 31 Dec, D-135) |
 | Water `+250 ml` / `−250 ml` | Poore din ki habit hai, isliye ye bhi week strip se nahi badalta |
 | Calories card | Sheet — `Eaten` / `Left` / `Still ahead` / P / C / F, cap *"Workout calories are not added back…"* → `Got it` |
 | Tab `Food log · N` | Us din ka log (§ niche) |
