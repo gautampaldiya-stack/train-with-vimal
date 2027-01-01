@@ -146,7 +146,8 @@ def test_remaining_lists_this_weeks_not_done_workouts(setup):
     yday = today - timedelta(days=1)
     j = c.get("/api/v1/me/train/remaining/").json()
     dates = [x["date"] for x in j["items"]]
-    assert yday.isoformat() in dates and today.isoformat() not in dates and j["today_done"] is False
+    # today's own workout is listed too (D-137, Probid 1 Jan 2027: it can be logged on an earlier free day)
+    assert yday.isoformat() in dates and j["today_done"] is False
     item = next(x for x in j["items"] if x["date"] == yday.isoformat())
     assert item["program_day"] == pd.id and item["past"] is True and item["exercises"] > 0
     r = c.post("/api/v1/me/workouts/", {"program_day": pd.id, "for_date": yday.isoformat()}, format="json")

@@ -23,6 +23,7 @@ import 'workout_edit.dart';
 import '../../../core/widgets/tooltip.dart';
 import 'workout_model.dart' show WorkoutController;
 import 'workout_screen.dart' show openWorkout;
+import 'train_remaining.dart' show showLogHereMenu;
 
 /// Train tab (boards `ClientTrain` phone and `ClientTrainWeb`): the week, today's workout, the
 /// coach's note and the exercise blocks. A running workout shows as a bar (phone) or banner (web).
@@ -142,7 +143,7 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
         head: CaTopBar(title: 'Train', actions: [
           // a named button like Log food / Log weight, not an icon alone (Probid 19 Nov)
           // Remaining workouts of this week (Probid 9 Dec, D-114), next to History
-          CaBarText('Remaining', icon: AppIcons.calendarAlt, onTap: d.hasPlan ? () => context.go('/train/remaining') : null), // off with no plan (Probid 10 Dec)
+          CaBarText('Remaining', icon: AppIcons.calendarAlt, count: d.hasPlan ? d.weekRemaining : 0, onTap: d.hasPlan ? () => context.go('/train/remaining') : null), // off with no plan (Probid 10 Dec)
           CaBarText('History', icon: AppIcons.clock, onTap: () => context.go('/train/history')),
           _layoutMenu(),
         ]),
@@ -153,11 +154,24 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.fromLTRB(edge ? 0 : 16, 4, edge ? 0 : 16, live == null ? 20 : 84),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
-            side(Padding(padding: const EdgeInsets.only(bottom: 4), child: CaPageTitle('Train', sub: d.programLine))),
+            // the week list: "n of m done" right of the title, the remaining count on the Remaining button (Probid
+            // 1 Jan 2027: the "This week" line + bars removed)
+            side(Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: CaPageTitle('Train',
+                    sub: d.programLine,
+                    trailing: list && d.weekPlanned > 0
+                        ? Padding(
+                            padding: const EdgeInsets.only(bottom: 2),
+                            child: Row(mainAxisSize: MainAxisSize.min, spacing: 5, children: [
+                              AppIcon(AppIcons.checkCircle, size: 15, color: d.weekDone > 0 ? AppColors.okText : AppColors.muted),
+                              Text('${d.weekDone} of ${d.weekPlanned} done', style: AppText.s(13, W.w7, color: d.weekDone > 0 ? AppColors.okText : AppColors.text2)),
+                            ]),
+                          )
+                        : null))),
             // D-115 (Probid 9 Dec, design B): the week as a list, the picked day open as one card
             if (edge) ...[
-              side(rows.first),
-              Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 2, children: rows.sublist(1)),
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 2, children: rows),
             ] else if (list)
               ...rows
             else if (_weekListLayout && !d.hasPlan)
@@ -240,23 +254,7 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
       _seen.clear();
       _seenSig = sig;
     }
-    final out = <Widget>[
-      Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
-        Row(children: [
-          Expanded(child: Text('This week · ${d.weekDone} of ${d.weekPlanned} workouts done', style: AppText.s(12.5, W.w7, color: AppColors.text2))),
-          if (d.weekRemaining > 0) Text('${d.weekRemaining} remaining', style: AppText.s(12.5, W.w7, color: AppColors.accentText)),
-        ]),
-        Row(spacing: 3, children: [
-          for (var i = 0; i < (d.weekPlanned < 1 ? 1 : d.weekPlanned); i++)
-            Expanded(
-              child: Container(
-                height: 8,
-                decoration: BoxDecoration(color: i < d.weekDone ? AppColors.okSolid : AppColors.sub, borderRadius: BorderRadius.circular(4)),
-              ),
-            ),
-        ]),
-      ]),
-    ];
+    final out = <Widget>[];
     var i = 0;
     while (i < rows.length) {
       final x = rows[i];
@@ -525,7 +523,7 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
         // the open day lifts with a shadow only, no border (Probid's pick, 11 Dec 2026); the border stays in the
         // row's own colour so the box does not jump when it opens
         border: Border.all(color: bg, width: 1.5),
-        boxShadow: open ? AppShadows.menu : const [],
+        boxShadow: open ? AppShadows.dayCard : const [],
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
         open
@@ -574,6 +572,8 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
       if (d.isToday && live == null && !d.todayDone && d.weekRemaining > 0) {
         kids.add(CaButton('Do a remaining workout', kind: CaBtnKind.out, small: true, onPressed: () => context.go('/train/remaining')));
       }
+      // a past rest day of this week: another day's workout was done on it (D-137, Probid 1 Jan 2027)
+      if (d.logHere.isNotEmpty) kids.add(Align(alignment: Alignment.centerRight, child: _logHereBtn(d, 'Log a workout')));
     } else {
       kids.add(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         for (final e in d.exercises)
@@ -634,12 +634,19 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
       } else if (d.finished && (past || d.doneOn != null)) {
         kids.add(Align(alignment: Alignment.centerRight, child: CaButton('Edit workout', small: true, expand: false, icon: AppIcons.edit, onPressed: () => _edit(d))));
       } else if (d.canCatchUp && n > 0 && live == null) {
-        // only Start as today here (Probid 9 Dec: no "Log for Tue" next to it)
-        kids.add(Align(alignment: Alignment.centerRight, child: _startAsToday(d)));
+        // only Start as today here (Probid 9 Dec: no "Log for Tue" next to it); a missed day can also hold another
+        // day's workout done on it (D-137)
+        kids.add(Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 8, children: [
+          if (d.logHere.isNotEmpty) _logHereBtn(d, 'Log another'),
+          _startAsToday(d),
+        ]));
       } else if (!d.finished && past && n > 0) {
-        kids.add(Align(alignment: Alignment.centerRight, child: CaButton('Log this workout', small: true, expand: false, icon: AppIcons.plus, kind: CaBtnKind.out, onPressed: () async {
-          if (await showLogPastWorkout(context, d)) c.load();
-        })));
+        kids.add(Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 8, children: [
+          if (d.logHere.isNotEmpty) _logHereBtn(d, 'Log another'),
+          CaButton('Log this workout', small: true, expand: false, icon: AppIcons.plus, kind: CaBtnKind.out, onPressed: () async {
+            if (await showLogPastWorkout(context, d)) c.load();
+          }),
+        ]));
       }
     }
     return kids;
@@ -670,6 +677,22 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
         child: Text('${DateFormat('EEEE').format(day)}’s workout, done today', style: AppText.s(13, W.w6, color: AppColors.okText)),
       );
+
+  /// D-137 (Probid 1 Jan 2027): "Log a workout ▾" on a free past day of this week: pick today's, a later or another
+  /// missed workout that was done on this day. Opens a dropdown, then the Log workout page.
+  Widget _logHereBtn(TrainData d, String label) => Builder(
+      builder: (anchor) => CaButton(label, trailingIcon: AppIcons.chevronDown, kind: CaBtnKind.out, small: true, expand: false,
+          onPressed: () => showLogHereMenu(anchor, d)));
+
+  /// The right end of a past day's button row: "Log another ▾" (D-137) before the day's own button.
+  Widget _endBtns(TrainData d, Widget? own) => d.logHere.isEmpty && own != null
+      ? own
+      : Flexible(
+          child: Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 8, children: [
+            if (d.logHere.isNotEmpty) _logHereBtn(d, 'Log another'),
+            ?own,
+          ]),
+        );
 
   Widget _startAsToday(TrainData d) => CaButton('Start as today', icon: AppIcons.play, small: true, expand: false,
       onPressed: () => openWorkout(context, '?start=${d.dayId}&for=${DateFormat('yyyy-MM-dd').format(d.date)}'));
@@ -987,6 +1010,13 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
               onPressed: () => context.go('/train/remaining')),
         ));
       }
+      // a past rest day of this week: another day's workout was done on it (D-137, Probid 1 Jan 2027)
+      if (!d.isToday) {
+        body.add(Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          CaButton('Back to today', kind: CaBtnKind.out, small: true, expand: false, onPressed: () => c.pick(DateTime.now())),
+          if (d.logHere.isNotEmpty) _logHereBtn(d, 'Log a workout'),
+        ]));
+      }
     } else if (!d.isToday) {
       // Another day picked in the strip: what was done, or what is planned. Only today starts.
       final c = d.completed;
@@ -1032,9 +1062,9 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
       if (d.canCatchUp && !d.finished && n > 0 && live == null) {
         // D-113 / D-114 (Vimal, Probid 9 Dec): another day of this week, done today. Start as today is the main
         // button, with Back to today. "Log for <day>" is gone (Probid 9 Dec).
-        body.add(Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [back, _startAsToday(d)]));
+        body.add(Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [back, _endBtns(d, _startAsToday(d))]));
       } else {
-        body.add(Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [back, ?act]));
+        body.add(Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [back, if (act != null || d.logHere.isNotEmpty) _endBtns(d, act)]));
       }
     } else {
       // another day's workout running (catch-up / remaining exercises): today's own one waits (Probid 25 Dec)
@@ -1088,7 +1118,7 @@ class _ClientTrainScreenState extends State<ClientTrainScreen> {
     return Container(
       clipBehavior: Clip.antiAlias,
       // lifted by a shadow only, no border, like the open day of the week list (Probid's pick, 11 Dec 2026)
-      decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(18), boxShadow: AppShadows.menu),
+      decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(18), boxShadow: AppShadows.dayCard),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         hero,
         Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: body)),

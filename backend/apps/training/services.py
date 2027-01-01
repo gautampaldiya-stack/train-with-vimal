@@ -542,6 +542,19 @@ def free_past_days(client, today=None):
     return [lo + timedelta(days=i) for i in range((today - lo).days) if lo + timedelta(days=i) not in busy]
 
 
+def log_here(client, day, today=None):
+    """Probid 1 Jan 2027: a free day of this week before today (a rest day, or a missed one) where another day's
+    workout was done: today's, a later one or another missed one. Each counts for its own day. Empty when the day
+    already has a workout or a workout is running."""
+    today = today or timezone.localdate()
+    if day not in free_past_days(client, today):
+        return []
+    if WorkoutLog.objects.filter(client=client, status=WorkoutLog.Status.IN_PROGRESS).exists():
+        return []
+    items, _ = remaining_workouts(client, today, with_today=True)
+    return [x for x in items if x["date"] != day]
+
+
 def left_exercises(wl):
     """Planned exercises of a finished workout that have no ticked set yet, in it or in its later parts (Probid 23
     Dec 2026: "Remaining" on the day card and in Edit workout). An exercise skipped and replaced is not left."""
@@ -583,9 +596,11 @@ def start_part(client, parent):
     return wl
 
 
-def remaining_workouts(client, today=None):
+def remaining_workouts(client, today=None, with_today=False):
     """Remaining page (Probid 9 Dec): this week's planned workouts not done yet, Monday to Sunday. Today's own one
-    is on today's card, so it is listed only once another day's workout was done today (it was pushed out)."""
+    is on today's card, so it is listed only once another day's workout was done today (it was pushed out).
+    [with_today] lists today's own one too (Probid 1 Jan 2027: the client page, so today's workout can be logged on
+    an earlier free day, e.g. Friday's done on the rest day Thursday)."""
     from apps.clients.metrics import active_program, program_day_for
 
     today = today or timezone.localdate()
@@ -595,7 +610,7 @@ def remaining_workouts(client, today=None):
     out = []
     for i in range(7):
         d = lo + timedelta(days=i)
-        if d in done or (d == today and not busy):
+        if d in done or (d == today and not busy and not with_today):
             continue
         pd = program_day_for(active_program(client, d), d)
         if pd is None or not pd.has_workout:

@@ -4,6 +4,7 @@ One file per decision. Add a new file for every new decision (next number), and 
 
 | # | Decision | Date |
 |---|---|---|
+| [D-137](0137-log-another-day-workout-on-free-day.md) | A free past day of this week (rest / missed) gets Log a workout ▾ (today's, later or missed workouts, each counts for its own day); Remaining lists today's own workout with Log on <earlier free day> | 2027-01-01 |
 | [D-136](0136-home-yesterday-checkin-day.md) | Home "Yesterday's check-in" → Fill now opens and saves yesterday (the page under it no longer resets the picked day to today) | 2026-12-31 |
 | [D-135](0135-food-no-week-card.md) | Client Food page has no "This week" card (Probid); strip → Today's calories → Water → tabs | 2026-12-31 |
 | [D-134](0134-rest-runs-when-paused.md) | Rest timer counts down on its own even when the workout clock is paused; ticking a set while paused starts the workout clock again; Log / Edit workout page has the same rest timer sheet after a tick | 2026-12-29 |

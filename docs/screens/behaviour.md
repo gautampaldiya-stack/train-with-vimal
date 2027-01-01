@@ -1138,6 +1138,8 @@ Exercise pe tap → **detail sheet**: sabse upar exercise ka media (D-27): uploa
 
 `Start workout` → §4.3 logger.
 
+**Khali pichla din (D-137, 1 Jan 2027):** is hafte ka beeta din jis par koi workout finish nahi hua (rest ya missed), aur kuch chal nahi raha: rest din par `Log a workout ▾`, missed din par `Log another ▾` (apne Start as today / Log this workout ke saath). Dropdown (phone par bhi, sheet nahi), heading *"DONE ON THURSDAY"*: pehle aaj ka (*"Counts for today"*, right me `Today`), phir aage ke din, phir baaki missed (*"Counts for Monday"*, right me `Mon 28`). Tap → Log workout page *"Friday's workout, done on Thursday"*, us din par save, apne din ke liye count. **Remaining** me aaj ka workout bhi (`TODAY'S WORKOUT`): Start as ▾ → `Start now, as today` · `Log on Thursday · Counts for today`.
+
 ---
 
 ### 4.3 Workout logger — `ClientWorkout`

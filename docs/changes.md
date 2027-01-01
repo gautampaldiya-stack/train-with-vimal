@@ -12,6 +12,12 @@ Jab bhi pehle ka koi decision, design ya rule badle, yahan **sabse upar** ek nay
 - **Updated:** docs / screens / code ki list · Decision D-xx
 ```
 
+### 2027-01-01 · Rest / missed din par doosre din ka workout log (D-137)
+- **Pehle:** Thursday rest tha aur us din Friday (aaj) ka workout kiya, to log karne ka rasta nahi tha: Thursday tap karne par sirf rest message, aur Remaining me aaj ka workout dikhta hi nahi tha.
+- **Ab:** is hafte ka khali pichla din (rest ya missed) → **Log a workout ▾** (missed din par **Log another ▾**): aaj ka, aage ke din aur baaki missed workouts ki list, har ek "Counts for <uska din>". Remaining me aaj ka workout bhi ("TODAY'S WORKOUT") → Start as ▾ → Log on Thursday · Counts for today. Friday ka Thursday par log hone ke baad aaj khali hai, to Saturday ka aaj shuru ho sakta hai.
+- **Kyun:** Probid 1 Jan 2027. Follow-up: day card ka shadow halka; phone par "This week" line + bars hataye, remaining count Remaining button par, "n of m done" Train title ke right me.
+- **Updated:** backend services (remaining_workouts with_today, log_here), views (me/train `log_here`, remaining), tests test_log_here_jan1 + test_catch_up_dec9; app train_remaining.dart (logWorkoutOn, showLogHereMenu), train_screen.dart, train_model.dart; api-endpoints, behaviour, status, CURRENT, WORK-TRACKER AR, memory · Decision D-137
+
 ### 2026-12-31 · Home Yesterday's check-in ab kal par hi save hota hai (D-136)
 - **Pehle:** Home card → "Yesterday's check-in" → Fill now: page aaj (Thu, 31 Dec) ka khulta tha aur Send karne par check-in aaj ka save hota tha.
 - **Ab:** page "Yesterday, Wed, 30 Dec" dikhata hai aur kal ki date par hi save hota hai. Aaj wali row pehle jaisi.

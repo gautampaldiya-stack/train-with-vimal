@@ -788,7 +788,7 @@ class MyRemainingView(APIView):
     permission_classes = [IsClient]
 
     def get(self, request):
-        items, busy = services.remaining_workouts(request.user)
+        items, busy = services.remaining_workouts(request.user, with_today=True)
         live = WorkoutLog.objects.filter(client=request.user, status="in_progress").exists()
         # days before today of this week with no workout finished on them: a remaining workout can be logged on
         # one of them afterwards (Probid 26 Dec: done that day, not logged)
@@ -939,6 +939,9 @@ class MyTrainView(APIView):
             "can_catch_up": bool(pd and rows and pd.has_workout and not done_today and lo <= day <= hi
                                  and day != timezone.localdate() and not in_progress
                                  and not services.worked_on(u, timezone.localdate())),
+            # a free past day of this week (rest / missed): other workouts of the week that can be logged on it,
+            # each counting for its own day (Probid 1 Jan 2027: rest Thursday, did Friday's on it)
+            "log_here": services.log_here(u, day),
             # Start sheet: "Last performed: 3 September" (this day of the plan, else a workout of the same name)
             "last_performed": _last_performed(u, pd, day) if pd and rows else None,
             "in_progress": live,
