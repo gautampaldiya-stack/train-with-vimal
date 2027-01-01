@@ -1013,6 +1013,12 @@ Remaining me ye **abhi code me nahi** hai (`bpm`, `Circuit`, `Swap days`, `Send 
 ### AQ. Home yesterday check-in (Probid 31 Dec, D-136)
 1. ✅ Home card → Yesterday's check-in → Fill now aaj ka page kholta tha aur aaj par save hota tha: ab kal ka page, kal par save.
 
+### AR. Rest din par doosre din ka workout (Probid 1 Jan 2027, D-137)
+1. ✅ Thursday (rest / missed) par aaj ka ya aage ka workout log: Train me us din → Log a workout ▾ (missed din: Log another ▾).
+2. ✅ Remaining me aaj ka workout bhi, Start as ▾ → Log on Thursday (ya koi aur khali pichla din).
+3. ✅ Day card ka shadow kam.
+4. ✅ Phone: "This week" line + bars hataye; remaining count Remaining button par, "n of m done" title ke right me.
+
 ## Rollback ka asar
 28 Oct ko `working` ko `develop` (`4ccacdd`) par wapas kiya gaya. D-61 … D-79 ka kaam (logger D-75, rest D-79, activity detail D-69, invite links D-70, meal-plan totals D-71, form config D-68, Progress weeks D-74, dark theme D-78, ...) sirf `/mnt/project-files/backup-oct28/working-before-rollback-d059df1.bundle` me hai. Jo items upar ⬜ hain par pehle bane the, unhe bundle se wapas laya ja sakta hai (Probid ki haan par).
 

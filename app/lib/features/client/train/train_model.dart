@@ -197,6 +197,14 @@ class TrainData {
   /// ("Start as today"). It counts for that day and is logged on today. Never last week; one workout a day.
   bool get canCatchUp => json['can_catch_up'] == true;
 
+  /// D-137 (Probid 1 Jan 2027): a free day of this week before today (rest or missed) — other workouts of the week
+  /// that can be logged on it (today's, a later one, another missed one). Each counts for its own day.
+  List<({DateTime date, int dayId, String name, bool today})> get logHere => [
+        for (final x in (json['log_here'] as List? ?? const []))
+          if (x is Map)
+            (date: DateTime.parse('${x['date']}'), dayId: _n(x['program_day']).toInt(), name: '${x['name'] ?? 'Workout'}', today: x['today'] == true),
+      ];
+
   /// The week as a list (phone Train page, D-115): one row per date of this week.
   List<WeekRow> get weekRows => [
         for (final x in ((json['this_week'] as Map?)?['days'] as List? ?? const [])) WeekRow((x as Map).cast<String, dynamic>()),

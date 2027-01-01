@@ -14,6 +14,9 @@ Updated with every push, so anyone (another Claude session, local Claude Code, a
   next (App Group needs the paid Apple account). Not deployed.
 
 ## Done
+- 2027-01-01: D-137 a free past day of this week (rest / missed) → Log a workout ▾ / Log another ▾: today's, later or
+  missed workouts logged on it, each counting for its own day; Remaining lists today's own workout (Log on Thursday).
+  Backend + app, no migration, on `working`, not deployed.
 - 2026-12-31: D-136 Home "Yesterday's check-in" → Fill now opened today's page and saved on today; now it
   opens yesterday and saves on yesterday (router: `/checkins` reads `?day=` too). App only, on `working`, not deployed.
 - 2026-12-31: D-135 client Food page no longer has the "This week" card (phone + web). App only, on `working`, not deployed.

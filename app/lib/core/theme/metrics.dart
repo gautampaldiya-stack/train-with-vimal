@@ -18,6 +18,11 @@ abstract final class AppShadows {
     BoxShadow(color: Color(0x0F171717), offset: Offset(0, 1), blurRadius: 2),
     BoxShadow(color: Color(0x1A171717), offset: Offset(0, 8), blurRadius: 24),
   ];
+  /// Train day cards (Probid 1 Jan 2027: "itna shadow na ho, thoda kam"): lighter than [menu].
+  static const dayCard = [
+    BoxShadow(color: Color(0x0A171717), offset: Offset(0, 1), blurRadius: 2),
+    BoxShadow(color: Color(0x0F171717), offset: Offset(0, 4), blurRadius: 14),
+  ];
   static const panel = [
     BoxShadow(color: Color(0x0A171717), offset: Offset(0, 1), blurRadius: 2),
     BoxShadow(color: Color(0x0A171717), offset: Offset(0, 4), blurRadius: 16),

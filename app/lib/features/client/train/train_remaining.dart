@@ -19,6 +19,43 @@ import 'workout_screen.dart' show openWorkout;
 /// Train → Remaining (Probid 9 Dec 2026, D-114): this week's workouts not done yet, Monday to Sunday, each with
 /// Start as today. Done today it counts for its own day and today's card shows it; today's own workout then moves
 /// here. One workout a day: once one is finished today, nothing here starts until tomorrow. Next week starts fresh.
+/// Opens the Log workout page with [plan]'s own planned workout, saved on [on] (the day it was done). On another
+/// day it counts for [plan] (`for_date`). Train and Remaining reload after a save.
+Future<void> logWorkoutOn(BuildContext context, DateTime plan, DateTime on) async {
+  String d(DateTime x) => DateFormat('yyyy-MM-dd').format(x);
+  try {
+    final j = await Services.api.get<Map<String, dynamic>>('me/train/', query: {'date': d(plan), 'own': '1'});
+    if (!context.mounted) return;
+    if (await showLogPastWorkout(context, TrainData(j), on: DateUtils.isSameDay(on, plan) ? null : on)) {
+      Fresh.ping('workout');
+    }
+  } on ApiError catch (e) {
+    if (context.mounted) showToast(context, e.offline ? 'You are offline' : 'Could not open', sub: e.offline ? 'Connect and try again' : e.shown, kind: ToastKind.warn);
+  }
+}
+
+/// D-137 (Probid 1 Jan 2027): a free day of this week before today (rest, or its own workout missed). The dropdown
+/// lists the other workouts of the week that were done on it: today's, a later day's, another missed one. Logged
+/// on [day], each counts for its own day. Same dropdown on the phone (not a sheet), like Start as ▾.
+void showLogHereMenu(BuildContext anchor, TrainData d) {
+  final day = DateFormat('EEEE').format(d.date);
+  // today's first, then the days after it, then earlier missed ones (Probid: "aaj ka and aage aane wale")
+  final all = d.logHere;
+  final now = DateTime.now();
+  final list = [
+    ...all.where((x) => x.today),
+    ...all.where((x) => !x.today && x.date.isAfter(now)),
+    ...all.where((x) => !x.today && !x.date.isAfter(now)),
+  ];
+  showAppMenu(anchor, width: 260, sheetOnPhone: false, [
+    MenuEntry.header('Done on $day'),
+    for (final x in list)
+      MenuEntry(x.name, icon: AppIcons.dumbbell, end: x.today ? 'Today' : DateFormat('EEE d').format(x.date),
+          sub: x.today ? 'Counts for today' : 'Counts for ${DateFormat('EEEE').format(x.date)}',
+          onTap: () => logWorkoutOn(anchor, x.date, d.date)),
+  ]);
+}
+
 class RemainingItem {
   RemainingItem(Map<String, dynamic> j)
       : date = DateTime.parse('${j['date']}'),
@@ -132,7 +169,7 @@ class _RemainingScreenState extends State<RemainingScreen> {
         icon: AppIcons.play,
         sub: can ? 'Log it live, on ${DateFormat('EEE d MMM').format(DateTime.now())}' : (_live ? 'A workout is running' : 'You did today’s workout'),
         onTap: can
-            ? () => openWorkout(context, '?start=${x.dayId}&for=${_d(x.date)}')
+            ? () => openWorkout(context, x.today ? '?start=${x.dayId}' : '?start=${x.dayId}&for=${_d(x.date)}')
             : () => showToast(context, _live ? 'A workout is running' : 'You did today’s workout',
                 sub: _live ? 'Finish or end it first.' : 'One workout a day. Log it on another day of this week.', kind: ToastKind.info),
       ),
@@ -142,24 +179,13 @@ class _RemainingScreenState extends State<RemainingScreen> {
         const MenuEntry.header('Done on another day'),
         for (final d in others)
           MenuEntry('Log on ${DateFormat('EEEE').format(d)}', icon: AppIcons.calendar, end: DateFormat('d MMM').format(d),
-              sub: 'Counts for $own', onTap: () => _logOn(x, d)),
+              sub: x.today ? 'Counts for today' : 'Counts for $own', onTap: () => _logOn(x, d)),
       ],
     ]);
   }
 
   /// Opens the Log workout page with the day's own workout, saved on [on].
-  Future<void> _logOn(RemainingItem x, DateTime on) async {
-    try {
-      final j = await Services.api.get<Map<String, dynamic>>('me/train/', query: {'date': _d(x.date), 'own': '1'});
-      if (!mounted) return;
-      final d = TrainData(j);
-      if (await showLogPastWorkout(context, d, on: DateUtils.isSameDay(on, x.date) ? null : on)) {
-        Fresh.ping('workout'); // this page and Train reload
-      }
-    } on ApiError catch (e) {
-      if (mounted) showToast(context, e.offline ? 'You are offline' : 'Could not open', sub: e.offline ? 'Connect and try again' : e.shown, kind: ToastKind.warn);
-    }
-  }
+  Future<void> _logOn(RemainingItem x, DateTime on) => logWorkoutOn(context, x.date, on);
 
   Widget _card(RemainingItem x) {
     final when = x.today ? 'Today’s workout' : (x.past ? '${DateFormat('EEEE').format(x.date)} · missed' : DateFormat('EEEE').format(x.date));

@@ -507,9 +507,12 @@ class _SideOpen extends CustomClipper<Rect> {
 
 /// A text action in a page's top bar ("Mark all read"): blue text, no box, a soft ink splash on tap (Probid 18 Nov).
 class CaBarText extends StatelessWidget {
-  const CaBarText(this.label, {super.key, required this.onTap, this.icon});
+  const CaBarText(this.label, {super.key, required this.onTap, this.icon, this.count = 0});
   final String label;
   final VoidCallback? onTap;
+
+  /// A small number after the words (Train → Remaining 4, Probid 1 Jan 2027); hidden when 0.
+  final int count;
 
   /// An icon before the words ("+ Log food"): an icon alone did not say what it does (Probid 18 Nov).
   final AppIconData? icon;
@@ -536,6 +539,15 @@ class CaBarText extends StatelessWidget {
               child: Row(mainAxisSize: MainAxisSize.min, spacing: 5, children: [
                 if (icon != null) AppIcon(icon!, size: 16, color: onTap == null ? AppColors.muted : AppColors.accentText, stroke: 2.2),
                 Text(label, style: AppText.s(13.5, W.w7, color: onTap == null ? AppColors.muted : AppColors.accentText)),
+                if (count > 0)
+                  Container(
+                    constraints: const BoxConstraints(minWidth: 18),
+                    height: 18,
+                    padding: const EdgeInsets.symmetric(horizontal: 5),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: onTap == null ? AppColors.muted : AppColors.accent, borderRadius: BorderRadius.circular(9)),
+                    child: Text('$count', style: AppText.s(11, W.w8, color: AppColors.onAccent)),
+                  ),
               ]),
             ),
           ),
